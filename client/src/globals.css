@@ -52,25 +52,24 @@
   --color-mint-2: #c7ecca;
   --color-lime: #86db65;
   --color-leaf: #32c456;
-  --color-emerald: #14902f;
+  --color-emerald: #117b28;
   --color-forest: #0b3a1a;
   --color-forest-2: #124626;
   --color-ink: #0a1d0e;
   --color-ink-soft: #4a6a51;
-  --color-ink-softer: #7a9081;
+  --color-ink-softer: #5c6f62;
 
   /* Accents */
   --color-coral: #ff6b3d;
-  /* Brand coral (#ff6b3d) on paper is ~2.7:1 — below WCAG AA 4.5:1 for
-   * normal text and 3:1 for large text. `coral-deep` (#c4412a) lands
-   * around 4.7:1 on paper, so use it anywhere coral meets the text/icon
-   * threshold. Keep `coral` for fills/borders where the 3:1 UI-component
-   * threshold applies. */
-  --color-coral-deep: #c4412a;
+  /* Coral is a fill: dots, rings, badges, tints. On paper it's 2.7:1, so
+   * text and icons use `coral-deep` (5.6:1 on paper, 4.6:1 on a coral/20
+   * tint), and text on a solid coral fill uses `on-coral`. */
+  --color-coral-deep: #b13b26;
+  --color-on-coral: #0a1d0e;
   --color-sunshine: #ffb83d;
-  /* Sunshine (#FFB83D) on paper is ~1.8:1 — fails WCAG AA for text.
-   * sunshine-deep is the text-safe variant; use on light surfaces. */
-  --color-sunshine-deep: #a56d12;
+  /* Sunshine is a fill (1.6:1 on paper); text and icons use sunshine-deep
+   * (5.1:1 on paper, 4.6:1 on paper-deep). */
+  --color-sunshine-deep: #926010;
 
   /* Water care colour — the 💧 dot on the journal calendar. Distinct from
    * the weather --color-sky below (a paler forecast blue). */
@@ -158,18 +157,18 @@
   --mint-2: #c7ecca;
   --lime: #86db65;
   --leaf: #32c456;
-  --emerald: #14902f;
+  --emerald: #117b28;
   --forest: #0b3a1a;
   --forest-2: #124626;
   --ink: #0a1d0e;
   --ink-soft: #4a6a51;
-  --ink-softer: #7a9081;
+  --ink-softer: #5c6f62;
 
   /* Accents */
   --coral: #ff6b3d;
-  --coral-deep: #c4412a;
+  --coral-deep: #b13b26;
   --sunshine: #ffb83d;
-  --sunshine-deep: #a56d12;
+  --sunshine-deep: #926010;
 
   /* Weather axis */
   --sky: #c7e3f5;
@@ -630,8 +629,9 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 @utility skeleton-shimmer {
-  /* ink-softer tint: paper-deep sat too close to the cards to read as loading. */
-  background-color: color-mix(in srgb, var(--color-ink-softer) 22%, transparent);
+  /* The pre-2026-12-17 ink-softer at 22%: paper-deep sat too close to the
+   * cards to read as loading, and the darker ink-softer reads too heavy. */
+  background-color: rgb(122 144 129 / 0.22);
   background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
   background-size: 200% 100%;
   background-repeat: no-repeat;
