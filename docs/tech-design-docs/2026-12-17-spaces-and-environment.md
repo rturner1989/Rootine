@@ -134,7 +134,7 @@ How the environment turns into a schedule is in the scheduling doc
 **Existing data**
 
 - **Changing a modifier value:** doesn't reschedule existing plants until their space's environment changes (scheduling doc §6).
-- **Spaces archived before TICKET-087** can still hold plants: the guard runs on archiving and there was no backfill. Restoring one from House brings its plants back into view.
+- **Spaces archived before TICKET-087** could in principle still hold plants, because the guard runs on archiving and there was no backfill. None exist: dev had 0 archived spaces on 17 Dec, and there's no production yet. If one turns up, restoring it from House brings its plants back into view.
 
 ## 7. APIs
 
