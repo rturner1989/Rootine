@@ -9,13 +9,14 @@ import {
 } from '../../components/encyclopedia/filter/config'
 import SpaceGroups from '../../components/encyclopedia/SpaceGroups'
 import SpeciesGrid from '../../components/encyclopedia/SpeciesGrid'
+import SpeciesGridSkeleton from '../../components/encyclopedia/SpeciesGridSkeleton'
 import SpeciesSearchResults from '../../components/encyclopedia/SpeciesSearchResults'
 import SegmentedControl, { type SegmentedControlOption } from '../../components/form/SegmentedControl'
 import Action from '../../components/ui/Action'
 import EmptyState from '../../components/ui/EmptyState'
 import ErrorState from '../../components/ui/errors/ErrorState'
 import PageHeader from '../../components/ui/PageHeader'
-import Spinner from '../../components/ui/Spinner'
+import Skeleton from '../../components/ui/Skeleton'
 import { useEncyclopediaBrowse, useEncyclopediaGrouped } from '../../hooks/useEncyclopedia'
 import { useRegisterSearchScope } from '../../hooks/useRegisterSearchScope'
 import { useSearch } from '../../hooks/useSearch'
@@ -70,7 +71,14 @@ export default function Encyclopedia() {
     if (searching) return <SpeciesSearchResults query={query} />
 
     if (view === 'spaces') {
-      if (grouped.isPending) return <Spinner />
+      if (grouped.isPending) {
+        return (
+          <Skeleton.Region label="Loading recommendations…" className="flex flex-col gap-3">
+            <Skeleton variant="line" className="h-4 w-40" />
+            <SpeciesGridSkeleton count={4} />
+          </Skeleton.Region>
+        )
+      }
 
       if (grouped.isError) {
         return (
@@ -114,7 +122,13 @@ export default function Encyclopedia() {
       return <SpaceGroups groups={groups} />
     }
 
-    if (isPending) return <Spinner />
+    if (isPending) {
+      return (
+        <Skeleton.Region label="Loading species…">
+          <SpeciesGridSkeleton count={8} />
+        </Skeleton.Region>
+      )
+    }
 
     if (isError) {
       return (

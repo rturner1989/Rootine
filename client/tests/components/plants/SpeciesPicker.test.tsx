@@ -78,6 +78,16 @@ describe('SpeciesPicker', () => {
     expect(screen.getByRole('button', { name: /Monstera/ })).toBeInTheDocument()
   })
 
+  it('shows tile placeholders in a busy region until the popular list arrives', async () => {
+    render(<SpeciesPicker onPick={vi.fn()} />, { wrapper: makeWrapper() })
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Searching species…')
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+
+    expect(await screen.findByRole('button', { name: /Snake Plant/ })).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('fires onPick when a species tile is clicked', async () => {
     const onPick = vi.fn()
     render(<SpeciesPicker onPick={onPick} />, { wrapper: makeWrapper() })

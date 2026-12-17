@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
@@ -15,7 +15,7 @@ const mockedRequest = vi.mocked(request)
 
 function renderPage(entry = '/encyclopedia') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
         <SearchProvider>
@@ -24,6 +24,11 @@ function renderPage(entry = '/encyclopedia') {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { ...view, client }
+}
+
+function browsePayload(species: Species[]): SpeciesBrowsePayload {
+  return { species, facets: { pet_safe: 0, difficulty: {}, light: {} } }
 }
 
 // speciesSchema requires the full Species#as_json field set.
@@ -99,6 +104,38 @@ describe('Encyclopedia', () => {
 
     renderPage()
     expect(await screen.findByText('Monstera Deliciosa')).toBeInTheDocument()
+  })
+
+  it('shows species-card placeholders in a busy region while the grid first loads', () => {
+    mockedRequest.mockReturnValue(new Promise(() => {}))
+
+    renderPage()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading species…')
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+
+  it('keeps the grid on screen without placeholders while it refetches', async () => {
+    mockedRequest.mockResolvedValue(browsePayload([speciesFixture({ common_name: 'Monstera Deliciosa' })]))
+    const { client } = renderPage()
+    expect(await screen.findByText('Monstera Deliciosa')).toBeInTheDocument()
+
+    mockedRequest.mockReturnValue(new Promise(() => {}))
+    await act(() => {
+      client.invalidateQueries()
+    })
+    await waitFor(() => expect(client.isFetching()).toBeGreaterThan(0))
+
+    expect(screen.getByText('Monstera Deliciosa')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull()
+  })
+
+  it('shows placeholders while the grouped view first loads', () => {
+    mockedRequest.mockReturnValue(new Promise(() => {}))
+
+    renderPage('/encyclopedia?view=spaces')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading recommendations…')
   })
 
   it('shows the filtered-empty state when the grid comes back empty', async () => {
