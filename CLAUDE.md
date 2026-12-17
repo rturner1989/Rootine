@@ -326,6 +326,7 @@ the value can't actually be both.
 App has two icon paradigms, used for different jobs. Don't mix within a category.
 
 - **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), Sidebar / MobileTopBar nav, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
+- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for opening the nav drawer (`MobileTopBar`).
 - **Emoji — identity / content.** Coloured + warm by default, personality-rich. Use for: space icons (couch, kitchen, balcony…), plant species avatars, Step 0 portrait, EmptyState illustration discs, hero-quote emotes, toast confirmations.
 - **Care-type icons (💧 water, 🌱 feed) — emoji even in chrome.** Single deliberate carve-out. The water-drop + seedling carry universal care-as-ritual meaning that FA's generic `faDroplet` loses. Applies to RadialWheel spokes, LogCareDialog care-type Segment, CareView log rows, wheel water/feed toast copy.
 
