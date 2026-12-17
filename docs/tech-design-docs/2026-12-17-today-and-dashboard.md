@@ -1,7 +1,7 @@
 # Today and the dashboard
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-009 v1 Today (#32), TICKET-038 R2 Today rewrite (#50), TICKET-052 empty and error states plus the first-plant flow (#60), TICKET-068 calendar visual alignment (#73), streak label (#96), widget error states (commit 60c90fb), skeletons TICKET-095 (#130)
+**Built in:** TICKET-009 v1 Today (#32), TICKET-038 R2 Today rewrite (#50), TICKET-052 empty and error states plus the first-plant flow (#60), TICKET-068 calendar visual alignment (#73), streak label (#96), widget error states (commit 60c90fb), skeletons TICKET-095 (#130), card skeletons (#151, #152)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -55,7 +55,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 4.1 Three page states, and an empty state per missing step
 
 - **What:**
-  - **First load:** the header renders straight away and a skeleton fills the body (`Today.tsx:26`). A failed dashboard fetch shows a full-page 500 with Try again.
+  - **First load:** the header renders straight away and a skeleton fills the body (`Today.tsx:26`). A failed dashboard fetch shows a full-page 500 with Try again. Widgets with their own query (the weather strip, the week strip's days, the streak ring) draw their own skeletons (§4.3, §4.6).
   - **No spaces:** "Start your jungle" opens `StartJungleDialog`: pick or name a space, pick a species, fill in details, then land on the new plant's page.
   - **Spaces but no plants:** "Your jungle starts here" opens the shared Add Plant dialog.
   - **Otherwise:** weather strip, Heads up, This week, What you've got, top to bottom.
@@ -63,6 +63,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - A plant needs a space (`plants.space_id` is not null, plants doc §8), so a user with no space can't use Add Plant directly. The first-plant flow does all three steps in one dialog (PR #60).
   - The flow archives a space the user abandons (spaces doc §5.5).
   - Skeletons key off first load only (app shell doc §5.7).
+  - Cards covered by the page skeleton carry no loading branch of their own; widgets on a separate query, or mounted elsewhere too, keep one (CLAUDE.md "Loading states" and "Cards").
 
 ### 4.2 Heads up
 
@@ -79,12 +80,14 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - Picking a day refetches the dashboard with `?date=` and lists that day's rituals. Rituals are sorted overdue first.
   - **Today's rows act:** tap opens the action wheel; on phones a right-to-left swipe past 96px (or a fast flick) logs the row's care.
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
+  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame, and scrolls the selected day into view once the real chips arrive (`WeekStrip.tsx:30`, `:70`). `DayRituals` draws `Skeleton.Rows` while loading (`DayRituals.tsx:61`); on Today the page skeleton covers the first load and a picked day holds the previous rituals (§4.8), so that branch rarely shows.
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours, not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:47`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The swipe is right-to-left to match iOS (`DayRituals.tsx:120`). The 96px threshold is far enough that a scroll or a stray swipe won't log care, and short enough to be easy on purpose (confirmed 2026-12-17).
-  - The strip's days come from the weather forecast rather than the calendar: it was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17; also TICKET-038, "7-day strip with weather + care dots"). Not having a forecast means not having days, which is a gap (§9).
+  - The strip's days come from the weather forecast rather than the calendar: it was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17; also TICKET-038, "7-day strip with weather + care dots"). A failed forecast means no days, which is a gap (§9).
+  - The placeholder chips share `CHIP_FRAME_CLASSES` with the real chips so the two can't drift; before them the strip rendered nothing until the forecast arrived (PR #152).
 
 ### 4.4 One-tap care
 
@@ -106,10 +109,13 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - **The weather strip:** today's conditions, overnight low and tomorrow.
     - With no saved location, the forecast is for Greenwich and the strip shows **Use my location**. That saves the browser's coordinates to the profile as "Your location" and refetches the weather.
     - On an insecure origin it says so instead of asking.
+    - While the forecast loads, the strip shows a skeleton at its loaded size (`WeatherWidget.tsx:96`).
+  - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:61`).
   - **Organiser:** on Today the drawer holds only Goals; elsewhere it adds the weather card and the streak.
 - **Why:**
   - The milestones port the v2 mockup (`StreakStat.tsx:14`, mockup 17).
   - The ring is labelled "Day streak" so it isn't mistaken for the journal's care streak (PR #96).
+  - The loading placeholder replaced a "0", which read as a lost streak rather than one on its way (`StreakStat.tsx:59`, PR #152).
   - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
   - Greenwich gives the widgets something to render before a location exists (`user.rb:94`).
   - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt (confirmed 2026-12-17). That leaves no way to change a saved location today; Rob decided (17 Dec) the control belongs on Me, planned not shipped (Me doc §9).
@@ -224,7 +230,7 @@ Today stores nothing else of its own: tasks, dots and vitality are computed per 
 
 Code-wrong follow-ups found while writing this doc, not yet fixed.
 
-- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:57`), so while the forecast loads, or if it fails, Today has no days to pick and no dots.
+- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:79`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure.
 - **Future days say "Due today".** `build_task` sets `due_state` to `due_today` for anything not yet overdue (`plant.rb:196`), so a preview of Wednesday shows a "Due today" pill beside "Due Wed 8 May".
 - **The wheel toasts before it knows.** `QuickDialog.tsx:52` and `ActionWheel.tsx:121` show "Watered …" before the request settles and report no failure. The swipe was fixed in review; these weren't.
 - **Three clocks.** `tasks_by_day` keys are the server's UTC date, the strip's days are the forecast's local dates (`timezone: 'auto'`), and "is today" is the browser's date. Near midnight, or away from UTC, dots can land on the wrong day or vanish. `selectedDate` is also set once on mount, so Today left open past midnight keeps showing yesterday, read-only.

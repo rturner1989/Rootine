@@ -1,7 +1,7 @@
 # App shell and navigation
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-095 skeletons (#130, colour #133), TICKET-096 selective prefetch (#131), TICKET-103 page transitions (#134, follow-ups from use #140), onboarding overflow fix (#125), plus the April a11y pass (commit 156ad96) and progress bar (commit f3a493d)
+**Built in:** TICKET-095 skeletons (#130, colour #133; card skeletons #151), TICKET-096 selective prefetch (#131), TICKET-103 page transitions (#134, follow-ups from use #140), onboarding overflow fix (#125), plus the April a11y pass (commit 156ad96) and progress bar (commit f3a493d)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -34,7 +34,7 @@ species, on press).
 - **Shell:** `client/src/layouts/AppLayout.tsx` wraps every signed-in route (`App.tsx` `ProtectedAppLayout`). It holds the skip link, nav, `ProgressBar`, `<main>`, and the global drawers and dialogs. §4.1
 - **Transitions:** `RouteTransition` and `RoutePage` in `AppLayout.tsx`, with depth in `client/src/utils/routeDepth.ts`. §5.1–5.3
 - **Code preloading:** `client/src/pages/appPages.tsx` (`lazyPage`, the pages, `preloadAppPages`). §5.4
-- **Loading states:** `components/ui/Skeleton.tsx` (base, `Text`, `Card`, `Region`), the `skeleton-shimmer` and `skeleton-reveal` `@utility`s in `globals.css`, and shapes beside their components. §4.4, §5.5–5.6
+- **Loading states:** `components/ui/Skeleton.tsx` (base, `Text`, `Rows`, `Card`, `Region`), `DialogCard`'s `loading` prop, the `skeleton-shimmer` and `skeleton-reveal` `@utility`s in `globals.css`, and shapes beside their components. §4.4, §5.5–5.6
 - **Prefetch:** `hooks/usePrefetchOnIntent.ts` (`usePrefetchOnIntent`, `usePrefetchOnPress`), `hooks/useOpenWhenReady.ts`, `plantQuery` (`hooks/usePlants.ts`), `speciesQuery` (`hooks/useSpecies.ts`), `journalCalendarQuery` and `usePrefetchAdjacentMonths` (`hooks/useJournalCalendar.ts`). §5.8
 
 ## 4. Front-end behaviour
@@ -113,11 +113,11 @@ species, on press).
 
 ### 5.5 One skeleton primitive; shapes live beside their components
 
-- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:63`). Named shapes sit next to what they imitate: `spaces/rooms/RoomCardSkeleton`, `plants/RowSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
+- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Rows` (avatar, two lines and a tag: the common list-card row, `Skeleton.tsx:41`), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:99`). Widget cards don't build their own: `DialogCard` takes `loading`, keeps its real header and shimmers the body, with `skeleton` for a closer shape and `loadingLabel` for the status (`DialogCard.tsx:51`, `:133`; PR #151). Named shapes sit next to what they imitate: `spaces/rooms/RoomCardSkeleton`, `plants/RowSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
 - **Why:**
-  - One primitive so no page hand-rolls grey boxes; beside the component so the two change together (TICKET-095).
-  - No shadow on `Card`: a lifted placeholder reads as content that's already arrived (`Skeleton.tsx:41`, TICKET-095).
-  - Shapes are `aria-hidden`; `Region` puts one `role="status"` **beside** the `aria-busy` wrapper, not inside it, because some screen readers hold back live-region output inside a busy subtree (`Skeleton.tsx:60`, a11y review on PR #130).
+  - One primitive so no page hand-rolls grey boxes; beside the component so the two change together (TICKET-095). Which shape a card reaches for is in CLAUDE.md "Loading states" and "Cards".
+  - No shadow on `Card`: a lifted placeholder reads as content that's already arrived (`Skeleton.tsx:64`, TICKET-095).
+  - Shapes are `aria-hidden`; `Region` puts one `role="status"` **beside** the `aria-busy` wrapper, not inside it, because some screen readers hold back live-region output inside a busy subtree (`Skeleton.tsx:83`, a11y review on PR #130).
 
 ### 5.6 Shimmer colour and motion
 

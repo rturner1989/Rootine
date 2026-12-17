@@ -1,7 +1,7 @@
 # Notifications
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-023 backend (#48), TICKET-044 drawer and bell (#49), TICKET-038 achievement notifier (#50), TICKET-043 preferences (#78), MilestoneNotifier removed (#82), lifecycle fixes (#105), TICKET-086 delete cleanup (#120)
+**Built in:** TICKET-023 backend (#48), TICKET-044 drawer and bell (#49), TICKET-038 achievement notifier (#50), TICKET-043 preferences (#78), MilestoneNotifier removed (#82), lifecycle fixes (#105), TICKET-086 delete cleanup (#120), card skeletons (#151)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 9.
@@ -59,15 +59,15 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - A right-side glass drawer with no scrim, grouped by family. Each group shows its first 5 rows, with "View all (N)" opening that group alone.
   - The header line reads "N unread · M this week". "This week" means the last seven days, not the calendar week.
   - Opening the drawer marks every visible row seen. Mark all as read sends one `PATCH` per unread row in the loaded list.
-  - An empty drawer reads "You're all caught up".
+  - While the list loads, the drawer shows `Skeleton.Rows` with a "Loading notifications…" status (`NotificationsDrawer.tsx:206`); a failed fetch shows `WidgetError` with retry. An empty drawer reads "You're all caught up".
   - There is no per-row dismiss.
 - **Why:**
   - **Mac-notification-centre style:** the page stays visible behind the drawer (TICKET-044).
-  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`NotificationsDrawer.tsx:54`, PR #105).
+  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`NotificationsDrawer.tsx:55`, PR #105).
   - **No dismiss:** mockup 30 draws a ✕ on every row. It was built, reviewed on screen and cut, because the row is already clickable and resolved care-due rows now clear themselves. Don't rebuild it from the mockup (PR #105; memory: project_organiser_vs_notifications_scope).
   - **Seen is not read:** seen means "you've glanced at it", read means "you've acted on it" (TICKET-044).
   - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17). The cap was set in PR #49, whose description says "capped at 5 per group" without a reason.
-  - Mark all as read loops single `PATCH`es rather than one bulk request: it reuses the existing CRUD action instead of adding a custom bulk one (CLAUDE.md, standard CRUD actions), and volumes are small (confirmed 2026-12-17; also TICKET-044 Notes & gotchas: "Don't add a server-side bulk-read endpoint", iterate client-side, "with max ~20 items per page that's fine", with `PATCH /api/v1/notifications/read_all` as the follow-up if it's ever hit hard). PR #49's description says mark-all "hits the singleton `notifications_seen` action"; that's inaccurate, the code loops `PATCH` per unread row (`NotificationsDrawer.tsx:198`).
+  - Mark all as read loops single `PATCH`es rather than one bulk request: it reuses the existing CRUD action instead of adding a custom bulk one (CLAUDE.md, standard CRUD actions), and volumes are small (confirmed 2026-12-17; also TICKET-044 Notes & gotchas: "Don't add a server-side bulk-read endpoint", iterate client-side, "with max ~20 items per page that's fine", with `PATCH /api/v1/notifications/read_all` as the follow-up if it's ever hit hard). PR #49's description says mark-all "hits the singleton `notifications_seen` action"; that's inaccurate, the code loops `PATCH` per unread row (`NotificationsDrawer.tsx:200`).
 
 ### 4.3 Clicking a row
 
@@ -254,7 +254,8 @@ space deletes.
 - **Seen has no reader.** The drawer-open sweep writes `seen_at`, but nothing on the client uses it, and the bell counts unread. TICKET-044 described seen as clearing a "subtle indicator" that was never built.
 - **Only the first 20 rows reach the client.** As a result:
   - "View all (N)", the per-group "N NEW" and "this week" count the loaded page only, while `unread_count` is the server total.
-  - Mark all as read can't reach rows past the first 20 (`NotificationsDrawer.tsx:198`).
+  - Mark all as read can't reach rows past the first 20 (`NotificationsDrawer.tsx:200`).
+- **The subheading counts before it knows.** While the list loads it reads "0 unread · 0 this week" above the skeleton: `unreadCount` and the week count default to 0 with no data (`NotificationsDrawer.tsx:193`, `:293`).
 - **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution and a mute change don't broadcast. Another tab or device stays stale until it refetches.
 - **Achievement rows look like plant rows.** The eyebrow falls back to "Plant" because achievement params carry no `plant_nickname`, and every row's avatar is 🌱 (`NotificationItem.tsx:55`, `:62`).
 - **Stale comment.** `usePlants.ts:139` says logging care marks the care-due notification read. It destroys it (§5.4).

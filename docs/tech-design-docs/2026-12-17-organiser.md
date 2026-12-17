@@ -1,7 +1,7 @@
 # Organiser
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-038 R2 Today rewrite (#50, which absorbed plan TICKET-034 / F8), trigger icon and honest Goals placeholder (commit ad27938), widget error states (commit 60c90fb)
+**Built in:** TICKET-038 R2 Today rewrite (#50, which absorbed plan TICKET-034 / F8), trigger icon and honest Goals placeholder (commit ad27938), widget error states (commit 60c90fb), card skeletons (#151, #152)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 2 and 5.
 > **Changing it?** Read 3, 4 and 7.
@@ -51,8 +51,10 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 
 ### 3.3 Data, loading and errors
 
-- **What:** Weather uses `useWeather` (15-minute staleTime, `useWeather.ts:17`); the streak uses `useDashboard()` for today. Both are already cached when you come from Today. A failed weather fetch shows `WidgetError` with retry inside the card. A failed streak keeps the 72px ring and swaps its centre for a retry glyph.
-- **Why:** The streak card budgets for exactly the ring, so a block error would break it (commit 60c90fb). Error-state detail lives in the Today doc §4.7.
+- **What:** Weather uses `useWeather` (15-minute staleTime, `useWeather.ts:17`); the streak uses `useDashboard()` for today. Both are already cached when you come from Today. While loading, the Weather card keeps its real header and shimmers a body shaped like the loaded one (`DialogCard` `loading`, `WeatherWidget.tsx:177`), and the Visit streak card shows the ring with placeholder bars in its centre rather than "0" (`StreakStat.tsx:61`). A failed weather fetch shows `WidgetError` with retry inside the card. A failed streak keeps the 72px ring and swaps its centre for a retry glyph.
+- **Why:**
+  - The streak card budgets for exactly the ring, so a block error would break it (commit 60c90fb). Error-state detail lives in the Today doc §4.7.
+  - Off Today there's no page skeleton covering these queries, so each card carries its own loading state. A ring reading "0" while the dashboard loaded looked like a lost streak (PR #152; CLAUDE.md "Loading states" and "Cards").
 
 ## 4. Decisions and justifications
 
