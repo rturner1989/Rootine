@@ -114,6 +114,16 @@ class Api::V1::PhotosControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body['next_cursor']
   end
 
+  test 'index returns nothing for another users plant_ids' do
+    janes_plant = Plant.create!(space: spaces(:janes_kitchen), species: species(:monstera), nickname: 'Janes Monstera')
+    create_photo(plant: janes_plant, taken_at: 1.day.ago)
+
+    get api_v1_photos_path(plant_ids: janes_plant.id), headers: auth_headers(@john), as: :json
+
+    assert_response :ok
+    assert_empty response.parsed_body['photos']
+  end
+
   private def create_photo(plant:, **attrs)
     plant.plant_photos.create!(
       image: fixture_file_upload('test_plant.jpg', 'image/jpeg'),

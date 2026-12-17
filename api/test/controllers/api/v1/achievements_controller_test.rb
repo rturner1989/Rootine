@@ -61,5 +61,6 @@ class Api::V1::AchievementsControllerTest < ActionDispatch::IntegrationTest
 
     patch api_v1_achievement_path(achievement), headers: auth_headers(@user), as: :json
     assert_response :not_found
+    assert_equal({ 'error' => 'Not found' }, response.parsed_body)
   end
 end

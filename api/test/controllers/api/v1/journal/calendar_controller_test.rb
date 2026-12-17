@@ -6,7 +6,10 @@ require 'test_helper'
 class Api::V1::Journal::CalendarControllerTest < ActionDispatch::IntegrationTest
   include ActionDispatch::TestProcess::FixtureFile
 
+  # Noon keeps every "N days ago" anchor and Date.current on the same
+  # calendar day for the whole test, however close the run is to midnight.
   setup do
+    travel_to Time.current.noon
     @john = users(:john)
     @jane = users(:jane)
     @sir = plants(:sir_plantalot)
@@ -80,5 +83,18 @@ class Api::V1::Journal::CalendarControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, summary['kind_counts']['water']
     assert summary.key?('top_plants')
     assert summary.key?('streak')
+  end
+
+  test 'show returns nothing for another users plant_ids' do
+    janes_plant = Plant.create!(space: spaces(:janes_kitchen), species: species(:monstera), nickname: 'Janes Monstera')
+    janes_plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: 1.day.ago)
+
+    get api_v1_journal_calendar_path(
+      plant_ids: janes_plant.id, date_from: 7.days.ago.to_date.iso8601, date_to: 30.days.from_now.to_date.iso8601
+    ), headers: auth_headers(@john), as: :json
+
+    assert_response :ok
+    assert_empty response.parsed_body['events']
+    assert_empty response.parsed_body['scheduled']
   end
 end

@@ -90,4 +90,14 @@ class Api::V1::JournalControllerTest < ActionDispatch::IntegrationTest
       assert Time.iso8601(entry['occurred_at']) < Time.iso8601(cursor)
     end
   end
+
+  test 'index returns nothing for another users plant_ids' do
+    janes_plant = Plant.create!(space: spaces(:janes_kitchen), species: species(:monstera), nickname: 'Janes Monstera')
+    janes_plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: 1.day.ago)
+
+    get api_v1_journal_path(plant_ids: janes_plant.id), headers: auth_headers(@john), as: :json
+
+    assert_response :ok
+    assert_empty response.parsed_body['entries']
+  end
 end

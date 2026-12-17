@@ -153,7 +153,6 @@ class Achievement < ApplicationRecord
     AchievementNotifier.with(
       record: source,
       achievement_id: id,
-      title: 'Achievement unlocked',
       label: label,
       emoji: emoji,
       url: notification_url

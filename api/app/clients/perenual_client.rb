@@ -73,7 +73,7 @@ class PerenualClient
       description: data['description'],
       care_tips: generate_care_tips(data),
       image_url: data.dig('default_image', 'regular_url'),
-      source: 'perenual',
+      source: Species::PERENUAL_SOURCE,
       external_id: data['id'].to_s
     )
   end

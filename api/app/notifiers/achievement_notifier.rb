@@ -5,6 +5,8 @@
 # Reads label + emoji from the Achievement record itself, so adding a
 # new achievement kind doesn't require a new notifier class.
 class AchievementNotifier < ApplicationNotifier
+  TITLE = 'Achievement unlocked'
+
   deliver_by :action_cable do |config|
     config.channel = 'NotificationsChannel'
     config.stream = -> { recipient }
@@ -15,7 +17,7 @@ class AchievementNotifier < ApplicationNotifier
 
   notification_methods do
     def title
-      params[:title] || 'Achievement unlocked'
+      params[:title] || TITLE
     end
 
     def meta

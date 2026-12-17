@@ -86,6 +86,10 @@ class Species < ApplicationRecord
   HUMIDITY_RANK = { 'dry' => 0, 'average' => 1, 'humid' => 2 }.freeze
 
   STALE_AFTER = 7.days
+  PERENUAL_SOURCE = 'perenual'
+  POPULAR_LIMIT = 10
+  SEARCH_LOCAL_LIMIT = 10
+  SEARCH_RESULTS_LIMIT = 20
 
   # --- Scopes ---
 
@@ -108,7 +112,7 @@ class Species < ApplicationRecord
 
   def self.popular_payload
     Rails.cache.fetch('species:popular:v1', expires_in: 1.hour) do
-      popular.order(:common_name).limit(10).as_json
+      popular.order(:common_name).limit(POPULAR_LIMIT).as_json
     end
   end
 
@@ -176,21 +180,21 @@ class Species < ApplicationRecord
   def self.search_with_api(query, client: PerenualClient.new)
     return [] if query.blank?
 
-    local_results = search(query).limit(10).to_a
+    local_results = search(query).limit(SEARCH_LOCAL_LIMIT).to_a
     seen_external_ids = local_results.filter_map(&:external_id).to_set
 
     perenual_results = client.search(query).filter_map do |result|
       external_id = result['id'].to_s
       next if seen_external_ids.include?(external_id)
 
-      find_by(source: 'perenual', external_id: external_id) || SpeciesSearchResult.new(result)
+      find_by(source: PERENUAL_SOURCE, external_id: external_id) || SpeciesSearchResult.new(result)
     end
 
-    (local_results + perenual_results).first(20)
+    (local_results + perenual_results).first(SEARCH_RESULTS_LIMIT)
   end
 
   def self.find_or_fetch_from_api(perenual_id, fallback: {}, client: PerenualClient.new)
-    existing = find_by(source: 'perenual', external_id: perenual_id.to_s)
+    existing = find_by(source: PERENUAL_SOURCE, external_id: perenual_id.to_s)
     return existing.refresh_if_stale!(client: client) if existing
 
     details = client.details(perenual_id)
@@ -216,7 +220,7 @@ class Species < ApplicationRecord
       common_name: data[:common_name],
       scientific_name: data[:scientific_name].presence,
       image_url: data[:image_url].presence,
-      source: 'perenual',
+      source: PERENUAL_SOURCE,
       external_id: perenual_id.to_s,
       watering_frequency_days: 7,
       feeding_frequency_days: 30

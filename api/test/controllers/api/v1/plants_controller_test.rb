@@ -388,4 +388,49 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal 'overdue', response.parsed_body['water_status']
   end
+
+  test 'create with an unknown species is a 422 on species' do
+    assert_no_difference('Plant.count') do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: @space.id, species_id: Species.maximum(:id) + 1, nickname: 'Ghost' } }, as: :json
+    end
+
+    assert_response :unprocessable_content
+    assert_equal ["isn't in the catalogue"], response.parsed_body['errors']['species']
+  end
+
+  test 'update changes the species' do
+    cactus = species(:cactus)
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { species_id: cactus.id } }, as: :json
+
+    assert_response :ok
+    assert_equal cactus, @plant.reload.species
+  end
+
+  test 'update with an unknown species is a 422 and leaves the plant alone' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { species_id: Species.maximum(:id) + 1, nickname: 'Renamed' } }, as: :json
+
+    assert_response :unprocessable_content
+    assert_equal ["isn't in the catalogue"], response.parsed_body['errors']['species']
+    assert_equal species(:monstera), @plant.reload.species
+    assert_not_equal 'Renamed', @plant.nickname
+  end
+
+  test 'cannot update another users plant' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(users(:jane)), params: { plant: { nickname: 'Stolen' } }, as: :json
+
+    assert_response :not_found
+    assert_equal 'Sir Plantalot', @plant.reload.nickname
+  end
+
+  test 'cannot destroy another users plant' do
+    assert_no_difference('Plant.count') do
+      delete api_v1_plant_path(@plant), headers: auth_headers(users(:jane)), as: :json
+    end
+
+    assert_response :not_found
+  end
 end

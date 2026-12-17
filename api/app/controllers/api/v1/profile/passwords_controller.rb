@@ -4,11 +4,9 @@ module Api
   module V1
     module Profile
       class PasswordsController < Api::V1::BaseController
-        def update
-          unless current_user.authenticate(params[:current_password])
-            return render json: { error: 'Current password is incorrect' }, status: :unprocessable_content
-          end
+        before_action :require_current_password
 
+        def update
           if current_user.update(password_params)
             current_user.revoke_sessions!(except: current_refresh_token)
             render json: { message: 'Password updated — your other devices have been signed out.' }

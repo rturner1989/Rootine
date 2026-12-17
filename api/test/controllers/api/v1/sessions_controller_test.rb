@@ -40,6 +40,16 @@ class Api::V1::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert cookies[:refresh_token].present?
   end
 
+  # The cookie's secure flag follows FORCE_SSL, not the Rails env, so a
+  # production box reached over plain HTTP on a private network can still
+  # sign in.
+  test 'refresh token cookie is not marked secure while force_ssl is off' do
+    post api_v1_session_path, params: { session: { email: 'john@doe.com', password: 'greenthumb99' } }, as: :json
+
+    assert_not Rails.application.config.force_ssl
+    assert_no_match(/;\s*secure/i, response.headers['Set-Cookie'].to_s)
+  end
+
   test 'logout revokes refresh token and clears cookie' do
     post api_v1_session_path, params: { session: { email: 'john@doe.com', password: 'greenthumb99' } }, as: :json
     raw_token = cookies[:refresh_token]
