@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { disconnectCable } from '../api/cable'
-import { getAccessToken, request, setAccessToken } from '../api/client'
+import { request, setAccessToken } from '../api/client'
+import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { authResponseSchema, tokenResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
@@ -103,16 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     enabled: false,
   })
 
-  // A profile only lands in the cache while signed in: a save still in flight
-  // at logout would otherwise write the user back over the cleared cache.
-  const seedProfile = useCallback(
-    (profile: User | null) => {
-      if (profile && !getAccessToken()) return
-
-      queryClient.setQueryData(queryKeys.profile, profile)
-    },
-    [queryClient],
-  )
+  const seedProfile = useCallback((profile: User | null) => writeProfile(queryClient, profile), [queryClient])
 
   const refreshToken = useCallback(async () => {
     try {
