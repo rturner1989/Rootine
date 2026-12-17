@@ -184,6 +184,77 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Sir Plantalot Jr', @plant.reload.nickname
   end
 
+  test 'update moves the plant into another of the users spaces' do
+    bedroom = spaces(:bedroom)
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { space_id: bedroom.id } }, as: :json
+
+    assert_response :ok
+    assert_equal bedroom, @plant.reload.space
+    assert_equal bedroom.id, response.parsed_body['space_id']
+  end
+
+  test 'moving a plant recalculates its schedule from the new space env' do
+    bright_room = spaces(:bedroom)
+    bright_room.update!(light_level: 'bright')
+    expected_days = (@species.watering_frequency_days * (1.0 + Space::LIGHT_MODIFIERS['bright'])).round
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { space_id: bright_room.id } }, as: :json
+
+    assert_response :ok
+    assert_equal expected_days, @plant.reload.calculated_watering_days
+  end
+
+  test 'moving a plant updates both spaces plants_count' do
+    bedroom = spaces(:bedroom)
+    Space.reset_counters(@space.id, :plants)
+    Space.reset_counters(bedroom.id, :plants)
+
+    assert_difference -> { @space.reload.plants_count } => -1, -> { bedroom.reload.plants_count } => 1 do
+      patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+        params: { plant: { space_id: bedroom.id } }, as: :json
+    end
+
+    assert_response :ok
+  end
+
+  test 'saving with the same space reschedules nothing and leaves counts alone' do
+    Space.reset_counters(@space.id, :plants)
+    @plant.update_column(:calculated_watering_days, 99) # rubocop:disable Rails/SkipsModelValidations
+
+    assert_no_difference -> { @space.reload.plants_count } do
+      patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+        params: { plant: { space_id: @space.id, nickname: 'Same Room' } }, as: :json
+    end
+
+    assert_response :ok
+    assert_equal 99, @plant.reload.calculated_watering_days
+  end
+
+  test 'cannot move a plant into another users space' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { space_id: spaces(:janes_kitchen).id, nickname: 'Smuggled' } }, as: :json
+
+    assert_response :not_found
+    @plant.reload
+    assert_equal @space, @plant.space
+    assert_equal 'Sir Plantalot', @plant.nickname
+  end
+
+  test 'cannot move a plant into an archived space' do
+    archived = spaces(:bedroom)
+    archived.archive!
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { space_id: archived.id } }, as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['space'].present?
+    assert_equal @space, @plant.reload.space
+  end
+
   test 'updating space env recalculates schedules of plants in that space' do
     original_days = @plant.calculated_watering_days
 

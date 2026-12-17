@@ -34,6 +34,7 @@ class Plant < ApplicationRecord
   has_many :care_logs, dependent: :destroy
   has_many :plant_photos, dependent: :destroy
   has_many :achievements, as: :source, dependent: :destroy
+  has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
 
   delegate :user, to: :space
 
@@ -46,6 +47,7 @@ class Plant < ApplicationRecord
 
   # --- Validations ---
   validates :nickname, presence: true
+  validate :space_must_be_active, on: :update, if: :will_save_change_to_space_id?
 
   # last_watered_at is allow_nil because set_initial_watered_at fills it
   # at create time; last_fed_at is allow_nil because some species don't
@@ -249,6 +251,10 @@ class Plant < ApplicationRecord
     )
   end
 
+  private def space_must_be_active
+    errors.add(:space, 'is archived') if space&.archived?
+  end
+
   private def set_initial_watered_at
     self.last_watered_at ||= Time.current
   end
@@ -271,7 +277,7 @@ class Plant < ApplicationRecord
   # one behind would mean the next sweep refreshed a cleared notification
   # back into the drawer instead of starting fresh.
   private def clear_care_due(notifier_type)
-    Noticed::Event.where(type: notifier_type, record: self).destroy_all
+    noticed_events.where(type: notifier_type).destroy_all
   end
 
   private def check_plant_created_achievements
