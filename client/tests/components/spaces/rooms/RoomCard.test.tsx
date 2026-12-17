@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../../../src/api/client'
 import RoomCard from '../../../../src/components/spaces/rooms/RoomCard'
 
 const baseProps = {
@@ -10,11 +12,23 @@ const baseProps = {
   count: '3 plants · indoor',
 }
 
+vi.mock('../../../../src/api/client', () => ({ request: vi.fn() }))
+
+const mockedRequest = vi.mocked(request)
+let queryClient: QueryClient
+
+beforeEach(() => {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
+  mockedRequest.mockReset()
+})
+
 function renderRoomCard(props = {}) {
   return render(
-    <MemoryRouter>
-      <RoomCard {...baseProps} {...props} />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <RoomCard {...baseProps} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -60,6 +74,23 @@ describe('RoomCard', () => {
 
     const basilLink = screen.getByRole('link', { name: 'View Basil' })
     expect(basilLink).toHaveAttribute('href', '/plants/22')
+  })
+
+  it("prefetches only the hovered peek plant's detail, once", async () => {
+    mockedRequest.mockResolvedValue({ id: 22 })
+    const peek = [
+      { id: 11, nickname: 'Monty', species: { common_name: 'Monstera' }, urgent: false },
+      { id: 22, nickname: 'Basil', species: { common_name: 'Basil' }, urgent: false },
+    ]
+    renderRoomCard({ peek })
+    const basilLink = screen.getByRole('link', { name: 'View Basil' })
+
+    fireEvent.pointerEnter(basilLink, { pointerType: 'mouse' })
+    fireEvent.focus(basilLink)
+
+    await waitFor(() => expect(queryClient.getQueryData(['plants', 22])).toEqual({ id: 22 }))
+    expect(mockedRequest).toHaveBeenCalledTimes(1)
+    expect(mockedRequest).toHaveBeenCalledWith('/api/v1/plants/22', expect.anything())
   })
 
   it('renders the +N chip as a link to the space-filtered list view', () => {
