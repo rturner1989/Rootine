@@ -2,9 +2,9 @@ import { useEffect, useId, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useLogCare } from '../../hooks/usePlants'
+import { useToday } from '../../hooks/useToday'
 import type { CareType } from '../../types/careLog'
 import type { Plant } from '../../types/plant'
-import { todayISO } from '../../utils/dateInput'
 import DateInput from '../form/DateInput'
 import SegmentedControl from '../form/SegmentedControl'
 import Textarea from '../form/Textarea'
@@ -42,7 +42,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
   const toast = useToast()
   const titleId = useId()
   const logCare = useLogCare(plant?.id)
-  const today = todayISO()
+  const today = useToday()
 
   const [careType, setCareType] = useState<CareType>(defaultCareType)
   const [performedOn, setPerformedOn] = useState(today)
@@ -51,10 +51,10 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
   useEffect(() => {
     if (open) {
       setCareType(defaultCareType)
-      setPerformedOn(todayISO())
+      setPerformedOn(today)
       setNotes('')
     }
-  }, [open, defaultCareType])
+  }, [open, defaultCareType, today])
 
   const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
     action: async () => {
