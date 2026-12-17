@@ -46,6 +46,21 @@ class PlantTest < ActiveSupport::TestCase
     assert plant.errors[:last_fed_at].any?
   end
 
+  test 'rejects a future acquired_at' do
+    plant = @space.plants.new(nickname: 'Not Yet', species: @species, acquired_at: Date.current + 1)
+
+    assert_not plant.valid?
+    assert_includes plant.errors[:acquired_at], "can't be in the future"
+  end
+
+  test 'accepts an acquired_at of today, years ago, or none' do
+    [Date.current, 5.years.ago.to_date, nil].each do |acquired_at|
+      plant = @space.plants.new(nickname: 'Old Friend', species: @species, acquired_at: acquired_at)
+
+      assert plant.valid?, "expected acquired_at #{acquired_at.inspect} to be valid"
+    end
+  end
+
   test 'accepts nil last_fed_at (non-feeding species)' do
     plant = @space.plants.new(nickname: 'Cactus Like', species: @species, last_fed_at: nil)
     assert plant.valid?

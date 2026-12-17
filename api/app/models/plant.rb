@@ -62,6 +62,7 @@ class Plant < ApplicationRecord
             comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
             allow_nil: true,
             if: :last_fed_at_changed?
+  validates :acquired_at, comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future }, allow_nil: true
 
   # --- Callbacks ---
   before_save :calculate_schedule, if: :should_recalculate?

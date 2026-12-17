@@ -41,6 +41,10 @@ en:
             performed_at:
               in_future: "can't be in the future"
               older_than_lookback: "can't be more than 12 months ago"
+        plant:
+          attributes:
+            acquired_at:
+              in_future: "can't be in the future"
         user:
           attributes:
             password_confirmation:
