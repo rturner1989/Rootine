@@ -2,7 +2,7 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useCallback, useEffect, useId, useRef } from 'react'
+import { useEffect, useEffectEvent, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import useFocusTrap from '../../hooks/useFocusTrap'
 import Action from './Action'
@@ -124,7 +124,7 @@ export default function Dialog({
   // dialog while a text input is focused makes the keyboard flicker
   // open/closed during the unmount. Blurring first dismisses the
   // keyboard cleanly, then we run the consumer's onClose.
-  const requestClose = useCallback(() => {
+  const requestClose = () => {
     if (
       typeof document !== 'undefined' &&
       document.activeElement instanceof HTMLElement &&
@@ -133,7 +133,9 @@ export default function Dialog({
       document.activeElement.blur()
     }
     onCloseRef.current?.()
-  }, [])
+  }
+
+  const closeOnEscape = useEffectEvent(requestClose)
 
   // Tab-wrap lives in useFocusTrap; this effect owns the rest of the
   // modal focus contract — Escape to close, initial focus into the card,
@@ -146,7 +148,7 @@ export default function Dialog({
     cardRef.current?.focus()
 
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') requestClose()
+      if (event.key === 'Escape') closeOnEscape()
     }
     document.addEventListener('keydown', handleEscape)
     return () => {
@@ -164,7 +166,7 @@ export default function Dialog({
         target.focus()
       }
     }
-  }, [open, requestClose])
+  }, [open])
 
   const handleDragEnd: DragEndHandler = (_event, info) => {
     if (info.offset.y > 100 || info.velocity.y > 500) {

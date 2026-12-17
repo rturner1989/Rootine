@@ -1,6 +1,6 @@
 import { AnimatePresence, type MotionValue, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Action from './Action'
 
 const SIZES = {
@@ -71,17 +71,13 @@ function magnifyFalloff(dimensions: WheelDimensions): number {
 // timeout-with-cleanup would mean closing the wheel mid-orbit cancels
 // the flip, leaving the wheel stuck in orbit-mode forever.
 function useFirstOpen(open: boolean): boolean {
-  const seenRef = useRef(false)
-  const [, forceRerender] = useState(0)
+  const [seen, setSeen] = useState(false)
 
   useEffect(() => {
-    if (open && !seenRef.current) {
-      seenRef.current = true
-      forceRerender((n) => n + 1)
-    }
+    if (open) setSeen(true)
   }, [open])
 
-  return !seenRef.current
+  return !seen
 }
 
 export type RadialWheelSpoke = {
@@ -251,25 +247,18 @@ export default function RadialWheel({
   const isControlled = openProp !== undefined
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const open = isControlled ? openProp : internalOpen
-  // Functional updater path reads from setInternalOpen's closure, so
-  // we don't need internalOpen in the dependency list — that would
-  // recreate setOpen every render and thrash any consumer memoising
-  // on its identity.
-  const setOpen = useCallback(
-    (next: OpenUpdater) => {
-      if (isControlled) {
-        const value = typeof next === 'function' ? next(openProp) : next
-        onOpenChange?.(value)
-        return
-      }
-      setInternalOpen((current) => {
-        const value = typeof next === 'function' ? next(current) : next
-        onOpenChange?.(value)
-        return value
-      })
-    },
-    [isControlled, onOpenChange, openProp],
-  )
+  const setOpen = (next: OpenUpdater) => {
+    if (isControlled) {
+      const value = typeof next === 'function' ? next(openProp) : next
+      onOpenChange?.(value)
+      return
+    }
+    setInternalOpen((current) => {
+      const value = typeof next === 'function' ? next(current) : next
+      onOpenChange?.(value)
+      return value
+    })
+  }
   const [focusedIndex, setFocusedIndex] = useState(-1)
   const [tappedSpokeId, setTappedSpokeId] = useState<string | null>(null)
   const internalFirstOpen = useFirstOpen(open)
@@ -318,17 +307,19 @@ export default function RadialWheel({
     }
   }, [open, mouseX, mouseY])
 
+  const closeWheel = useEffectEvent(() => setOpen(false))
+
   useEffect(() => {
     if (!open) return
     function handlePointer(event: PointerEvent) {
       if (!(event.target instanceof Node) || !containerRef.current?.contains(event.target)) {
-        setOpen(false)
+        closeWheel()
       }
     }
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        setOpen(false)
+        closeWheel()
         centreButtonRef.current?.focus()
         return
       }
@@ -343,7 +334,7 @@ export default function RadialWheel({
       document.removeEventListener('pointerdown', handlePointer)
       document.removeEventListener('keydown', handleKey)
     }
-  }, [open, spokes.length, setOpen])
+  }, [open, spokes.length])
 
   function handleCentreClick() {
     setOpen((current) => !current)

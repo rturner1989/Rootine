@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
@@ -66,7 +66,7 @@ export default function ActionWheel({
   // Persists across portal mount cycles — RadialWheel re-mounts every
   // time the wheel opens, so its internal first-open detection resets
   // and the orbit choreography would replay forever. We track here.
-  const firstOpenSeenRef = useRef(false)
+  const [firstOpenSeen, setFirstOpenSeen] = useState(false)
 
   useEffect(() => {
     if (!open) {
@@ -102,16 +102,10 @@ export default function ActionWheel({
   // Mark orbit as seen after first successful open. Subsequent opens
   // skip orbit and use quick-reveal stagger.
   useEffect(() => {
-    if (open) firstOpenSeenRef.current = true
+    if (open) setFirstOpenSeen(true)
   }, [open])
 
-  // Stable derived spoke list — only the `primary` flag varies with
-  // primaryAction, so memoising prevents RadialWheel from re-running
-  // its layout calculations on every parent render.
-  const spokes = useMemo(
-    () => PLANT_ACTION_SPOKES.map((spoke) => ({ ...spoke, primary: spoke.id === primaryAction })),
-    [primaryAction],
-  )
+  const spokes = PLANT_ACTION_SPOKES.map((spoke) => ({ ...spoke, primary: spoke.id === primaryAction }))
 
   function handleSpoke(spokeId: string) {
     onOpenChange?.(false)
@@ -169,7 +163,7 @@ export default function ActionWheel({
                 onSpoke={handleSpoke}
                 open
                 onOpenChange={onOpenChange}
-                firstOpenSeen={firstOpenSeenRef.current}
+                firstOpenSeen={firstOpenSeen}
               />
             </motion.div>
           </div>

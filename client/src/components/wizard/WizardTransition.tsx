@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // The animated step swap shared by the modal wizards (WizardDialog → AddSpace,
 // and AddPlantDialog). Crossfades `children` on `currentKey` change and
@@ -26,8 +26,6 @@ export type WizardTransitionProps = {
 export default function WizardTransition({ currentKey, children, animateHeight = true }: WizardTransitionProps) {
   const observerRef = useRef<ResizeObserver | null>(null)
   const heightsRef = useRef<Record<string | number, number>>({})
-  const currentKeyRef = useRef(currentKey)
-  currentKeyRef.current = currentKey
   const shouldReduceMotion = useReducedMotion()
   const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' as const }
   const [height, setHeight] = useState<number | null>(null)
@@ -40,12 +38,12 @@ export default function WizardTransition({ currentKey, children, animateHeight =
     if (cached != null) setHeight(cached)
   }, [currentKey, animateHeight])
 
-  const measure = useCallback((node: HTMLDivElement | null) => {
+  function measure(node: HTMLDivElement | null) {
     observerRef.current?.disconnect()
     observerRef.current = null
     if (!node) return
     const apply = (value: number) => {
-      heightsRef.current[currentKeyRef.current] = value
+      heightsRef.current[currentKey] = value
       setHeight(value)
     }
     apply(node.offsetHeight)
@@ -53,7 +51,7 @@ export default function WizardTransition({ currentKey, children, animateHeight =
       observerRef.current = new ResizeObserver(([entry]) => apply(entry.contentRect.height))
       observerRef.current.observe(node)
     }
-  }, [])
+  }
 
   if (!animateHeight) {
     return (

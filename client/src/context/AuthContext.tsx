@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { z } from 'zod'
 import { disconnectCable } from '../api/cable'
 import { request, setAccessToken } from '../api/client'
@@ -104,9 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     enabled: false,
   })
 
-  const seedProfile = useCallback((profile: User | null) => writeProfile(queryClient, profile), [queryClient])
+  const seedProfile = (profile: User | null) => writeProfile(queryClient, profile)
 
-  const refreshToken = useCallback(async () => {
+  const refreshToken = async () => {
     try {
       const response = await fetch('/api/v1/token', {
         method: 'POST',
@@ -152,91 +152,80 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionHint(false)
       return false
     }
-  }, [seedProfile])
+  }
+
+  const restoreSession = useEffectEvent(() => refreshToken())
 
   useEffect(() => {
     if (!hasSessionHint()) {
       setLoading(false)
       return
     }
-    refreshToken().finally(() => setLoading(false))
-  }, [refreshToken])
+    restoreSession().finally(() => setLoading(false))
+  }, [])
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const data = await request('/api/v1/session', authResponseSchema, {
-        method: 'POST',
-        body: JSON.stringify({ session: { email, password } }),
-      })
-      setAccessToken(data.access_token)
-      seedProfile(data.user)
-      setSessionHint(true)
-      return data.user
-    },
-    [seedProfile],
-  )
+  const login = async (email: string, password: string) => {
+    const data = await request('/api/v1/session', authResponseSchema, {
+      method: 'POST',
+      body: JSON.stringify({ session: { email, password } }),
+    })
+    setAccessToken(data.access_token)
+    seedProfile(data.user)
+    setSessionHint(true)
+    return data.user
+  }
 
-  const register = useCallback(
-    async (name: string, email: string, password: string, passwordConfirmation: string) => {
-      const data = await request('/api/v1/registration', authResponseSchema, {
-        method: 'POST',
-        body: JSON.stringify({
-          user: { name, email, password, password_confirmation: passwordConfirmation },
-        }),
-      })
-      setAccessToken(data.access_token)
-      seedProfile(data.user)
-      setSessionHint(true)
-      return data.user
-    },
-    [seedProfile],
-  )
+  const register = async (name: string, email: string, password: string, passwordConfirmation: string) => {
+    const data = await request('/api/v1/registration', authResponseSchema, {
+      method: 'POST',
+      body: JSON.stringify({
+        user: { name, email, password, password_confirmation: passwordConfirmation },
+      }),
+    })
+    setAccessToken(data.access_token)
+    seedProfile(data.user)
+    setSessionHint(true)
+    return data.user
+  }
 
-  const markOnboarded = useCallback(async () => {
+  const markOnboarded = async () => {
     seedProfile(
       await request('/api/v1/onboarding/completion', userSchema, {
         method: 'POST',
         body: JSON.stringify({}),
       }),
     )
-  }, [seedProfile])
+  }
 
   // Used by the onboarding wizard, which writes intent/step without the
   // Me page's mutation hooks. Patches the same cache everyone reads.
-  const updateUser = useCallback(
-    async (data: ProfileUpdate) => {
-      const updatedUser = await request('/api/v1/profile', userSchema, {
-        method: 'PATCH',
-        body: JSON.stringify({ user: data }),
-      })
-      seedProfile(updatedUser)
-      return updatedUser
-    },
-    [seedProfile],
-  )
+  const updateUser = async (data: ProfileUpdate) => {
+    const updatedUser = await request('/api/v1/profile', userSchema, {
+      method: 'PATCH',
+      body: JSON.stringify({ user: data }),
+    })
+    seedProfile(updatedUser)
+    return updatedUser
+  }
 
-  const logout = useCallback(async () => {
+  const logout = async () => {
     try {
       await request('/api/v1/session', z.void(), { method: 'DELETE' })
     } catch {
       // Expired tokens 401 here — still safe to clear local state below.
-    } finally {
-      setAccessToken(null)
-      setSessionHint(false)
-      // Null the profile before clearing, not after: clear() detaches
-      // this observer, so a write that follows it never reaches the one
-      // reading user. This order leaves user null and the rest of the
-      // cache wiped so nothing leaks to the next sign-in.
-      seedProfile(null)
-      queryClient.clear()
-      disconnectCable()
     }
-  }, [queryClient, seedProfile])
+    setAccessToken(null)
+    setSessionHint(false)
+    // Null the profile before clearing, not after: clear() detaches
+    // this observer, so a write that follows it never reaches the one
+    // reading user. This order leaves user null and the rest of the
+    // cache wiped so nothing leaks to the next sign-in.
+    seedProfile(null)
+    queryClient.clear()
+    disconnectCable()
+  }
 
-  const value = useMemo(
-    () => ({ user: user ?? null, loading, login, register, logout, refreshToken, markOnboarded, updateUser }),
-    [user, loading, login, register, logout, refreshToken, markOnboarded, updateUser],
-  )
+  const value = { user: user ?? null, loading, login, register, logout, refreshToken, markOnboarded, updateUser }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

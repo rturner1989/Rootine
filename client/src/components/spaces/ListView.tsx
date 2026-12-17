@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
 import { useSearchState } from '../../hooks/useSearch'
 import type { Plant } from '../../types/plant'
@@ -47,18 +47,7 @@ export default function ListView({
   const trimmedQuery = effectiveQuery.trim().toLowerCase()
   const hasActiveFilter = Boolean(filteredSpaceId) || trimmedQuery.length > 0
 
-  const groups = useMemo(() => {
-    let visibleSpaces = spaces
-    if (filteredSpaceId) {
-      visibleSpaces = spaces.filter((space) => space.id === filteredSpaceId)
-    } else if (trimmedQuery) {
-      visibleSpaces = spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
-    }
-    return visibleSpaces.map((space) => ({
-      space,
-      plants: plants.filter((plant) => plant.space?.id === space.id),
-    }))
-  }, [spaces, plants, filteredSpaceId, trimmedQuery])
+  const groups = groupPlantsBySpace(spaces, plants, filteredSpaceId, trimmedQuery)
 
   function toggleSpace(spaceId: number) {
     setOpenSpaceId((current) => (current === spaceId ? null : spaceId))
@@ -118,4 +107,17 @@ export default function ListView({
       </Card.Body>
     </Card>
   )
+}
+
+function groupPlantsBySpace(spaces: Space[], plants: Plant[], filteredSpaceId: number | null, trimmedQuery: string) {
+  let visibleSpaces = spaces
+  if (filteredSpaceId) {
+    visibleSpaces = spaces.filter((space) => space.id === filteredSpaceId)
+  } else if (trimmedQuery) {
+    visibleSpaces = spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
+  }
+  return visibleSpaces.map((space) => ({
+    space,
+    plants: plants.filter((plant) => plant.space?.id === space.id),
+  }))
 }

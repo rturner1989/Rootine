@@ -1,4 +1,3 @@
-import { useCallback } from 'react'
 import { useToast } from '../context/ToastContext'
 import { ValidationError } from '../errors/ValidationError'
 import { useUploadPhoto } from './usePhotos'
@@ -16,7 +15,7 @@ export function usePhotoPicker(plantId: number | undefined) {
   const upload = useUploadPhoto()
   const toast = useToast()
 
-  const openPicker = useCallback(() => {
+  const openPicker = () => {
     if (!plantId) return
     const input = document.createElement('input')
     input.type = 'file'
@@ -45,7 +44,7 @@ export function usePhotoPicker(plantId: number | undefined) {
     )
     document.body.appendChild(input)
     input.click()
-  }, [plantId, upload, toast])
+  }
 
   return { openPicker, isUploading: upload.isPending }
 }

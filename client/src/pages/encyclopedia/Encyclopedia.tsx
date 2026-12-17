@@ -1,5 +1,4 @@
 import { faLayerGroup, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons'
-import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import EncyclopediaFilter from '../../components/encyclopedia/EncyclopediaFilter'
 import {
@@ -38,11 +37,8 @@ export default function Encyclopedia() {
   })
   const grouped = useEncyclopediaGrouped(filters, { enabled: !searching && view === 'spaces' })
 
-  const clearSearch = useCallback(() => setQuery(''), [setQuery])
-  const renderResults = useCallback(
-    ({ query: drawerQuery }: { query: string }) => <SpeciesSearchResults query={drawerQuery} />,
-    [],
-  )
+  const clearSearch = () => setQuery('')
+  const renderResults = ({ query: drawerQuery }: { query: string }) => <SpeciesSearchResults query={drawerQuery} />
 
   useRegisterSearchScope({
     placeholder: 'Search all species…',

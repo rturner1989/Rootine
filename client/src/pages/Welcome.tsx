@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   getIntentConfig,
@@ -29,6 +29,10 @@ const STEP_TILE_PLACEHOLDERS = [1, 2, 3, 4]
 
 // Rendered inside WizardCard rather than in place of the wizard, so the card
 // frame and progress strip hold still while a resumed step's spaces load.
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback
+}
+
 function renderStepLoading() {
   return (
     <Skeleton.Region label="Loading your spaces…" className="flex-1 flex flex-col items-center gap-4 min-h-0">
@@ -72,64 +76,50 @@ export default function Welcome() {
   const { data: existingSpaces } = useSpaces({ enabled: !user?.onboarded })
   useSpeciesSearch('')
 
-  const goToStep = useCallback(
-    (target: number) => {
-      navigate(pathForStep(target))
-    },
-    [navigate],
-  )
+  function goToStep(target: number) {
+    navigate(pathForStep(target))
+  }
 
-  const persistStepReached = useCallback(
-    async (target: number) => {
-      try {
-        await updateUser({ onboarding_step_reached: target })
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Couldn't save your progress — try again.")
-      }
-    },
-    [updateUser, toast],
-  )
+  async function persistStepReached(target: number) {
+    try {
+      await updateUser({ onboarding_step_reached: target })
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save your progress — try again."))
+    }
+  }
 
-  const handleNext = useCallback(() => {
+  function handleNext() {
     const target = nextVisibleStep(step, intent)
     if (target === step) return
     goToStep(target)
     persistStepReached(target)
-  }, [step, intent, goToStep, persistStepReached])
+  }
 
-  const handleBack = useCallback(() => {
-    const target = previousVisibleStep(step, intent)
-    goToStep(target)
-  }, [step, intent, goToStep])
+  function handleBack() {
+    goToStep(previousVisibleStep(step, intent))
+  }
 
-  const handleSetIntent = useCallback(
-    async (chosenIntent: OnboardingIntent) => {
-      try {
-        await updateUser({ onboarding_intent: chosenIntent, onboarding_step_reached: 2 })
-        goToStep(2)
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Couldn't save your intent — try again.")
-      }
-    },
-    [updateUser, goToStep, toast],
-  )
+  async function handleSetIntent(chosenIntent: OnboardingIntent) {
+    try {
+      await updateUser({ onboarding_intent: chosenIntent, onboarding_step_reached: 2 })
+      goToStep(2)
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save your intent — try again."))
+    }
+  }
 
-  const handlePlantsAdded = useCallback(() => {
-    handleNext()
-  }, [handleNext])
-
-  const handleFinish = useCallback(async () => {
+  async function handleFinish() {
+    const route = intentConfig?.completionRoute ?? '/'
     setFinishing(true)
     try {
       await markOnboarded()
       localStorage.setItem('plantcare_tour_pending', 'true')
-      const route = intentConfig?.completionRoute ?? '/'
       navigate(route, { replace: true })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't finish setup — please try again")
+      toast.error(errorMessage(err, "Couldn't finish setup — please try again"))
       setFinishing(false)
     }
-  }, [markOnboarded, navigate, intentConfig, toast])
+  }
 
   const needsSpaces = step === 2 || step === 3 || step === 4
 
@@ -138,8 +128,7 @@ export default function Welcome() {
     if (step === 0) return <Step0Welcome onNext={handleNext} />
     if (step === 1) return <Step1Intent initialIntent={intent} onBack={handleBack} onContinue={handleSetIntent} />
     if (step === 2) return <Step2Spaces onBack={handleBack} onComplete={handleNext} />
-    if (step === 3)
-      return <Step3Plants availableSpaces={existingSpaces} onBack={handleBack} onComplete={handlePlantsAdded} />
+    if (step === 3) return <Step3Plants availableSpaces={existingSpaces} onBack={handleBack} onComplete={handleNext} />
     if (step === 4) return <Step4Environment onBack={handleBack} onContinue={handleNext} />
     if (step === 5) return <Step5Stakes onBack={handleBack} onContinue={handleNext} />
     if (step === 6) return <Step6Journal onBack={handleBack} onContinue={handleNext} />

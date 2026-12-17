@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useState } from 'react'
 
 type OrganiserContextValue = {
   open: boolean
@@ -11,10 +11,10 @@ export const OrganiserContext = createContext<OrganiserContextValue | null>(null
 export function OrganiserProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
 
-  const openDrawer = useCallback(() => setOpen(true), [])
-  const closeDrawer = useCallback(() => setOpen(false), [])
+  const openDrawer = () => setOpen(true)
+  const closeDrawer = () => setOpen(false)
 
-  const value = useMemo(() => ({ open, openDrawer, closeDrawer }), [open, openDrawer, closeDrawer])
+  const value = { open, openDrawer, closeDrawer }
 
   return <OrganiserContext.Provider value={value}>{children}</OrganiserContext.Provider>
 }

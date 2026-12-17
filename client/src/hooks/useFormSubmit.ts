@@ -1,8 +1,9 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import { RateLimitError } from '../errors/RateLimitError'
 import { ValidationError } from '../errors/ValidationError'
 import type { FieldError } from '../types/form'
+import { attempt } from '../utils/attempt'
 
 type FieldErrors = Record<string, FieldError['message']>
 
@@ -80,44 +81,49 @@ export function useFormSubmit({ action, successMessage, errorMessage, errorField
     firstInvalid?.focus()
   }, [fieldErrors])
 
+  function reportError(err: unknown) {
+    if (err instanceof ValidationError) {
+      setFieldErrors(err.fields)
+      return
+    }
+
+    const message = (err instanceof Error ? err.message : undefined) || errorMessage || 'Something went wrong'
+    // Rate limits are self-healing after a short cooldown — yellow,
+    // not red. Everything else is a real error.
+    if (err instanceof RateLimitError) {
+      toast.warning(message)
+    } else {
+      toast.error(message)
+    }
+    if (errorField) {
+      // Sets aria-invalid on the mapped field; the fieldErrors useEffect
+      // above then picks it up and focuses it like a validation error.
+      setFieldErrors({ [errorField]: message })
+    } else {
+      formRef.current?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setSubmitting(true)
     setFieldErrors({})
-    try {
+    const failure = await attempt(async () => {
       await action()
       if (successMessage) {
         toast.success(successMessage)
       }
       onSuccess?.()
-    } catch (err) {
-      if (err instanceof ValidationError) {
-        setFieldErrors(err.fields)
-      } else {
-        const message = (err instanceof Error ? err.message : undefined) || errorMessage || 'Something went wrong'
-        // Rate limits are self-healing after a short cooldown — yellow,
-        // not red. Everything else is a real error.
-        if (err instanceof RateLimitError) {
-          toast.warning(message)
-        } else {
-          toast.error(message)
-        }
-        if (errorField) {
-          // Sets aria-invalid on the mapped field; the fieldErrors useEffect
-          // above then picks it up and focuses it like a validation error.
-          setFieldErrors({ [errorField]: message })
-        } else {
-          formRef.current?.querySelector<HTMLElement>('input, textarea, select')?.focus()
-        }
-      }
-    } finally {
-      setSubmitting(false)
-    }
+    })
+    if (failure) reportError(failure.error)
+    setSubmitting(false)
   }
 
   // For dialogs that stay mounted while closed: a field error from the last
   // attempt would otherwise still be showing when they reopen.
-  const clearFieldErrors = useCallback(() => setFieldErrors({}), [])
+  function clearFieldErrors() {
+    setFieldErrors({})
+  }
 
   return { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef }
 }
