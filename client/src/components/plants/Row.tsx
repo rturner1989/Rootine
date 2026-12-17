@@ -1,3 +1,5 @@
+import { plantQuery } from '../../hooks/usePlants'
+import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
 import type { Plant } from '../../types/plant'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
@@ -67,10 +69,12 @@ export default function Row({ plant }: RowProps) {
   const nextCare = nextCareLabelFor(plant)
   const moodClasses = MOOD_VARIANT[mood] ?? MOOD_VARIANT.thriving
   const speciesName = plant.species?.common_name
+  const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
 
   return (
     <Action
       to={`/plants/${plant.id}`}
+      {...prefetchHandlers}
       variant="unstyled"
       className="grid grid-cols-[40px_1fr_140px_24px] sm:grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-4 sm:px-[18px] py-2.5 border-t border-paper-edge first:border-t-0 hover:bg-paper-deep transition-colors text-left"
     >

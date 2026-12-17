@@ -1,7 +1,10 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../../src/api/client'
 import Row from '../../../src/components/plants/Row'
+import { usePlant } from '../../../src/hooks/usePlants'
 import type { Plant } from '../../../src/types/plant'
 import type { Space } from '../../../src/types/space'
 import type { Species } from '../../../src/types/species'
@@ -72,11 +75,32 @@ function plantFixture(overrides: Partial<Plant> = {}): Plant {
   }
 }
 
+vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
+
+const mockedRequest = vi.mocked(request)
+let queryClient: QueryClient
+
+beforeEach(() => {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
+  mockedRequest.mockReset()
+})
+
+function PlantPage() {
+  const { id } = useParams()
+  const { data: plant } = usePlant(id)
+  return <p>{plant ? `Detail for ${plant.nickname}` : 'Loading plant'}</p>
+}
+
 function renderRow(plant: Plant) {
   return render(
-    <MemoryRouter>
-      <Row plant={plant} />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Row plant={plant} />} />
+          <Route path="/plants/:id" element={<PlantPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -130,5 +154,45 @@ describe('Row', () => {
     const { container } = renderRow(baseHealthy)
     const moodDot = container.querySelector('.ring-leaf')
     expect(moodDot).toBeInTheDocument()
+  })
+
+  describe('prefetching the plant detail on intent', () => {
+    it('loads the plant detail key, and only that, when hovered twice', async () => {
+      mockedRequest.mockResolvedValue(baseHealthy)
+      renderRow(baseHealthy)
+      const row = screen.getByRole('link', { name: /Monty/ })
+
+      fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+      fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+
+      await waitFor(() => expect(queryClient.getQueryData(['plants', 1])).toEqual(baseHealthy))
+      expect(mockedRequest).toHaveBeenCalledTimes(1)
+      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/plants/1', expect.anything())
+    })
+
+    it('opens the detail page from the prefetched entry without a second request', async () => {
+      mockedRequest.mockResolvedValue(baseHealthy)
+      renderRow(baseHealthy)
+      const row = screen.getByRole('link', { name: /Monty/ })
+
+      fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+      await waitFor(() => expect(queryClient.getQueryData(['plants', 1])).toEqual(baseHealthy))
+      fireEvent.click(row)
+
+      expect(screen.getByText('Detail for Monty')).toBeInTheDocument()
+      expect(mockedRequest).toHaveBeenCalledTimes(1)
+    })
+
+    it('joins the in-flight prefetch when clicked before it lands', async () => {
+      mockedRequest.mockResolvedValue(baseHealthy)
+      renderRow(baseHealthy)
+      const row = screen.getByRole('link', { name: /Monty/ })
+
+      fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+      fireEvent.click(row)
+
+      expect(await screen.findByText('Detail for Monty')).toBeInTheDocument()
+      expect(mockedRequest).toHaveBeenCalledTimes(1)
+    })
   })
 })

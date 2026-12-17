@@ -3,8 +3,9 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
-import { useJournalCalendar } from '../../src/hooks/useJournalCalendar'
+import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../src/hooks/useJournalCalendar'
 import type { JournalCalendarResponse, JournalCalendarSummary } from '../../src/types/journal'
+import { gridRange } from '../../src/utils/calendarGrid'
 
 // useJournalCalendar only reads `request` — the mock omits setAccessToken/getAccessToken.
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
@@ -84,5 +85,61 @@ describe('useJournalCalendar', () => {
     rerender({ range: { from: '2025-09-29', to: '2025-11-09' } })
     await waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(2))
     expect(lastUrl()).toContain('date_from=2025-09-29')
+  })
+})
+
+describe('usePrefetchAdjacentMonths', () => {
+  const EMPTY_RESPONSE = { events: [], scheduled: [], summary: EMPTY_SUMMARY } satisfies JournalCalendarResponse
+  const requestedFroms = () =>
+    mockedRequest.mock.calls.map(([url]) => new URLSearchParams(String(url).split('?')[1]).get('date_from'))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedRequest.mockResolvedValue(EMPTY_RESPONSE)
+  })
+
+  // Mirrors Entries' wiring: the neighbours wait for the visible month to settle.
+  function useMonthCalendar(month: Date, filters = {}) {
+    const current = useJournalCalendar(gridRange(month), filters)
+    usePrefetchAdjacentMonths(month, filters, { enabled: current.isSuccess && !current.isPlaceholderData })
+    return current
+  }
+
+  it('loads the previous and next month grids once the visible month settles', async () => {
+    const september = new Date(2025, 8, 15)
+    renderHook(() => useMonthCalendar(september, { kinds: ['water'] }), { wrapper: makeWrapper() })
+
+    await waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(3))
+    expect(requestedFroms()).toEqual([
+      gridRange(september).from,
+      gridRange(new Date(2025, 7, 1)).from,
+      gridRange(new Date(2025, 9, 1)).from,
+    ])
+    for (const [url] of mockedRequest.mock.calls) expect(url).toContain('kinds=water')
+  })
+
+  it('fetches nothing while disabled', async () => {
+    renderHook(() => usePrefetchAdjacentMonths(new Date(2025, 8, 15), {}, { enabled: false }), {
+      wrapper: makeWrapper(),
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(mockedRequest).not.toHaveBeenCalled()
+  })
+
+  it('pages onto a prefetched month without waiting on its request', async () => {
+    const { result, rerender } = renderHook(({ month }) => useMonthCalendar(month), {
+      wrapper: makeWrapper(),
+      initialProps: { month: new Date(2025, 8, 15) },
+    })
+    await waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    rerender({ month: new Date(2025, 9, 1) })
+
+    expect(result.current.isPlaceholderData).toBe(false)
+    expect(result.current.isFetching).toBe(false)
+    await waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(4))
+    expect(requestedFroms().at(-1)).toBe(gridRange(new Date(2025, 10, 1)).from)
   })
 })
