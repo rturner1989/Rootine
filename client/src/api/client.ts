@@ -17,6 +17,15 @@ function isFieldKeyedErrorsObject(errors: unknown): errors is Record<string, unk
   return errors !== null && typeof errors === 'object' && !Array.isArray(errors) && Object.keys(errors).length > 0
 }
 
+// Rails sends each failed rule as a fragment that reads after the field's
+// label ("is too short", "can't be blank"), so several join into one clause.
+const FIELD_MESSAGE_LIST = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
+
+function fieldMessage(messages: unknown): string {
+  if (Array.isArray(messages)) return FIELD_MESSAGE_LIST.format(messages.map(String))
+  return String(messages)
+}
+
 let accessToken: string | null = null
 
 export function setAccessToken(newAccessToken: string | null): void {
@@ -158,7 +167,7 @@ export async function request<Schema extends z.ZodType>(
       const fields: Record<string, string> = {}
       for (const [snakeField, messages] of Object.entries(body.errors)) {
         const camelField = snakeToCamel(snakeField)
-        fields[camelField] = Array.isArray(messages) ? messages[0] : String(messages)
+        fields[camelField] = fieldMessage(messages)
       }
       throw withHttpMeta(new ValidationError(fields), response.status, body)
     }

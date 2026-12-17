@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { request, setAccessToken, setSessionExpiredHandler } from '../../src/api/client'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
+import { ValidationError } from '../../src/errors/ValidationError'
 
 function jsonResponse(status: number, body: unknown = {}) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
@@ -68,5 +69,43 @@ describe('request — session expiry', () => {
 
     await expect(request('/api/v1/plants', z.object({ ok: z.boolean() }))).resolves.toEqual({ ok: true })
     expect(onSessionExpired).not.toHaveBeenCalled()
+  })
+})
+
+describe('request — field validation errors', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps every message a field failed on, not just the first', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(422, {
+          errors: { password: ["can't be blank", 'is too short (minimum is 8 characters)'], email: ['is invalid'] },
+        }),
+      ),
+    )
+
+    const failure = request('/api/v1/registration', z.unknown(), { method: 'POST' })
+
+    await expect(failure).rejects.toBeInstanceOf(ValidationError)
+    await expect(failure).rejects.toMatchObject({
+      fields: {
+        password: "can't be blank and is too short (minimum is 8 characters)",
+        email: 'is invalid',
+      },
+    })
+  })
+
+  it('lists three or more messages as one clause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(422, { errors: { nickname: ['is taken', 'is too long', 'has spaces'] } })),
+    )
+
+    await expect(request('/api/v1/plants', z.unknown(), { method: 'POST' })).rejects.toMatchObject({
+      fields: { nickname: 'is taken, is too long, and has spaces' },
+    })
   })
 })
