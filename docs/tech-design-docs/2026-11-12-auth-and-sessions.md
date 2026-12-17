@@ -1,7 +1,7 @@
 # Auth and sessions
 
 **Author:** Rob · **Date:** 2026-11-12 · **Status:** As-built
-**Built in:** MVP spec 2026-04-03 §Authentication, commit `22d2679` (auth system), `ca4e32d` (password reset), TICKET-015, TICKET-023 (cable auth), PR #86 (rate limiting), commit `f2cc3c5` (password change), TICKET-043 (account delete)
+**Built in:** MVP spec 2026-04-03 §Authentication, commit `22d2679` (auth system), `ca4e32d` (password reset), TICKET-015, TICKET-023 (cable auth), PR #86 (rate limiting), commit `f2cc3c5` (password change), TICKET-043 (account delete), TICKET-082 (PR #109, sessions end on password reset or change)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 5, 7 and 9.
@@ -25,7 +25,7 @@ API and the realtime connection.
 | ---- | ------- |
 | Access token | An HS256 JWT `{ user_id, exp }` signed with `JWT_SECRET`. It's sent as `Authorization: Bearer`, and nothing on the server stores it. |
 | Refresh token | A random 32-byte string in the `refresh_token` cookie. The `refresh_tokens` table stores only its SHA-256 digest, plus `expires_at` and `revoked_at`. |
-| Reset token | The same shape, in `password_reset_tokens`. It lives 24 hours and is consumed (`used_at`) on success. |
+| Reset token | The same shape, in `password_reset_tokens`. It lives 24 hours. A successful reset consumes (`used_at`) every active one the user has, not just the one used (§5.8). |
 | Session hint | `plantcare:session-hint` in localStorage. A non-sensitive flag that only decides whether to try restoring a session on load. |
 
 ## 3. What exists
@@ -41,7 +41,7 @@ API and the realtime connection.
 ### 4.1 Silent refresh
 
 - **What:** A request that had an access token and gets a 401 refreshes once, then retries once. Refreshes that happen at the same time share one `POST /token`, and the rest wait in a queue. A 401 on a request that had no token (login, register) is treated as a real failure.
-- **Why:** If the refresh fails, the original 401 surfaces, so a server message like "Invalid email or password" still reaches the form (`client.ts:104`, `client.ts:127`).
+- **Why:** If the refresh fails, the original 401 surfaces, so a server message like "Invalid email or password" still reaches the form (`client.ts:106`, `client.ts:130`).
 
 ### 4.2 Restoring a session on load
 
@@ -71,7 +71,7 @@ API and the realtime connection.
 
 ### 5.3 Cookie flags
 
-- **What:** `httponly`, `path: '/api/v1'`, `same_site: :lax`, `secure` in production only, and a 30-day `expires` (`authenticatable.rb:20`).
+- **What:** `httponly`, `path: '/api/v1'`, `same_site: :lax`, `secure` in production only, and a 30-day `expires` (`authenticatable.rb:24`).
 - **Why:** The path keeps the token on API requests only (confirmed 2026-11-12). It's also why the cable is mounted at `/api/v1/cable` rather than `/cable` (§5.7). Lax is the Rails default, not a considered choice; Strict would also work for this same-origin app (confirmed 2026-11-12). `secure` is off outside production because dev runs over plain HTTP.
 
 ### 5.4 Stateless access tokens
@@ -87,17 +87,19 @@ API and the realtime connection.
 ### 5.6 One login, many devices
 
 - **What:** Each login creates its own refresh token row. Logout revokes only the current device's token. Deleting the account destroys every token (`has_many :refresh_tokens, dependent: :destroy`).
+- **What:** A password reset or change ends the user's other sessions through `User#revoke_sessions!`. A reset revokes every refresh token. A change revokes all but the device making it, identified by the request's own refresh cookie rather than anything in the body. Both disconnect every cable connection the user has open; the kept device's cookie is still usable, so it reconnects on its own, and revoked devices are rejected when they try (`user.rb:155`, `profile/passwords_controller.rb:13`, PR #109). Access tokens already issued still live out their 15 minutes (§5.4).
+- **Why:** A stolen 30-day session, and any realtime connection opened with it, used to outlive the owner's attempt to secure the account (PR #109).
 
 ### 5.7 The realtime connection authenticates with the refresh cookie
 
-- **What:** The cable connection looks up the refresh cookie and rejects it unless it's usable. This is why the cable lives at `/api/v1/cable`: the path-scoped cookie wouldn't reach `/cable` (`api/config/routes.rb:14`, TICKET-023).
+- **What:** The cable connection looks up the refresh cookie and rejects it unless it's usable. This is why the cable lives at `/api/v1/cable`: the path-scoped cookie wouldn't reach `/cable` (`api/config/routes.rb:17`, TICKET-023).
 - **Why:** Browsers can't send an `Authorization` header on a WebSocket upgrade, and putting the JWT in the URL would leak it into logs (confirmed 2026-11-12).
 - In dev the cable needs three settings, each of which fails silently if missing; one of them is `disable_request_forgery_protection`. Production needs a real `allowed_request_origins` (see memory: ActionCable dev setup).
 
 ### 5.8 Password reset
 
-- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used.
-- **Why:** The identical 202 keeps the endpoint from revealing which emails are registered (`password_resets_controller.rb:10`, `ca4e32d`).
+- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used. A successful reset consumes every active reset link the user has and ends every session (§5.6). Requesting a new link leaves earlier ones usable until one is used or they expire (`user.rb:163`, PR #109).
+- **Why:** The identical 202 keeps the endpoint from revealing which emails are registered (`password_resets_controller.rb:10`, `ca4e32d`). Consuming every link on success stops an older email setting the password again after the owner has reset it. Leaving them alone on request avoids racing a user who is mid-click on the first email (PR #109).
 
 ### 5.9 Rate limits
 
@@ -126,7 +128,7 @@ API and the realtime connection.
 
 **Other surfaces**
 
-- **Realtime:** the notification and achievement channels inherit cable auth (§5.7), and the cable disconnects on logout.
+- **Realtime:** the notification and achievement channels inherit cable auth (§5.7). The cable disconnects on logout, and every connection the user has is dropped on a password reset or change (§5.6).
 - **Onboarding:** `ProtectedRoute` gates on onboarding completion. `/welcome` opts out with `requireOnboarded={false}`.
 - **Profile cache:** seeded from the auth payload (§4.4), and cleared on logout (§4.3).
 
@@ -180,14 +182,17 @@ API and the realtime connection.
 #### `PATCH /api/v1/password_resets/:token`
 
 - **Request:** `password_reset: { password, password_confirmation }`
-- **Response:** 200 `{ message }`, and the token is consumed.
+- **Response:** 200 `{ message }`.
+- **Side effects:** consumes every active reset token for the user and revokes every refresh token, then disconnects the user's cable connections (§5.6, §5.8).
 - **Errors:** 410 `{ error }` when the token is expired or used. 422 `{ errors }` for password validation.
 
 #### `PATCH /api/v1/profile/password`
 
 - **Access:** authenticated.
 - **Request:** `current_password`, plus `user: { password, password_confirmation }`.
+- **Response:** 200 `{ message: 'Password updated — your other devices have been signed out.' }`.
 - **Errors:** 422 `{ error: 'Current password is incorrect' }`. 422 `{ errors }` for validation.
+- **Side effects:** revokes every refresh token except the one in the request's cookie, then disconnects the user's cable connections (§5.6).
 
 ### 7.3 Realtime
 
@@ -203,10 +208,9 @@ API and the realtime connection.
 
 ## 9. Known gaps
 
-- **Resetting or changing the password doesn't end other sessions.** Neither flow revokes refresh tokens, so a stolen session survives the owner's reset for up to 30 days. That includes open cable connections. Reset should revoke all of them; change should revoke all but the current one (confirmed 2026-11-12) (`password_resets_controller.rb:30`, `profile/passwords_controller.rb:12`).
 - **No rotation, no reuse detection, and a 30-day cliff.** Refresh tokens are never rotated, so a replayed token goes unnoticed, and a user active every day is still logged out on day 30. Rotating on refresh fixes both (confirmed 2026-11-12; pre-production list item 4).
-- **Older reset links stay valid.** Requesting a new reset link, or using one, leaves earlier links usable until they expire.
 - **A failed logout leaves a live cookie.** If `DELETE /session` doesn't reach the server, the UI signs out but the refresh token stays valid. The session hint is cleared, so the next load doesn't use it either.
+- **Logout may race an in-flight profile fetch.** Logout nulls the profile and then clears the cache (§4.3), but a profile request already in flight can resolve afterwards and write the user back. Suspected from a CI flake in `AuthContext.test`, not confirmed (backlog 102).
 - **Production configuration is undecided:**
   - `trusted_proxies` is unset, which collapses users onto one throttle key behind a public-IP proxy;
   - `force_ssl` is commented out;
