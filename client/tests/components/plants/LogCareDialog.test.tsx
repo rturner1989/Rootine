@@ -173,4 +173,24 @@ describe('LogCareDialog', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
+
+  it('clears a rejected date error when the dialog is closed and reopened', async () => {
+    rejectPerformedAt = "can't be more than 12 months ago"
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    const withProviders = (ui: ReactElement) => (
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ToastProvider>{ui}</ToastProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    )
+    const { rerender } = render(withProviders(<LogCareDialog plant={PLANT} open onClose={vi.fn()} />))
+    fireEvent.click(screen.getByRole('button', { name: /^Log care$/ }))
+    await waitFor(() => expect(screen.getByLabelText(/When/)).toHaveAttribute('aria-invalid', 'true'))
+
+    rerender(withProviders(<LogCareDialog plant={PLANT} open={false} onClose={vi.fn()} />))
+    rerender(withProviders(<LogCareDialog plant={PLANT} open onClose={vi.fn()} />))
+
+    await waitFor(() => expect(screen.getByLabelText(/When/)).not.toHaveAttribute('aria-invalid', 'true'))
+  })
 })
