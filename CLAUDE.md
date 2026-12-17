@@ -50,6 +50,14 @@ docker compose up                   # Start everything
 - Scope source: conversation; product specs in docs/specs/, docs/superpowers/specs/
 - Designs: docs/mockups/plantcare-ui/{v1,v2}/
 
+## Private artifacts stay off GitHub
+
+The repo is public. Claude artifacts made for Rob (the design system, the design prototype, browser-check reports) are private to him, so **never put their links in anything that reaches GitHub**: code, docs, tickets, commit messages, PR bodies or comments. A public link to a private artifact is a dead end for everyone else, and it publishes something meant to stay Rob's.
+
+- Their links live locally: Claude's memory, and `.claude/design-links.local.md` (gitignored).
+- Repo text may *name* them without a URL ("the private prototype, link held locally", "the TICKET-082 browser-check report").
+- Browser-check results go into a PR through the verification block, which carries no artifact link.
+
 ## Pre-commit gate (every ticket)
 
 Run this gate **before the first commit/PR of a ticket — not after**. It's the per-ticket workflow, not optional polish. Skip a step only with an explicit reason (e.g. "DHH n/a — no backend").
