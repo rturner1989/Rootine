@@ -2,6 +2,7 @@
 
 require 'test_helper'
 
+# rubocop:disable-next Rails/SkipsModelValidations -- update_columns ages an anchor past the 12-month bound, which a validated save would refuse
 class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:john)
@@ -299,5 +300,39 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     get api_v1_plant_path(@plant), headers: auth_headers(other), as: :json
 
     assert_response :not_found
+  end
+
+  test 'update renames a plant whose anchor has aged past 12 months' do
+    @plant.update_columns(last_watered_at: 13.months.ago)
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { nickname: 'Old Faithful' } }, as: :json
+
+    assert_response :ok
+    assert_equal 'Old Faithful', @plant.reload.nickname
+  end
+
+  test 'update rejects a future last_watered_at' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 1.day.from_now.iso8601 } }, as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['last_watered_at'].present?
+  end
+
+  test 'update rejects a last_watered_at older than 12 months' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 13.months.ago.iso8601 } }, as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['last_watered_at'].present?
+  end
+
+  test 'update can move last_watered_at backwards' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 10.days.ago.iso8601 } }, as: :json
+
+    assert_response :ok
+    assert_equal 'overdue', response.parsed_body['water_status']
   end
 end

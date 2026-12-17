@@ -56,7 +56,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
     }
   }, [open, defaultCareType])
 
-  const { submitting, handleSubmit, formRef } = useFormSubmit({
+  const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
     action: async () => {
       // Unreachable in practice — see the `if (!plant)` guard below. It has
       // to be re-checked here because useFormSubmit is called unconditionally
@@ -73,6 +73,10 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
     },
     errorMessage: "Couldn't log that care",
   })
+
+  useEffect(() => {
+    if (open) clearFieldErrors()
+  }, [open, clearFieldErrors])
 
   if (!plant) return null
 
@@ -99,6 +103,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
             onChange={(event) => setPerformedOn(event.target.value)}
             max={today}
             required
+            error={fieldErrors.performedAt}
           />
 
           <Textarea

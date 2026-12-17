@@ -95,4 +95,25 @@ class Api::V1::Plants::CareLogsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test 'create rejects a future performed_at with a field error and leaves the plant alone' do
+    assert_care_log_rejected(1.day.from_now)
+  end
+
+  test 'create rejects a performed_at more than 12 months ago with a field error and leaves the plant alone' do
+    assert_care_log_rejected(13.months.ago)
+  end
+
+  private def assert_care_log_rejected(performed_at)
+    anchor = @plant.last_watered_at
+
+    assert_no_difference('CareLog.count') do
+      post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+        params: { care_log: { care_type: CareLog::WATERING, performed_at: performed_at.iso8601 } }, as: :json
+    end
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['performed_at'].present?
+    assert_equal anchor, @plant.reload.last_watered_at
+  end
 end

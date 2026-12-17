@@ -22,7 +22,7 @@ is probably out of date.
 | 3 | Species & Encyclopedia | Partial: encyclopedia space-matching spec | 34 (4) | M 8 | H: Perenual 100/day + cache, 7-day stale gate, cache-key bump rule | `species.rb`, `perenual_client.rb`, `pages/encyclopedia/` | Documented: [2026-11-12-species-and-encyclopedia.md](2026-11-12-species-and-encyclopedia.md) |
 | 4 | Plants (CRUD + add flow) | Partial: UI spec §9–10 (v1) | 18 (5) | H 18 | H: space move is a silent no-op (open bug), self-managed AddPlant wizard | `plants_controller.rb`, `AddPlantContext`, `components/plants/` | Documented: [2026-11-12-plants.md](2026-11-12-plants.md) |
 | 5 | Spaces & environment | Partial: WizardDialog spec | 18 (2) | H 15 | M: presets, archive, environment modifiers | `space.rb`, `controllers/api/v1/spaces/`, `House.tsx` | Documented: [2026-12-17-spaces-and-environment.md](2026-12-17-spaces-and-environment.md) |
-| 6 | Journal + photos | Partial: calendar-alignment spec | 25 (4) | L 2 | H: TICKET-059–064, timeline + calendar merge, shared feed filtering | `journal_stream.rb`, `photo_feed.rb`, `feed_filtering.rb`, `components/journal/` | Todo |
+| 6 | Journal + photos | Partial: calendar-alignment spec | 25 (4) | L 2 | H: TICKET-059–064, timeline + calendar merge, shared feed filtering | `journal_stream.rb`, `photo_feed.rb`, `feed_filtering.rb`, `components/journal/` | Documented: [2026-12-17-journal-and-photos.md](2026-12-17-journal-and-photos.md) |
 
 ## Mid band
 

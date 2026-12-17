@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import { RateLimitError } from '../errors/RateLimitError'
 import { ValidationError } from '../errors/ValidationError'
@@ -115,5 +115,9 @@ export function useFormSubmit({ action, successMessage, errorMessage, errorField
     }
   }
 
-  return { submitting, handleSubmit, fieldErrors, formRef }
+  // For dialogs that stay mounted while closed: a field error from the last
+  // attempt would otherwise still be showing when they reopen.
+  const clearFieldErrors = useCallback(() => setFieldErrors({}), [])
+
+  return { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef }
 }

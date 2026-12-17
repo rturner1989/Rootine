@@ -36,6 +36,11 @@ en:
   activerecord:
     errors:
       models:
+        care_log:
+          attributes:
+            performed_at:
+              in_future: "can't be in the future"
+              older_than_lookback: "can't be more than 12 months ago"
         user:
           attributes:
             password_confirmation:

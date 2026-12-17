@@ -102,12 +102,16 @@ export function useDeleteSpace() {
   return useMutation({
     mutationFn: (id: number) => request(`/api/v1/spaces/${id}`, z.void(), { method: 'DELETE' }),
     onSuccess: () => {
-      // Server-side cascade deletes the space's plants too — refetch
-      // the plant + dashboard queries so Today / House stop rendering
-      // ghost rows for plants that no longer exist.
+      // Server-side cascade deletes the space's plants and everything
+      // hanging off them — refetch every surface that lists those so none
+      // keeps rendering ghost rows for plants that no longer exist.
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
     },
   })
 }
