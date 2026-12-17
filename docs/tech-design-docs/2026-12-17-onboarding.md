@@ -75,8 +75,8 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
   - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:142`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:43`).
-  - Saving on Continue rather than on each tap, unlike the per-add commit planned for TICKET-045: Reason not recorded.
-  - Requiring at least one space: Reason not recorded.
+  - Saving on Continue rather than on each tap, unlike the per-add commit planned for TICKET-045: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17).
+  - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).
 
 ### 4.6 Step 3: plants
 
@@ -106,7 +106,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.9 First-run reveal
 
 - **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar, Dock, top bar and main area in, and shows a "Welcome, <name>" toast.
-- **Why:** Device-local storage for a one-shot flag rather than a server field: Reason not recorded. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
+- **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
 
 ### 4.10 Start your jungle (Today)
 
@@ -149,7 +149,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - Returning the same shape as every other profile payload means the client keeps one cache (`completions_controller.rb:9`; commit 8508c9a).
   - The write goes through `writeProfile`, so a completion that returns after logout is dropped (#137; auth doc §5.11).
-  - Keeping the first timestamp on a repeat call: Reason not recorded.
+  - Keeping the first timestamp on a repeat call: finishing is idempotent, so a double submit or a retry can't rewrite when onboarding actually finished (confirmed 2026-12-17).
 
 ### 5.5 The layout clips rather than hides
 
