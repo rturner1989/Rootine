@@ -53,3 +53,7 @@ en:
         space:
           # A base error, so the wording has to read as a whole sentence.
           has_plants: "This space still has plants. Move or remove them before archiving it."
+        plant:
+          attributes:
+            space:
+              archived: "is archived"
