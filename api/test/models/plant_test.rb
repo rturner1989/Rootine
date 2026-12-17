@@ -307,6 +307,18 @@ class PlantTest < ActiveSupport::TestCase
     assert Noticed::Notification.exists?(water_due.id)
   end
 
+  test 'destroying a plant destroys its care-due events and their notifications' do
+    plant = scheduled_plant(last_watered_at: 40.days.ago, every: 7)
+    NotificationsSweeperJob.perform_now
+    water_due = current_user.notifications.joins(:event)
+                            .find_by!(noticed_events: { type: 'CareDue::WaterNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plant.id)
+    assert_not Noticed::Notification.exists?(water_due.id)
+  end
+
   private def scheduled_plant(last_watered_at:, every:)
     plant = @space.plants.create!(nickname: 'Cadence', species: @species)
     plant.update_columns(last_watered_at: last_watered_at, calculated_watering_days: every)

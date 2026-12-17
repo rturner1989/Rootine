@@ -34,6 +34,7 @@ class Plant < ApplicationRecord
   has_many :care_logs, dependent: :destroy
   has_many :plant_photos, dependent: :destroy
   has_many :achievements, as: :source, dependent: :destroy
+  has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
 
   delegate :user, to: :space
 
@@ -272,7 +273,7 @@ class Plant < ApplicationRecord
   # one behind would mean the next sweep refreshed a cleared notification
   # back into the drawer instead of starting fresh.
   private def clear_care_due(notifier_type)
-    Noticed::Event.where(type: notifier_type, record: self).destroy_all
+    noticed_events.where(type: notifier_type).destroy_all
   end
 
   private def check_plant_created_achievements

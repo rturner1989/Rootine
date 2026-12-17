@@ -58,6 +58,21 @@ class SpaceTest < ActiveSupport::TestCase
     assert other_space.valid?
   end
 
+  test 'destroying a space destroys the care-due events of every plant in it' do
+    space = @user.spaces.create!(name: 'Sunroom')
+    plants = Array.new(2) do |index|
+      plant = space.plants.create!(nickname: "Overdue #{index}", species: species(:monstera))
+      plant.update_columns(last_watered_at: 40.days.ago, calculated_watering_days: 7) # rubocop:disable Rails/SkipsModelValidations
+      plant
+    end
+    NotificationsSweeperJob.perform_now
+    assert_equal 2, Noticed::Event.where(type: 'CareDue::WaterNotifier', record: plants).count
+
+    space.destroy!
+
+    assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plants.map(&:id))
+  end
+
   test 'PRESETS only reference allowed icons' do
     Space::PRESETS.each do |preset|
       assert_includes Space::ICONS, preset[:icon]
