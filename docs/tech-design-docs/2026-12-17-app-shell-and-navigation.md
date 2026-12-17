@@ -76,7 +76,7 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
   - Depth, not whether a link or Back was used, so browser Back from a plant still slides back (TICKET-103, Rob 17 Dec; commit 2e95756).
   - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:129`).
   - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:132`).
-  - Treating every unlisted route as depth 1 is the ticket's tab list plus a default. Reason not recorded for the default rather than an explicit list.
+  - Every unlisted route counts as depth 1. Tabs are the norm and detail pages the exception, so only the few detail patterns are listed; a new page snaps by default rather than sliding the wrong way (confirmed 2026-12-17).
 
 ### 5.2 Overlap, a frozen outlet, and an inert leaving page
 
@@ -101,8 +101,8 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
   - Without preloading, the first click on each tab waited on its chunk behind the fallback spinner before the page's own skeleton could render (commit 1f60d0b).
   - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:26`).
   - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.ts:25`).
-  - The 1500ms fallback delay: Reason not recorded.
-  - A boundary per page (so a crash is contained to that page and cleared by navigating away): Reason not recorded.
+  - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17).
+  - A boundary per page: one page breaking mustn't take down the sidebar, the dock or the next page, and navigating away resets it without a reload (confirmed 2026-12-17).
 
 ### 5.5 One skeleton primitive; shapes live beside their components
 
