@@ -1,7 +1,7 @@
 # Journal and photos
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-059 timeline (#65), TICKET-060 photos, shared journal and filters (#66), TICKET-061 stats rail (#67), TICKET-062 calendar (#68), TICKET-064 timeline + calendar merge (#69)
+**Built in:** TICKET-059 timeline (#65), TICKET-060 photos, shared journal and filters (#66), TICKET-061 stats rail (#67), TICKET-062 calendar (#68), TICKET-064 timeline + calendar merge (#69), TICKET-086 delete cleanup (#120)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 9.
@@ -86,7 +86,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 4.5 Cache
 
-- **What:** Journal queries are infinite (List, Photos) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes and photo changes invalidate the `journal` keys; photo changes also invalidate `photos`.
+- **What:** Journal queries are infinite (List, Photos) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
 - **Why:**
   - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:39`).
   - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:57`).
@@ -149,12 +149,12 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 **Writers into the journal**
 
-- **Care logging, plant create/update/delete, photo upload/delete:** each invalidates the journal (§4.5).
+- **Care logging, plant create/update/delete, space delete, photo upload/delete:** each invalidates the journal (§4.5).
 - **Achievements:** they appear in the journal, but the broadcast that announces a new one doesn't refresh it (§9).
 
 **Existing data**
 
-- **Deleting a plant** removes its care logs, photos and per-plant achievements, and with them their journal history (plants doc §5.3).
+- **Deleting a plant** removes its care logs, photos and per-plant achievements, and with them their journal history (plants doc §5.3). Deleting a space does the same for each of its plants. Delete Plant's copy says photos go with the plant and offers no export, because there isn't one (PR #120).
 
 ## 7. APIs
 
@@ -205,15 +205,12 @@ The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants
 
 ## 9. Known gaps
 
-Recorded during the backfill; not fixed or ticketed yet.
+Recorded during the backfill. TICKET-086 (#120) closed the export Delete Plant promised and the stale
+journal and photos after plant and space deletes.
 
-- **Delete Plant promises an export that doesn't exist.** It tells users to "export" a plant's photos from the Journal first, and there's no export (`DeletePlantDialog.tsx:83`).
 - **Week view and day details stop at 30 entries.** Both fetch one default page and never load more, so a busy week or day is silently cut short. This contradicts the calendar's own uncapped design (§5.3; `WeekAgenda.tsx:42`, `DayDetail.tsx:40`).
 - **Acquisitions never appear.** They read `plants.acquired_at`, which nothing sets (plants doc §9).
-- **Stale caches after:**
-  - a space delete (journal and photos aren't refreshed);
-  - a plant delete (photos aren't refreshed);
-  - a new achievement (the journal isn't refreshed).
+- **Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.
 - **Comment and code drift:**
   - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
   - `calendarGrid.ts:138` describes features that now exist;
