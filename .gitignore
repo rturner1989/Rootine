@@ -45,3 +45,6 @@ docs/superpowers/test-results/
 # Brand WIP — logo iterations + exports stay local until rebrand sweep
 docs/logos/
 /logos/
+
+# Private Claude artifact links (design system, prototype, reports). Never committed: the repo is public.
+.claude/*.local.md
