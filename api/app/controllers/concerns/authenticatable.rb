@@ -17,8 +17,8 @@ module Authenticatable
     end
   end
 
-  # Re-authentication for account-level changes. A wrong password is a 422
-  # on current_password so the client lands it on that field.
+  # A 422 on current_password, not a bare error, so the client lands it on
+  # that field.
   private def require_current_password
     return if current_user.authenticate(params[:current_password])
 

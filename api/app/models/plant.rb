@@ -42,7 +42,6 @@ class Plant < ApplicationRecord
   DUE_STATUSES = [:overdue, :due_today].freeze
   WATER_DUE_SOON_DAYS = 2
   FEED_DUE_SOON_DAYS = 3
-  # Care-due states shipped to the Today rituals and the journal calendar.
   OVERDUE = 'overdue'
   DUE_TODAY = 'due_today'
   SCHEDULED = 'scheduled'
