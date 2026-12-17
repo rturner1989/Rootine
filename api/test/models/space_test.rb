@@ -63,4 +63,29 @@ class SpaceTest < ActiveSupport::TestCase
       assert_includes Space::ICONS, preset[:icon]
     end
   end
+
+  test 'a space with plants cannot be archived' do
+    space = spaces(:living_room)
+
+    assert_not space.archive
+    assert_includes space.errors[:base], I18n.t('activerecord.errors.models.space.has_plants')
+    assert_nil space.reload.archived_at
+  end
+
+  test 'an empty space can be archived and restored' do
+    space = @user.spaces.create!(name: 'Spare Room')
+
+    assert space.archive
+    assert space.reload.archived?
+    assert space.unarchive
+    assert_not space.reload.archived?
+  end
+
+  test 'an archived space that has plants can still be restored' do
+    space = spaces(:living_room)
+    space.update_column(:archived_at, 1.day.ago) # rubocop:disable Rails/SkipsModelValidations -- the guard now forbids this state; it predates the guard
+
+    assert space.unarchive
+    assert_not space.reload.archived?
+  end
 end
