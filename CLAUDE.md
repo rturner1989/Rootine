@@ -63,6 +63,7 @@ Run this gate **before the first commit/PR of a ticket — not after**. It's the
    Fix blocking findings in-branch before committing. Run the triad as the skills, not as a self-review — a builder reviewing its own diff misses what the skills catch.
 4. **Browser check** — `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Claude in Chrome only, never a headless script standing in for it. Facts below.
 5. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
+6. **Screenshots on the PR** — any change users can see gets a `## Screenshots` section in the PR body via the `pr-screenshots` skill (images on the `pr-assets` branch; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
 
 Then commit + PR. The order matters: gate → fix → lint → commit. Running the triad/audit *after* pushing defeats the gate.
 
