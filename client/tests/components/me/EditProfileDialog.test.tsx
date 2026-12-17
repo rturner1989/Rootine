@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EditProfileDialog from '../../../src/components/me/EditProfileDialog'
 import type { useToast } from '../../../src/context/ToastContext'
+import { ServerError } from '../../../src/errors/ServerError'
+import { ValidationError } from '../../../src/errors/ValidationError'
 import type { useRemoveAvatar, useUpdateAvatar, useUpdateProfile } from '../../../src/hooks/useProfile'
 import type { User } from '../../../src/types/user'
 
@@ -163,5 +165,44 @@ describe('EditProfileDialog', () => {
 
     unmount()
     expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview')
+  })
+
+  describe('when the details save but the photo does not', () => {
+    it('keeps the dialog open, says what saved, and retries just the photo', async () => {
+      updateAvatar.mockRejectedValueOnce(new ServerError())
+      const onClose = vi.fn()
+      render(<EditProfileDialog open onClose={onClose} profile={PROFILE} />)
+      fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
+      pickFile(FILE)
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Your name and email are saved, but the new photo didn't upload.",
+      )
+      expect(screen.queryByText(/couldn't save your profile/i)).not.toBeInTheDocument()
+      expect(screen.getByLabelText(/name/i)).toHaveValue('Robert')
+      expect(onClose).not.toHaveBeenCalled()
+      expect(success).not.toHaveBeenCalled()
+
+      updateProfile.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+      expect(updateAvatar).toHaveBeenCalledTimes(2)
+      expect(updateProfile).not.toHaveBeenCalled()
+      expect(success).toHaveBeenCalledWith('Profile updated')
+    })
+
+    it('gives the reason and no retry when the file itself is rejected', async () => {
+      updateAvatar.mockRejectedValueOnce(new ValidationError({ avatar: 'must be an image' }))
+      render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      pickFile(FILE)
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Your name and email are saved, but the new photo didn't upload (must be an image).",
+      )
+      expect(screen.queryByRole('button', { name: /^retry$/i })).not.toBeInTheDocument()
+    })
   })
 })
