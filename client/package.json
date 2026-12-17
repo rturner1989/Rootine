@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "npx @biomejs/biome check . && npm run lint:test-layout",
-    "lint:fix": "npx @biomejs/biome check --write . && npm run lint:test-layout",
+    "lint": "npx @biomejs/biome check . && npm run lint:test-layout && npm run lint:react-compiler",
+    "lint:fix": "npx @biomejs/biome check --write . && npm run lint:test-layout && npm run lint:react-compiler",
     "lint:test-layout": "node scripts/check-test-layout.mjs",
+    "lint:react-compiler": "node scripts/check-react-compiler.mjs",
     "typecheck": "tsc --noEmit",
     "format": "npx @biomejs/biome format --write .",
     "test": "npm run test:unit && npm run test:e2e",

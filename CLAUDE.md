@@ -327,11 +327,17 @@ dependency. Decided 2026-12-17.
   breaks the Rules of React (mutating props, reading refs in render), and then its identities
   are new every render. Fix the violation; don't paper over it with `useMemo`.
 - **Splitting a context is design, not memoisation.** `SearchContext` serves actions and state
-  as two contexts (`context/SearchContext.tsx:80`, `:96`) so action-only consumers skip query
+  as two contexts (`context/SearchContext.tsx:80`, `:93`) so action-only consumers skip query
   changes. Keep that.
-
-A separate PR switches the compiler on and strips the existing manual uses (~100 across 30
-files). Until it lands, leave the existing ones alone and add no new ones.
+- **`npm run lint` fails when the compiler skips a file** (`client/scripts/check-react-compiler.mjs`,
+  which runs the compiler itself; Biome has no such check). A file that must stay uncompiled goes
+  in its `ALLOWED_SKIPS` with the reason. Today that's `useFirstRunReveal` only.
+- **The compiler can't yet compile a `try` block holding conditionals, `?.` or `??`, or a
+  `try`/`finally`.** Run the risky call through `utils/attempt.ts` (returns `{ error }` or
+  `null`) or hoist the conditional out of the `try`.
+- **Biome's `useExhaustiveDependencies` can't see compiler memoisation.** A function declared in
+  the component and listed in an effect's deps is flagged as changing every render. Don't wrap
+  it in `useCallback`: call it through a `useEffectEvent` and drop it from the deps.
 
 ### Pagination — `useInfiniteQuery` + cursor backend
 
