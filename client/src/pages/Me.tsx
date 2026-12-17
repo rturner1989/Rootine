@@ -9,7 +9,7 @@ import NotificationsCard from '../components/me/NotificationsCard'
 import StatStrip from '../components/me/StatStrip'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useProfile, useUpdateProfile } from '../hooks/useProfile'
 
@@ -18,6 +18,38 @@ import { useProfile, useUpdateProfile } from '../hooks/useProfile'
 type PreferenceField = 'notify_care_reminders' | 'notify_achievements'
 
 type MeDialog = 'profile' | 'password' | 'delete'
+
+const STAT_PLACEHOLDERS = [1, 2, 3, 4]
+
+function renderLoading() {
+  return (
+    <Skeleton.Region label="Loading your settings…" className="flex flex-col gap-4 px-3 lg:px-6 py-4 lg:py-6">
+      <Skeleton.Card className="flex-col sm:flex-row items-center gap-5 sm:gap-6 p-5 sm:px-6">
+        <Skeleton variant="round" className="shrink-0 w-[120px] h-[120px]" />
+        <div className="flex-1 w-full flex flex-col items-center sm:items-start gap-2.5">
+          <Skeleton variant="line" className="h-2.5 w-24" />
+          <Skeleton variant="line" className="h-7 w-1/2" />
+          <Skeleton variant="line" className="w-1/3" />
+        </div>
+      </Skeleton.Card>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {STAT_PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} className="h-[68px]" />
+        ))}
+      </div>
+      <div className="grid lg:grid-cols-2 gap-4 items-start">
+        <Skeleton.Card className="px-6 py-5 gap-3">
+          <Skeleton variant="line" className="h-4 w-24" />
+          <Skeleton.Text lines={2} />
+        </Skeleton.Card>
+        <Skeleton.Card className="px-6 py-5 gap-3">
+          <Skeleton variant="line" className="h-4 w-32" />
+          <Skeleton.Text lines={3} />
+        </Skeleton.Card>
+      </div>
+    </Skeleton.Region>
+  )
+}
 
 export default function Me() {
   const { data: profile, isLoading, error, refetch } = useProfile()
@@ -38,18 +70,7 @@ export default function Me() {
     )
   }
 
-  if (isLoading) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-label="Loading your settings"
-        className="flex-1 flex items-center justify-center min-h-dvh"
-      >
-        <Spinner />
-      </div>
-    )
-  }
+  if (isLoading) return renderLoading()
 
   if (error) {
     return (

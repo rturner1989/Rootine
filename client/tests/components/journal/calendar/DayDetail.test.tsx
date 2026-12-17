@@ -45,6 +45,15 @@ describe('DayDetail', () => {
     vi.clearAllMocks()
   })
 
+  it('shows entry-row placeholders in a busy region while the day loads', () => {
+    mockedRequest.mockReturnValue(new Promise(() => {}))
+    renderDay()
+
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading this day…')
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+
   it('lists entries from both pages of a busy day', async () => {
     mockedRequest.mockImplementation(async (url) => {
       const cursor = new URL(String(url), 'http://test').searchParams.get('before')

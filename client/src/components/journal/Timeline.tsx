@@ -4,8 +4,10 @@ import { groupEntriesByDay } from '../../utils/journalGrouping'
 import Action from '../ui/Action'
 import EmptyState from '../ui/EmptyState'
 import ErrorState from '../ui/errors/ErrorState'
+import Skeleton from '../ui/Skeleton'
 import Spinner from '../ui/Spinner'
 import DayGroup from './DayGroup'
+import EntrySkeleton from './EntrySkeleton'
 import type { JournalFilters } from './filter/config'
 
 export type TimelineProps = {
@@ -28,9 +30,9 @@ export default function Timeline({ filters, hasActiveFilter, fill = false }: Tim
   function renderBody() {
     if (isLoading) {
       return (
-        <div role="status" aria-label="Loading your journal" className="flex items-center justify-center py-16">
-          <Spinner />
-        </div>
+        <Skeleton.Region label="Loading your journal…">
+          <EntrySkeleton count={5} />
+        </Skeleton.Region>
       )
     }
 

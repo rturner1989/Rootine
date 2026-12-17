@@ -79,7 +79,7 @@ describe('WeekAgenda', () => {
     renderWeek()
 
     await vi.waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(2))
-    expect(screen.getByRole('status', { name: 'Loading this week' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading this week…')
     expect(screen.queryByText('Watered Monty')).not.toBeInTheDocument()
   })
 })

@@ -62,6 +62,16 @@ function speciesFixture(overrides: Partial<Species> = {}): Species {
 describe('SpeciesDetail', () => {
   afterEach(() => mockedRequest.mockReset())
 
+  it('shows a placeholder page in a busy region while the species first loads', () => {
+    mockedRequest.mockReturnValue(new Promise(() => {}))
+
+    renderAt(5)
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading species…')
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
   it('renders reference data and the community block', async () => {
     mockedRequest.mockResolvedValue(
       speciesFixture({

@@ -6,8 +6,32 @@ import Action from '../../components/ui/Action'
 import Breadcrumb from '../../components/ui/Breadcrumb'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
-import Spinner from '../../components/ui/Spinner'
+import Skeleton from '../../components/ui/Skeleton'
 import { useSpecies } from '../../hooks/useSpecies'
+
+const STAT_PLACEHOLDERS = [1, 2, 3]
+
+function renderLoading() {
+  return (
+    <Skeleton.Region label="Loading species…" className="flex flex-col gap-6 lg:gap-8">
+      <Skeleton variant="line" className="h-2.5 w-36" />
+      <div className="flex flex-col gap-2">
+        <Skeleton variant="line" className="h-2.5 w-24" />
+        <Skeleton variant="line" className="h-8 w-1/2" />
+      </div>
+      <Skeleton.Card className="p-5 gap-4">
+        <Skeleton className="w-full max-h-[300px] aspect-[2.4]" />
+        <Skeleton variant="line" className="h-4 w-40" />
+        <Skeleton.Text lines={3} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {STAT_PLACEHOLDERS.map((placeholder) => (
+            <Skeleton key={placeholder} className="h-14" />
+          ))}
+        </div>
+      </Skeleton.Card>
+    </Skeleton.Region>
+  )
+}
 
 export default function SpeciesDetail() {
   const { id } = useParams()
@@ -27,7 +51,7 @@ export default function SpeciesDetail() {
   const { data: species, isPending, isError } = useSpecies(id, { perenualId, fallback })
 
   function renderBody() {
-    if (isPending) return <Spinner />
+    if (isPending) return renderLoading()
 
     if (isError || !species) {
       // EmptyState carries the page's only heading here — promote it to h1

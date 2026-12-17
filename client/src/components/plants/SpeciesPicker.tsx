@@ -5,9 +5,10 @@ import type { SpeciesIndexResult } from '../../types/species'
 import TextInput from '../form/TextInput'
 import Tile from '../form/Tile'
 import EmptyState from '../ui/EmptyState'
-import Spinner from '../ui/Spinner'
+import Skeleton from '../ui/Skeleton'
 
 const EMPTY_RESULTS: SpeciesIndexResult[] = []
+const TILE_PLACEHOLDERS = [1, 2, 3, 4]
 
 function speciesKey(species: SpeciesIndexResult): number | string {
   return species.id ?? species.perenual_id ?? species.common_name ?? ''
@@ -32,9 +33,14 @@ export default function SpeciesPicker({ onPick, actionLabel = 'pick', autoFocus 
   function renderResults() {
     if (loading && visibleResults.length === 0) {
       return (
-        <div role="status" aria-label="Searching species" className="flex items-center justify-center py-8">
-          <Spinner />
-        </div>
+        <Skeleton.Region label="Searching species…" className="flex flex-col gap-2.5">
+          <Skeleton variant="line" className="h-2.5 w-36" />
+          <div className="grid grid-cols-2 gap-2">
+            {TILE_PLACEHOLDERS.map((placeholder) => (
+              <Skeleton key={placeholder} className="h-[62px]" />
+            ))}
+          </div>
+        </Skeleton.Region>
       )
     }
     if (visibleResults.length === 0 && isSearching) {
