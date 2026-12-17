@@ -3,6 +3,7 @@ import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
 import { DOT_FILL } from '../../../utils/careDots'
 import Action from '../../ui/Action'
+import Skeleton from '../../ui/Skeleton'
 import WeatherIcon from '../WeatherIcon'
 
 const DAY_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
@@ -20,6 +21,27 @@ function startOfTodayMs(): number {
   return today.getTime()
 }
 
+const STRIP_CLASSES =
+  'flex overflow-x-auto overflow-y-hidden touch-pan-x overscroll-x-contain gap-2 -mx-4 px-4 py-2 snap-x snap-mandatory sm:grid sm:grid-cols-7 sm:gap-1.5 sm:py-0 sm:overflow-visible sm:mx-0 sm:px-0'
+const CHIP_FRAME_CLASSES =
+  'shrink-0 w-[72px] sm:w-auto flex flex-col items-center gap-1.5 py-3 px-2 sm:px-1 rounded-md border-[1.5px]'
+const DAY_SLOTS = [1, 2, 3, 4, 5, 6, 7]
+
+function WeekStripSkeleton() {
+  return (
+    <Skeleton.Region label="Loading this week…" className={STRIP_CLASSES}>
+      {DAY_SLOTS.map((slot) => (
+        <div key={slot} aria-hidden="true" className={`${CHIP_FRAME_CLASSES} bg-paper-deep border-paper-edge`}>
+          <Skeleton variant="line" className="h-[15px] w-8" />
+          <Skeleton variant="line" className="h-6 w-6" />
+          <Skeleton variant="round" className="w-7 h-7" />
+          <span className="min-h-[10px]" />
+        </div>
+      ))}
+    </Skeleton.Region>
+  )
+}
+
 export type WeekStripProps = {
   tasksByDay?: DashboardResponse['tasks_by_day']
   selectedDate?: string
@@ -32,7 +54,7 @@ export type WeekStripProps = {
 // even when another day is selected so the user always knows which
 // day is real.
 export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate }: WeekStripProps) {
-  const { week } = useWeather()
+  const { week, isLoading } = useWeather()
   const todayMs = startOfTodayMs()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
@@ -42,18 +64,18 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
   // mount + on selection changes so users see the day they care about
   // without having to swipe to it. selectedDate drives the dep — the
   // ref doesn't change identity but the row it points at does, so we
-  // re-fire whenever the user picks a different day.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: selectedDate is the semantic trigger; the ref it updates isn't a dep biome can detect
+  // re-fire whenever the user picks a different day, and once the
+  // forecast lands, since the chips don't exist while it loads.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: selectedDate and isLoading are the semantic triggers; the ref they update isn't a dep biome can detect
   useEffect(() => {
     if (!selectedRef.current || !scrollerRef.current) return
     selectedRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  }, [selectedDate])
+  }, [selectedDate, isLoading])
+
+  if (isLoading) return <WeekStripSkeleton />
 
   return (
-    <div
-      ref={scrollerRef}
-      className="flex overflow-x-auto overflow-y-hidden touch-pan-x overscroll-x-contain gap-2 -mx-4 px-4 py-2 snap-x snap-mandatory sm:grid sm:grid-cols-7 sm:gap-1.5 sm:py-0 sm:overflow-visible sm:mx-0 sm:px-0"
-    >
+    <div ref={scrollerRef} className={STRIP_CLASSES}>
       {week.map((day) => {
         const date = parseLocalDate(day.date)
         const isSelected = selectedDate === day.date
@@ -76,7 +98,7 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
             onClick={() => onSelectDate?.(day.date)}
             aria-pressed={isSelected}
             aria-label={accessibleParts.join(' · ')}
-            className={`shrink-0 w-[72px] sm:w-auto snap-center flex flex-col items-center gap-1.5 py-3 px-2 sm:px-1 rounded-md border-[1.5px] transition-all duration-150 ${
+            className={`${CHIP_FRAME_CLASSES} snap-center transition-all duration-150 ${
               isSelected
                 ? 'bg-mint border-leaf text-ink shadow-warm-md scale-[1.04]'
                 : 'bg-paper-deep border-paper-edge text-ink hover:bg-mint/40 hover:border-leaf hover:scale-[1.02]'

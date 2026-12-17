@@ -314,6 +314,28 @@ Don't mix patterns for the same slot.
 
 **Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper.
 
+### Cards — which one, and the states every card handles
+
+Pick the frame by job, not by look:
+
+| Need | Reach for | Notes |
+|---|---|---|
+| A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Organiser widgets, notification groups, the weather card. Owns header chrome, the warm lifted frame and the loading body. |
+| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | Today's week/plants cards, RoomCard, SpeciesView panels. Padding on the Card, gaps on the flex parent. |
+| Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
+| A repeated domain tile (room, species, plant row) | A domain component that composes Card | Ships with a sibling `*Skeleton` in the same folder (`RoomCardSkeleton`, `SpeciesGridSkeleton`, `RowSkeleton`). |
+
+Every card that loads its own data handles four states, as early returns in a `renderBody()` (see Render branching):
+
+1. **Loading:** a skeleton, never text (see Loading states). `DialogCard`: pass `loading` (header stays real, body shimmers) and `skeleton` for a closer shape. Domain cards: the sibling `*Skeleton`, same box sizes as the loaded card.
+2. **Error:** `ui/errors/WidgetError` with a retry. Never fall through to the empty state; a failed request is not "nothing here".
+3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
+4. **Content.**
+
+Two exceptions. A section that may not exist at all (the House "Show archived" toggle) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query (Today's dashboard cards) has no loading branch of its own, unless it's also mounted somewhere without that page skeleton: `StreakStat` sits in Today's header and in the Organiser on every page, so it keeps its own.
+
+**Coming:** a ticket moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
+
 ### Icon-only buttons — `ActionIcon` is the primitive
 
 Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover:bg-…">` + `<FontAwesomeIcon>`. Use `components/ui/ActionIcon.jsx`.
