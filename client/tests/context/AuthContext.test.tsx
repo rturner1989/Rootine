@@ -10,10 +10,15 @@ import type { AuthResponse } from '../../src/types/auth'
 import { authResponseSchema } from '../../src/types/auth'
 import { type User, userSchema } from '../../src/types/user'
 
-// AuthContext only calls request/setAccessToken — getAccessToken isn't touched here.
+// The token lives in a real variable so getAccessToken reflects login and
+// logout: AuthContext only writes a profile into the cache while signed in.
+let mockAccessToken: string | null = null
 vi.mock('../../src/api/client', () => ({
   request: vi.fn<typeof request>(),
-  setAccessToken: vi.fn<typeof setAccessToken>(),
+  setAccessToken: vi.fn<typeof setAccessToken>((token) => {
+    mockAccessToken = token
+  }),
+  getAccessToken: vi.fn(() => mockAccessToken),
 }))
 
 const mockedRequest = vi.mocked(request)
@@ -322,6 +327,37 @@ describe('AuthContext', () => {
 
       await waitFor(() => expect(result.current.user).toBeNull())
       expect(mockedSetAccessToken).toHaveBeenLastCalledWith(null)
+    })
+
+    // A profile save in flight at logout must not write the user back: the
+    // cache would show them signed in with no access token.
+    it('drops a profile save that lands after logout', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await loginAsTestUser(result)
+
+      let resolveSave: (profile: User) => void = () => {}
+      mockedRequest.mockReturnValueOnce(
+        new Promise<User>((resolve) => {
+          resolveSave = resolve
+        }),
+      )
+      let pendingSave: Promise<unknown> = Promise.resolve()
+      act(() => {
+        pendingSave = result.current.updateUser({ name: 'Renamed' })
+      })
+
+      mockedRequest.mockResolvedValueOnce(undefined)
+      await act(async () => {
+        await result.current.logout()
+      })
+      await act(async () => {
+        resolveSave({ ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Renamed' })
+        await pendingSave
+      })
+
+      await waitFor(() => expect(result.current.user).toBeNull())
+      expect(queryClient.getQueryData(['profile'])).toBeUndefined()
     })
 
     it('does not let a profile fetch already in flight sign the user back in', async () => {
