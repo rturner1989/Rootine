@@ -112,7 +112,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - The ring is labelled "Day streak" so it isn't mistaken for the journal's care streak (PR #96).
   - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
   - Greenwich gives the widgets something to render before a location exists (`user.rb:94`).
-  - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt; changing it lives on Me (confirmed 2026-12-17).
+  - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt (confirmed 2026-12-17). That leaves no way to change a saved location today; Rob decided (17 Dec) the control belongs on Me, planned not shipped (Me doc §9).
   - Browsers refuse geolocation on insecure origins with a fake denial (`LocationButton.tsx:47`, commit b8f1b0b).
   - The Organiser drops what Today's body already shows (`OrganiserDrawer.tsx:12`; memory: project_organiser_vs_notifications_scope). The Organiser itself is its own doc (backlog #15).
   - Weather is forecast-only, with no history (memory: reference_open_meteo_client; weather is backlog #14).
