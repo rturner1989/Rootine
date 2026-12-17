@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-084 — Reset-link expiry copy</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+
+<div class="header">
+  <div class="id">TICKET-084</div>
+  <h1>Reset-link expiry: one number, owned by the server</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Priority: Low</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>The forgot-password page tells people their reset link is "valid for one hour". It's actually valid for 24 hours: that's what <code>PasswordResetToken::DEFAULT_EXPIRY</code> enforces and what the email says. The mismatch was found during TICKET-082's browser check. This ticket makes the token's lifetime the only place the number lives. The server puts it into its response and its email, and the page shows what the server says.</p>
+  <p>In one sentence: <strong>change the expiry in one constant and every place a person reads it changes with it.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">015</span>Password reset</div>
+    <div class="plan-step done"><span class="num">082</span>Reset/change end sessions</div>
+    <div class="plan-step current"><span class="num">084</span>Expiry copy</div>
+    <div class="plan-step"><span class="num">pre-prod</span>Mailer host + prod config</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-015 built the reset flow, with 24-hour single-use tokens and an email that says so. TICKET-082 made a reset end every session and kill older links. Its browser-check report (Noticed outside scope) found the page copy still promising one hour.</p>
+  <p><strong>What this unlocks.</strong> Nothing blocks on it, but it removes a trap: changing the expiry today means editing a constant, two email templates and two React strings, and missing any one of them misleads users. It also applies CLAUDE.md's backend-first copy rule to the auth pages for the first time.</p>
+  <p><strong>Mental model:</strong> like rendering <code>distance_of_time_in_words(PasswordResetToken::DEFAULT_EXPIRY)</code> in a view instead of typing "24 hours". The React page is just a view that gets its text from the JSON instead of from ERB.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact">
+      <div class="name"><span class="kind extend">extend</span>api/app/controllers/api/v1/password_resets_controller.rb</div>
+      <div class="role">The 202 message from <code>#create</code> also says how long the link lasts and that it works once, worded from the token's expiry constant. It stays identical whether or not the email matched an account, because that's the enumeration guard (<code>password_resets_controller.rb:10</code>).</div>
+    </div>
+    <div class="artifact">
+      <div class="name"><span class="kind extend">extend</span>api/app/views/password_reset_mailer/reset_instructions.{html,text}.erb</div>
+      <div class="role">The email's "expires in 24 hours" line reads from the same constant instead of a literal, so the email, the API and the token can't disagree.</div>
+    </div>
+    <div class="artifact">
+      <div class="name"><span class="kind component">component</span>client/src/pages/auth/ForgotPassword.tsx</div>
+      <div class="role">The intro stops naming a duration: it's shown before any request, so it can't know the server's number. The "On its way" confirmation shows the message the server returned. The page no longer contains the expiry anywhere.</div>
+    </div>
+  </div>
+  <div class="shape">PasswordResetToken::DEFAULT_EXPIRY  (24.hours)
+  ├─ token lifetime                       (already)
+  ├─ POST /password_resets 202 message    → ForgotPassword "On its way" screen
+  └─ reset_instructions email (html + text)</div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>Everything a person reads gives the same lifetime</strong>: the confirmation screen, the email (HTML and text) and the token's actual expiry.</li>
+    <li><strong>One source.</strong> Changing <code>DEFAULT_EXPIRY</code> changes the confirmation message and both email bodies, with no other edit.</li>
+    <li><strong>The page shows what the server said.</strong> After a request, the confirmation screen displays the 202 response's message. The page keeps no expiry text of its own.</li>
+    <li><strong>The intro makes no promise it can't keep.</strong> Before a request it describes a one-time link without a duration.</li>
+    <li><strong>Enumeration-safe as before.</strong> A known and an unknown email get byte-identical 202 bodies.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Error state:</strong> unchanged. A failed request still toasts "Couldn't send reset email".</li>
+    <li><strong>Access:</strong> unchanged, unauthenticated.</li>
+    <li><strong>Cache:</strong> none. The response is shown once and not stored.</li>
+    <li><strong>Response shape:</strong> unchanged (<code>{ message }</code>), so <code>passwordResetResponseSchema</code> stays as it is. No <code>as_json</code> cache to bump.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Request a reset at <code>/forgot-password</code>. The "On its way" screen states 24 hours, single use, matching the email in letter_opener. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The forgot-password intro no longer mentions a duration. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Temporarily setting <code>DEFAULT_EXPIRY</code> to 2 hours changes the 202 message and both email bodies to 2 hours. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Known and unknown emails get identical 202 bodies. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The confirmation screen renders whatever message the request resolved with (Vitest with a distinctive mocked message). <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>git grep -n "one hour\|24 hours" -- client/src api/app</code> finds no expiry literal. <span class="tag">(data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> on the finished branch passes. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Found by:</strong> the TICKET-082 browser-check report, "Noticed outside scope" and "Plan starter" (https://claude.ai/artifact/6LKxtjVMEqovYfFn8khbMu).</p>
+  <blockquote>"Handle UX polish on backend — fix wording/shape on Rails via i18n or as_json, not client-side" (memory: backend-first polish). And CLAUDE.md, "Server owns business calculations": "If server computes a value, it ships via as_json and client renders it."</blockquote>
+  <p><strong>Auth doc:</strong> <code>docs/tech-design-docs/2026-11-12-auth-and-sessions.md</code> §5.8 (password reset). It lands with PR #108.</p>
+  <p>No mockup: the layout is unchanged, only the text changes.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong>Getting the mutation's result into the "sent" render.</strong> <code>ForgotPassword</code> already flips <code>sent</code> in <code>useFormSubmit</code>'s <code>onSuccess</code>, which doesn't receive the response. Keep the message as state set inside <code>action</code> (it's rendered, so state is right here, not a ref), then render it when <code>sent</code> is true. ChangePasswordDialog used a ref in TICKET-082 because it only toasted the message and never rendered it.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map">
+    <thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>render json: { message: … }, status: :accepted</code></td><td><code>request(…, passwordResetResponseSchema)</code> → <code>{ message }</code></td><td>The shape is unchanged, so the schema stays as it is</td></tr>
+      <tr><td><code>distance_of_time_in_words(EXPIRY)</code> in a view</td><td>The server's message string, rendered as-is</td><td>The client never formats the duration</td></tr>
+      <tr><td><code>flash[:notice]</code> shown after redirect</td><td><code>useState</code> holding the message for the "sent" screen</td><td>Rendered, so state, not a ref</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>api/app/controllers/api/v1/password_resets_controller.rb <span class="action">extend</span></li>
+    <li>api/app/models/password_reset_token.rb <span class="action">maybe: a wording helper</span></li>
+    <li>api/app/views/password_reset_mailer/reset_instructions.html.erb <span class="action">minor tidy</span></li>
+    <li>api/app/views/password_reset_mailer/reset_instructions.text.erb <span class="action">minor tidy</span></li>
+    <li>client/src/pages/auth/ForgotPassword.tsx <span class="action">minor tidy</span></li>
+    <li>api/test/controllers/api/v1/password_resets_controller_test.rb <span class="action">extend</span></li>
+    <li>api/test/mailers/password_reset_mailer_test.rb <span class="action">extend</span></li>
+    <li>client/tests/pages/auth/ForgotPassword.test.tsx <span class="action">create</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>What exists today:</strong>
+      <ul>
+        <li>Hardcoded "one hour" at <code>ForgotPassword.tsx:35</code> and <code>:57</code>.</li>
+        <li>Hardcoded "24 hours" in both email templates (html line 21, text line 7).</li>
+        <li>The constant at <code>password_reset_token.rb:25</code>.</li>
+        <li>The current 202 message is "If an account exists for that email, we've sent you a reset link."</li>
+      </ul>
+    </li>
+    <li><strong>Don't break the enumeration guard.</strong> The message must not vary with whether the account exists. Build it from the constant, never from the generated record.</li>
+    <li><strong>Wording a duration:</strong> <code>ActiveSupport::Duration#inspect</code> gives "24 hours". Fine for now; i18n is deferred (memory: i18n strategy).</li>
+    <li><strong>Out of scope:</strong> changing the 24-hour lifetime itself; the production mailer host (pre-production list); the reset page's own copy.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>

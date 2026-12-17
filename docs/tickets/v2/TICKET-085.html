@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-085 — Plant space move</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-085</div>
+  <h1>Moving a plant to another space actually moves it</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-high">Priority: High</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Edit Plant lets you pick a different space. It says "Saved" and closes, and the plant doesn't move: the server ignores <code>space_id</code> on update. This ticket makes the move real. The plant can only go into one of your own active spaces, its schedule updates to the new room's environment, and House's plant counts follow it.</p>
+  <p>In one sentence: <strong>change a plant's space in Edit Plant and it moves, reschedules, and shows up in the right room.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">049</span>Edit Plant dialog</div>
+    <div class="plan-step done"><span class="num">docs</span>Plants + scheduling docs</div>
+    <div class="plan-step current"><span class="num">085</span>Space move</div>
+    <div class="plan-step"><span class="num">086</span>Safe deletes</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-049 shipped Edit Plant with a space picker. The bug was found during the TypeScript migration (memory: plant space-move bug) and recorded in the plants doc §9 and the scheduling doc §9.</p>
+  <p><strong>What this unlocks.</strong> Moving plants between rooms is the natural way to act on "this space doesn't suit this plant", which is the Encyclopedia's By space idea and the future best-fit suggestions.</p>
+  <p><strong>Mental model:</strong> <code>params.expect</code> silently drops an unpermitted key. This is a re-scoped <code>belongs_to</code> change: find the target through <code>current_user.spaces</code>, exactly as <code>set_space</code> does on create.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>api/app/controllers/api/v1/plants_controller.rb</div>
+      <div class="role">Update accepts a new space, found only among the current user's active spaces. A space that isn't yours, or is archived, is refused rather than silently ignored.</div></div>
+    <div class="artifact"><div class="name"><span class="kind extend">check</span>api/app/models/plant.rb</div>
+      <div class="role">Should need no change. The schedule already recalculates when <code>space_id</code> changes (<code>should_recalculate?</code>), and <code>belongs_to :space, counter_cache: true</code> moves the count. The tests prove both.</div></div>
+    <div class="artifact"><div class="name"><span class="kind hook">hook</span>client/src/hooks/usePlants.ts (useUpdatePlant)</div>
+      <div class="role">Also refreshes the spaces cache, so House's per-room plant counts follow the move. Today it refreshes plants, Today, the journal, Me and notifications, but not spaces.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>A space change in Edit Plant moves the plant.</strong> After saving, the plant belongs to the chosen space everywhere: House, the Plant Detail breadcrumb, and the space filter.</li>
+    <li><strong>Only your own active spaces.</strong> Moving into another user's space returns 404 and moves nothing. Moving into an archived space is refused with a field error on <code>space</code>.</li>
+    <li><strong>The schedule follows the room.</strong> The plant's intervals recalculate from the new space's environment.</li>
+    <li><strong>Counts follow.</strong> Both spaces' plant counts update, and House shows them without a reload.</li>
+    <li><strong>No space change, no side effects.</strong> Saving with the same space reschedules nothing.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Error:</strong> a refused space shows on the Space field. There's no success toast on failure.</li>
+    <li><strong>Access:</strong> the plant is found through <code>current_user.plants</code> (already), and the target space through <code>current_user.spaces.active</code> (new).</li>
+    <li><strong>Cache:</strong> refresh <code>spaces.all</code> on update, in addition to the existing keys.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Edit a plant, pick another space, save. House shows it in the new room, and both rooms' counts change. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Moving from a low-light room to a bright one changes <code>calculated_watering_days</code> to what the new room's factor gives. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>PATCH /plants/:id</code> with another user's <code>space_id</code> returns 404, and the plant is unchanged. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Moving into an archived space returns 422 with <code>errors.space</code>. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Both spaces' <code>plants_count</code> values are correct after a move. <span class="tag">(test, data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Breaking each rule (unscoped lookup, missing permit) fails its named test. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Docs:</strong> <code>docs/tech-design-docs/2026-11-12-plants.md</code> §9 (first gap) and §5.1 (ownership through spaces); <code>2026-11-12-plant-care-scheduling.md</code> §5.3 and §9.</p>
+  <blockquote>"Scope through <code>current_user</code>: URL manipulation becomes useless" (global CLAUDE.md, Security). The move must re-scope the target space, not trust the id.</blockquote>
+  <p>No mockup: Edit Plant's UI is unchanged.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong>Why the House counts go stale.</strong> TanStack Query only refetches what you invalidate. <code>useUpdatePlant</code> invalidates <code>['plants']</code>, but House's room counts live under <code>['spaces']</code>, so they wait out the 2-minute staleTime. Adding <code>spaces.all</code> to the update's invalidations is the whole client fix (CLAUDE.md "Mutation cache pattern": cascading server effects → invalidate).</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+    <tr><td><code>params.expect(plant: [...])</code></td><td>The PATCH body built in EditPlantDialog</td><td>The client already sends <code>space_id</code>; the server drops it today</td></tr>
+    <tr><td><code>turbo_stream</code> refresh of other frames</td><td><code>invalidateQueries(spaces.all)</code></td><td>The room counts are another "frame" to refresh</td></tr>
+  </tbody></table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>api/app/controllers/api/v1/plants_controller.rb <span class="action">extend</span></li>
+    <li>api/test/controllers/api/v1/plants_controller_test.rb <span class="action">extend</span></li>
+    <li>client/src/hooks/usePlants.ts <span class="action">minor tidy</span></li>
+    <li>client/tests/hooks/usePlants.test.tsx <span class="action">extend</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>What exists today:</strong>
+      <ul>
+        <li><code>plant_params</code> (<code>plants_controller.rb:53</code>) has no <code>space_id</code>.</li>
+        <li><code>set_space</code> only runs on create.</li>
+        <li><code>usePlants.ts:10</code> documents the drop.</li>
+        <li>The <code>plants_controller_test.rb</code> update test never touches <code>space_id</code>, which is why nothing caught it.</li>
+      </ul>
+    </li>
+    <li><strong>Don't add <code>space_id</code> to <code>plant_params</code> on its own.</strong> That would let a user move a plant into anyone's space. The lookup has to go through <code>current_user.spaces</code>.</li>
+    <li><strong>The 12-month anchor bound</strong> (TICKET-081) can block the reschedule save for a long-neglected plant. Out of scope here, but you'll see it if a test plant is old.</li>
+    <li><strong>After merge:</strong> <code>/sync-tech-design-doc</code> on the plants and scheduling docs, to move this out of §9.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>
