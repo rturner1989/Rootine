@@ -1,0 +1,23 @@
+[
+  {
+    "id": 227,
+    "care_type": "feeding",
+    "performed_at": "2026-12-17T12:58:39.248Z",
+    "notes": null,
+    "created_at": "2026-12-17T12:58:39.249Z"
+  },
+  {
+    "id": 226,
+    "care_type": "watering",
+    "performed_at": "2026-12-17T12:58:37.589Z",
+    "notes": null,
+    "created_at": "2026-12-17T12:58:37.589Z"
+  },
+  {
+    "id": 117,
+    "care_type": "watering",
+    "performed_at": "2026-09-09T20:08:24.489Z",
+    "notes": null,
+    "created_at": "2026-09-09T20:08:24.490Z"
+  }
+]
