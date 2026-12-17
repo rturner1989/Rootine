@@ -61,6 +61,28 @@ class Api::V1::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert refresh.revoked_at.present?
   end
 
+  test 'a repeated logout still succeeds and keeps the first revocation' do
+    post api_v1_session_path, params: { session: { email: 'john@doe.com', password: 'greenthumb99' } }, as: :json
+    raw_token = cookies[:refresh_token]
+
+    delete api_v1_session_path, as: :json
+    first_revoked_at = RefreshToken.find_by_raw_token(raw_token).revoked_at
+    cookies[:refresh_token] = raw_token
+
+    travel 1.minute do
+      delete api_v1_session_path, as: :json
+    end
+
+    assert_response :no_content
+    assert_equal first_revoked_at, RefreshToken.find_by_raw_token(raw_token).revoked_at
+  end
+
+  test 'logout with no refresh cookie succeeds' do
+    delete api_v1_session_path, as: :json
+
+    assert_response :no_content
+  end
+
   # === throttling ===
 
   def attempt_login(email:, password: 'wrong')

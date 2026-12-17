@@ -47,7 +47,11 @@ class RefreshToken < ApplicationRecord
     revoked_at.nil? && expires_at > Time.current
   end
 
+  # Keeps the first revocation time, so a retried logout can't rewrite when
+  # the session actually ended.
   def revoke!
+    return if revoked_at
+
     update!(revoked_at: Time.current)
   end
 end

@@ -49,4 +49,16 @@ class RefreshTokenTest < ActiveSupport::TestCase
 
     assert refresh_token.revoked_at.present?
   end
+
+  test 'revoke! keeps the first revocation time' do
+    _raw_token, refresh_token = RefreshToken.generate(@user)
+    refresh_token.revoke!
+    first_revoked_at = refresh_token.revoked_at
+
+    travel 1.minute do
+      refresh_token.revoke!
+    end
+
+    assert_equal first_revoked_at, refresh_token.reload.revoked_at
+  end
 end
