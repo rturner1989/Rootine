@@ -213,16 +213,19 @@ class Plant < ApplicationRecord
   end
 
   # --- Private ---
+  # State and label describe the task as it stands today, whichever day is
+  # being previewed: a future day's list holds what is already overdue, what
+  # is due today, and what comes due by then, and only the middle group is
+  # "Due today".
   private def build_task(kind:, due_on:, target_date:)
     today = Date.current
-    days_overdue_today = (today - due_on).to_i
-    state = days_overdue_today.positive? ? OVERDUE : DUE_TODAY
-    label = if days_overdue_today.positive?
-      "#{days_overdue_today} #{'day'.pluralize(days_overdue_today)} overdue"
-    elsif due_on == today
-      'Due today'
+    days_overdue = (today - due_on).to_i
+    state, label = if days_overdue.positive?
+      [OVERDUE, "#{days_overdue} #{'day'.pluralize(days_overdue)} overdue"]
+    elsif days_overdue.zero?
+      [DUE_TODAY, 'Due today']
     else
-      due_on.strftime('Due %a %-d %b')
+      [SCHEDULED, due_on.strftime('Due %a %-d %b')]
     end
 
     {

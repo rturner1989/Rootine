@@ -24,14 +24,16 @@ const FALLBACK_EMOJI = '🌱'
 const STATE_PILL_CLASS: Record<DashboardTask['due_state'], string> = {
   overdue: 'bg-coral/15 text-coral-deep',
   due_today: 'bg-emerald/15 text-emerald-deep',
+  scheduled: 'bg-paper-deep text-ink-soft',
 }
 
 const STATE_LABEL: Record<DashboardTask['due_state'], string> = {
   overdue: 'Overdue',
   due_today: 'Due today',
+  scheduled: 'Upcoming',
 }
 
-const STATE_PRIORITY: Record<DashboardTask['due_state'], number> = { overdue: 0, due_today: 1 }
+const STATE_PRIORITY: Record<DashboardTask['due_state'], number> = { overdue: 0, due_today: 1, scheduled: 2 }
 
 // Mobile drag past this commits the primary action (water for water
 // rows, feed for feed rows). Below it, the row snaps back.

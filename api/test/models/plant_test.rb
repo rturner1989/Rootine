@@ -231,6 +231,26 @@ class PlantTest < ActiveSupport::TestCase
     assert_equal 'Due today', water_task[:due_label]
   end
 
+  test 'tasks_on a future day marks what comes due by then as scheduled, not due today' do
+    travel_to Time.zone.local(2026, 5, 6, 9) do
+      plant = @space.plants.create!(nickname: 'Ahead', species: @species, last_watered_at: Time.zone.local(2026, 5, 4, 9))
+      plant.update_columns(calculated_watering_days: 4, calculated_feeding_days: nil, last_fed_at: nil)
+
+      water_task = plant.tasks_on(Date.new(2026, 5, 8)).find { |task| task[:kind] == 'water' }
+      assert_equal 'scheduled', water_task[:due_state]
+      assert_equal 'Due Fri 8 May', water_task[:due_label]
+    end
+  end
+
+  test 'tasks_on a future day still calls a task due today due today' do
+    plant = @space.plants.create!(nickname: 'Now', species: @species, last_watered_at: 7.days.ago)
+    plant.update_columns(calculated_watering_days: 7, calculated_feeding_days: nil, last_fed_at: nil)
+
+    water_task = plant.tasks_on(Date.current + 3).find { |task| task[:kind] == 'water' }
+    assert_equal 'due_today', water_task[:due_state]
+    assert_equal 'Due today', water_task[:due_label]
+  end
+
   test 'anniversary is the latest milestone reached, counted from acquired_at' do
     plant = @space.plants.create!(nickname: 'Old Faithful', species: @species, acquired_at: Date.new(2024, 2, 29))
 

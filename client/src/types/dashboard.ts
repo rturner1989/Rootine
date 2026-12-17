@@ -5,8 +5,8 @@ import { personalitySchema } from './species'
 
 // Plant#build_task — the Today rituals list. Distinct from
 // CareSchedule#entry (scheduledCareItemSchema in types/journal.ts): this is
-// the "what's due right now" list (only overdue/due_today, never
-// scheduled/due_soon), carries a display label, and has a string `id` for
+// what's outstanding by the selected day (`scheduled` only appears on a
+// future day's preview), carries a display label, and has a string `id` for
 // list keys instead of a plant_id + date composite.
 const dashboardTaskSchema = z.object({
   id: z.string(),
@@ -15,7 +15,7 @@ const dashboardTaskSchema = z.object({
   plant_nickname: z.string(),
   personality: personalitySchema.nullable(),
   due_on: z.string(),
-  due_state: z.enum(['overdue', 'due_today']),
+  due_state: z.enum(['overdue', 'due_today', 'scheduled']),
   due_label: z.string(),
   target_date: z.string(),
 })
