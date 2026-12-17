@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
@@ -107,7 +107,22 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
 
   const selectedSpaceSet = useMemo(() => new Set(selectedSpaces), [selectedSpaces])
 
+  // Unselecting archives the space, and the server refuses to archive one
+  // that holds plants, so these stay selected.
+  const spaceNamesWithPlants = useMemo(
+    () => new Set(allSpaces.filter((space) => !space.archived_at && space.plants_count > 0).map((space) => space.name)),
+    [allSpaces],
+  )
+  const keptSelectedReasonId = useId()
+
+  function lockedTileProps(spaceName: string) {
+    if (!spaceNamesWithPlants.has(spaceName)) return {}
+    return { 'aria-disabled': true, 'aria-describedby': keptSelectedReasonId }
+  }
+
   function toggleSpace(spaceName: string) {
+    if (spaceNamesWithPlants.has(spaceName)) return
+
     setSelectedSpaces((prev) =>
       prev.includes(spaceName) ? prev.filter((name) => name !== spaceName) : [...prev, spaceName],
     )
@@ -214,6 +229,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
                       icon={getSpaceEmoji(preset.icon)}
                       selected={selectedSpaces.includes(preset.name)}
                       onClick={() => toggleSpace(preset.name)}
+                      {...lockedTileProps(preset.name)}
                     >
                       {preset.name}
                     </Tile>
@@ -237,6 +253,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
                         icon={getSpaceEmoji(customIconByName.get(space)) ?? '✨'}
                         selected={selectedSpaces.includes(space)}
                         onClick={() => toggleSpace(space)}
+                        {...lockedTileProps(space)}
                         onRemove={canRemoveCustom(space) ? () => handleRemoveCustom(space) : undefined}
                         removeLabel={`Remove ${space}`}
                       >
@@ -246,6 +263,12 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
                   ))}
                 </AnimatePresence>
               </CategoryFieldset>
+            )}
+
+            {spaceNamesWithPlants.size > 0 && (
+              <p id={keptSelectedReasonId} className="text-sm text-ink-soft text-center">
+                Spaces that have plants in them stay selected, so those plants keep a home.
+              </p>
             )}
 
             <Tile dashed onClick={() => setCustomDialogOpen(true)} className="self-center">

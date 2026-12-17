@@ -7,13 +7,19 @@ module Api
         before_action :set_space
 
         def create
-          @space.archive!
-          render json: @space
+          if @space.archive
+            render json: @space
+          else
+            render json: { errors: @space.errors.messages }, status: :unprocessable_content
+          end
         end
 
         def destroy
-          @space.unarchive!
-          render json: @space
+          if @space.unarchive
+            render json: @space
+          else
+            render json: { errors: @space.errors.messages }, status: :unprocessable_content
+          end
         end
 
         private def set_space

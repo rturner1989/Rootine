@@ -55,3 +55,10 @@ en:
               missing_letter: "must contain at least one letter"
               missing_digit: "must contain at least one number"
               too_common: "is too common — pick something less guessable"
+        space:
+          # A base error, so the wording has to read as a whole sentence.
+          has_plants: "This space still has plants. Move or remove them before archiving it."
+        plant:
+          attributes:
+            space:
+              archived: "is archived"
