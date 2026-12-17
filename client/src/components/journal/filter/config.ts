@@ -5,6 +5,7 @@
 
 import type { SetURLSearchParams } from 'react-router-dom'
 import type { JournalKind } from '../../../types/journal'
+import { DOT_FILL } from '../../../utils/careDots'
 import { emptyDraft, type FilterDraft, type FilterSchema, readFilters, writeFilters } from '../../../utils/filterSchema'
 
 export const JOURNAL_KINDS: JournalKind[] = ['water', 'feed', 'photo', 'achievement', 'acquisition']
@@ -23,6 +24,15 @@ export const KIND_EMOJI: Record<JournalKind, string> = {
   photo: '📸',
   achievement: '🏆',
   acquisition: '🌿',
+}
+
+// The month grid's colours (careDots) where the kind has one there.
+export const KIND_DOT: Record<JournalKind, string> = {
+  water: DOT_FILL.water,
+  feed: DOT_FILL.feed,
+  photo: DOT_FILL.photo,
+  achievement: DOT_FILL.milestone,
+  acquisition: 'bg-emerald',
 }
 
 type DatePreset = { id: string; label: string; days: number | null }
