@@ -1,5 +1,5 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { faBars } from '@fortawesome/free-solid-svg-icons'
+import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -57,7 +57,7 @@ export type MenuTriggerProps = {
   icon?: IconProp
 }
 
-function Trigger({ className = '', tooltipPlacement = 'bottom-end', icon = faBars }: MenuTriggerProps) {
+function Trigger({ className = '', tooltipPlacement = 'bottom-end', icon = faEllipsisVertical }: MenuTriggerProps) {
   const { open, setOpen, triggerRef, panelId, label } = useMenuContext()
   return (
     <ActionIcon
