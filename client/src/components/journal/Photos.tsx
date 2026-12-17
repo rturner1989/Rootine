@@ -9,10 +9,14 @@ import Action from '../ui/Action'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import EmptyState from '../ui/EmptyState'
 import ErrorState from '../ui/errors/ErrorState'
+import Skeleton from '../ui/Skeleton'
 import Spinner from '../ui/Spinner'
 import FilterToolbar from './FilterToolbar'
 import { readJournalFilters } from './filter/config'
 import PhotoLightbox from './PhotoLightbox'
+
+// Uneven heights so the placeholder reads as the masonry it stands in for.
+const PHOTO_PLACEHOLDER_HEIGHTS = ['h-40', 'h-56', 'h-32', 'h-48', 'h-36', 'h-52']
 
 export type PhotosProps = {
   plantId?: number | null
@@ -72,9 +76,11 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
   function renderBody() {
     if (isLoading) {
       return (
-        <div role="status" aria-label="Loading your photos" className="flex items-center justify-center py-16">
-          <Spinner />
-        </div>
+        <Skeleton.Region label="Loading your photos…" className="columns-2 sm:columns-3 lg:columns-4 gap-2">
+          {PHOTO_PLACEHOLDER_HEIGHTS.map((height) => (
+            <Skeleton key={height} className={`mb-2 w-full break-inside-avoid ${height}`} />
+          ))}
+        </Skeleton.Region>
       )
     }
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useJournalWindow } from '../../../hooks/useJournalWindow'
 import type { ScheduledCareItem } from '../../../types/journal'
-import Spinner from '../../ui/Spinner'
+import Skeleton from '../../ui/Skeleton'
 import Entry from '../Entry'
+import EntrySkeleton from '../EntrySkeleton'
 import type { CalendarFilters } from '../filter/config'
 import ScheduledRow from './ScheduledRow'
 
@@ -47,9 +48,9 @@ export default function DayDetail({ date, filters, scheduled = [], bare = false 
   function renderBody() {
     if (isLoading) {
       return (
-        <div role="status" aria-label="Loading this day" className="flex items-center justify-center py-8">
-          <Spinner />
-        </div>
+        <Skeleton.Region label="Loading this day…">
+          <EntrySkeleton count={3} />
+        </Skeleton.Region>
       )
     }
 

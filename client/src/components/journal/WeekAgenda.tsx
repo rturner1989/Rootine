@@ -3,9 +3,10 @@ import type { JournalEntry, ScheduledCareItem } from '../../types/journal'
 import { addDays } from '../../utils/calendarGrid'
 import { isoDateKey } from '../../utils/dateKey'
 import Action from '../ui/Action'
-import Spinner from '../ui/Spinner'
+import Skeleton from '../ui/Skeleton'
 import ScheduledRow from './calendar/ScheduledRow'
 import Entry from './Entry'
+import EntrySkeleton from './EntrySkeleton'
 import type { CalendarFilters } from './filter/config'
 
 const DAYS_IN_WEEK = 7
@@ -66,9 +67,9 @@ export default function WeekAgenda({ weekStart, scheduled = [], filters, today, 
 
   if (isLoading) {
     return (
-      <div role="status" aria-label="Loading this week" className="flex items-center justify-center py-16">
-        <Spinner />
-      </div>
+      <Skeleton.Region label="Loading this week…">
+        <EntrySkeleton count={5} />
+      </Skeleton.Region>
     )
   }
 

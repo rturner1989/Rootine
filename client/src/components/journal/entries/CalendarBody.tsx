@@ -3,8 +3,10 @@ import { buildCalendarGrid, type CalendarCell, startOfWeek } from '../../../util
 import { isoDateKey } from '../../../utils/dateKey'
 import Action from '../../ui/Action'
 import ErrorState from '../../ui/errors/ErrorState'
-import Spinner from '../../ui/Spinner'
+import Skeleton from '../../ui/Skeleton'
 import MonthGrid from '../calendar/MonthGrid'
+import MonthGridSkeleton from '../calendar/MonthGridSkeleton'
+import EntrySkeleton from '../EntrySkeleton'
 import type { CalendarFilters } from '../filter/config'
 import WeekAgenda from '../WeekAgenda'
 
@@ -37,9 +39,9 @@ export default function CalendarBody({
 }: CalendarBodyProps) {
   if (query.isLoading) {
     return (
-      <div role="status" aria-label="Loading your calendar" className="flex items-center justify-center py-16">
-        <Spinner />
-      </div>
+      <Skeleton.Region label="Loading your calendar…">
+        {isWeek ? <EntrySkeleton count={5} /> : <MonthGridSkeleton />}
+      </Skeleton.Region>
     )
   }
 
