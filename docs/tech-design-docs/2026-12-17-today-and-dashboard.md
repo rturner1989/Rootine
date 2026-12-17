@@ -69,8 +69,8 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **What:** Up to three tiles for plants with something overdue (deduplicated across water and feed), then a streak-at-risk tile when the care streak is at least 3 days and rituals remain. If neither fires, one "Find your next plant" tile links to the Encyclopedia. A plant tile opens `QuickDialog`; the streak tile scrolls to the rituals.
 - **Why:**
   - Deduplicating stops a plant overdue for both water and feed showing twice (`Highlights.tsx:180`).
-  - The cap of three, and the 3-day streak threshold: Reason not recorded.
-  - The discover fallback: Reason not recorded.
+  - The cap of three keeps overdue tiles on one row of the desktop grid, so the card doesn't grow into a wall; the 3-day streak threshold is where a streak becomes worth protecting, since a one- or two-day streak isn't worth a nudge (confirmed 2026-12-17).
+  - The discover fallback means the card always offers something useful to do, never an empty card (confirmed 2026-12-17).
 
 ### 4.3 This week
 
@@ -83,8 +83,8 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours, not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:47`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
-  - The swipe is right-to-left to match iOS (`DayRituals.tsx:120`). The 96px threshold: Reason not recorded.
-  - The strip's days come from the weather forecast, so weather and dots share one strip (TICKET-038 ticket: "7-day strip with weather + care dots"). Taking the day list from the forecast rather than the calendar: Reason not recorded. See §9.
+  - The swipe is right-to-left to match iOS (`DayRituals.tsx:120`). The 96px threshold is far enough that a scroll or a stray swipe won't log care, and short enough to be easy on purpose (confirmed 2026-12-17).
+  - The strip's days come from the weather forecast, so weather and dots share one strip (TICKET-038 ticket: "7-day strip with weather + care dots"). Taking the day list from the forecast rather than the calendar: The strip was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17). Not having a forecast means not having days, which is a gap (§9). See §9.
 
 ### 4.4 One-tap care
 
@@ -110,9 +110,9 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - The milestones port the v2 mockup (`StreakStat.tsx:14`, mockup 17).
   - The ring is labelled "Day streak" so it isn't mistaken for the journal's care streak (PR #96).
-  - Showing the visit streak on the ring rather than the care streak: Reason not recorded.
+  - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17).
   - Greenwich gives the widgets something to render before a location exists (`user.rb:94`).
-  - Use my location only appears at the default location: Reason not recorded.
+  - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt; changing it lives on Me (confirmed 2026-12-17).
   - Browsers refuse geolocation on insecure origins with a fake denial (`LocationButton.tsx:47`, commit b8f1b0b).
   - The Organiser drops what Today's body already shows (`OrganiserDrawer.tsx:12`; memory: project_organiser_vs_notifications_scope). The Organiser itself is its own doc (backlog #15).
   - Weather is forecast-only, with no history (memory: reference_open_meteo_client; weather is backlog #14).
@@ -157,7 +157,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.4 Vitality excludes unknown
 
 - **What:** Each plant contributes a water and a feed score: healthy 100, due soon 75, due today 50, overdue 25. `unknown` is skipped. No plants is 0.
-- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values: Reason not recorded.
+- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17).
 
 ## 6. Impact on other areas
 
