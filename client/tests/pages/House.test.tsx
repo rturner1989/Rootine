@@ -116,3 +116,20 @@ describe('arriving from a plant breadcrumb', () => {
     expect(scrollIntoView.mock.contexts[0]).toHaveAttribute('id', 'space-1')
   })
 })
+
+describe('dialogs', () => {
+  afterEach(() => mockedRequest.mockReset())
+
+  it('keys its sibling dialogs apart, so React never reuses one for another', async () => {
+    serveHouse()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      renderHouse()
+      await screen.findByText('Living Room')
+      const duplicateKeyWarnings = consoleError.mock.calls.filter((call) => String(call[0]).includes('same key'))
+      expect(duplicateKeyWarnings).toHaveLength(0)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+})
