@@ -239,6 +239,54 @@ describe('AddPlantDialog', () => {
     expect(fedInput.value).toBe(expected)
   })
 
+  describe('when did you get it', () => {
+    async function openDetails() {
+      renderWithProviders(<Harness />)
+      fireEvent.click(screen.getByRole('button', { name: 'open dialog' }))
+      fireEvent.click(await screen.findByRole('button', { name: /Snake Plant/ }))
+      await screen.findByLabelText('Nickname')
+      fireEvent.change(await screen.findByLabelText('Space'), { target: { value: '10' } })
+      return screen.getByLabelText('When did you get it?') as HTMLInputElement
+    }
+
+    async function submit() {
+      fireEvent.click(screen.getByRole('button', { name: /^Add plant$/ }))
+      await waitFor(() => expect(postedBody).not.toBeNull())
+      if (!postedBody) throw new Error('expected the POST body to have been captured')
+      return postedBody.plant
+    }
+
+    it('is optional and starts blank', async () => {
+      const acquiredInput = await openDetails()
+
+      expect(acquiredInput.value).toBe('')
+      expect(acquiredInput).not.toBeRequired()
+    })
+
+    it('sends the picked date as acquired_at', async () => {
+      const acquiredInput = await openDetails()
+      fireEvent.change(acquiredInput, { target: { value: '2024-03-15' } })
+
+      expect(await submit()).toMatchObject({ acquired_at: '2024-03-15' })
+    })
+
+    it('sends acquired_at as null when left blank', async () => {
+      await openDetails()
+
+      expect(await submit()).toMatchObject({ acquired_at: null })
+    })
+
+    it("shows the server's acquired_at error on the date field", async () => {
+      createPlantErrors = { acquired_at: ["can't be in the future"] }
+      const acquiredInput = await openDetails()
+      fireEvent.change(acquiredInput, { target: { value: '2024-03-15' } })
+      await submit()
+
+      expect(await screen.findByText("can't be in the future")).toBeInTheDocument()
+      expect(acquiredInput).toHaveAttribute('aria-invalid', 'true')
+    })
+  })
+
   it("shows the server's last_watered_at error on the watered field", async () => {
     createPlantErrors = { last_watered_at: ["can't be more than 12 months ago"] }
     renderWithProviders(<Harness />)

@@ -7,6 +7,8 @@ import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useUpdatePlant } from '../../hooks/usePlants'
 import { useSpaces } from '../../hooks/useSpaces'
 import type { Plant } from '../../types/plant'
+import { todayISO } from '../../utils/dateInput'
+import DateInput from '../form/DateInput'
 import Select from '../form/Select'
 import Textarea from '../form/Textarea'
 import TextInput from '../form/TextInput'
@@ -32,6 +34,7 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
   const [nickname, setNickname] = useState(plant?.nickname ?? '')
   const [spaceId, setSpaceId] = useState<number | null>(plant?.space_id ?? null)
   const [notes, setNotes] = useState(plant?.notes ?? '')
+  const [acquiredAt, setAcquiredAt] = useState(plant?.acquired_at ?? '')
 
   // Re-seed form whenever a different plant is opened or the dialog
   // re-opens after a previous edit. Depend on plant.id (not the whole
@@ -43,6 +46,7 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
       setNickname(plant.nickname ?? '')
       setSpaceId(plant.space_id ?? null)
       setNotes(plant.notes ?? '')
+      setAcquiredAt(plant.acquired_at ?? '')
     }
   }, [open, plant?.id])
 
@@ -52,7 +56,8 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
     plant != null &&
     (nickname.trim() !== (plant.nickname ?? '').trim() ||
       spaceId !== plant.space_id ||
-      (notes ?? '') !== (plant.notes ?? ''))
+      (notes ?? '') !== (plant.notes ?? '') ||
+      acquiredAt !== (plant.acquired_at ?? ''))
 
   const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({
     action: async () => {
@@ -71,6 +76,7 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
         nickname: trimmed,
         space_id: spaceId,
         notes: notes.trim() || null,
+        acquired_at: acquiredAt || null,
       })
       toast.success(`Saved ${updated.nickname}`)
       onClose()
@@ -114,6 +120,15 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
               </option>
             ))}
           </Select>
+
+          <DateInput
+            label="When did you get it?"
+            value={acquiredAt}
+            onChange={(event) => setAcquiredAt(event.target.value)}
+            max={todayISO()}
+            hint="Leave blank to count from when you added it."
+            error={fieldErrors.acquiredAt}
+          />
 
           <Textarea
             label="Notes"
