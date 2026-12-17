@@ -119,6 +119,10 @@ API and the realtime connection.
 - **What:** `has_secure_password` (bcrypt), with a minimum of 8 characters and a short list of common passwords rejected. Changing the password and deleting the account both require the current password. Email is downcased and stripped on save, matched the same way on lookup, and unique in the database.
 - **Why:** Requiring the current password is the project's security standard (global CLAUDE.md "Security"). Lookups normalise because callers pass whatever the user typed (`user.rb:134`).
 
+### 5.11 Logout leaves nothing to sign back in
+
+Logout seeds a null profile, then `queryClient.clear()` destroys every query, which cancels any profile fetch still in flight. A profile *save* still in flight is different: its response would write the user back over the cleared cache. So a non-null profile only lands in the cache while there's an access token, both in `AuthContext`'s `seedProfile` and in the Me page's `useProfileWriteback`, and a save that returns after logout is dropped (backlog 102, fixed 17 Dec). `AuthContext.test` and `useProfile.test` cover both.
+
 ## 6. Impact on other areas
 
 **Every authenticated endpoint**
@@ -210,7 +214,6 @@ API and the realtime connection.
 
 - **No rotation, no reuse detection, and a 30-day cliff.** Refresh tokens are never rotated, so a replayed token goes unnoticed, and a user active every day is still logged out on day 30. Rotating on refresh fixes both (confirmed 2026-11-12; pre-production list item 4).
 - **A failed logout leaves a live cookie.** If `DELETE /session` doesn't reach the server, the UI signs out but the refresh token stays valid. The session hint is cleared, so the next load doesn't use it either.
-- **Logout may race an in-flight profile fetch.** Logout nulls the profile and then clears the cache (§4.3), but a profile request already in flight can resolve afterwards and write the user back. Suspected from a CI flake in `AuthContext.test`, not confirmed (backlog 102).
 - **Production configuration is undecided:**
   - `trusted_proxies` is unset, which collapses users onto one throttle key behind a public-IP proxy;
   - `force_ssl` is commented out;

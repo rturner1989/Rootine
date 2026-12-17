@@ -28,9 +28,9 @@ is probably out of date.
 
 | # | Feature | Coverage | Churn | Fan-in | Tacit | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 7 | Notifications | None | 13 (4) | L 5 | H: resolve / roll-off / close-on-nav lifecycle (#105), Organiser split, sweeper job | Todo |
+| 7 | Notifications | None | 13 (4) | L 5 | H: resolve / roll-off / close-on-nav lifecycle (#105), Organiser split, sweeper job | Documented: [2026-12-17-notifications.md](2026-12-17-notifications.md) |
 | 8 | Onboarding | Partial: UI spec §7 (v1) | 9 (1) | M 11 | H: eager commit per step, resume from `step_reached` | Todo |
-| 9 | Realtime (ActionCable) | None | 3 (0) | M 7 | H: three silent dev-setup gotchas, cookie path coupling. May fold into #2 or #7 | Todo |
+| 9 | Realtime (ActionCable) | None | 3 (0) | M 7 | H: three silent dev-setup gotchas, cookie path coupling. May fold into #2 or #7 | Documented: folded into [2026-12-17-notifications.md](2026-12-17-notifications.md) §5.7; cable auth in [2026-11-12-auth-and-sessions.md](2026-11-12-auth-and-sessions.md) §5.7 |
 | 10 | Today / dashboard | Partial: UI spec §5 (v1) | 12 (4) | L 6 | M: one-tap log vs Plant Detail dialog, intentionally split | Todo |
 | 11 | Achievements | Partial: `docs/achievements.md` | 7 (2) | M 8 | M: Achievement is canonical, backfilling | Todo |
 | 12 | API client + Zod boundary | Partial: TypeScript migration spec, CLAUDE.md | 10 (3) | H 24 | L: already written down | Todo |
@@ -43,3 +43,4 @@ is probably out of date.
 | 14 | Weather | None (forecast-only rule lives in memory) | 2 (1) | L 2 | Todo |
 | 15 | Organiser | None | 4 (1) | L 1 | Todo |
 | 16 | Search | None | 6 (0) | M 8 | Todo |
+| 17 | App shell & navigation | Partial: CLAUDE.md "Prefetch — selective, on intent" | 7 (2) | H 24 | Documented: [2026-12-17-app-shell-and-navigation.md](2026-12-17-app-shell-and-navigation.md) |

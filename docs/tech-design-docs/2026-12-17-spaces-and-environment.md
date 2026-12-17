@@ -47,7 +47,7 @@ How the environment turns into a schedule is in the scheduling doc
 ### 4.1 House
 
 - **What:**
-  - **Views:** Rooms (grid) or List (accordion). The choice is kept in the URL (`?view=`) and in sessionStorage. `?view=list&space_id=` deep-links to one space, for example from Plant Detail's breadcrumb.
+  - **Views:** Rooms (grid) or List (accordion). The choice is kept in the URL (`?view=`) and in sessionStorage. `?space_id=` points at one space without forcing a view: the list filters to it and the rooms view scrolls that room into view. Plant Detail's breadcrumb uses it, so returning from a plant keeps the view you were in (PR #134). Room cards' "see all" links still pass `view=list` on purpose.
   - **Search:** finds spaces by their own name or by a plant's nickname or species.
   - **The header** counts plants needing attention.
   - **Archived spaces:** when any exist, a collapsed "N archived spaces" toggle below the views expands to a list, each with Restore. The section goes once none are left (PR #124).
