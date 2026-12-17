@@ -1,7 +1,7 @@
 # Spaces and environment
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** room presets (`b8917fe`), case-insensitive unique names (`a4e4a73`), Room → Space rename (TICKET-020, #38), per-space environment + onboarding rebuild (TICKET-045, #46), House action menu (TICKET-047), AddSpace wizard (TICKET-069, #74)
+**Built in:** room presets (`b8917fe`), case-insensitive unique names (`a4e4a73`), Room → Space rename (TICKET-020, #38), per-space environment + onboarding rebuild (TICKET-045, #46), House action menu (TICKET-047), AddSpace wizard (TICKET-069, #74), safe deletes (TICKET-086, #120), archived spaces (TICKET-087, #124)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 9.
@@ -18,8 +18,9 @@ delete their spaces.
 - The environment lives on the space, not the plant, and changing it reschedules every plant in the
   space (§5.2).
 - The server owns the vocabulary (icons, presets, categories, levels) and the client mirrors it (§5.4).
-- Archiving is a soft delete used only by onboarding and the first-plant flow (§5.5).
-- Deleting a space deletes its plants (§5.6).
+- Archiving is a soft delete used only by onboarding and the first-plant flow, and only for empty
+  spaces. House lists archived spaces and restores them (§5.5).
+- Deleting a space deletes its plants, so a space with plants asks for its typed name (§4.4, §5.6).
 
 How the environment turns into a schedule is in the scheduling doc
 (`2026-11-12-plant-care-scheduling.md` §5.1–5.3). How it matches species is in the species doc (§5.5).
@@ -36,9 +37,10 @@ How the environment turns into a schedule is in the scheduling doc
 
 - **Model:** `Space` (`api/app/models/space.rb`): vocabulary constants, environment modifiers, archive, and the reschedule callback. §5
 - **API:** `SpacesController` CRUD, `Spaces::ArchivesController` (POST archives, DELETE unarchives), `Spaces::PresetsController`. §7
-- **House** (`client/src/pages/House.tsx`): Rooms and List views, search, and each space's menu (Add a plant, Edit, Delete). §4
+- **House** (`client/src/pages/House.tsx`): Rooms and List views, search, each space's menu (Add a plant, Edit, Delete), and the archived list (`client/src/components/spaces/ArchivedSpaces.tsx`). §4
 - **Create:** the `AddSpaceDialog` wizard (House), onboarding Step 2 then Step 4, and the Today "Start your jungle" flow. §4.2
 - **Edit:** the flat `SpaceFormDialog`. §4.3
+- **Delete:** `DeleteSpaceDialog` (`client/src/components/spaces/DeleteSpaceDialog.tsx`). §4.4
 
 ## 4. Front-end behaviour
 
@@ -48,6 +50,7 @@ How the environment turns into a schedule is in the scheduling doc
   - **Views:** Rooms (grid) or List (accordion). The choice is kept in the URL (`?view=`) and in sessionStorage. `?view=list&space_id=` deep-links to one space, for example from Plant Detail's breadcrumb.
   - **Search:** finds spaces by their own name or by a plant's nickname or species.
   - **The header** counts plants needing attention.
+  - **Archived spaces:** when any exist, a collapsed "N archived spaces" toggle below the views expands to a list, each with Restore. The section goes once none are left (PR #124).
 - **Why:** There's no plants page yet, so a matching plant surfaces its space (`client/src/utils/spaceSearch.ts:1`). The view sits in sessionStorage behind a module cache so House doesn't read storage on every render (`House.tsx:34`).
 
 ### 4.2 Four ways a space gets created
@@ -66,12 +69,16 @@ How the environment turns into a schedule is in the scheduling doc
 ### 4.3 Edit
 
 - **What:** Name, category, icon and environment in one dialog. Presets aren't shown. Saving patches every cached spaces list with the response, then refreshes plants and the species-by-space view.
-- **Why:** Patching lets onboarding Step 4 read the new environment when the user steps Back, without waiting for a refetch. Plants refresh because the server reschedules them (`client/src/hooks/useSpaces.ts:84`). This is the worked example in CLAUDE.md "Mutation cache pattern".
+- **Why:** Patching lets onboarding Step 4 read the new environment when the user steps Back, without waiting for a refetch. Plants refresh because the server reschedules them (`client/src/hooks/useSpaces.ts:89`). This is the worked example in CLAUDE.md "Mutation cache pattern".
 
 ### 4.4 Delete
 
-- **What:** A single confirm whose message counts the plants that go with the space. On success it refreshes spaces, plants and Today.
-- **Why:** The delete cascades server-side, and leftover plant rows would otherwise render as ghosts (`useSpaces.ts:105`). Onboarding only lets a custom space be removed while it has no plants, because the delete takes user data with it (`Step2Spaces.tsx:127`).
+- **What:** `DeleteSpaceDialog`. An empty space deletes on one confirm. A space with plants names how many go with it and requires typing the space's display name exactly, with focus in that field (`TypedConfirmInput`, shared with Delete Plant). On success it refreshes spaces, plants, Today, the journal, photos, notifications and Me's stats.
+- **Why:**
+  - The delete cascades every plant and its history, so the effort should match what's destroyed: at least the guard a single plant over 30 days old gets (decided 2026-12-17, PR #120).
+  - The display name is what the user sees, so that's what they type, not the stored casing (`DeleteSpaceDialog.tsx:17`).
+  - The cascade reaches every surface that lists plants or their history, and stale ones would render ghost rows (`useSpaces.ts:104`, PR #120).
+  - Onboarding only lets a custom space be removed while it has no plants, because the delete takes user data with it (`Step2Spaces.tsx:139`).
 
 ## 5. Decisions and justifications
 
@@ -82,7 +89,7 @@ How the environment turns into a schedule is in the scheduling doc
 
 ### 5.2 Environment on the space, rescheduling on change
 
-- **What:** Changing any of the three levels re-saves every plant in the space inside the space update, so each recalculates (`space.rb:101`, `space.rb:145`).
+- **What:** Changing any of the three levels re-saves every plant in the space inside the space update, so each recalculates (`space.rb:102`, `space.rb:157`).
 - **Why:** Every plant in a room shares its window and humidity, so per-plant values were the wrong model (`space.rb:43`, TICKET-045 #46). Each plant re-runs its own `before_save` rather than the space recomputing inline. The values and the formula are in the scheduling doc §5.1.
 
 ### 5.3 Levels validate against the modifier keys
@@ -97,13 +104,15 @@ How the environment turns into a schedule is in the scheduling doc
   - Icon was a free-form string, and the server should enforce the vocabulary rather than trust the client (`b8917fe`).
   - Ordering puts indoor before outdoor on House, alphabetical within each (PR #56).
 
-### 5.5 Archive is an onboarding soft delete
+### 5.5 Archive is a soft delete for empty spaces
 
 - **What:** `archived_at` hides a space from House and the pickers.
-  - Onboarding Step 2 archives every active space the user unselects, and unarchives one they pick again.
-  - The first-plant flow archives a space the user abandons.
-  - Nothing else archives, and no screen lists or restores archived spaces.
-- **Why:** Unselecting a custom space during onboarding should keep it for re-toggling (`37f0ba5`). The gaps in how archive treats a space's plants are in §9.
+  - Onboarding Step 2 archives every active space the user unselects, and unarchives one they pick again. A space that holds plants can't be unselected: its tile is `aria-disabled` and points at a visible reason line (`Step2Spaces.tsx:110`).
+  - The first-plant flow archives a space the user abandons. It's always still empty, because the plant is only saved on the last step (`StartJungleDialog.tsx:183`).
+  - `Space#must_be_empty_to_archive` refuses to archive a space with plants (base error `has_plants`). It runs only when `archived_at` goes from nil to set, so restoring is never blocked (`space.rb:95`, `:153`). `archive` / `unarchive` return true or false.
+  - No plant can be created in or moved into an archived space (plants doc §5.6).
+  - House lists archived spaces and restores them (§4.1).
+- **Why:** Unselecting a custom space during onboarding should keep it for re-toggling (`37f0ba5`). Archived spaces drop out of House and the pickers, but their plants would stay on Today and keep being notified, so archiving only ever hides empty spaces, and anything archived can be found and restored (decided 2026-12-17, PR #124).
 
 ### 5.6 Deleting a space deletes its plants
 
@@ -120,11 +129,12 @@ How the environment turns into a schedule is in the scheduling doc
 
 **Background behaviour**
 
-- **The notification sweeper and Today:** both read every plant regardless of its space's archive state (§9).
+- **The notification sweeper and Today:** both read every plant regardless of its space's archive state. That's safe because archived spaces are empty (§5.5).
 
 **Existing data**
 
 - **Changing a modifier value:** doesn't reschedule existing plants until their space's environment changes (scheduling doc §6).
+- **Spaces archived before TICKET-087** can still hold plants: the guard runs on archiving and there was no backfill. Restoring one from House brings its plants back into view.
 
 ## 7. APIs
 
@@ -163,7 +173,7 @@ How the environment turns into a schedule is in the scheduling doc
 
 ### 7.3 `POST` and `DELETE /api/v1/spaces/:space_id/archive`, `GET /api/v1/spaces/presets`
 
-- **Archive / unarchive:** returns the space.
+- **Archive / unarchive:** returns the space. Archiving a space with plants is 422 `{ errors: { base: [...] } }`; another user's space is 404 `{ error: 'Not found' }`.
 - **Presets:** returns `[{ name, icon, category }]`, a static list with no ids.
 
 ## 8. Schema
@@ -174,13 +184,10 @@ How the environment turns into a schedule is in the scheduling doc
 
 ## 9. Known gaps
 
-Recorded during the backfill; not fixed or ticketed yet.
+Recorded during the backfill. TICKET-087 (#124) closed the hidden plants in archived spaces and the
+missing restore; TICKET-086 (#120) the one-click delete of a space with plants; TICKET-081 (#123) the
+space edit blocked by one stale plant.
 
-- **Plants in an archived space stay live but hidden.**
-  - Onboarding Step 2 archives unselected spaces even if they hold plants.
-  - Those plants then vanish from House but still appear on Today and still get care-due notifications, because both read every plant.
-  - Nothing shows or restores archived spaces, although a comment in `StartJungleDialog.tsx:184` says "recoverable via House → Archived" (confirmed as a gap 2026-12-17).
-- **Deleting a space is one click, however much it destroys.** It cascades every plant and its history with a single confirm, while deleting one plant over 30 days old asks for the typed name. A space with plants should get at least the same guard (confirmed 2026-12-17).
 - **Edit doesn't say plants will be rescheduled.** No copy tells the user that changing the environment moves every plant's schedule.
 - **Cache gaps:**
   - A space edit doesn't refresh Today or Me's stats, although rescheduling moves vitality.
@@ -188,4 +195,4 @@ Recorded during the backfill; not fixed or ticketed yet.
 - **Duplicate and dead code:**
   - Onboarding Step 4 keeps its own copy of the environment axes instead of `SpaceEnvFields`' list.
   - `SpaceCard` and `useSpace` / `spaces.detail` have no callers.
-- **A space edit can be blocked by one stale plant.** If a plant's last care date is over 12 months old, its re-save fails and the environment change is refused (scheduling doc §9, TICKET-081).
+- **Focus after a restore.** Restoring a space removes its row and drops keyboard focus to the body; only the toast announces it. Backlogged as 099 (`docs/tickets/v2/BACKLOG.md`).
