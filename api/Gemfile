@@ -34,8 +34,13 @@ gem 'noticed', '~> 2.4'
 # Request throttling (per-endpoint rate limits)
 gem 'rack-attack'
 
-# Image processing (ActiveStorage)
-gem 'image_processing', '~> 1.2'
+# Image processing (ActiveStorage). image_processing 2.x made its backends
+# soft dependencies, so ruby-vips must be named here or Active Storage's
+# vips analyzer silently loses its library. require: false because Active
+# Storage requires it on first use; loading it at boot needs libvips on every
+# host, and CI's runner doesn't have it.
+gem 'image_processing', '~> 2.0', '>= 2.0.3'
+gem 'ruby-vips', '~> 2.0', require: false
 
 # HTTP client (for Perenual API)
 gem 'faraday'
