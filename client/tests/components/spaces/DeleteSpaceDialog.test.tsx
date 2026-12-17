@@ -101,7 +101,7 @@ describe('DeleteSpaceDialog', () => {
     it('sends no delete when submitted without the name', async () => {
       renderWithProviders(<DeleteSpaceDialog space={OCCUPIED_SPACE} open onClose={() => {}} />)
       fireEvent.submit(screen.getByRole('button', { name: /^Delete$/ }))
-      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(deleteRequested()).toBe(false)
     })
 

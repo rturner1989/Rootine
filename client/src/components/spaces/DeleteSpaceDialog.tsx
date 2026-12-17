@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { useDeleteSpace } from '../../hooks/useSpaces'
 import type { Space } from '../../types/space'
@@ -14,9 +14,7 @@ export type DeleteSpaceDialogProps = {
   onDeleted?: (space: Space) => void
 }
 
-// Deleting a space takes every plant in it and their history, so a space
-// with plants asks for its name the way an established plant does. The name
-// to type is the one shown everywhere else, not the stored casing.
+// The name to type is the formatted display name, not the stored casing.
 export default function DeleteSpaceDialog({ space, open, onClose, onDeleted }: DeleteSpaceDialogProps) {
   const toast = useToast()
   const deleteSpace = useDeleteSpace()
@@ -28,10 +26,6 @@ export default function DeleteSpaceDialog({ space, open, onClose, onDeleted }: D
   const plantCount = space?.plants_count ?? 0
   const requiresTypedConfirm = plantCount > 0
   const typedMatches = !requiresTypedConfirm || typedName.trim() === displayName
-
-  useEffect(() => {
-    if (open) setTypedName('')
-  }, [open])
 
   if (!space) return null
 

@@ -17,7 +17,6 @@ export default function TypedConfirmInput({ label, expected, value, onChange, re
       type="text"
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      placeholder={expected}
       hint={
         <>
           Match exactly: <strong className="font-bold">{expected}</strong>

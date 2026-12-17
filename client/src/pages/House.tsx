@@ -64,9 +64,10 @@ export default function House() {
   const filteredSpaceId = searchParams.get('space_id') ? Number(searchParams.get('space_id')) : null
   const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null })
   const [addState, setAddState] = useState({ open: false, key: 0 })
-  const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null }>({
+  const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null; key: number }>({
     open: false,
     space: null,
+    key: 0,
   })
   const { data: spaces, isLoading: spacesLoading, error: spacesError, refetch: refetchSpaces } = useSpaces()
   const { data: plants, isLoading: plantsLoading, error: plantsError, refetch: refetchPlants } = usePlants()
@@ -144,7 +145,7 @@ export default function House() {
   }
 
   function requestDeleteSpace(space: Space): void {
-    setDeleteState({ open: true, space })
+    setDeleteState((prev) => ({ open: true, space, key: prev.key + 1 }))
   }
 
   function handleSpaceDeleted(space: Space): void {
@@ -292,6 +293,7 @@ export default function House() {
       />
 
       <DeleteSpaceDialog
+        key={deleteState.key}
         space={deleteState.space}
         open={deleteState.open}
         onClose={closeDeleteDialog}

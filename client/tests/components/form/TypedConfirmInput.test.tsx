@@ -12,7 +12,7 @@ describe('TypedConfirmInput', () => {
 
     const input = screen.getByLabelText("Type the space's name to confirm")
     expect(input).toHaveAccessibleDescription('Match exactly: Kitchen')
-    expect(input).toHaveAttribute('placeholder', 'Kitchen')
+    expect(input).not.toHaveAttribute('placeholder')
   })
 
   it('keeps autofill from typing the name for the user', () => {
