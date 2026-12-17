@@ -53,13 +53,7 @@ export default function LocationCard({ profile }: LocationCardProps) {
       />
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Action
-          ref={useMyLocationRef}
-          type="button"
-          variant="secondary"
-          onClick={saveCurrentLocation}
-          disabled={busy}
-        >
+        <Action ref={useMyLocationRef} type="button" variant="secondary" onClick={saveCurrentLocation} disabled={busy}>
           <FontAwesomeIcon icon={faLocationCrosshairs} className="w-3" />
           {locating ? 'Locating…' : 'Use my location'}
         </Action>

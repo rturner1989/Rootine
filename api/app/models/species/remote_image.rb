@@ -20,25 +20,26 @@ module Species::RemoteImage
     after_commit :enqueue_image_copy, on: [:create, :update], if: -> { saved_change_to_image_url? && image_url.present? }
   end
 
-  # A refused download (an expired link's 403) or a non-image body leaves the
-  # species serving the remote URL; transient failures raise
+  # Returns the stored image, or nil when nothing was copied. A refused
+  # download (an expired link's 403) or a non-image body leaves the species
+  # serving the remote URL; transient failures raise
   # RemoteImageClient::TransientError for the job to retry.
   def copy_remote_image(client: RemoteImageClient.new)
-    return false unless image_copy_needed?
+    return unless image_copy_needed?
 
     download = client.download(image_url)
-    return false unless download
+    return unless download
 
     self.image = { io: StringIO.new(download[:body]), filename: image_filename, content_type: download[:content_type] }
     self.image_source_url = image_url
 
     unless save
       Rails.logger.warn("Species #{id} image copy rejected: #{errors.full_messages.join(', ')}")
-      return false
+      return
     end
 
     Rails.cache.delete(Species::POPULAR_CACHE_KEY) if popular?
-    true
+    image
   end
 
   # Signed storage links change their query string on every fetch while the

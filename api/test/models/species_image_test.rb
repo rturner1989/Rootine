@@ -17,7 +17,7 @@ class SpeciesImageTest < ActiveSupport::TestCase
     connection = Faraday.new do |f|
       f.response :raise_error
       f.adapter :test do |stub|
-        stub.get(%r{.*}) do
+        stub.get(/.*/) do
           raiser&.call
           [status, { 'Content-Type' => content_type }, body]
         end
