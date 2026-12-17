@@ -13,6 +13,7 @@ import { ToastProvider } from './context/ToastContext'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import OnboardingLayout from './layouts/OnboardingLayout'
+import { Encyclopedia, House, Journal, Me, Plant, SpeciesDetail, Today } from './pages/appPages'
 
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Login = lazy(() => import('./pages/auth/Login'))
@@ -20,13 +21,6 @@ const Register = lazy(() => import('./pages/auth/Register'))
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'))
 const Welcome = lazy(() => import('./pages/Welcome'))
-const Today = lazy(() => import('./pages/Today'))
-const House = lazy(() => import('./pages/House'))
-const Plant = lazy(() => import('./pages/Plant'))
-const Encyclopedia = lazy(() => import('./pages/encyclopedia/Encyclopedia'))
-const SpeciesDetail = lazy(() => import('./pages/encyclopedia/SpeciesDetail'))
-const Journal = lazy(() => import('./pages/Journal'))
-const Me = lazy(() => import('./pages/Me'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
