@@ -11,19 +11,15 @@ module Api
         render json: {
           plants_needing_water: plants.select { |p| p.water_status.in?([:overdue, :due_today]) },
           plants_needing_feeding: plants.select { |p| p.feed_status.in?([:overdue, :due_today]) },
-          upcoming_care: plants.select { |p| p.water_status == :due_soon || p.feed_status == :due_soon },
           tasks: current_user.tasks_on(selected_date),
           tasks_by_day: tasks_by_day_for_week(plants),
           streak: {
             current: current_user.effective_current_login_streak_days,
-            longest: current_user.longest_login_streak_days,
-            care_current: current_user.effective_current_care_streak_days,
-            care_longest: current_user.longest_care_streak_days
+            care_current: current_user.effective_current_care_streak_days
           },
           stats: {
             total_plants: plants.size,
-            total_spaces: current_user.spaces.active.count,
-            vitality_percent: current_user.vitality_percent
+            total_spaces: current_user.spaces.active.count
           }
         }
       end
