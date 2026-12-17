@@ -82,6 +82,7 @@ export default function SegmentedControl({
   className = '',
 }: SegmentedControlProps) {
   const groupName = useId()
+  const labelId = useId()
   // Unique per instance — Step 4 stacks three, a shared layoutId would
   // animate the pill between unrelated controls.
   const pillLayoutId = useId()
@@ -97,12 +98,20 @@ export default function SegmentedControl({
   return (
     <div className={className}>
       {showLabel && (
-        <span className={LABEL}>
+        <span id={labelId} className={LABEL}>
           {icon && <FontAwesomeIcon icon={icon} className="text-sm text-emerald" aria-hidden="true" />}
           {label}
         </span>
       )}
-      <div className={trackClass} style={trackStyle} role="radiogroup" aria-label={String(label)}>
+      <div
+        className={trackClass}
+        style={trackStyle}
+        role="radiogroup"
+        // A visible label may be JSX (an icon beside the text), which String()
+        // turns into "[object Object]"; point at its text instead.
+        aria-labelledby={showLabel ? labelId : undefined}
+        aria-label={showLabel || typeof label !== 'string' ? undefined : label}
+      >
         {normalized.map((option) => {
           const isActive = option.value === value
           const isDisabled = Boolean(option.disabled)

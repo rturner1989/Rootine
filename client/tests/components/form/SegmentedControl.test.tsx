@@ -169,3 +169,27 @@ describe('SegmentedControl', () => {
     })
   })
 })
+
+describe('SegmentedControl — group name', () => {
+  it('names the group from a visible label that carries an icon', () => {
+    render(
+      <SegmentedControl
+        label={
+          <span>
+            <i aria-hidden="true" />
+            Light
+          </span>
+        }
+        value="low"
+        onChange={() => {}}
+        options={['low', 'bright']}
+      />,
+    )
+    expect(screen.getByRole('radiogroup', { name: 'Light' })).toBeInTheDocument()
+  })
+
+  it('names the group from a hidden string label', () => {
+    render(<SegmentedControl label="View" labelHidden value="list" onChange={() => {}} options={['list', 'month']} />)
+    expect(screen.getByRole('radiogroup', { name: 'View' })).toBeInTheDocument()
+  })
+})
