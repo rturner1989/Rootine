@@ -23,6 +23,14 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, json['stats']['total_spaces']
   end
 
+  test 'total_spaces leaves out archived spaces' do
+    @user.spaces.create!(name: 'Old shed', archived_at: 1.day.ago)
+
+    get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+
+    assert_equal 2, response.parsed_body['stats']['total_spaces']
+  end
+
   test 'returns streak with current + longest fields' do
     get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
 

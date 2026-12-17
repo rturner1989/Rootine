@@ -22,7 +22,7 @@ module Api
           },
           stats: {
             total_plants: plants.size,
-            total_spaces: current_user.spaces.count,
+            total_spaces: current_user.spaces.active.count,
             vitality_percent: current_user.vitality_percent
           }
         }
