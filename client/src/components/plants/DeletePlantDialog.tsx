@@ -81,8 +81,7 @@ export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantD
       <details className="rounded-md bg-paper-deep/40 border border-paper-edge/40 px-3 py-2">
         <summary className="cursor-pointer text-xs font-bold text-ink-soft">What happens to photos?</summary>
         <p className="mt-2 text-xs text-ink-soft leading-relaxed">
-          Photos attached to {plant.nickname} are deleted with the plant. Export them from the Journal beforehand if you
-          want to keep them.
+          Photos attached to {plant.nickname} are deleted with the plant and can't be recovered.
         </p>
       </details>
 
