@@ -8,6 +8,7 @@ import { useCreatePlant, useDeletePlant, usePlants } from '../../hooks/usePlants
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
 import { type SpeciesIndexResult, speciesSchema } from '../../types/species'
+import { pluralize } from '../../utils/pluralize'
 import SpeciesPicker from '../plants/SpeciesPicker'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
@@ -89,12 +90,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
   }
 
   const plantCount = addedPlants.length
-  const continueLabel =
-    plantCount === 0
-      ? 'Continue'
-      : plantCount === 1
-        ? 'Continue with 1 plant →'
-        : `Continue with ${plantCount} plants →`
+  const continueLabel = plantCount === 0 ? 'Continue' : `Continue with ${pluralize(plantCount, 'plant')} →`
 
   return (
     <>

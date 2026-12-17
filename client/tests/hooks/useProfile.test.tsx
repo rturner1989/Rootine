@@ -53,7 +53,7 @@ describe('useUpdateProfile writeback', () => {
       await result.current.mutateAsync({ name: 'Renamed' })
     })
 
-    expect(queryClient.getQueryData(['profile'])).toEqual(SAVED_PROFILE)
+    expect(queryClient.getQueryData(queryKeys.profile)).toEqual(SAVED_PROFILE)
   })
 
   // The save can outlive the session: logout while it was in flight must not
@@ -66,7 +66,7 @@ describe('useUpdateProfile writeback', () => {
       await result.current.mutateAsync({ name: 'Renamed' })
     })
 
-    expect(queryClient.getQueryData(['profile'])).toBeUndefined()
+    expect(queryClient.getQueryData(queryKeys.profile)).toBeUndefined()
   })
 })
 

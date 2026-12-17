@@ -137,7 +137,12 @@ export default function Badge({
   const sizeRecipe = SIZES[size] ?? SIZES.sm
   const schemeRecipe = SCHEMES[scheme] ?? SCHEMES.neutral
 
-  const wrapperToken = onClear ? sizeRecipe.wrapperWithClear : icon ? sizeRecipe.wrapperWithIcon : sizeRecipe.wrapper
+  let wrapperToken: string = sizeRecipe.wrapper
+  if (onClear) {
+    wrapperToken = sizeRecipe.wrapperWithClear
+  } else if (icon) {
+    wrapperToken = sizeRecipe.wrapperWithIcon
+  }
 
   const wrapperClasses = [
     'inline-flex items-center w-fit rounded-full',

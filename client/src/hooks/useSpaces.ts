@@ -92,7 +92,7 @@ export function useUpdateSpace() {
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       // Space env drives which species suit it — reflow the grouped view.
-      queryClient.invalidateQueries({ queryKey: ['species', 'browse', 'grouped'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.species.groupedAll })
     },
   })
 }
