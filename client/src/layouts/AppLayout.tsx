@@ -15,18 +15,27 @@ import Action from '../components/ui/Action'
 import ErrorBoundary from '../components/ui/errors/ErrorBoundary'
 import ErrorState from '../components/ui/errors/ErrorState'
 import ProgressBar from '../components/ui/ProgressBar'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useSearchActions } from '../hooks/useSearch'
+import { preloadAppPages } from '../pages/appPages'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
 
+// Only seen if a page's code hasn't arrived yet (preloadAppPages usually wins
+// that race), so it's a generic page outline rather than any one page's shape.
 function RouteFallback() {
   return (
-    <div className="flex items-center justify-center min-h-[50dvh]">
-      <Spinner />
-    </div>
+    <Skeleton.Region label="Loading page…" className="flex flex-col gap-6 p-6">
+      <Skeleton variant="line" className="h-8 w-64" />
+      <Skeleton.Text lines={2} className="max-w-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+      </div>
+    </Skeleton.Region>
   )
 }
 
@@ -164,6 +173,17 @@ export default function AppLayout() {
   // keeps a single welcome toast regardless of how many times the effect
   // fires against the same mount.
   const welcomeToastFiredRef = useRef(false)
+
+  // Fetch every page's code while the browser is idle, so a first click on a
+  // tab goes straight to the page's own skeleton instead of the route fallback.
+  useEffect(() => {
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(() => preloadAppPages())
+      return () => window.cancelIdleCallback(idleId)
+    }
+    const timerId = setTimeout(() => preloadAppPages(), 1500)
+    return () => clearTimeout(timerId)
+  }, [])
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { closeMobileDrawer: closeSearchDrawer } = useSearchActions()
 
