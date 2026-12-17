@@ -122,4 +122,29 @@ describe('useSpaces hooks', () => {
       await waitFor(() => expect(result.current.spaces.data).toEqual([]))
     })
   })
+
+  // The space's plants go with it server-side, and so do their notifications,
+  // journal entries and photos.
+  describe('deleting a space leaves nothing stale on screen', () => {
+    it.each([
+      ['the notifications drawer', ['notifications']],
+      ['the journal', ['journal']],
+      ['the photos grid', ['photos']],
+    ])('useDeleteSpace refreshes %s', async (_surface, queryKey) => {
+      mockedRequest.mockResolvedValueOnce(undefined)
+      const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+      const spy = vi.spyOn(queryClient, 'invalidateQueries')
+      const { result } = renderHook(() => useDeleteSpace(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      })
+
+      await act(async () => {
+        await result.current.mutateAsync(1)
+      })
+
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))
+    })
+  })
 })
