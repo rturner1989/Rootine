@@ -60,11 +60,17 @@ Run this gate **before the first commit/PR of a ticket — not after**. It's the
    - `/accessibility` — any frontend / UI change.
    - `/react-best-practices` — any React component / hook change.
    - `/dhh-rails-reviewer` — any Rails / backend change.
-   Fix blocking findings in-branch before committing.
+   Fix blocking findings in-branch before committing. Run the triad as the skills, not as a self-review — a builder reviewing its own diff misses what the skills catch.
 4. **Browser check** — `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Claude in Chrome only, never a headless script standing in for it. Facts below.
 5. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
 
 Then commit + PR. The order matters: gate → fix → lint → commit. Running the triad/audit *after* pushing defeats the gate.
+
+**Mutation checks** — when a ticket asks for one ("breaking X fails test Y"), back the file up to the scratchpad, break it, run the named test, then restore by copying the backup back. Never `git checkout --` / `git restore` a file with uncommitted work: it throws the real change away with the mutation.
+
+**After merge** — if the ticket touched a feature with a tech design doc, run `/sync-tech-design-doc` on it.
+
+**Parallel agents and worktrees** — the `api` container bind-mounts *this* checkout's `api/`, and every agent shares one test database. An agent in a separate worktree runs Rails tests against the wrong code. Build agents that touch `api/` run one at a time in the main checkout, each on its own branch.
 
 ### Browser checks
 
@@ -79,6 +85,26 @@ Read by the global `/browser-check` skill on every run.
 - Tickets: `docs/tickets/v2/TICKET-NNN.html`, design docs in `docs/tech-design-docs/`, PRs via `gh`
 - Two devices: device A on `localhost:5173`, device B on `127.0.0.1:5173`. Cookies are per host, so both are real sessions the extension drives in one Chrome.
 - Credentials: Claude may sign in with throwaway test accounts it creates through the console (passwords in a scratchpad file, never in chat). Never real accounts.
+- The dev server and API follow the checkout: after a branch switch that changes `Gemfile.lock`, rebuild before checking (see Dependencies).
+
+### Rails controllers and models
+
+Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's calls on top of them.
+
+- **404 for "not yours", 422 for "yours but not allowed".** Ownership is the scoped lookup in the controller (`current_user.spaces.find_by`) — a miss renders 404, so another user's ids are indistinguishable from missing ones. State rules (archived, too old, wrong status) are model validations, so they come back as 422 `{ errors: { field: [...] } }` the client maps onto the field.
+- **Foreign keys never mass-assign.** Find the associated record through `current_user`, then assign the object (`@plant.space = @space`). If the key arrives inside the resource params, permit it so `params.expect` doesn't 400 a request that only carries it, then `.except` it from the attributes you pass to `update`.
+- **One `before_action` per method name.** A second `before_action :set_space, only: [...]` silently replaces the first. Use one declaration with `only:` plus `if:` for the per-action condition.
+- **Validation messages are fragments** that read after the attribute name, like Rails' own (`errors.add(:space, 'is archived')` → "Space is archived"). English-only for now (see i18n memory); no `I18n.t` until that lands.
+- **Counter caches in tests.** Fixtures leave `*_count` columns at their defaults. Call `Model.reset_counters(id, :assoc)` before an `assert_difference -> { record.reload.plants_count }`.
+- **`update_column(s)` in tests** is fine for seeding state the code under test only reads. Disable `Rails/SkipsModelValidations` with the `# rubocop:disable-next … -- <why>` comment the model tests already use; never in app code.
+
+### Dependencies
+
+- **Run `bundle update --conservative <gems>` inside the `api` container**, so the lockfile's PLATFORMS and Bundler version match what CI and the image use.
+- **Gems are baked into the image.** After any `Gemfile.lock` change, `docker compose build api sidekiq && docker compose up -d api sidekiq` — the running containers otherwise keep the old gems.
+- **Security fixes that only exist in a new major version** go in the same PR as the rest of the bump. Read the changelog, list the behaviour changes in the PR, and land on the latest patch of that major, not the minimum.
+- **Read the changelog for dependencies that became optional.** image_processing 2.0 stopped pulling in ruby-vips; without naming it in the Gemfile it silently left the bundle.
+- **Native-library gems that Rails loads on demand get `require: false`.** Naming a gem makes `Bundler.require` load it at boot, which needs the native library on every host. CI's runner has no libvips; Active Storage requires `ruby-vips` itself when it first analyzes an image.
 
 ### Accountability for visual work
 
@@ -388,6 +414,8 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 **CRUD dialog title:** plain bold paragraph, `text-lg font-extrabold text-ink`. Not `<Heading variant="display">` (wizard/hero treatment, reads too large in CRUD utility).
 **Wizard / hero dialog title:** `<Heading variant="display">` + subtitle OK — surface is doing storytelling.
 Don't mix the two within a single dialog tree.
+
+**Delete confirms wait for the server.** The confirm handler `await`s `mutateAsync` and rethrows on failure, so `ConfirmDialog` stays open with Delete re-enabled and a toast says what failed. No optimistic close. A typed-name guard matches the name as displayed (`formatSpaceName` etc.), because that's what the title and hint show. The field is `components/form/TypedConfirmInput`; each domain owns its dialog (`plants/DeletePlantDialog`, `spaces/DeleteSpaceDialog`) rather than inlining `ConfirmDialog` in a page.
 
 **Footer buttons — fixed convention across every dialog.** Cancel uses `<Action variant="secondary">` (mint pill). Primary action uses `variant="primary"` (emerald gradient pill); destructive primary uses `variant="danger"` (coral-deep pill). Footer is `flex justify-end gap-2.5` — primary pinned right; Cancel sits next to it in confirm dialogs, or pushed left by `ml-auto` / a `<div className="flex-1" />` spacer in form dialogs that have a third left-aligned slot (e.g. EditPlantDialog's delete-link). Don't reach for `variant="ghost"` text-link Cancels — visual drift across surfaces was the original sin.
 
