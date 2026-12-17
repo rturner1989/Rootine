@@ -40,6 +40,7 @@ export default function ConfirmDialog({
   initialFocusRef,
 }: ConfirmDialogProps) {
   const titleId = useId()
+  const messageId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
 
@@ -82,7 +83,13 @@ export default function ConfirmDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={title} ariaLabelledBy={titleId}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      ariaLabelledBy={titleId}
+      ariaDescribedBy={message ? messageId : undefined}
+    >
       <Card.Header divider={false}>
         <p id={titleId} className="text-lg font-extrabold text-ink pr-10">
           {title}
@@ -91,7 +98,11 @@ export default function ConfirmDialog({
 
       <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
         <Card.Body className="!flex-none flex flex-col gap-4">
-          {message && <p className="text-sm text-ink-soft leading-snug">{message}</p>}
+          {message && (
+            <p id={messageId} className="text-sm text-ink-soft leading-snug">
+              {message}
+            </p>
+          )}
           {children}
         </Card.Body>
 

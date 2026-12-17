@@ -143,6 +143,13 @@ describe('DeletePlantDialog', () => {
     expect(deleteButton).not.toBeDisabled()
   })
 
+  it('says photos are deleted with the plant and offers no export', () => {
+    renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={() => {}} />)
+    const photosCopy = screen.getByText(/Photos attached to Monty/)
+    expect(photosCopy).toHaveTextContent(/deleted with the plant/)
+    expect(photosCopy).not.toHaveTextContent(/export/i)
+  })
+
   it('fires DELETE, navigates to /house, and calls onClose on success', async () => {
     const onClose = vi.fn()
     renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={onClose} />)

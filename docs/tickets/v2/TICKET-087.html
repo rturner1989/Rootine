@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-087 — Archived spaces</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-087</div>
+  <h1>Archived spaces: never hide live plants, and let people restore them</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Priority: Medium</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Archiving is how onboarding keeps a space you unselect, so you can pick it again later. Two problems with it:</p>
+  <ul>
+    <li><strong>Plants go missing.</strong> Onboarding archives a space even when it has plants. Those plants disappear from House but still show on Today and still get notifications.</li>
+    <li><strong>No way back.</strong> Nothing in the app shows an archived space or restores it, although a code comment promises "House → Archived".</li>
+  </ul>
+  <p>Decision (17 Dec): a space with plants can't be archived, and House gets a small Archived list to restore from.</p>
+  <p>In one sentence: <strong>archiving only ever hides empty spaces, and anything archived can be found and restored from House.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">045</span>Archive for onboarding</div>
+    <div class="plan-step done"><span class="num">docs</span>Spaces doc</div>
+    <div class="plan-step done"><span class="num">086</span>Safe deletes</div>
+    <div class="plan-step current"><span class="num">087</span>Archived spaces</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-045 added <code>archived_at</code> so onboarding could keep an unselected custom space (<code>37f0ba5</code>). The first-plant flow on Today later reused it. The spaces doc §5.5 and §9 recorded the gap, confirmed 2026-12-17.</p>
+  <p><strong>What this unlocks.</strong> Archive becomes safe to offer anywhere else later, because it can never hide a plant.</p>
+  <p><strong>Mental model:</strong> a model-level guard, the way <code>before_destroy</code> can stop a destroy. Here <code>Space#archive!</code> refuses when <code>plants_count</code> is above zero, and the API returns a normal 422.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>api/app/models/space.rb + Spaces::ArchivesController</div>
+      <div class="role">Archiving a space that has plants is refused with a field-style error explaining why. Unarchive is unchanged.</div></div>
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/onboarding/Step2Spaces.tsx</div>
+      <div class="role">A space that has plants can't be unselected: it stays selected and says why, matching the existing rule that only empty custom spaces can be removed (<code>Step2Spaces.tsx:127</code>). The archive refusal should never fire from onboarding in practice.</div></div>
+    <div class="artifact"><div class="name"><span class="kind page">page</span>House: an "Archived" list</div>
+      <div class="role">A light-touch way to see archived spaces (for example a "N archived" link or section below the spaces) with Restore on each. It reads <code>GET /spaces?scope=archived</code> and restores with <code>DELETE /spaces/:id/archive</code>. No design yet: keep it minimal and use existing primitives.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>A space with plants can't be archived.</strong> The server refuses with a message, and nothing changes.</li>
+    <li><strong>Onboarding never tries.</strong> Spaces with plants stay selected in Step 2, with a line saying why.</li>
+    <li><strong>Archived spaces are findable.</strong> House shows that some exist and lists them on demand.</li>
+    <li><strong>Restoring works.</strong> Restore brings the space back into House and the pickers right away.</li>
+    <li><strong>The first-plant flow still archives</strong> the empty space it created when the user changes their mind.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Empty:</strong> no archived spaces means no Archived entry point at all.</li>
+    <li><strong>Access:</strong> unchanged. Everything goes through <code>current_user.spaces</code>.</li>
+    <li><strong>Cache:</strong> restoring invalidates <code>spaces.all</code>, <code>plants.all</code> and <code>dashboard.all</code>, the same as the existing archive hooks.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span><code>POST /spaces/:id/archive</code> on a space with plants returns 422 and leaves <code>archived_at</code> nil. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Archiving an empty space still works, and so does unarchiving. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>In onboarding Step 2, a space holding a plant can't be unselected, and the reason is shown. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Archive an empty space via the first-plant flow: it disappears from House, appears in the Archived list, and Restore brings it back. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The "recoverable via House → Archived" comment is now true. <span class="tag">(data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Docs:</strong> spaces doc §5.5 (archive is an onboarding soft delete) and §9 (first gap).</p>
+  <p>No mockup for the Archived list. Reuse House's existing list and Action primitives, and keep it understated.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong>A second spaces query with a different scope.</strong> <code>useSpaces({ scope: 'archived' })</code> caches under <code>['spaces', 'archived']</code>, separate from the active list. Because both share the <code>['spaces']</code> prefix, one <code>invalidateQueries(spaces.all)</code> after a restore refreshes both lists. Fetch the archived list only when it's opened, using the hook's <code>enabled</code> option, so House doesn't pay for it on every load.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+    <tr><td><code>scope :archived</code> + <code>?scope=archived</code></td><td><code>useSpaces({ scope: 'archived' })</code></td><td>Separate cache entry under the same prefix</td></tr>
+    <tr><td><code>errors.add(:base, …)</code> → 422</td><td><code>ValidationError</code> → toast or field message</td><td>The archive refusal reaches the UI like any validation</td></tr>
+  </tbody></table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>api/app/models/space.rb, api/app/controllers/api/v1/spaces/archives_controller.rb <span class="action">extend</span></li>
+    <li>api/test/controllers/api/v1/spaces/archives_controller_test.rb <span class="action">create</span></li>
+    <li>client/src/components/onboarding/Step2Spaces.tsx <span class="action">extend</span></li>
+    <li>client/src/pages/House.tsx (+ a small archived list component) <span class="action">extend</span></li>
+    <li>client/src/components/today/StartJungleDialog.tsx (comment) <span class="action">minor tidy</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>What exists today:</strong>
+      <ul>
+        <li>Step 2 archives every active space that isn't selected (<code>Step2Spaces.tsx</code>, its submit handler).</li>
+        <li>House only ever loads the active scope.</li>
+        <li>Today, the dashboard and the notification sweeper all read <code>user.plants</code>, whatever the space's archive state.</li>
+      </ul>
+    </li>
+    <li><strong>Existing data:</strong> no archived spaces with plants in dev (0 of 3,834 spaces), and no production yet.</li>
+    <li><strong>Out of scope:</strong> making archive pause a space's plants (the option not chosen), and archiving from House.</li>
+    <li><strong>After merge:</strong> <code>/sync-tech-design-doc</code> on the spaces doc.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>

@@ -92,6 +92,7 @@ class Space < ApplicationRecord
   validates :light_level, inclusion: { in: LIGHT_MODIFIERS.keys }
   validates :temperature_level, inclusion: { in: TEMPERATURE_MODIFIERS.keys }
   validates :humidity_level, inclusion: { in: HUMIDITY_MODIFIERS.keys }
+  validate :must_be_empty_to_archive, if: :archiving?
 
   # --- Callbacks ---
   # When a space's env shifts, every plant that lives in it needs a fresh
@@ -110,12 +111,12 @@ class Space < ApplicationRecord
   end
 
   # --- Instance methods ---
-  def archive!
-    update!(archived_at: Time.current)
+  def archive
+    update(archived_at: Time.current)
   end
 
-  def unarchive!
-    update!(archived_at: nil)
+  def unarchive
+    update(archived_at: nil)
   end
 
   def archived?
@@ -140,6 +141,17 @@ class Space < ApplicationRecord
   # --- Private ---
   private def env_changed?
     saved_change_to_light_level? || saved_change_to_temperature_level? || saved_change_to_humidity_level?
+  end
+
+  private def archiving?
+    will_save_change_to_archived_at?(from: nil)
+  end
+
+  # Archived spaces drop out of House and the pickers, but their plants stay
+  # on Today and keep getting notified, so archiving a space with plants would
+  # leave care due on plants nobody can find.
+  private def must_be_empty_to_archive
+    errors.add(:base, :has_plants) if plants.exists?
   end
 
   private def recalculate_plant_schedules

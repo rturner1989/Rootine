@@ -2,6 +2,7 @@
 
 require 'test_helper'
 
+# rubocop:disable-next Rails/SkipsModelValidations -- update_columns ages an anchor past the 12-month bound, which a validated save would refuse
 class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:john)
@@ -175,6 +176,28 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test 'create refuses an archived space' do
+    archived_space = @user.spaces.create!(name: 'Spare Room', archived_at: 1.day.ago)
+
+    assert_no_difference 'Plant.count' do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: archived_space.id, nickname: 'Hidden Plant' } }, as: :json
+    end
+
+    assert_response :unprocessable_content
+    assert_equal [I18n.t('activerecord.errors.models.plant.attributes.space.archived')],
+      response.parsed_body['errors']['space']
+  end
+
+  test "create in another user's space returns not found" do
+    assert_no_difference 'Plant.count' do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: spaces(:janes_kitchen).id, nickname: 'Stray Plant' } }, as: :json
+    end
+
+    assert_response :not_found
+  end
+
   test 'update plant' do
     patch api_v1_plant_path(@plant), headers: auth_headers(@user),
       params: { plant: { nickname: 'Sir Plantalot Jr' } }, as: :json
@@ -243,8 +266,7 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test 'cannot move a plant into an archived space' do
-    archived = spaces(:bedroom)
-    archived.archive!
+    archived = @user.spaces.create!(name: 'Spare room', category: 'indoor', archived_at: Time.current)
 
     patch api_v1_plant_path(@plant), headers: auth_headers(@user),
       params: { plant: { space_id: archived.id } }, as: :json
@@ -278,5 +300,39 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     get api_v1_plant_path(@plant), headers: auth_headers(other), as: :json
 
     assert_response :not_found
+  end
+
+  test 'update renames a plant whose anchor has aged past 12 months' do
+    @plant.update_columns(last_watered_at: 13.months.ago)
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { nickname: 'Old Faithful' } }, as: :json
+
+    assert_response :ok
+    assert_equal 'Old Faithful', @plant.reload.nickname
+  end
+
+  test 'update rejects a future last_watered_at' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 1.day.from_now.iso8601 } }, as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['last_watered_at'].present?
+  end
+
+  test 'update rejects a last_watered_at older than 12 months' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 13.months.ago.iso8601 } }, as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['last_watered_at'].present?
+  end
+
+  test 'update can move last_watered_at backwards' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: 10.days.ago.iso8601 } }, as: :json
+
+    assert_response :ok
+    assert_equal 'overdue', response.parsed_body['water_status']
   end
 end

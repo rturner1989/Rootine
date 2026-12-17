@@ -58,9 +58,53 @@ class SpaceTest < ActiveSupport::TestCase
     assert other_space.valid?
   end
 
+  test 'destroying a space destroys the care-due events and notifications of every plant in it' do
+    space = @user.spaces.create!(name: 'Sunroom')
+    plants = Array.new(2) do |index|
+      plant = space.plants.create!(nickname: "Overdue #{index}", species: species(:monstera))
+      plant.update_columns(last_watered_at: 40.days.ago, calculated_watering_days: 7) # rubocop:disable Rails/SkipsModelValidations
+      plant
+    end
+    NotificationsSweeperJob.perform_now
+    water_due_ids = @user.notifications.joins(:event)
+                         .where(noticed_events: { type: 'CareDue::WaterNotifier', record_id: plants.map(&:id) })
+                         .ids
+    assert_equal 2, water_due_ids.size
+
+    space.destroy!
+
+    assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plants.map(&:id))
+    assert_not Noticed::Notification.exists?(id: water_due_ids)
+  end
+
   test 'PRESETS only reference allowed icons' do
     Space::PRESETS.each do |preset|
       assert_includes Space::ICONS, preset[:icon]
     end
+  end
+
+  test 'a space with plants cannot be archived' do
+    space = spaces(:living_room)
+
+    assert_not space.archive
+    assert_includes space.errors[:base], I18n.t('activerecord.errors.models.space.has_plants')
+    assert_nil space.reload.archived_at
+  end
+
+  test 'an empty space can be archived and restored' do
+    space = @user.spaces.create!(name: 'Spare Room')
+
+    assert space.archive
+    assert space.reload.archived?
+    assert space.unarchive
+    assert_not space.reload.archived?
+  end
+
+  test 'an archived space that has plants can still be restored' do
+    space = spaces(:living_room)
+    space.update_column(:archived_at, 1.day.ago) # rubocop:disable Rails/SkipsModelValidations -- the guard now forbids this state; it predates the guard
+
+    assert space.unarchive
+    assert_not space.reload.archived?
   end
 end

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-089 — Capture when a plant joined you</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-089</div>
+  <h1>Ask when a plant joined you, so its age means something</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Priority: Medium</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Plants have an <code>acquired_at</code> date for "I've had this one for years", and three features read it:</p>
+  <ul>
+    <li>the Plant Detail "N days with you" badge;</li>
+    <li>the delete guard that asks for the typed name after 30 days;</li>
+    <li>the journal's "new plant" entries.</li>
+  </ul>
+  <p>But nothing ever sets it. In dev, 0 of 782 plants have one. So every plant's age is its time in the app, and the journal never shows an acquisition. This ticket adds an optional "When did you get it?" date to Add Plant and Edit Plant.</p>
+  <p>In one sentence: <strong>tell the app when a plant really joined you, and its badge, its delete guard and its journal all agree.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">048</span>Care anchors on create</div>
+    <div class="plan-step done"><span class="num">docs</span>Plants + journal docs</div>
+    <div class="plan-step current"><span class="num">089</span>acquired_at</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-048 added the "last watered / last fed" pickers to Add Plant, with the DateInput primitive. The column, the API params and every reader of <code>acquired_at</code> already exist. The plants doc §9 and journal doc §9 recorded the gap, confirmed 2026-11-12.</p>
+  <p><strong>What this unlocks.</strong> Honest plant ages, and anniversary-style achievements later.</p>
+  <p><strong>Mental model:</strong> a permitted column with no form field. The server half is done; this is the <code>f.date_field</code> nobody added.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/plants/StepDetails.tsx</div>
+      <div class="role">An optional "When did you get it?" date next to the care-date pickers, left blank by default. Blank means "since today", so the app falls back to the created date as it does now.</div></div>
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/plants/EditPlantDialog.tsx</div>
+      <div class="role">The same field, prefilled from the plant, so it can be set or corrected later. It joins the dialog's "something changed" check.</div></div>
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>api/app/models/plant.rb</div>
+      <div class="role">Validate that <code>acquired_at</code> isn't in the future. It's already permitted on create and update.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>Optional on add.</strong> Leaving it blank behaves exactly as today.</li>
+    <li><strong>Editable later</strong> in Edit Plant.</li>
+    <li><strong>No future dates:</strong> refused with a field error on the date.</li>
+    <li><strong>Everything that reads it agrees.</strong> With a date set, the badge counts from it, the delete guard uses it, and the journal shows a "new plant" entry on that date.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Error:</strong> an inline error on the date field (the forms already route field errors).</li>
+    <li><strong>Access:</strong> unchanged.</li>
+    <li><strong>Cache:</strong> unchanged. Create and update already refresh plants and the journal.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Add a plant with a date 2 years ago. Plant Detail shows about "2 years with you", and the journal shows a new-plant entry on that date. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Deleting that plant asks for the typed name, even though it was added today. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Leaving the date blank behaves exactly as before. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>A future <code>acquired_at</code> returns 422 with <code>errors.acquired_at</code>. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Setting the date in Edit Plant enables Save. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Docs:</strong> plants doc §4.4 (the delete guard) and §9; journal doc §9 (acquisitions never appear).</p>
+  <p>No mockup. Match the existing care-date pickers in StepDetails (DateInput, same size and hint style).</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong>An optional controlled date.</strong> Keep the field's state as <code>''</code> for blank, not <code>null</code>, so the input stays controlled. Then send <code>null</code> (or leave the key out) when it's blank. EditPlantDialog re-seeds its fields from <code>plant.id</code>, not the whole plant object, so a background refetch can't overwrite what's being typed (<code>EditPlantDialog.tsx:36</code>). Seed the new field the same way.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+    <tr><td><code>f.date_field :acquired_at</code></td><td><code>&lt;DateInput&gt;</code> with <code>max={today}</code></td><td>The server still validates</td></tr>
+    <tr><td><code>validates … comparison:</code></td><td>The 422 error mapped onto the field</td><td>Via <code>useFormSubmit</code>'s field errors</td></tr>
+  </tbody></table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>client/src/components/plants/StepDetails.tsx <span class="action">extend</span></li>
+    <li>client/src/components/plants/EditPlantDialog.tsx <span class="action">extend</span></li>
+    <li>api/app/models/plant.rb <span class="action">extend</span></li>
+    <li>api/test/models/plant_test.rb, client tests for both dialogs <span class="action">extend</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>What exists today:</strong>
+      <ul>
+        <li><code>plants_controller.rb:53</code> already permits <code>acquired_at</code>.</li>
+        <li>The readers: <code>Plant.tsx:62</code> (badge), <code>DeletePlantDialog.tsx:14</code> (guard), and <code>JournalStream</code> acquisitions.</li>
+        <li>Onboarding Step 3 also creates plants. Decide whether it gets the field too; keeping onboarding short is a fair reason not to.</li>
+      </ul>
+    </li>
+    <li><strong>The journal treats it as a date, not a timestamp.</strong> Acquisition entries page by day (<code>journal_stream.rb</code> acquisition entries), so test an acquisition near a page boundary.</li>
+    <li><strong>After merge:</strong> <code>/sync-tech-design-doc</code> on the plants and journal docs.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>

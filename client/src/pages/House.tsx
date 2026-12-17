@@ -3,6 +3,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
+import ArchivedSpaces from '../components/spaces/ArchivedSpaces'
+import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
 import FilterChip from '../components/spaces/FilterChip'
 import ListView from '../components/spaces/ListView'
 import QueryChip from '../components/spaces/QueryChip'
@@ -10,15 +12,13 @@ import RoomsView from '../components/spaces/RoomsView'
 import SpaceFormDialog, { type SpaceFormPayload } from '../components/spaces/SpaceFormDialog'
 import SpaceSearchResults from '../components/spaces/SpaceSearchResults'
 import Action from '../components/ui/Action'
-import ConfirmDialog from '../components/ui/ConfirmDialog'
 import ErrorState from '../components/ui/errors/ErrorState'
 import PageHeader from '../components/ui/PageHeader'
 import Spinner from '../components/ui/Spinner'
-import { useToast } from '../context/ToastContext'
 import { usePlants } from '../hooks/usePlants'
 import { useRegisterSearchScope } from '../hooks/useRegisterSearchScope'
 import { useSearch } from '../hooks/useSearch'
-import { useCreateSpace, useDeleteSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
+import { useCreateSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
 import { useWeather } from '../hooks/useWeather'
 import type { Plant } from '../types/plant'
 import type { Space } from '../types/space'
@@ -65,17 +65,16 @@ export default function House() {
   const filteredSpaceId = searchParams.get('space_id') ? Number(searchParams.get('space_id')) : null
   const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null })
   const [addState, setAddState] = useState({ open: false, key: 0 })
-  const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null }>({
+  const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null; key: number }>({
     open: false,
     space: null,
+    key: 0,
   })
   const { data: spaces, isLoading: spacesLoading, error: spacesError, refetch: refetchSpaces } = useSpaces()
   const { data: plants, isLoading: plantsLoading, error: plantsError, refetch: refetchPlants } = usePlants()
   const { today: weatherToday } = useWeather()
   const createSpace = useCreateSpace()
   const updateSpace = useUpdateSpace()
-  const deleteSpace = useDeleteSpace()
-  const toast = useToast()
 
   const isLoading = spacesLoading || plantsLoading
   const error = spacesError || plantsError
@@ -147,32 +146,16 @@ export default function House() {
   }
 
   function requestDeleteSpace(space: Space): void {
-    setDeleteState({ open: true, space })
+    setDeleteState((prev) => ({ open: true, space, key: prev.key + 1 }))
   }
 
-  function confirmDeleteSpace(): void {
-    const space = deleteState.space
-    if (!space) return
-    deleteSpace.mutate(space.id, {
-      onSuccess: () => toast.success(`Deleted ${space.name}`),
-      onError: () => toast.error(`Couldn't delete ${space.name}`),
-    })
+  function handleSpaceDeleted(space: Space): void {
     if (filteredSpaceId === space.id) clearSpaceFilter()
   }
 
   function closeDeleteDialog(): void {
     setDeleteState((prev) => ({ ...prev, open: false }))
   }
-
-  const deletingSpace = deleteState.space
-  const deletingPlantCount = deletingSpace
-    ? (plants ?? []).filter((plant) => plant.space?.id === deletingSpace.id).length
-    : 0
-  const deletingDisplayName = deletingSpace ? formatSpaceName(deletingSpace.name) : ''
-  const deleteMessage =
-    deletingPlantCount > 0
-      ? `“${deletingDisplayName}” and its ${pluralize(deletingPlantCount, 'plant')} will be removed. This can't be undone.`
-      : `“${deletingDisplayName}” will be removed. This can't be undone.`
 
   function openAddDialog(): void {
     setAddState((prev) => ({ open: true, key: prev.key + 1 }))
@@ -293,6 +276,8 @@ export default function House() {
         />
       )}
 
+      <ArchivedSpaces />
+
       <AddSpaceDialog
         key={addState.key}
         open={addState.open}
@@ -310,14 +295,12 @@ export default function House() {
         existingNames={existingNames}
       />
 
-      <ConfirmDialog
+      <DeleteSpaceDialog
+        key={deleteState.key}
+        space={deleteState.space}
         open={deleteState.open}
         onClose={closeDeleteDialog}
-        onConfirm={confirmDeleteSpace}
-        title={deletingSpace ? `Delete ${deletingDisplayName}?` : 'Delete space?'}
-        message={deleteMessage}
-        confirmLabel="Delete"
-        destructive
+        onDeleted={handleSpaceDeleted}
       />
     </div>
   )

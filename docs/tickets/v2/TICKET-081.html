@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-081 — Care schedule anchor fixes</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="ticket">
+
+<div class="header">
+  <div class="id">TICKET-081</div>
+  <h1>Care schedule: anchors move forward only, one day-count clock, bounds checked on input</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-high">Priority: High</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Writing the as-built scheduling doc turned up four places where the schedule disagrees with itself or with what you'd expect:</p>
+  <ul>
+    <li>Logging an old watering pulls a plant's schedule backwards.</li>
+    <li>A plant's card and Today's list can disagree about whether it's due today.</li>
+    <li>A plant nobody has watered in over a year blocks environment edits for its whole space.</li>
+    <li>An out-of-range care date crashes the request instead of telling the user what's wrong.</li>
+  </ul>
+  <p>This ticket fixes all four on the backend and shows the new date error inline in LogCareDialog.</p>
+  <p>In one sentence: <strong>the schedule only moves forward on logged care, every surface counts days the same way, and bad dates get a field error instead of a crash.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">045</span>Env on spaces</div>
+    <div class="plan-step done"><span class="num">048</span>Care anchors</div>
+    <div class="plan-step done"><span class="num">062</span>Journal calendar</div>
+    <div class="plan-step done"><span class="num">#105</span>Notification lifecycle</div>
+    <div class="plan-step current"><span class="num">081</span>Anchor fixes</div>
+    <div class="plan-step"><span class="num">next</span>Plant space-move fix</div>
+    <div class="plan-step"><span class="num">later</span>Per-user time zones</div>
+    <div class="plan-step"><span class="num">Phase 2</span>Adaptive schedule</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-045 moved light, temperature and humidity onto spaces and made each plant's interval derive from them. TICKET-048 added the "last watered / last fed" pickers, so a new plant starts with a real anchor (the anchor is the date its next care counts from). TICKET-062 projected due dates onto the journal calendar. PR #105 made care-due notifications clear themselves once the anchor moves. All four read the same anchor and the same day count, so all four inherit the bugs fixed here.</p>
+  <p><strong>What this unlocks.</strong> The plant space-move fix (gap 4 in the doc) can then lean on recalculation that's known to be sound. Per-user time zones become a single change, because there's one notion of "today" to make local. An adaptive schedule (Phase 2) needs anchors that only ever reflect the latest care, which this ticket guarantees.</p>
+  <p><strong>Mental model:</strong> the anchor becomes a running <code>GREATEST(last_watered_at, performed_at)</code>, and "days until due" becomes <code>next_water_on - Date.current</code>. That's a date subtraction, not a count of elapsed hours.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact">
+      <div class="name"><span class="kind extend">extend</span>api/app/models/care_log.rb</div>
+      <div class="role">Owns the rule that a care log only moves the plant's anchor forward. An older log is still saved and still shows in the journal, but it leaves the schedule alone. It also validates its own <code>performed_at</code> (not in the future, no more than 12 months ago), so a bad date becomes a normal 422 on that field instead of an exception thrown from the plant update.</div>
+    </div>
+    <div class="artifact">
+      <div class="name"><span class="kind extend">extend</span>api/app/models/plant.rb</div>
+      <div class="role">Two jobs. First, "days until due" and the status that follows from it count calendar days, so they agree with <code>next_water_on</code>, Today's rituals and the calendar. Second, the 12-month bound on the anchors is checked only when an anchor actually changes in that save. A plant with an old anchor can still be renamed or rescheduled, and its space's environment can still change.</div>
+    </div>
+    <div class="artifact">
+      <div class="name"><span class="kind component">component</span>client/src/components/plants/LogCareDialog.tsx</div>
+      <div class="role">Shows the server's <code>performed_at</code> error inline on the "When" date field, the way TextInput-based forms already do. Today a 422 here falls through to the generic "Couldn't log that care" toast. The client doesn't learn the 12-month rule; the server stays the authority.</div>
+    </div>
+    <div class="artifact">
+      <div class="name"><span class="kind util">tests</span>api/test/models/*, api/test/controllers/*, client/tests/components/plants/LogCareDialog.test.tsx</div>
+      <div class="role">Each rule gets a test that fails if the rule breaks: forward-only for both care types, the 23:00 → 08:00 midnight case, the stale-anchor space edit, the 422 field errors, and the inline error in the dialog.</div>
+    </div>
+  </div>
+  <div class="shape">POST /plants/:id/care_logs  { performed_at }
+  └─ CareLog validates performed_at       → 422 errors.performed_at (gap 5)
+     └─ after_create: anchor = max(anchor, performed_at)   (gap 1)
+        └─ Plant save: bounds checked only if the anchor changed   (gap 3)
+           └─ status / days_until / next_*_on   ← one calendar-day clock (gap 2)
+              ├─ GET /plants, /dashboard, /journal/calendar
+              └─ NotificationsSweeperJob, care-due resolution</div>
+  <p style="margin-top:12px">No new endpoints, no response shape changes, no migration.</p>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>Logged care only moves the anchor forward.</strong> A watering or feeding logged with a date on or after the plant's current anchor moves the anchor to that date. One logged earlier is recorded and appears in the journal, but leaves the anchor and the schedule unchanged.</li>
+    <li><strong>Edit Plant can still move the anchor backwards.</strong> Setting "last watered" or "last fed" directly is the user correcting the record, so it may go earlier. Decision (12 Nov): forward-only applies to care logs, not to direct edits.</li>
+    <li><strong>One clock for "how many days until due".</strong> Status, <code>days_until_*</code>, <code>next_*_on</code>, Today's rituals, the week dots, the journal calendar and the sweeper all count calendar days. A plant on a 1-day interval watered at 23:00 yesterday is due today on every surface at 08:00.</li>
+    <li><strong>The anchor bounds apply to input, not to the passage of time.</strong> "Not in the future, no more than 12 months ago" is checked when an anchor is set or changed. A plant whose anchor has since aged past 12 months can still be saved, and changing its space's environment succeeds and reschedules it.</li>
+    <li><strong>A bad care date is a field error.</strong> A care log dated in the future or more than 12 months ago is rejected with a 422 on <code>performed_at</code>, and nothing changes on the plant. LogCareDialog shows the message inline on the date field, the dialog stays open, and there's no toast.</li>
+    <li><strong>Notifications follow the anchor.</strong> An older backdated log doesn't clear a live care-due notification, because the plant is still due. A forward-moving log resolves it exactly as it does today.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Error state:</strong> inline on "When" (new). Other failures keep the existing toast.</li>
+    <li><strong>Access:</strong> unchanged. Care logs scope through <code>PlantScopedController</code>, plants and spaces through <code>current_user</code>.</li>
+    <li><strong>Cache:</strong> unchanged. <code>useLogCare</code> already invalidates <code>['plants']</code> and <code>['notifications']</code>.</li>
+    <li><strong>"Today":</strong> <code>Date.current</code>, which is UTC because <code>config.time_zone</code> is unset. Per-user time zones are a separate follow-up; don't add them here.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Plant Detail: log a watering for today, then log one dated 5 days ago. The plant's card still counts from today, and both logs show in the journal. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The same forward-only rule holds for feeding, and for a log dated exactly at the current anchor (it moves, or stays put, without error). <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Edit Plant: setting "last watered" to 10 days ago moves the schedule back. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>At 08:00, a plant on a 1-day interval watered at 23:00 the day before has <code>water_status</code> <code>due_today</code> and <code>days_until_water</code> 0, and appears in <code>tasks_on(today)</code> and the dashboard's <code>plants_needing_water</code>. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The <code>due_soon</code> thresholds (water ≤ 2 days, feed ≤ 3) and the overdue counts in care-due notifications are otherwise unchanged. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>A plant whose <code>last_watered_at</code> is 13 months old can be renamed via <code>PATCH /plants/:id</code>. <code>PATCH /spaces/:id</code> with a new light level returns 200 and reschedules it. <span class="tag">(test, data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>PATCH /plants/:id</code> with <code>last_watered_at</code> tomorrow, or 13 months ago, still returns 422 on that field. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>POST /plants/:id/care_logs</code> with <code>performed_at</code> tomorrow, or 13 months ago, returns 422 with <code>errors.performed_at</code>. The plant is unchanged, and there's no 500. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>LogCareDialog: when the server rejects the date, the "When" field shows the message with <code>aria-invalid</code>, the dialog stays open, and no toast fires. <span class="tag">(UI, test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>An overdue plant with a care-due notification still has it in the drawer after an older backdated watering is logged. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>For each rule above, deliberately breaking the code makes its named test fail. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/2026-11-12-plant-care-scheduling.md</code>. It lands with PR #108. It covers anchoring (§5.4), the status thresholds (§5.5), the impact on Today, the calendar and notifications (§6), and the gaps this ticket fixes (§9, items 1, 2, 3 and 5). Its other decisions are settled; this ticket doesn't revisit the modifier values or the thresholds.</p>
+  <a class="plan-link" href="../../tech-design-docs/2026-11-12-plant-care-scheduling.md">Open the scheduling doc ↗</a>
+  <blockquote>"Each <code>CareLog</code> sets the matching anchor to its <code>performed_at</code> … Re-anchoring on every log is simple and corrects itself as soon as care is logged." (§5.4). This ticket keeps the self-correcting re-anchor and adds the forward-only guard.</blockquote>
+  <div class="mockup-preview">
+    <div class="label">Mockup 35 — Log care dialog <a href="../../mockups/plantcare-ui/v2/35-log-care-v1.html" target="_blank">Open ↗</a></div>
+    <iframe src="../../mockups/plantcare-ui/v2/35-log-care-v1.html" title="Mockup 35 log care dialog"></iframe>
+  </div>
+  <blockquote><strong>Scope:</strong> only the date field's error state. Mockup 35 also shows seven care types, an amount field and a photo. Those are deferred until <code>CareLog</code> grows (see the LogCareDialog follow-ups) and aren't part of this ticket.</blockquote>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <p>This is mostly a Rails ticket. The React side is one form wiring change in LogCareDialog.</p>
+  <div class="learn"><strong>Field errors via <code>useFormSubmit</code> (project hook).</strong> The hook already turns a server 422 into a <code>ValidationError</code> and exposes <code>fieldErrors</code> keyed by field name. LogCareDialog currently ignores that return value, which is why it falls back to the toast. Look at how a TextInput form passes <code>fieldErrors.&lt;name&gt;</code> into <code>error</code>; DateInput takes the same prop.</div>
+  <div class="learn"><strong><code>mutateAsync</code> vs <code>mutate</code> (TanStack Query).</strong> <code>mutate</code> fires and reports through callbacks. <code>mutateAsync</code> returns a promise that rejects on failure, which is what lets <code>useFormSubmit</code> <code>await</code> it and catch the 422. Today's one-tap uses <code>mutate</code>; the dialog uses <code>mutateAsync</code>. Leave each as it is.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map">
+    <thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>errors.add(:performed_at, …)</code> → <code>render json: { errors }, status: 422</code></td><td><code>ValidationError</code> → <code>fieldErrors.performed_at</code></td><td><code>api/client.ts</code> raises it, and <code>useFormSubmit</code> catches it</td></tr>
+      <tr><td><code>form_with model: @care_log</code> + <code>f.date_field</code> with an error</td><td>Controlled <code>DateInput</code> with an <code>error</code> prop</td><td>DateInput already wires <code>aria-invalid</code> and <code>aria-describedby</code></td></tr>
+      <tr><td><code>turbo_stream</code> refresh after create</td><td><code>queryClient.invalidateQueries(['plants'])</code> in <code>useLogCare</code></td><td>Already in place; nothing to add</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>api/app/models/care_log.rb <span class="action">extend</span></li>
+    <li>api/app/models/plant.rb <span class="action">extend</span></li>
+    <li>client/src/components/plants/LogCareDialog.tsx <span class="action">minor tidy</span></li>
+    <li>api/test/models/care_log_test.rb <span class="action">extend</span></li>
+    <li>api/test/models/plant_test.rb <span class="action">extend</span></li>
+    <li>api/test/controllers/api/v1/plants/care_logs_controller_test.rb <span class="action">extend</span></li>
+    <li>api/test/controllers/api/v1/spaces_controller_test.rb <span class="action">extend</span></li>
+    <li>api/test/jobs/notifications_sweeper_job_test.rb <span class="action">check</span></li>
+    <li>client/tests/components/plants/LogCareDialog.test.tsx <span class="action">extend</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>What exists today:</strong>
+      <ul>
+        <li><code>CareLog#update_plant_timestamps</code> (<code>care_log.rb:62</code>) writes <code>performed_at</code> unconditionally, and calls <code>plant.update!</code> inside an <code>after_create</code>. That <code>!</code> is why an out-of-range date raises.</li>
+        <li><code>days_since_*</code> (<code>plant.rb:237</code>) floors elapsed seconds; <code>next_*_on</code> (<code>plant.rb:120</code>) adds days to a date.</li>
+        <li>The anchor validation (<code>plant.rb:52</code>) runs on every save.</li>
+        <li><code>Space#recalculate_plant_schedules</code> runs inside the space update, and <code>save</code> swallows the <code>RecordInvalid</code> a plant raises. That's why the space edit returns 422 with an empty <code>errors</code> (reproduced in dev).</li>
+      </ul>
+    </li>
+    <li><strong>Time-sensitive tests will move.</strong> Some existing tests may assume the elapsed-hours count. Pin time with <code>travel_to</code>. When one breaks, fix it to calendar semantics rather than restoring the old clock.</li>
+    <li><strong>Don't touch</strong> the modifier values or thresholds. They're starting heuristics, and tuning them is separate. Leave <code>PlantsController#plant_params</code> alone too; the space-move bug is its own ticket and needs a cross-user re-scope check.</li>
+    <li><strong>Existing dev data:</strong> some dev plants may already have regressed anchors. There's no backfill, since we're pre-launch. Run <code>./scripts/reset_db.sh</code> if they get in the way.</li>
+    <li><strong>Out of scope:</strong> gap 4, the space move (separate ticket); gap 6, the dashboard comment (not planned here); per-user time zones (follow-up).</li>
+    <li><strong>After merge:</strong> run <code>/sync-tech-design-doc</code> on the scheduling doc. It moves gaps 1, 2, 3 and 5 out of §9 and restates the rules in §5.4 and §5.5.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>

@@ -34,28 +34,34 @@ class Plant < ApplicationRecord
   has_many :care_logs, dependent: :destroy
   has_many :plant_photos, dependent: :destroy
   has_many :achievements, as: :source, dependent: :destroy
+  has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
 
   delegate :user, to: :space
 
   # --- Constants ---
   DUE_STATUSES = [:overdue, :due_today].freeze
+  ANCHOR_LOOKBACK = 12.months
 
   # --- Scopes ---
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
 
   # --- Validations ---
   validates :nickname, presence: true
-  validate :space_must_be_active, on: :update, if: :will_save_change_to_space_id?
+  validate :space_must_be_active, if: :will_save_change_to_space_id?
 
   # last_watered_at is allow_nil because set_initial_watered_at fills it
   # at create time; last_fed_at is allow_nil because some species don't
-  # feed. Range bounds still apply when a value IS set.
+  # feed. The bounds guard input, so they only run when the anchor changes:
+  # a plant left unwatered for a year must still save, or it blocks its
+  # space's environment edits (Space re-saves every plant it holds).
   validates :last_watered_at,
-            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { 12.months.ago } },
-            allow_nil: true
+            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
+            allow_nil: true,
+            if: :last_watered_at_changed?
   validates :last_fed_at,
-            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { 12.months.ago } },
-            allow_nil: true
+            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
+            allow_nil: true,
+            if: :last_fed_at_changed?
 
   # --- Callbacks ---
   before_save :calculate_schedule, if: :should_recalculate?
@@ -106,16 +112,18 @@ class Plant < ApplicationRecord
     end
   end
 
+  # Calendar days, not elapsed hours, so a card's status agrees with
+  # next_*_on and everything built on it (rituals, week dots, calendar).
   def days_until_water
-    return nil unless last_watered_at && calculated_watering_days
+    return nil unless next_water_on
 
-    calculated_watering_days - days_since_watered
+    (next_water_on - Date.current).to_i
   end
 
   def days_until_feed
-    return nil unless last_fed_at && calculated_feeding_days
+    return nil unless next_feed_on
 
-    calculated_feeding_days - days_since_fed
+    (next_feed_on - Date.current).to_i
   end
 
   def next_water_on
@@ -235,14 +243,6 @@ class Plant < ApplicationRecord
     dates
   end
 
-  private def days_since_watered
-    ((Time.current - last_watered_at) / 1.day).to_i
-  end
-
-  private def days_since_fed
-    ((Time.current - last_fed_at) / 1.day).to_i
-  end
-
   private def should_recalculate?
     species.present? && (
       new_record? ||
@@ -252,7 +252,7 @@ class Plant < ApplicationRecord
   end
 
   private def space_must_be_active
-    errors.add(:space, 'is archived') if space&.archived?
+    errors.add(:space, :archived) if space&.archived?
   end
 
   private def set_initial_watered_at
@@ -277,7 +277,7 @@ class Plant < ApplicationRecord
   # one behind would mean the next sweep refreshed a cleared notification
   # back into the drawer instead of starting fresh.
   private def clear_care_due(notifier_type)
-    Noticed::Event.where(type: notifier_type, record: self).destroy_all
+    noticed_events.where(type: notifier_type).destroy_all
   end
 
   private def check_plant_created_achievements

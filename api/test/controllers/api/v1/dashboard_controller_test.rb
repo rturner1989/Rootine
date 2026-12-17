@@ -101,4 +101,17 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_kind_of Integer, by_day[today_key]['water']
     assert_kind_of Integer, by_day[today_key]['feed']
   end
+
+  test 'a plant watered at 23:00 on a 1-day interval needs water at 08:00 the next morning' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = plants(:sir_plantalot)
+      plant.update_columns(last_watered_at: Time.zone.local(2026, 6, 9, 23, 0), calculated_watering_days: 1)
+
+      get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+
+      json = response.parsed_body
+      assert_includes json['plants_needing_water'].pluck('nickname'), plant.nickname
+      assert_includes json['tasks'].pluck('id'), "plant-#{plant.id}-water"
+    end
+  end
 end
