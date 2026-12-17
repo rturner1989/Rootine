@@ -90,7 +90,7 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 - **What:** TICKET-038 listed four cards: Weather, This week, Jobs, Streak. "This week" and Jobs were not built.
 - **Why:**
   - **This week:** a 7-cell care calendar was drafted in the drawer during TICKET-038 but never committed. Rob found it and the weather card busy at drawer width (320–360px) and wanted to iterate them alongside the backend (memory: project_organiser_card_visual_iteration). The cleanup pass then dropped the Organiser cards item (memory: project_cleanup_first_policy, Tier 3 #9), and the Today calendar rework folded into a later calendar build (memory: project_today_calendar_redesign). Today's week strip is the shipped calendar (Today doc §4.3).
-  - **Jobs:** Reason not recorded.
+  - **Jobs:** Reason not recorded. Today's jobs rail from the same brief was never built either (Today doc §9).
 
 ## 5. Impact on other areas
 
