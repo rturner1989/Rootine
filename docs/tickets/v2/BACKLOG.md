@@ -1,6 +1,6 @@
 # Ticket backlog
 
-Low-priority work found by the tech-docs backfill (`docs/tech-design-docs/`). Each line becomes a full
+Low-priority work found by the tech-docs backfill (`docs/tech-design-docs/`) and by ticket browser checks. Each line becomes a full
 `/ticket` when it's picked up, so it's written against the code as it is then rather than going stale here.
 
 | Ticket | What | Source |
@@ -9,10 +9,12 @@ Low-priority work found by the tech-docs backfill (`docs/tech-design-docs/`). Ea
 | 091 Species refresh + search | A Perenual refresh rewrites `watering_frequency_days` / `feeding_frequency_days` without rescheduling the plants that use the species. Search runs one `find_by` per Perenual result (up to ~20); one `where(external_id: …)` would do. | species doc §9 |
 | 092 Hygiene | Dead code: `SpaceCard`, `useSpace` / `spaces.detail`, plus `CheckboxCardInput` and `MilestoneNotifier` (memory: dead code kept alive by tests). Onboarding Step 4 duplicates the environment axes instead of using `SpaceEnvFields`. Duplicate kind-emoji and dot maps in `Entry.tsx` and `StatsRail.tsx`. Stale comments: `Journal.tsx:24` (`fill`), `calendarGrid.ts:138`, `dashboard_controller.rb:44` vs `:58`. Edit space doesn't say plants will be rescheduled. | spaces, journal, scheduling docs §9 |
 | 093 Auth leftovers | A failed `DELETE /session` leaves the refresh cookie valid while the UI signs out. Expired, revoked and used token rows are never purged. | auth doc §9 |
+| 097 Delete follow-ups | DeletePlantDialog renders its warning as children, so ConfirmDialog's new `aria-describedby` never reaches it: move it into `message`. After a delete, `useDeletePlant`'s invalidation refetches the deleted plant's detail and care logs (two 404s): `removeQueries` for them first. | TICKET-086 browser check |
+| 098 Care date from the server | LogCareDialog sends the device's own "now" for today, so a device clock ahead of the server gets "can't be in the future". Omit `performed_at` when the picked date is today and let the server stamp it. | TICKET-081 browser check |
+| 099 Focus after restore | Restoring an archived space on House removes its row and drops keyboard focus to the body; the toast announces it. Move focus to the restored room or the toggle. | TICKET-087 triad |
+| 100 E2E test users pile up | Playwright specs sign up `test-*` users against the dev DB and never delete them (3,708 on 17 Dec). Add teardown, or a `rails runner` cleanup in the e2e script. | TICKET-087 browser check |
 
-**Parked, fully written:**
-- TICKET-081: care schedule anchor fixes (backdated logs, two day-count clocks, the 12-month bound, raise on a bad date).
-- TICKET-084: reset-link expiry copy.
+**Fully written, not built:** TICKET-084 (reset-link expiry copy), 088, 089, 095, 096.
 
 **Elsewhere:**
 - Production configuration: `trusted_proxies`, refresh rotation, `force_ssl`, CSP, cable origins. Memory: pre-production checklist.
