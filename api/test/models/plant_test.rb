@@ -342,6 +342,36 @@ class PlantTest < ActiveSupport::TestCase
     end
   end
 
+  test 'a plant whose anchors have aged past 12 months can still be renamed' do
+    plant = scheduled_plant(last_watered_at: 13.months.ago, every: 7)
+    plant.update_columns(last_fed_at: 13.months.ago)
+
+    assert plant.update(nickname: 'Still Here'), plant.errors.full_messages.to_sentence
+  end
+
+  test 'a plant whose anchor has aged past 12 months can still be rescheduled' do
+    plant = scheduled_plant(last_watered_at: 13.months.ago, every: 7)
+
+    assert_nothing_raised { plant.recalculate_schedule! }
+  end
+
+  test 'changing an existing plant\'s anchor still checks the 12-month and future bounds' do
+    plant = scheduled_plant(last_watered_at: 2.days.ago, every: 7)
+
+    assert_not plant.update(last_watered_at: 13.months.ago)
+    assert plant.errors[:last_watered_at].any?
+    assert_not plant.update(last_fed_at: 1.day.from_now)
+    assert plant.errors[:last_fed_at].any?
+  end
+
+  test 'editing the anchor directly can move it backwards' do
+    plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 7)
+
+    plant.update!(last_watered_at: 10.days.ago)
+
+    assert_equal :overdue, plant.water_status
+  end
+
   private def scheduled_plant(last_watered_at:, every:)
     plant = @space.plants.create!(nickname: 'Cadence', species: @species)
     plant.update_columns(last_watered_at: last_watered_at, calculated_watering_days: every)

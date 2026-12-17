@@ -39,6 +39,7 @@ class Plant < ApplicationRecord
 
   # --- Constants ---
   DUE_STATUSES = [:overdue, :due_today].freeze
+  ANCHOR_LOOKBACK = 12.months
 
   # --- Scopes ---
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
@@ -48,13 +49,17 @@ class Plant < ApplicationRecord
 
   # last_watered_at is allow_nil because set_initial_watered_at fills it
   # at create time; last_fed_at is allow_nil because some species don't
-  # feed. Range bounds still apply when a value IS set.
+  # feed. The bounds guard input, so they only run when the anchor changes:
+  # a plant left unwatered for a year must still save, or it blocks its
+  # space's environment edits (Space re-saves every plant it holds).
   validates :last_watered_at,
-            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { 12.months.ago } },
-            allow_nil: true
+            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
+            allow_nil: true,
+            if: :last_watered_at_changed?
   validates :last_fed_at,
-            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { 12.months.ago } },
-            allow_nil: true
+            comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
+            allow_nil: true,
+            if: :last_fed_at_changed?
 
   # --- Callbacks ---
   before_save :calculate_schedule, if: :should_recalculate?
