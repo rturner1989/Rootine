@@ -85,3 +85,18 @@ describe('clearing a care-due notification refreshes the bell', () => {
     invalidatesNotifications(useUpdatePlant, [], { id: 1, space_id: 2, last_watered_at: '2026-09-11' }),
   )
 })
+
+// House's per-room plant counts live under ['spaces'], so a plant moved
+// between rooms leaves both counts stale until that cache is invalidated.
+describe('moving a plant refreshes the room counts', () => {
+  it('useUpdatePlant — invalidates the spaces cache', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdatePlant(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: 1, space_id: 2 })
+    })
+
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['spaces'] })))
+  })
+})
