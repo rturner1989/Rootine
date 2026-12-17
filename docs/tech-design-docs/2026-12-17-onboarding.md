@@ -111,7 +111,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.10 Start your jungle (Today)
 
 - **What:** An onboarded account with no spaces at all sees "Start your jungle" on Today. It opens a three-step dialog (space, species, details), lands on the new plant's page, and doesn't touch the onboarding fields. If the person goes back and picks a different space, the one already created is archived.
-- **Why:** Archiving keeps the space restorable from House, and it can't be refused because the plant is only saved on the last step (`StartJungleDialog.tsx`, TICKET-052 #60, TICKET-087 #124). Step 2 requires a space, so this mainly catches accounts that later delete them all.
+- **Why:** Leaving the first space behind would give the person an empty space they never actually chose, so switching retires it (confirmed 2026-12-17). Archiving keeps the space restorable from House, and it can't be refused because the plant is only saved on the last step (`StartJungleDialog.tsx`, TICKET-052 #60, TICKET-087 #124). Step 2 requires a space, so this mainly catches accounts that later delete them all.
 
 ## 5. Decisions and justifications
 
