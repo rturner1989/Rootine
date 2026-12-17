@@ -1,7 +1,7 @@
 # App shell and navigation
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-095 skeletons (#130, colour #133), TICKET-096 selective prefetch (#131), TICKET-103 page transitions (#134), onboarding overflow fix (#125), plus the April a11y pass (commit 156ad96) and progress bar (commit f3a493d)
+**Built in:** TICKET-095 skeletons (#130, colour #133), TICKET-096 selective prefetch (#131), TICKET-103 page transitions (#134, follow-ups from use #140), onboarding overflow fix (#125), plus the April a11y pass (commit 156ad96) and progress bar (commit f3a493d)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -11,14 +11,15 @@
 **What it does.** Every signed-in page sits inside one shell: the nav (sidebar, rail, drawer or dock,
 by width), a single scrolling `<main>`, and the global drawers and dialogs. Moving between pages
 slides forward or back by how deep the page sits, the next page's code is usually already loaded,
-waits show the outline of what's coming, and the likeliest next data is fetched on hover.
+waits show the outline of what's coming, and the likeliest next data is fetched on hover (or, for a
+species, on press).
 
 **How it works.**
 
 - Direction comes from route depth, not browser history: tabs are depth 1, plant and species detail are depth 2 (§5.1).
-- The leaving page overlaps the arriving one and goes inert, so the new page is never held back (§5.2).
-- Every page's code preloads while the browser is idle; the route fallback is a generic skeleton (§5.4).
-- First loads draw shaped skeletons; refetches never do. Prefetch is limited to a short, named list (§5.5–5.7).
+- The leaving page goes at once and only the arriving page moves, so two pages never overlap and the new one is never held back (§5.2–5.3).
+- Every page's code preloads while the browser is idle, and a preloaded page renders without suspending; the route fallback is a generic skeleton (§5.4).
+- First loads draw shaped skeletons, held back 150ms so fast loads don't flicker; refetches never do. Prefetch is limited to a short, named list (§4.4, §5.5–5.8).
 
 ## 2. Definitions
 
@@ -32,9 +33,9 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
 
 - **Shell:** `client/src/layouts/AppLayout.tsx` wraps every signed-in route (`App.tsx` `ProtectedAppLayout`). It holds the skip link, nav, `ProgressBar`, `<main>`, and the global drawers and dialogs. §4.1
 - **Transitions:** `RouteTransition` and `RoutePage` in `AppLayout.tsx`, with depth in `client/src/utils/routeDepth.ts`. §5.1–5.3
-- **Code preloading:** `client/src/pages/appPages.ts` (lazy pages plus `preloadAppPages`). §5.4
-- **Loading states:** `components/ui/Skeleton.tsx` (base, `Text`, `Card`, `Region`), the `skeleton-shimmer` `@utility` in `globals.css`, and shapes beside their components. §5.5–5.6
-- **Prefetch:** `hooks/usePrefetchOnIntent.ts`, `plantQuery` (`hooks/usePlants.ts`), `journalCalendarQuery` and `usePrefetchAdjacentMonths` (`hooks/useJournalCalendar.ts`). §5.7
+- **Code preloading:** `client/src/pages/appPages.tsx` (`lazyPage`, the pages, `preloadAppPages`). §5.4
+- **Loading states:** `components/ui/Skeleton.tsx` (base, `Text`, `Card`, `Region`), the `skeleton-shimmer` and `skeleton-reveal` `@utility`s in `globals.css`, and shapes beside their components. §4.4, §5.5–5.6
+- **Prefetch:** `hooks/usePrefetchOnIntent.ts` (`usePrefetchOnIntent`, `usePrefetchOnPress`), `hooks/useOpenWhenReady.ts`, `plantQuery` (`hooks/usePlants.ts`), `speciesQuery` (`hooks/useSpecies.ts`), `journalCalendarQuery` and `usePrefetchAdjacentMonths` (`hooks/useJournalCalendar.ts`). §5.8
 
 ## 4. Front-end behaviour
 
@@ -53,18 +54,20 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
 ### 4.3 Transitions
 
 - **What:**
-  - **Forward:** the new page enters from 24px right over 200ms; the old page leaves left over 150ms.
-  - **Back:** the mirror image, including the browser Back button.
-  - **Same depth (tab to tab):** the old page goes at once and the new one fades in over 100ms.
+  - **Every direction:** the old page goes at once. Only the arriving page moves, and nothing fades.
+  - **Forward:** the new page slides in from 24px right over 200ms, at full opacity.
+  - **Back:** the mirror image, from 24px left, including the browser Back button.
+  - **Same depth (tab to tab):** an instant swap.
   - **Query-string change** (House's `?view=`, filters): no transition and no remount.
-  - **Reduced motion:** no slide, the short fade only.
-- **Why:** The motion says whether you went in or came back out. Forward enters from the right, iOS-style (TICKET-103, Rob's decision on 17 Dec). Travel stays slight and quick so it never delays reaching the page (TICKET-103). The snap between tabs is §5.3.
+  - **Reduced motion:** an instant swap in every direction.
+- **Why:** The motion says whether you went in or came back out. Forward enters from the right, iOS-style (TICKET-103, Rob's decision on 17 Dec). Travel stays slight and quick so it never delays reaching the page (TICKET-103). Why only one page moves, and why nothing fades, is §5.3.
 
 ### 4.4 Waiting
 
-- **What:** A first load shows the page's shaped skeleton with one polite status ("Loading plants…"). A refetch keeps the data on screen. A thin progress bar at the top tracks every in-flight query, appearing only after 120ms and lingering 260ms. Spinners remain only for pending actions and "load more".
+- **What:** A first load shows the page's shaped skeleton with one polite status ("Loading plants…"). The skeleton stays invisible for its first 150ms, then fades in over 120ms (`skeleton-reveal` on every `Skeleton.Region`, the route fallback included; `globals.css:619`), so a load that finishes inside that window goes straight to content. A refetch keeps the data on screen. A thin progress bar at the top tracks every in-flight query, appearing only after 120ms and lingering 260ms. Spinners remain only for pending actions and "load more".
 - **Why:**
   - A spinner then full layout read as slow and shifted the page (TICKET-095).
+  - Most loads beat 150ms, and a skeleton shown for two or three frames reads as a flicker, not as loading; slow loads still get it. Rob saw the flicker as a flash between pages (Rob, 17 Dec; PR #140, commit ddc45d9).
   - The bar's delay stops fast requests flashing it; the linger makes "finished" visible (`ProgressBar.tsx:4`, commit f3a493d).
 
 ## 5. Decisions and justifications
@@ -74,33 +77,37 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
 - **What:** `routeDirection(from, to)` compares `routeDepth` of the two pathnames (`routeDepth.ts:20`). Only the two detail patterns are depth 2 (`routeDepth.ts:7`); everything else in the shell, including the `/notifications` placeholder, is depth 1. The direction is settled during render and passed through `AnimatePresence`'s `custom`.
 - **Why:**
   - Depth, not whether a link or Back was used, so browser Back from a plant still slides back (TICKET-103, Rob 17 Dec; commit 2e95756).
-  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:129`).
-  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:132`).
+  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:119`).
+  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:143`).
   - Every unlisted route counts as depth 1. Tabs are the norm and detail pages the exception, so only the few detail patterns are listed; a new page snaps by default rather than sliding the wrong way (confirmed 2026-12-17).
 
-### 5.2 Overlap, a frozen outlet, and an inert leaving page
+### 5.2 popLayout, a frozen outlet, and an inert leaving page
 
-- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one. Each `RoutePage` renders its own `useOutlet()` captured at mount, and is `inert` once it's leaving (`AppLayout.tsx:110`).
+- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one for its 0.01s exit (§5.3). `RouteTransition` passes `useOutlet()`'s element in as the `RoutePage`'s children, so the leaving copy keeps the element it was rendered with; it is `inert` once it's leaving (`AppLayout.tsx:106`).
 - **Why:**
-  - `popLayout` so the new page is never held back behind the exit (PR #134).
+  - `popLayout` so the new page takes its place at once and is never held back behind the exit (PR #134).
   - A plain `<Outlet>` re-renders with the new route straight away, so the leaving copy would show the wrong page (TICKET-103).
-  - `inert` because the fading copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:106`; removing it fails a test, PR #134).
-  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:108`).
+  - `inert` because the leaving copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:96`; removing it fails a test, PR #134).
+  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:98`).
 
-### 5.3 Tab switches snap; exits use 0.01, not 0
+### 5.3 Only the arriving page moves, nothing fades; exits use 0.01, not 0
 
-- **What:** Same-depth exits last 0.01s and the enter fades over 0.1s. Slides take 0.2s in and 0.15s out (`AppLayout.tsx:88`).
+- **What:** Every exit is `opacity: 0` over 0.01s, whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth, reduced motion) and moves to 0 over 0.2s `easeOut`, at full opacity throughout (`AppLayout.tsx:86`).
 - **Why:**
   - Rob found the original same-depth cross-fade sluggish: both pages faded and overlapped for 150–200ms. A sideways tab switch carries no meaning, so the old page goes at once (commit 2326618, PR #134).
-  - Motion treats a zero duration as unset in the browser and falls back to its default, so the old tab lingered about 150ms (`AppLayout.tsx:98`).
+  - The forward/back slides then still overlapped: the old page slid out while the new one slid in, and two pages sliding past each other read as a glitch on busy screens, Encyclopedia especially. So the old page goes at once in every direction (Rob, 17 Dec; PR #140, commit 0d5b2c7).
+  - No fade-in: with the old page already gone, a fade-in showed the empty background for a frame, which Rob saw as a flash between pages. Entering at full opacity fills the space at once; a tab switch or reduced motion is therefore an instant swap rather than a fade (Rob, 17 Dec; PR #140, commit d15dcd6).
+  - Motion treats a zero duration as unset in the browser and falls back to its default, so the old page lingered about 150ms (`AppLayout.tsx:89`).
 
 ### 5.4 Idle code preload and a skeleton route fallback
 
-- **What:** Signed-in pages are lazy, defined once as loaders (`appPages.ts:7`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:28`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Today.
+- **What:** Signed-in pages are code-split, each defined once through `lazyPage` (`appPages.tsx:29`). `lazyPage` wraps `React.lazy` but, once the page's code has been preloaded, renders the loaded component directly; each mount makes that choice once (`appPages.tsx:10`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:28`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Today.
 - **Why:**
   - Without preloading, the first click on each tab waited on its chunk behind the fallback spinner before the page's own skeleton could render (commit 1f60d0b).
+  - `lazyPage`, because plain `React.lazy` suspends on a page's first render even after its code has arrived, which flashed the route fallback for a frame on every first visit; Rob saw it as the page going blank on opening a species (Rob, 17 Dec; PR #140, commit 938d507).
+  - The choice is made once per mount so a page that started on the lazy wrapper never swaps component type mid-life, which would remount it and drop its state (`appPages.tsx:7`, PR #140).
   - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:26`).
-  - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.ts:25`).
+  - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.tsx:39`).
   - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17).
   - A boundary per page: one page breaking mustn't take down the sidebar, the dock or the next page, and navigating away resets it without a reload (confirmed 2026-12-17).
 
@@ -114,7 +121,7 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
 
 ### 5.6 Shimmer colour and motion
 
-- **What:** `@utility skeleton-shimmer` is a 22% `ink-softer` tint (`color-mix`) with a white sweep over 1.6s, static under `prefers-reduced-motion` (`globals.css:616`).
+- **What:** `@utility skeleton-shimmer` is a 22% `ink-softer` tint (`color-mix`) with a white sweep over 1.6s, static under `prefers-reduced-motion` (`globals.css:632`).
 - **Why:**
   - The ticket's `paper-deep` base sat almost the same tone as the cards, so loading barely registered. Rob picked the 22% `ink-softer` tint (option C) from a side-by-side of three (PR #133, commit 8de1f3c).
   - Static under reduced motion is a TICKET-095 requirement. The `@utility` placement follows CLAUDE.md "CSS — no inline `style` for decorative CSS".
@@ -126,35 +133,39 @@ waits show the outline of what's coming, and the likeliest next data is fetched 
 
 ### 5.8 Prefetch: on intent, from a short list
 
-- **What:** `usePrefetchOnIntent(query)` returns `onPointerEnter` (mouse only) and `onFocus` handlers that call `prefetchQuery`, and does nothing on `(hover: none)` devices (`usePrefetchOnIntent.ts:15`). The surfaces:
+- **What:** `usePrefetchOnIntent(query)` returns `onPointerEnter` (mouse only) and `onFocus` handlers that call `prefetchQuery`, and does nothing on `(hover: none)` devices (`usePrefetchOnIntent.ts:15`). `usePrefetchOnPress(query)` returns `onPointerDown` and `onKeyDown` (Enter) handlers instead, on every device (`usePrefetchOnIntent.ts:40`). The surfaces:
   - plant detail (`plantQuery`, the plant record only) from plant `Row`s in House's list view and `RoomCard` plant links;
-  - the journal month view's previous and next months, once the visible month has settled and isn't placeholder data (`Entries.tsx:74`).
+  - the journal month view's previous and next months, once the visible month has settled and isn't placeholder data (`Entries.tsx:74`);
+  - species detail (`speciesQuery`) from an Encyclopedia `SpeciesCard`, on press. The same card's click goes through `useOpenWhenReady(query, to)`: it keeps the grid on screen until the record is in, up to 400ms, then navigates. Modified and non-primary clicks are left to the browser, and a Perenual search result that isn't saved yet has no query, so it navigates normally (`SpeciesCard.tsx:49`, `useOpenWhenReady.ts:14`).
 - **Why:**
   - The rules and the list live in CLAUDE.md "Prefetch — selective, on intent"; the reasons follow.
   - Prefetch only where a click is likely, the wait is visible, and the request is cheap: prefetching everything wastes requests against the 2-minute default staleTime and the Perenual budget (TICKET-096).
   - `prefetchQuery` already skips fresh data, joins in-flight fetches and swallows errors, so repeat hovers or hover-then-click cost one request and a failed prefetch stays invisible (PR #131).
   - On touch, `pointerenter` and focus fire as part of the tap that's already navigating, so a prefetch only races the real request (`usePrefetchOnIntent.ts:4`).
-  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`).
+  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:43`).
   - Care logs stay on demand; only the record the page needs first is warmed (commit 0dfaa4c).
   - Waiting for the visible month keeps its request first in line; week view is left alone because the ticket scoped this to month paging (commit ab9b9a1).
   - Today's tiles open a dialog, not a page, so they don't prefetch (PR #131).
-  - **Species detail is never prefetched.** `GET /species/:id` runs `refresh_if_stale!` against Perenual, and `Species#as_json` gives the client no way to tell a seed row from a stale Perenual row (PR #131; species doc).
+  - **Species detail is never prefetched on hover.** `GET /species/:id` runs `refresh_if_stale!` against Perenual, and `Species#as_json` gives the client no way to tell a seed row from a stale Perenual row (PR #131; species doc).
+  - It is fetched on press instead: pressing is commitment, and the click lands about 100ms later, so it spends no Perenual quota the click wouldn't and the record is usually in by then (`usePrefetchOnIntent.ts:36`, PR #140).
+  - `useOpenWhenReady`, because opening a species on a cold cache showed a blank page, then a skeleton that vanished a moment later (Rob, 17 Dec; PR #140, commit 938d507). 400ms covers a normal load (a species record takes about 300ms in dev) while a slow one still navigates promptly to the page's own skeleton (`useOpenWhenReady.ts:5`).
 
 ### 5.9 Clip, not hidden, on animated wrappers
 
-- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:148`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:27`).
+- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:141`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:27`).
 - **Why:** An `overflow: hidden` box can still be scrolled programmatically. Focus moving into a step mid-slide scrolled the onboarding wrapper 200px sideways and 140px down, and it never scrolled back: the wizard card sat off-centre and the progress strip was cut off. `clip` clips the same but can't scroll at all (PR #125). The page-transition wrapper took the same fix so no horizontal scrollbar appears mid-slide (PR #134, TICKET-103).
 
 ## 6. Impact on other areas
 
 - **Every signed-in page** renders inside `RoutePage`. A page root that needs to bound its own scroll must carry `min-h-0` (§5.2).
-- **Adding a detail route** means adding its pattern to `DETAIL_PATTERNS` (`routeDepth.ts:7`), or it will cross-fade like a tab.
-- **Adding a signed-in page** means adding its loader to `appPages.ts`, or its first visit falls back to the generic skeleton.
+- **Adding a detail route** means adding its pattern to `DETAIL_PATTERNS` (`routeDepth.ts:7`), or it will swap instantly like a tab.
+- **Adding a signed-in page** means defining it with `lazyPage` in `appPages.tsx` and listing it in `appPages`, or its first visit falls back to the generic skeleton.
 - **Query-string-only navigation** (House's `?view=` and `?space_id=`) never remounts or animates. Plant's space breadcrumb relies on this to keep House's current view (commit 314b545).
-- **Adding a prefetch surface** means adding it to CLAUDE.md's list on purpose; anything that can call Perenual stays out (species doc).
+- **Adding a prefetch surface** means adding it to CLAUDE.md's list on purpose; anything that can call Perenual is fetched on press, never on hover (§5.8, species doc).
 - **Onboarding and auth pages** sit outside the shell: no page transitions, and `App.tsx`'s spinner fallback.
 
 ## 7. Known gaps
 
-- **Unlisted routes default to depth 1.** A new detail page that isn't added to `DETAIL_PATTERNS` silently gets the tab snap instead of a slide.
+- **Unlisted routes default to depth 1.** A new detail page that isn't added to `DETAIL_PATTERNS` silently gets the tab swap instead of a slide.
+- **Expired Perenual image links** (backlog 104). Perenual's storage URLs are time-limited and we keep them on `Species#image_url`. `SpeciesImage` remembers a failed URL for the session, so coming back to the grid goes straight to the 🌿 fallback instead of flashing a broken image on every visit (`SpeciesImage.tsx:16`, PR #140); the link itself stays dead until 104 lands.
 - **Leftover spinners** in `Timeline.tsx:105` and `Photos.tsx:157` are the "load more" indicators, kept on purpose (PR #130).
