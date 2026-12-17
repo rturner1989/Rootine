@@ -40,6 +40,12 @@
   --color-paper: #fbf8f1;
   --color-paper-deep: #f3eee2;
   --color-paper-edge: #e8ddc6;
+  /* paper-edge is 1.3:1 on paper: fine for decorative card edges and
+   * dividers, too faint to mark where a form control is (WCAG 1.4.11 asks
+   * 3:1). control-edge is the ink green-grey lightened to just clear that:
+   * 3.4:1 on paper, 3.6:1 on white, 3.1:1 on paper-deep and mint. Form
+   * control borders only. */
+  --color-control-edge: #778d7e;
 
   /* Aliases — keep `bg-card` / `bg-base` working at consumer sites until
    * downstream R-tickets migrate each region to `bg-paper` directly. Both

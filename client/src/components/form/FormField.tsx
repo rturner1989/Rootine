@@ -13,7 +13,7 @@ export const FIELD_INPUT_BASE =
 // reintroduce the iOS focus-zoom this primitive exists to avoid.
 export const FIELD_INPUT_SM =
   'w-full px-3 py-1.5 rounded-md bg-paper border-[1.5px] text-ink text-base font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-inset'
-export const FIELD_INPUT_VALID = 'border-paper-edge focus:border-emerald focus:ring-emerald/15'
+export const FIELD_INPUT_VALID = 'border-control-edge focus:border-emerald focus:ring-emerald/15'
 export const FIELD_INPUT_INVALID = 'border-coral focus:border-coral focus:ring-coral/20'
 
 export function fieldDescribedBy({
