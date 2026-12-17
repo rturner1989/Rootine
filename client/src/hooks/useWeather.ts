@@ -3,13 +3,9 @@ import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { weatherResponseSchema } from '../types/weather'
 
-// Pulls forecast from Rails proxy of Open-Meteo. Server caches results
-// 30 min per coordinate pair (rounded to 2 decimals); hook adds another
-// staleTime to skip refetches while user moves around the app. Returns
-// the same shape the Organiser/Today widgets already consume:
-//   { today: { scheme, icon, label, detail, temperature },
-//     week:  [{ date, scheme, icon, label, temperature }, ...],
-//     locationLabel }
+// Forecast from the Rails proxy of Open-Meteo. The server caches it 30 min
+// per coordinate pair (rounded to 2 decimals); staleTime here skips
+// refetches while the user moves around the app.
 export function useWeather() {
   const query = useQuery({
     queryKey: queryKeys.weather,

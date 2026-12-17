@@ -13,7 +13,7 @@ type Coordinates = {
   longitude: number
 }
 
-// Resolves browser geolocation → POSTs to /profile → invalidates the
+// Resolves browser geolocation → PATCHes /profile → invalidates the
 // weather cache so the next fetch uses real coordinates.
 export default function LocationButton() {
   const queryClient = useQueryClient()

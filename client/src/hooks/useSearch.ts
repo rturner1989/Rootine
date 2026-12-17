@@ -2,9 +2,8 @@ import { useContext } from 'react'
 import { SearchActionsContext, SearchStateContext } from '../context/SearchContext'
 
 // Re-renders only when actions/scope change (page register, drawer
-// toggle handlers, scope props). Use for chrome consumers that don't
-// read the live query — Sidebar trigger gating, MobileTopBar trigger,
-// AppLayout route-change cleanup.
+// toggle handlers, scope props). Use for chrome that doesn't read the
+// live query.
 export function useSearchActions() {
   const value = useContext(SearchActionsContext)
   if (!value) {
@@ -23,8 +22,7 @@ export function useSearchState() {
   return value
 }
 
-// Convenience for consumers that genuinely need both. Re-renders when
-// either context updates. Drawer + result renderers use this.
+// For consumers that need both. Re-renders when either context updates.
 export function useSearch() {
   return { ...useSearchActions(), ...useSearchState() }
 }

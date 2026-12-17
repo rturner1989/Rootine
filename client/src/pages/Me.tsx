@@ -5,17 +5,13 @@ import DeleteAccountDialog from '../components/me/DeleteAccountDialog'
 import EditProfileDialog from '../components/me/EditProfileDialog'
 import Hero from '../components/me/Hero'
 import IntentCard from '../components/me/IntentCard'
-import NotificationsCard from '../components/me/NotificationsCard'
+import NotificationsCard, { type NotificationPreferenceField } from '../components/me/NotificationsCard'
 import StatStrip from '../components/me/StatStrip'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useProfile, useUpdateProfile } from '../hooks/useProfile'
-
-// Mirrors NotificationsCard's own (unexported) NotificationPreferenceField —
-// the only two User fields the notifications toggle row writes to.
-type PreferenceField = 'notify_care_reminders' | 'notify_achievements'
 
 type MeDialog = 'profile' | 'password' | 'delete'
 
@@ -60,7 +56,7 @@ export default function Me() {
   // Saving is silent and its effect lives in another surface (the bell),
   // so confirm the change here. On failure the cache refetch snaps the
   // switch back by itself, which otherwise reads as the tap not landing.
-  function handlePreferenceChange(field: PreferenceField, value: boolean, label: string): void {
+  function handlePreferenceChange(field: NotificationPreferenceField, value: boolean, label: string): void {
     updateProfile.mutate(
       { [field]: value },
       {
