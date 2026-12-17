@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# Default auto-fixes. --check reports without writing, matching CI.
+# Default auto-fixes. --check reports without writing and runs the same
+# checks as the lint and security jobs in .github/workflows/{api,client}.yml.
 MODE="${1:---write}"
 if [ "$MODE" != "--write" ] && [ "$MODE" != "--check" ]; then
   echo "Usage: $0 [--write|--check]" >&2
@@ -40,8 +41,9 @@ fi
 run_check "RuboCop (API)" "$RUBOCOP_CMD"
 run_check "Brakeman (API)" "docker compose exec api bundle exec brakeman --no-pager -q"
 run_check "Bundler Audit (API)" "docker compose exec api bundle exec bundler-audit check --update"
-run_check "Biome + test layout (Client)" "cd client && npm run $BIOME_SCRIPT"
+run_check "Biome + test layout + React Compiler (Client)" "cd client && npm run $BIOME_SCRIPT"
 run_check "TypeScript (Client)" "cd client && npm run typecheck"
+run_check "npm audit (Client)" "cd client && npm audit --audit-level=high"
 
 echo ""
 echo "═══════════════════════════════════════════════"
