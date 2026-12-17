@@ -68,8 +68,9 @@ function translateXOf(element: HTMLElement): number {
   return match ? Number(match[1]) : 0
 }
 
+// No inline opacity means motion isn't fading it: fully opaque.
 function opacityOf(element: HTMLElement): number {
-  return Number(element.style.opacity)
+  return element.style.opacity === '' ? 1 : Number(element.style.opacity)
 }
 
 function routePageOf(text: string): HTMLElement {
@@ -87,7 +88,7 @@ describe('AppLayout page transitions', () => {
     renderAt('/house')
 
     expect(routePageOf('House page').style.transform).toBe('none')
-    expect(routePageOf('House page').style.opacity).toBe('1')
+    expect(opacityOf(routePageOf('House page'))).toBe(1)
   })
 
   it('slides a deeper page in from the right', async () => {
@@ -96,7 +97,9 @@ describe('AppLayout page transitions', () => {
     await navigate('/plants/1')
 
     expect(translateXOf(routePageOf('Plant page'))).toBeGreaterThan(20)
-    expect(opacityOf(routePageOf('Plant page'))).toBeLessThan(0.1)
+    // Fully opaque from the first frame: the old page is already gone, so a
+    // fade-in would show the empty background for a moment.
+    expect(opacityOf(routePageOf('Plant page'))).toBe(1)
   })
 
   it('slides a shallower page in from the left', async () => {
@@ -107,26 +110,27 @@ describe('AppLayout page transitions', () => {
     expect(translateXOf(routePageOf('House page'))).toBeLessThan(-20)
   })
 
-  it('cross-fades between pages at the same depth, without sliding', async () => {
+  it('swaps pages at the same depth instantly, with no slide or fade', async () => {
     const { navigate } = renderAt('/')
 
     await navigate('/journal')
 
     expect(translateXOf(routePageOf('Journal page'))).toBe(0)
-    expect(opacityOf(routePageOf('Journal page'))).toBeLessThan(0.1)
+    expect(opacityOf(routePageOf('Journal page'))).toBe(1)
   })
 
-  // A sideways tab switch has nothing to say, so the old page must not linger
-  // and overlap the new one; only a slide gets a visible exit.
-  it('drops the old page at once on a same-depth switch, while a slide keeps its exit', async () => {
-    const sideways = renderAt('/')
-    await sideways.navigate('/journal')
+  it('drops the old page at once on a sideways switch', async () => {
+    const { navigate } = renderAt('/')
+    await navigate('/journal')
     await waitFor(() => expect(screen.queryByText('Today page')).not.toBeInTheDocument(), { timeout: 60 })
-    cleanup()
+  })
 
-    const deeper = renderAt('/house')
-    await deeper.navigate('/plants/1')
-    expect(screen.getByText('House page')).toBeInTheDocument()
+  // A slide only moves the arriving page: two pages sliding past each other
+  // read as a glitch on busy screens like the Encyclopedia grid.
+  it('drops the old page at once when sliding deeper, so the two never overlap', async () => {
+    const { navigate } = renderAt('/house')
+    await navigate('/plants/1')
+    await waitFor(() => expect(screen.queryByText('House page')).not.toBeInTheDocument(), { timeout: 60 })
   })
 
   it("shows a page outline, not a spinner, while a page's code is still loading", async () => {

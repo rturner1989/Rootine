@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom'
+import { useOpenWhenReady } from '../../hooks/useOpenWhenReady'
+import { usePrefetchOnPress } from '../../hooks/usePrefetchOnIntent'
+import { speciesQuery } from '../../hooks/useSpecies'
 import type { SpeciesIndexResult } from '../../types/species'
 import { capitalise } from '../../utils/capitalise'
 import { petSafetyLabel } from '../../utils/petSafety'
@@ -43,9 +46,14 @@ export default function SpeciesCard({ species }: SpeciesCardProps) {
   const difficulty = 'difficulty' in species ? species.difficulty : null
   const petSafe = 'pet_safe' in species ? species.pet_safe : null
   const safety = petSafetyLabel(petSafe)
+  const detailQuery = 'perenual_id' in species ? null : speciesQuery(species.id)
+  const prefetchOnPress = usePrefetchOnPress(detailQuery)
+  const openWhenReady = useOpenWhenReady(detailQuery, detailPath(species))
 
   return (
     <Link
+      {...prefetchOnPress}
+      onClick={openWhenReady}
       to={detailPath(species)}
       className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
     >

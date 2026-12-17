@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -52,9 +53,11 @@ function speciesFixture(overrides: Partial<Species> = {}): Species {
 
 function renderGroups(groups: SpaceGroupsProps['groups']) {
   return render(
-    <MemoryRouter>
-      <SpaceGroups groups={groups} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SpaceGroups groups={groups} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
