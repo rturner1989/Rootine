@@ -284,6 +284,8 @@ This is a standing library the ticket writer draws from. When writing a ticket, 
 | `RAILS_ENV` | `import.meta.env.MODE` | Vite env via `import.meta.env` |
 | `@plants.sort_by` / `.order(params[:sort])` | TanStack Table via `useDataTable` (`mode: 'client'` / `'server'`) | Headless: owns sort/group/page state; `ui/Table` renders the markup |
 | `I18n.t('hello')` | No built-in — use a library if needed | Not in MVP scope for PlantCare |
+| `turbo_frame_tag src:` with placeholder content | `<Suspense fallback={...}>` around a `useSuspenseQuery` child | Placeholder until content arrives; the frame owns it, not the partial |
+| `rescue_from` scoped to one partial | Error boundary (`ui/errors/ErrorBoundary`) + `QueryErrorResetBoundary` | Catches render-time failures below it; retry resets query + boundary |
 
 *Add new rows to this table as new React concepts come up in tickets.* When you use a concept in a ticket that isn't in the table yet, add it here at the same time — so the library grows with the project.
 

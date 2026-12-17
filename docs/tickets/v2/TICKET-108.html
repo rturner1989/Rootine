@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-108 — Widget cards handle their own loading and errors (Suspense)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-108</div>
+  <h1>Widget cards handle their own loading and errors (Suspense)</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Priority: Low</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Every card that loads its own data repeats the same handling today. It reads <code>isLoading</code> and passes <code>loading</code> to <code>DialogCard</code> (or renders a <code>Skeleton.Region</code> itself), then checks <code>error</code> and renders <code>WidgetError</code> with a retry. Miss a step and the card shows "nothing here" when the request actually failed. The recent care panel on Plant Detail does exactly that today.</p>
+  <p>This ticket moves both states into one boundary. <code>DialogCard</code>, and any card that isn't a <code>DialogCard</code> but loads its own data, wraps its body in <code>&lt;Suspense&gt;</code> plus an error boundary. The card body reads its data with <code>useSuspenseQuery</code>, so it only ever renders with data. It keeps the empty state and the content, and nothing else.</p>
+  <p>In one sentence: <strong>a card body says what to show when the data is there, and the card frame handles waiting and failing.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">095</span>Skeletons</div>
+    <div class="plan-step done"><span class="num">096</span>Prefetch</div>
+    <div class="plan-step done"><span class="num">#151 #152</span>Card skeletons</div>
+    <div class="plan-step"><span class="num">107</span>Desktop-only</div>
+    <div class="plan-step current"><span class="num">108</span>Suspense cards</div>
+  </div>
+  <p><strong>What came before.</strong> TICKET-095 gave pages shaped skeletons. #151 and #152 gave widget cards theirs: <code>DialogCard</code> took <code>loading</code> / <code>loadingLabel</code> / <code>skeleton</code>, <code>Skeleton.Rows</code> arrived, and CLAUDE.md gained "Loading states" and "Cards — which one, and the states every card handles". On 17 Dec Rob chose to <em>"patch now (done in #151/#152), Suspense ticket for later"</em>. This is that ticket.</p>
+  <p><strong>What this unlocks.</strong> The "Coming" line at the end of CLAUDE.md's Cards section becomes the rule, so any new widget card gets loading and error states without asking for them. It also sets up the same pattern for page-level lists (the journal widgets, the infinite lists) if that's ever wanted. That isn't planned here.</p>
+  <p><strong>Desktop-only.</strong> TICKET-107 makes the app desktop-only, so nothing here needs a phone variant. If 107 lands first, the mobile scroll-into-view effect in <code>WeekStrip</code> and the swipe hint in <code>WeekCard</code> will already be gone. Don't port them into the new shape.</p>
+  <p><strong>Mental model:</strong> a Turbo Frame with a <code>src</code>. The frame's placeholder shows until the content arrives, and the frame (not the partial inside it) decides what a failure looks like.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/ui/WidgetBoundary.tsx</div>
+      <div class="role">One wrapper with three layers: TanStack's <code>QueryErrorResetBoundary</code>, then the existing <code>ui/errors/ErrorBoundary</code>, then <code>&lt;Suspense&gt;</code>. Loading shows the given skeleton inside a <code>Skeleton.Region</code> with its status label, so the 150ms reveal delay still applies. Failure shows <code>WidgetError</code> with the given label, and its retry resets both the query's error and the boundary, which re-runs the fetch. It accepts a custom error fallback for the one card that can't fit a block (<code>StreakStat</code>). <code>DialogCard</code> uses it, and so do the cards that aren't a <code>DialogCard</code>. That second consumer is why it's its own file.</div></div>
+    <div class="artifact"><div class="name"><span class="kind rewrite">rewrite</span>client/src/components/ui/DialogCard.tsx</div>
+      <div class="role">The body sits inside <code>WidgetBoundary</code>, and the header stays outside it, so the real icon and title show while loading and after a failure. <code>loading</code> goes away. <code>skeleton</code> (default: the current three text lines) and <code>loadingLabel</code> stay, and an <code>errorLabel</code> sets the <code>WidgetError</code> text. A <code>DialogCard</code> whose children never suspend (Goals, the notification groups) behaves exactly as now.</div></div>
+    <div class="artifact"><div class="name"><span class="kind hook">hooks</span>queryOptions definitions next to each read hook</div>
+      <div class="role"><code>weatherQuery()</code>, <code>dashboardQuery(date)</code>, <code>notificationsQuery()</code>, <code>achievementsQuery()</code> and <code>careLogsQuery(plantId, careType)</code>, built with <code>queryOptions</code> as CLAUDE.md "Prefetch" already does for <code>plantQuery</code> / <code>speciesQuery</code> / <code>journalCalendarQuery</code>. Each existing hook spreads its definition into <code>useQuery</code>, and each suspending card passes the same definition to <code>useSuspenseQuery</code>. That gives one definition per query, two ways to read it, and no <code>useSuspenseWeather</code> twins.</div></div>
+    <div class="artifact"><div class="name"><span class="kind extend">migrate</span>The cards (settled below)</div>
+      <div class="role">Each card splits into a frame (the <code>DialogCard</code> or <code>Card</code>, with its boundary) and a body component that calls <code>useSuspenseQuery</code>. The body loses its loading and error branches and keeps empty plus content.</div></div>
+  </div>
+
+  <h3>Which cards migrate (settled from the code)</h3>
+  <ul>
+    <li><strong><code>today/WeatherWidget</code>, both variants.</strong> The card (Organiser) goes through <code>DialogCard</code> with <code>CARD_SKELETON</code>. The strip (Today) isn't a <code>DialogCard</code>, so it wraps its body in <code>WidgetBoundary</code> with <code>StripSkeleton</code> and the strip-shaped error <code>section</code>. It needs its own boundary because Today's page skeleton waits on the dashboard, not the weather.</li>
+    <li><strong><code>today/week/WeekStrip</code></strong> reads the weather week. Its own boundary uses <code>WeekStripSkeleton</code>. Today it has no error branch, so a failed forecast leaves an empty strip. With the boundary it gets <code>WidgetError</code>.</li>
+    <li><strong><code>today/StreakStat</code></strong> owns its boundary, with the ring skeleton as the loading fallback and the existing ring-with-retry as the custom error fallback. It is mounted in two places: Today's header and the Organiser's "Visit streak" <code>DialogCard</code>. The nearest boundary catches a suspension, so the Organiser card's own fallback never fires and the ring shape holds in both places (Organiser doc §3.3).</li>
+    <li><strong>The Notifications drawer body.</strong> The drawer's header (unread count, "Mark all read") and the list both need the data, so the boundary wraps the whole drawer content below the frame. The fallback is <code>Skeleton.Rows count={4}</code> and the error is "Couldn't load your notifications." <code>NotificationsTrigger</code> (the bell) stays on <code>useQuery</code>. It sits in the app's persistent frame, and a bell must never suspend or throw.</li>
+    <li><strong><code>organiser/AchievementsWidget</code></strong> through <code>DialogCard</code>. It isn't mounted anywhere (Organiser doc §2), but it is a <code>DialogCard</code> data consumer and cheap to move, so it doesn't stay behind as the last example of the old pattern.</li>
+    <li><strong><code>plants/CareView</code>'s <code>RecentCarePanel</code></strong> (a <code>Card</code>, not a <code>DialogCard</code>) gets its own boundary. This fixes a real bug: it has no error branch, so a failed care-logs request shows "No care yet".</li>
+  </ul>
+  <h3>What doesn't migrate, and why</h3>
+  <ul>
+    <li><strong>Today's body cards</strong> (<code>Highlights</code>, <code>WeekCard</code>, <code>DayRituals</code>, <code>PlantsRow</code>) get their data as props from the page's <code>useDashboard</code>, and the page's own skeleton already waits on that query. They never fetch, so they get no boundary. A second fallback inside an already-skeletoned page would be a placeholder inside a placeholder. <code>DayRituals</code>' <code>isLoading</code> prop is dead code today: <code>Today.tsx</code> returns its skeleton before it ever renders <code>WeekCard</code>, so <code>isLoading</code> is always <code>false</code> by the time it gets there (<code>Today.tsx:80</code> vs <code>:159</code>). Remove that prop and its skeleton branch here.</li>
+    <li><strong>The Today header ring</strong> is not a second fallback, because the page skeleton covers the body and not the header. <code>StreakStat</code> reads the same undated dashboard key, so it resolves at the same moment as the page. Neither one shows up ahead of the other.</li>
+    <li><strong><code>GoalsWidget</code></strong> has no data.</li>
+    <li><strong>House's weather hint</strong> (<code>House.tsx:77</code>) stays on <code>useQuery</code> through <code>weatherQuery()</code>. It's a garnish on a page that has its own skeleton, and the page must not wait on it or fail because of it.</li>
+    <li><strong>Pages and page-level lists</strong> (Today, House, Plant, Me, the journal's <code>Timeline</code> / <code>WeekAgenda</code> / <code>DayDetail</code> / <code>Photos</code>, Encyclopedia) keep their sibling <code>*Skeleton</code> and error branches. They're out of scope. The infinite lists would also need <code>useSuspenseInfiniteQuery</code>. Not planned.</li>
+  </ul>
+
+  <div class="shape">DialogCard
+├── Card.Header           ← real icon + title, outside the boundary
+└── Card.Body
+    └── WidgetBoundary
+        ├── QueryErrorResetBoundary
+        │   └── ErrorBoundary  → WidgetError (retry = reset query + boundary)
+        │       └── Suspense   → Skeleton.Region(skeleton)
+        │           └── &lt;CardBody/&gt;  ← useSuspenseQuery(weatherQuery()), empty | content</div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>Loading is automatic.</strong> A migrated card shows its skeleton while its data is on the way, with a <code>DialogCard</code>'s real header visible. No migrated card body has a loading branch or reads <code>isLoading</code> / <code>isPending</code>.</li>
+    <li><strong>Failure is automatic.</strong> A migrated card whose first load fails shows <code>WidgetError</code> (or <code>StreakStat</code>'s ring-with-retry) inside its own frame. Retry refetches and shows the content once it succeeds. A failure is never shown as the empty state.</li>
+    <li><strong>One card's failure stays in that card.</strong> A failed weather request doesn't take down the Organiser's streak card, the page, or the app-level <code>ErrorBoundary</code>.</li>
+    <li><strong>No second fallback.</strong> On Today's first load you see the page skeleton plus the header ring skeleton, and nothing nested inside them. Cards that read the page's data from props have no boundary.</li>
+    <li><strong>Refetches never flash a skeleton.</strong> A background refetch, an <code>invalidateQueries</code> after a mutation (logging care, marking notifications read) or the window regaining focus keeps the current content on screen. A key change in a mounted card, such as moving from one plant to another, keeps the old content until the new data lands. It doesn't drop back to the skeleton. A failed <em>background</em> refetch keeps the shown data and doesn't switch to the error state.</li>
+    <li><strong>Shared reads are defined once.</strong> Weather, dashboard, notifications, achievements and care-log reads each come from a single <code>queryOptions</code> definition, used by both the suspending card and the remaining <code>useQuery</code> callers (House, the bell, <code>LogCareDialog</code>…). Cache keys are unchanged, so prefetch, invalidation and the existing caches keep working.</li>
+    <li><strong>Sign-out stays clean.</strong> <code>queryClient.clear()</code> on logout (<code>AuthContext.tsx:231</code>) doesn't show a skeleton or fire a 401 refetch from a mounted card (for example with the Organiser open) before the redirect.</li>
+    <li><strong>CLAUDE.md is updated.</strong> The Cards section's "Coming" line is replaced by the rule this ticket ships: a widget card body uses <code>useSuspenseQuery</code> and handles empty + content only, its frame or <code>WidgetBoundary</code> owns loading and error, and the exceptions are the ones above. "Loading states" stops mentioning <code>&lt;DialogCard loading&gt;</code>. Sync the Organiser, Notifications, Today and app-shell tech docs after merge.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Throttle the network and open the Organiser on House. The weather and streak cards show their real headers with skeleton bodies, then content, with no "Loading…" text. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Block <code>/api/v1/weather</code> in DevTools. The Organiser weather card, the Today strip and the week strip each show a retry inside their own frame. Unblock and press retry, and each one loads. The streak card beside them is unaffected. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Block <code>/api/v1/dashboard</code> and open the Organiser off Today. The streak ring shows its centre retry glyph, not a block-sized <code>WidgetError</code>. <span class="tag">(UI, test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Block care logs on Plant Detail. Recent care shows <code>WidgetError</code>, not "No care yet". <span class="tag">(UI, test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Block notifications and open the drawer. The drawer shows "Couldn't load your notifications." with retry, and the bell shows "Notifications unavailable" without breaking the persistent frame. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Cold-load Today. One page skeleton and the header ring skeleton show, with no skeleton nested inside a skeleton, and the ring and body resolve together. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Log care from the wheel on Plant Detail. Recent care updates in place with no skeleton flash. Go from one plant to another. The previous page stays until the next plant's data is in, with no recent-care skeleton flash. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Refocus the window on Today. The weather strip and streak don't flash. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Sign out with the Organiser open. There's no skeleton flash and no 401 in the Network tab before the redirect. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>WidgetBoundary</code> shows the fallback while a query is pending, <code>WidgetError</code> on failure, and the content after retry succeeds. Mutation check: remove the <code>QueryErrorResetBoundary</code> reset and the retry test fails. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>DialogCard</code> keeps its real header while the body suspends and after it fails. A <code>DialogCard</code> with non-suspending children renders as before. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>No migrated card body reads <code>isLoading</code>, <code>isPending</code> or <code>isError</code>, and <code>DialogCard</code> has no <code>loading</code> prop. <span class="tag">(test: typecheck)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The pre-commit gate passes, including <code>/browser-check</code>. The PR's <code>## Screenshots</code> shows the Organiser weather card's error state and the recent-care error, which is new. Loading should look unchanged.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p>No mockup applies. The visible skeletons and <code>WidgetError</code> already shipped, and this ticket changes who owns them, not how they look. The only new visible states are the week strip's and recent care's error, which reuse <code>WidgetError</code>.</p>
+  <blockquote><strong>CLAUDE.md, Cards:</strong> "Every card that loads its own data handles four states … 1. Loading … 2. Error: <code>ui/errors/WidgetError</code> with a retry. Never fall through to the empty state … <strong>Coming:</strong> a ticket moves <code>DialogCard</code> to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule."</blockquote>
+  <blockquote><strong>CLAUDE.md, Prefetch:</strong> "One definition per query. Build it with TanStack <code>queryOptions</code> next to its read hook … spread it into the hook, and pass the same object to the prefetch."</blockquote>
+  <p>App-shell tech doc §5.5 (one skeleton primitive) and §5.7 (skeletons key off first load, never <code>isFetching</code>). The second is the rule requirement 5 protects. Organiser doc §3.3 covers the streak ring's error shape, and Today doc §4.7 covers errors in small places. PRs #151 and #152 are the shipped prop-based version, a worked example of each card's skeleton, not a script.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong><code>&lt;Suspense&gt;</code> for data (new since your React era).</strong> In 2021 Suspense only covered <code>React.lazy</code> code splitting. Now a component can "suspend" while its data loads: <code>useSuspenseQuery</code> throws a promise, React shows the nearest <code>&lt;Suspense&gt;</code> fallback above it, and once the promise settles React renders the component again, this time with data. The catch that shapes every migration: <strong>a component can't catch its own suspension.</strong> The hook has to live in a <em>child</em> of the boundary, which is why each card splits into a frame and a body. Rails parallel: a Turbo Frame with <code>src</code>, whose inline placeholder shows until the response replaces it.</div>
+  <div class="learn"><strong>Error boundaries + <code>QueryErrorResetBoundary</code>.</strong> An error boundary is a class component that catches errors thrown while rendering its children and shows a fallback. The app has one already, <code>ui/errors/ErrorBoundary.tsx</code>. Reuse it rather than adding <code>react-error-boundary</code>. TanStack caches a failed query's error, so resetting the boundary alone would throw the same error again straight away. <code>QueryErrorResetBoundary</code> (or <code>useQueryErrorResetBoundary</code>) gives you a <code>reset</code> that clears it, so retry calls both resets. Rails parallel: <code>rescue_from</code> scoped to one partial instead of the whole controller.</div>
+  <div class="learn"><strong><code>useSuspenseQuery</code> vs <code>useQuery</code>.</strong> It takes the same options (so the same <code>queryOptions</code> object), but <code>data</code> is always defined and there's no <code>isLoading</code> to check. It doesn't support <code>enabled</code> or <code>placeholderData</code>. That's fine for the cards here, which always have their ids. By default it only <em>throws</em> an error when there's no cached data, so a failed background refetch keeps the content on screen. Two suspending queries in one body load one after the other (a waterfall). None of the cards here need two, but if one ever does, reach for <code>useSuspenseQueries</code>.</div>
+  <div class="learn"><strong>The re-suspend trap, and <code>startTransition</code>.</strong> A refetch of data that's already cached doesn't suspend. A <em>new key</em> with nothing cached does, and by default React swaps the shown content back to the skeleton. <code>keepPreviousData</code> is how <code>useQuery</code> avoids that, and suspense has no equivalent. Instead, make the change that triggers the new key inside <code>startTransition</code>, and React keeps the old content on screen while the new key loads. React Router v7 already wraps navigations in a transition (check this with the plant-to-plant criterion). Any future local state that changes a suspending card's key (a date picker, a filter) needs <code>startTransition</code> at its <code>setState</code>. <code>queryClient.clear()</code> on logout also empties the cache under mounted cards, so check the order there.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map">
+    <thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>turbo_frame_tag src:</code> with placeholder content</td><td><code>&lt;Suspense fallback={skeleton}&gt;</code></td><td>The placeholder shows until the content arrives. The frame owns it, not the partial.</td></tr>
+      <tr><td><code>rescue_from</code> around one partial</td><td>Error boundary (<code>ui/errors/ErrorBoundary</code>)</td><td>Catches render-time failures below it and shows a fallback</td></tr>
+      <tr><td>Instance variables (<code>@plants</code>)</td><td><code>useSuspenseQuery(weatherQuery())</code></td><td>Like a controller that only renders once <code>@weather</code> is set. The view never sees <code>nil</code>.</td></tr>
+      <tr><td>A scope defined once on the model</td><td><code>weatherQuery()</code> via <code>queryOptions</code></td><td>One definition, read by <code>useQuery</code>, <code>useSuspenseQuery</code> and prefetch</td></tr>
+      <tr><td>Partial (<code>_card.html.erb</code>)</td><td>The split card body component</td><td>Renders empty or content only</td></tr>
+      <tr><td><code>turbo_stream</code> / <code>turbo_frame</code></td><td><code>queryClient.invalidateQueries(...)</code></td><td>Refetches cached data in the background, with no skeleton</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>client/src/components/ui/WidgetBoundary.tsx <span class="action">create</span></li>
+    <li>client/src/components/ui/DialogCard.tsx <span class="action">rewrite (body)</span></li>
+    <li>client/src/components/ui/errors/ErrorBoundary.tsx <span class="action">reuse</span></li>
+    <li>client/src/hooks/useWeather.ts, useDashboard.ts, useNotifications.ts, useAchievements.ts, usePlants.ts (useCareLogs) <span class="action">extend (queryOptions)</span></li>
+    <li>client/src/components/today/WeatherWidget.tsx, today/StreakStat.tsx, today/week/WeekStrip.tsx <span class="action">migrate</span></li>
+    <li>client/src/components/NotificationsDrawer.tsx, organiser/AchievementsWidget.tsx, plants/CareView.tsx <span class="action">migrate</span></li>
+    <li>client/src/components/today/week/DayRituals.tsx, today/week/WeekCard.tsx, pages/Today.tsx <span class="action">minor tidy (dead isLoading)</span></li>
+    <li>client/tests/components/ui/WidgetBoundary.test.tsx, DialogCard.test.tsx and each migrated card's test <span class="action">create/extend</span></li>
+    <li>CLAUDE.md (Cards, Loading states) <span class="action">extend</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>Premise correction:</strong> <code>weatherQuery</code> doesn't exist yet. Only <code>plantQuery</code>, <code>speciesQuery</code> and <code>journalCalendarQuery</code> use <code>queryOptions</code> today (<code>usePlants.ts:32</code>, <code>useSpecies.ts:44</code>, <code>useJournalCalendar.ts:44</code>). Creating the rest is part of this ticket. <code>useWeather</code> and <code>useAchievements</code> reshape <code>data</code> before returning it. Move that reshape into the definition's <code>select</code>, so both reads return the same shape.</li>
+    <li><strong>Keep the keys.</strong> Build every definition from <code>api/queryKeys.ts</code>. A key that drifts by one element silently breaks invalidation and prefetch.</li>
+    <li><strong>Component tests change shape.</strong> Tests that mock a hook to return <code>isLoading: true</code> won't reach a suspending body. Render inside a real <code>QueryClientProvider</code> with a pending or rejecting request, and keep the <code>retry: false</code> test client.</li>
+    <li><strong>Expect the app-level boundary to log.</strong> An error thrown under a boundary still reaches <code>console.error</code> in tests. Silence it per test where needed, not globally.</li>
+    <li><strong>Mid-transition boundaries.</strong> The page transitions (TICKET-103) animate the routed content. A card that suspends inside a page during the slide shows its skeleton inside the moving page. That's fine, but check it doesn't jump.</li>
+    <li><strong>Out of scope:</strong> pages and journal lists moving to Suspense (not planned); <code>useSuspenseInfiniteQuery</code> (not planned); any visual redesign of <code>WidgetError</code> (not planned).</li>
+    <li>When you're done, run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad: <code>/accessibility</code> and <code>/react-best-practices</code>, DHH n/a because there's no backend → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR with screenshots. After merge, run <code>/sync-tech-design-doc</code> on the Organiser, Notifications, Today and app-shell docs.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>
