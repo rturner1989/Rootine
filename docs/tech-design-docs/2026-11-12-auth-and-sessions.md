@@ -210,7 +210,7 @@ API and the realtime connection.
 
 - **No rotation, no reuse detection, and a 30-day cliff.** Refresh tokens are never rotated, so a replayed token goes unnoticed, and a user active every day is still logged out on day 30. Rotating on refresh fixes both (confirmed 2026-11-12; pre-production list item 4).
 - **A failed logout leaves a live cookie.** If `DELETE /session` doesn't reach the server, the UI signs out but the refresh token stays valid. The session hint is cleared, so the next load doesn't use it either.
-- **Logout may race an in-flight profile fetch.** Logout nulls the profile and then clears the cache (§4.3), but a profile request already in flight can resolve afterwards and write the user back. Suspected from a CI flake in `AuthContext.test`, not confirmed (backlog 102).
+- **A profile save in flight at logout signs the user back in.** `updateUser` and `markOnboarded` write their response into the profile cache once their request returns. If logout has run in the meantime, that write lands after `clear()` and `user` reappears with no access token. A plain profile *fetch* in flight is safe: `clear()` destroys the query, which cancels its fetch, and `AuthContext.test` covers this (backlog 102).
 - **Production configuration is undecided:**
   - `trusted_proxies` is unset, which collapses users onto one throttle key behind a public-IP proxy;
   - `force_ssl` is commented out;

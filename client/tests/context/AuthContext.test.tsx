@@ -1,13 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { defaultScheduler, notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request, setAccessToken } from '../../src/api/client'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { useAuth } from '../../src/hooks/useAuth'
+import { useProfile } from '../../src/hooks/useProfile'
 import type { AuthResponse } from '../../src/types/auth'
 import { authResponseSchema } from '../../src/types/auth'
-import type { User } from '../../src/types/user'
+import { type User, userSchema } from '../../src/types/user'
 
 // AuthContext only calls request/setAccessToken — getAccessToken isn't touched here.
 vi.mock('../../src/api/client', () => ({
@@ -250,6 +251,19 @@ describe('AuthContext', () => {
   })
 
   describe('logout', () => {
+    // React Query delivers cache changes to observers on a setTimeout(0),
+    // and act() settles on setImmediate, so which lands first is a Node
+    // event-loop race. Pushing notifications later makes every run lose
+    // it: an assertion that reads user without waiting fails here every
+    // time instead of once in a while on a busy CI runner.
+    beforeEach(() => {
+      notifyManager.setScheduler((callback) => setTimeout(callback, 25))
+    })
+
+    afterEach(() => {
+      notifyManager.setScheduler(defaultScheduler)
+    })
+
     async function loginAsTestUser(result: { current: ReturnType<typeof useAuth> }) {
       mockedRequest.mockResolvedValueOnce({
         access_token: 'token',
@@ -258,6 +272,7 @@ describe('AuthContext', () => {
       await act(async () => {
         await result.current.login('test@example.com', 'pw')
       })
+      await waitFor(() => expect(result.current.user).not.toBeNull())
     }
 
     it('clears user state, access token, and session hint on successful logout', async () => {
@@ -305,8 +320,32 @@ describe('AuthContext', () => {
         await result.current.logout()
       })
 
-      expect(result.current.user).toBeNull()
+      await waitFor(() => expect(result.current.user).toBeNull())
       expect(mockedSetAccessToken).toHaveBeenLastCalledWith(null)
+    })
+
+    it('does not let a profile fetch already in flight sign the user back in', async () => {
+      const signedInUser = { ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Test' }
+      let resolveProfileFetch: (profile: User) => void = () => {}
+      mockedRequest.mockReturnValueOnce(
+        new Promise<User>((resolve) => {
+          resolveProfileFetch = resolve
+        }),
+      )
+      const { result } = renderHook(() => ({ auth: useAuth(), profile: useProfile() }), { wrapper })
+      await waitFor(() => expect(mockedRequest).toHaveBeenCalledWith('/api/v1/profile', userSchema))
+
+      mockedRequest.mockResolvedValueOnce(undefined)
+      await act(async () => {
+        await result.current.auth.logout()
+      })
+      await act(async () => {
+        resolveProfileFetch(signedInUser)
+      })
+
+      await waitFor(() => expect(result.current.profile.isFetching).toBe(false))
+      expect(result.current.auth.user).toBeNull()
+      expect(queryClient.getQueryData(['profile'])).not.toEqual(signedInUser)
     })
   })
 })
