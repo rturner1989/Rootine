@@ -45,6 +45,8 @@ en:
           attributes:
             acquired_at:
               in_future: "can't be in the future"
+            space:
+              archived: "is archived"
         user:
           attributes:
             password_confirmation:
@@ -62,7 +64,3 @@ en:
         space:
           # A base error, so the wording has to read as a whole sentence.
           has_plants: "This space still has plants. Move or remove them before archiving it."
-        plant:
-          attributes:
-            space:
-              archived: "is archived"
