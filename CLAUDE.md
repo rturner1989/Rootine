@@ -174,6 +174,73 @@ Any change to a model's `as_json` that a cache serialises means bumping that cac
 version in the same commit. This is the `:v2`-not-`:v1:new` rule from **Cache keys** above,
 with a sharper consequence attached now that responses are validated.
 
+### Query keys — the registry is the only source
+
+Every TanStack Query key comes from `client/src/api/queryKeys.ts`. Never write a literal array
+at a `useQuery`, `queryOptions`, `invalidateQueries`, `setQueryData` or `removeQueries` call. A
+key that drifts by one element fails silently: the query still runs, the invalidation just never
+lands (`queryKeys.ts:1`; before the registry, `['journal']` was written in four files, PR #83).
+
+Two shapes, by need rather than for their own sake (`queryKeys.ts:6`):
+
+- **A resource with one key is that key:** `queryKeys.profile`, `queryKeys.weather`,
+  `queryKeys.notifications`.
+- **A resource with variants is an object** whose `all` is the prefix every variant shares, and
+  what invalidations match on: `queryKeys.plants.all`, `.list(spaceId)`, `.detail(id)`,
+  `.careLogs(plantId, careType)`. `tests/api/queryKeys.test.ts` pins that every variant starts
+  with its resource prefix.
+
+The keys themselves follow **Cache keys** above (flat tuples, resource first). The nesting lives
+in the registry, never in the key.
+
+- **New resource or variant → registry first**, then the hook. If the shape carries an invariant
+  someone reads, pin it in `queryKeys.test.ts` (`species` keeps its discriminator at index 1
+  because `useSpecies.ts:29` reads `queryKey[1]`).
+- **Need a prefix the registry doesn't have** (every grouped browse, whatever its filters)? Add
+  it as an entry; don't write the partial literal.
+- **`queryOptions` builders take their key from the registry** (`plantQuery(id)`,
+  `speciesQuery(id)`, `journalCalendarQuery(range, filters)`), and the hook and the prefetch
+  share that one object (see Prefetch).
+
+Known literals still in the code, to move into the registry: `useSpaces.ts:95`
+(`['species', 'browse', 'grouped']`) and `useSpecies.ts:61` (`['species', 'perenual', id]`).
+
+### Cache lifetimes and clearing
+
+**Defaults** (`App.tsx:25`): `staleTime` 2 minutes, `retry: 1`. Two minutes means a revisited page
+renders its cached data at once and refetches quietly, while cable updates and invalidation keep
+what matters fresh. One retry rides out a network blip without holding up the error state.
+
+**Override `staleTime` only with a reason, and put the reason in the hook:**
+
+| Query | `staleTime` | Why |
+|---|---|---|
+| `useWeather` | 15 min (`useWeather.ts:17`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
+| `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell, drawer or sidebar mounts. |
+| Journal list, calendar, photos | 30 s (`useJournal.ts:57`, `useJournalCalendar.ts:47`, `usePhotos.ts:52`) | No reason recorded (the journal doc gives none). Whoever next touches these hooks writes one down or drops to the default. |
+| Species search, browse, grouped | 5 min (`useSpecies.ts:32`, `useEncyclopedia.ts:34`, `:44`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
+| `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
+
+`placeholderData: keepPreviousData` goes with filter, search and period changes (journal,
+photos, encyclopedia, dashboard by date), so the old result stays on screen instead of a skeleton.
+
+**Logout clears everything.** `logout` (`context/AuthContext.tsx:218`) calls
+`queryClient.clear()`, so nothing from one account survives into the next sign-in. Order
+matters: it writes the profile to `null` **before** `clear()` (`AuthContext.tsx:226`), because
+`clear()` detaches the observer that reads the user, and a write after it never reaches it.
+
+**Profile writes go through `writeProfile`** (`api/profileCache.ts:10`), never a bare
+`setQueryData(queryKeys.profile, …)`. It drops a non-null profile when there's no access
+token, so a save still in flight at logout can't write the user back over the cleared cache
+(PR #137).
+
+**After a delete, remove before you invalidate.** A delete's `onSuccess` calls
+`removeQueries` on the deleted record's detail key and its children first, then invalidates
+the lists. Invalidating alone refetches the record's own active queries, which now 404.
+Prefix matching does the children: `removeQueries({ queryKey: queryKeys.plants.detail(id) })`
+also drops `plants.careLogs(id, …)`. `useDeletePlant` (`hooks/usePlants.ts:85`) doesn't yet;
+backlog row 097 in `docs/tickets/v2/BACKLOG.md`.
+
 ### Mutation cache pattern (TanStack Query)
 
 `invalidateQueries` is the **default**. `setQueriesData` is a targeted optimization, never speculative.
@@ -182,7 +249,7 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `['spaces', *]` with the response, then `invalidateQueries(['plants'])` because server reschedules every plant in the space. Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:89`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 
@@ -202,6 +269,31 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 - **Pages and lists:** a sibling `*Skeleton` component mirrors the loaded layout (`RowSkeleton`, `RoomCardSkeleton`, `SpeciesGridSkeleton`, `EntrySkeleton`). Same box sizes as the real thing, so nothing jumps when data lands.
 - **Spinners** are for actions in progress (a submitting button), "loading more" at the foot of an infinite list, and the app's first boot before any layout exists (`App.tsx` `RouteFallback`). Not for a card or page's data on its way.
 
+### Adding a page
+
+A signed-in page touches five places. Miss one and it still works, just worse in a way that's
+easy not to notice. Design: `docs/tech-design-docs/2026-12-17-app-shell-and-navigation.md`.
+
+1. **Define it with `lazyPage`** in `pages/appPages.tsx` and add it to the `appPages` list
+   (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
+   its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
+   loaded component directly once preload has run. Being in `appPages` is what gets it
+   preloaded while the browser is idle (`AppLayout.tsx:169`).
+2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:87`). Auth
+   and onboarding pages stay plain `lazy()` under their own layouts.
+3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
+   `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
+   instead of sliding forward and back.
+4. **Suspense and the error boundary come free.** Each page renders inside its own
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:144`): one page
+   breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar, dock
+   and next page alone. Don't wrap the page in another.
+5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
+   (`AppLayout.tsx:28`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (see Loading states).
+
+Prefetch into the page only if it joins the **Prefetch** list on purpose.
+
 ### Deferred rendering — `useDeferredValue` / `useTransition`
 
 | Hook | Mechanism | Use when |
@@ -213,6 +305,33 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 Don't reach speculatively — first ask why the render is slow. Both `useDeferredValue` and `useTransition` are lipstick on a slow render.
 
 Concrete spots: SpeciesPicker keeps `useDebouncedValue` (network call). Future filter UIs → `useDeferredValue`. Tab swap to a heavy panel → `startTransition`.
+
+### Memoisation — the React Compiler decides
+
+Don't hand-write `useMemo`, `useCallback` or `React.memo`. The React Compiler memoises every
+component and hook it compiles, at a finer grain than a deps array, and it never forgets a
+dependency. Decided 2026-12-17.
+
+- **Exception: a measured profile.** A manual memo stays only when the React Profiler shows the
+  compiled code still redoing expensive work. Its comment says what was measured
+  (`// Profiler: 200-row filter re-ran per keystroke, 18ms → 2ms`). "Might be slow" isn't a
+  measurement.
+- **Stable identity by contract still matters, and the compiler provides it.** Some values are
+  compared by someone else: a context provider's `value` (a new object re-renders every
+  consumer), or a value in an effect's deps (`useRegisterSearchScope` re-registers and resets
+  the search whenever `onClearAll` or `renderResults` changes identity,
+  `hooks/useRegisterSearchScope.ts:16`). Write the plain object or function; the compiler keeps
+  it stable. Values that close over nothing go at module scope. A callback an effect calls but
+  mustn't re-run on is a `useEffectEvent`, not a deps-array workaround.
+- **If identity breaks, check the file compiled.** The compiler skips, silently, a component that
+  breaks the Rules of React (mutating props, reading refs in render), and then its identities
+  are new every render. Fix the violation; don't paper over it with `useMemo`.
+- **Splitting a context is design, not memoisation.** `SearchContext` serves actions and state
+  as two contexts (`context/SearchContext.tsx:80`, `:96`) so action-only consumers skip query
+  changes. Keep that.
+
+A separate PR switches the compiler on and strips the existing manual uses (~100 across 30
+files). Until it lands, leave the existing ones alone and add no new ones.
 
 ### Pagination — `useInfiniteQuery` + cursor backend
 
@@ -227,7 +346,7 @@ Client never duplicates backend business logic. If server computes a value, it s
 - **Read, don't compute.** Use server-shipped fields like `plant.days_until_water`, `plant.water_status`, `plant.calculated_watering_days`.
 - **Need a preview before persistence?** Add a server endpoint (`POST /plants/preview` → `{ watering_days, feeding_days }`) that reuses the model's calculation method.
 - **Round-trip cost actually matters?** Expose constants via a small read-only endpoint. Default to round-trip — only do this if measured.
-- **Pure presentation transforms stay client-side.** Formatting `daysUntil` → "In 3 days" / "Due today" / "1 day overdue" lives in `client/src/utils/careStatus.js`.
+- **Pure presentation transforms stay client-side.** Formatting `daysUntil` → "In 3 days" / "Due today" / "1 day overdue" lives in `client/src/utils/careStatus.ts`.
 
 Pre-flight before adding to `client/src/utils/`: reads backend constants → move to backend; formats a server-computed value → ship; computes something server doesn't yet ship → add to model `as_json`, then read.
 
@@ -266,7 +385,7 @@ return <div>{renderBody()}</div>
 **Where to put the helper:**
 
 - **Closes over state / props** → inline function inside the component, named `renderX` for the slot it fills (`renderBody`, `renderStep`, `renderRows`, `renderResults`, `renderSub`).
-- **Pure transform of inputs** → module-scope function. `renderEnvLine(props)` in RoomCard, `renderNextCare(nextCare)` in Row.jsx. Don't close over component scope if you don't have to.
+- **Pure transform of inputs** → module-scope function. `renderEnvLine(props)` in RoomCard, `renderNextCare(nextCare)` in Row.tsx. Don't close over component scope if you don't have to.
 
 These are **plain render functions**, not nested components — call as `{renderBody()}` not `<RenderBody />`. They reuse existing component types, so they don't trip Vercel's `rerender-no-inline-components` rule.
 
@@ -318,7 +437,7 @@ Test: "would this make sense in an app that doesn't have forms?" Yes → `ui/`. 
 
 Don't mix patterns for the same slot.
 
-**Sub-components live under their parent's folder.** When extracting bits owned by a parent, group in `components/parent/<role>/`. Path = ownership. One sub-piece used inside one parent only → keep inline as a function. Multiple, or earns its own file → extract to `parent/Sub.jsx`. Genuinely shared → bubble up to module root or `ui/`. **File names drop the redundant folder prefix — the folder namespaces them** (`journal/Timeline.jsx`, `journal/Entry.jsx`, `journal/FilterToolbar.jsx`, not `JournalTimeline.jsx`). Consumers read `import Timeline from '../journal/Timeline'`; the import path carries the context, the bare name reads clean at the call site. (The older `auth/` folder still uses the prefixed style — `AuthBody.jsx`, `AuthCrossAuth.jsx` — migrate opportunistically, don't add new prefixed names.)
+**Sub-components live under their parent's folder.** When extracting bits owned by a parent, group in `components/parent/<role>/`. Path = ownership. One sub-piece used inside one parent only → keep inline as a function. Multiple, or earns its own file → extract to `parent/Sub.tsx`. Genuinely shared → bubble up to module root or `ui/`. **File names drop the redundant folder prefix — the folder namespaces them** (`journal/Timeline.tsx`, `journal/Entry.tsx`, `journal/FilterToolbar.tsx`, not `JournalTimeline.tsx`). Consumers read `import Timeline from '../journal/Timeline'`; the import path carries the context, the bare name reads clean at the call site. (The older `auth/` folder still uses the prefixed style — `AuthBody.tsx`, `AuthMarketing.tsx` — migrate opportunistically, don't add new prefixed names.)
 
 **Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper.
 
@@ -342,11 +461,11 @@ Every card that loads its own data handles four states, as early returns in a `r
 
 Two exceptions. A section that may not exist at all (the House "Show archived" toggle) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query (Today's dashboard cards) has no loading branch of its own, unless it's also mounted somewhere without that page skeleton: `StreakStat` sits in Today's header and in the Organiser on every page, so it keeps its own.
 
-**Coming:** a ticket moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
+**Coming:** TICKET-108 moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
 
 ### Icon-only buttons — `ActionIcon` is the primitive
 
-Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover:bg-…">` + `<FontAwesomeIcon>`. Use `components/ui/ActionIcon.jsx`.
+Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover:bg-…">` + `<FontAwesomeIcon>`. Use `components/ui/ActionIcon.tsx`.
 
 ```jsx
 <ActionIcon
@@ -484,20 +603,27 @@ Don't ship `EditFooDialog` alongside `AddFooDialog` — promote to `FooFormDialo
 
 `/welcome` flow has a specific shape every step follows. Don't invent a new layout per step.
 
+The shell is shared with the modal wizards (`WizardDialog`, AddSpace / AddPlant), so it lives in
+`components/wizard/`, not under onboarding:
+
 ```
+components/wizard/                ← cross-wizard shell
+├── WizardCard.tsx                ← outer card shell (SHELL class, layoutId morph)
+├── WizardActions.tsx             ← Card.Footer with Back + Continue; extras as children
+├── StepTip.tsx                   ← mint-bg italic advice badge
+├── StepProgress.tsx              ← progress strip (OnboardingLayout, WizardDialog)
+├── WizardTransition.tsx          ← crossfade between steps
+└── WizardDialog.tsx              ← modal wizard host
+
 components/onboarding/
-├── shared/                  ← cross-step primitives
-│   ├── WizardCard.jsx       ← outer card shell with SHELL class
-│   ├── WizardActions.jsx    ← Card.Footer with Back+Continue + footerExtras
-│   ├── StepTip.jsx          ← mint-bg italic advice badge
-│   └── StepProgress.jsx     ← progress strip, rendered by OnboardingLayout
-├── plants/                  ← Step 3-owned subcomponents
-├── spaces/                  ← Step 2-owned subcomponents
-├── intentConfig.js          ← shared logic config
-└── Step*.jsx                ← step components only at root
+├── plants/PlantFormDialog.tsx    ← Step 3-owned
+├── stakes/StakeRing.tsx          ← Step 5-owned
+├── journal/JournalEntry.tsx      ← Step 6-owned
+├── intentConfig.ts               ← shared logic config
+└── Step0Welcome.tsx … Step7Done.tsx  ← step components only at root
 ```
 
-Every step returns:
+Every step from 1 to 7 returns (Step 0 is the portrait splash with a single Start button):
 
 ```jsx
 <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
@@ -512,7 +638,7 @@ Every step returns:
 
 Even non-mutation steps wrap in `<form>` — Enter-to-submit + `type="submit"` for free.
 
-Dialog form components inside a step: `Add<Thing>Form`, lives in step's domain folder (`AddCustomSpaceForm` → `spaces/`, `AddPlantForm` → `plants/`).
+A dialog only one step uses lives in that step's folder (`onboarding/plants/PlantFormDialog`). A dialog the app already has is reused from its domain folder, not copied: Step 2 opens `spaces/SpaceFormDialog`.
 
 ### Client directory layout
 
@@ -520,28 +646,32 @@ Organised by *role*, not feature. Don't invent new top-level folders without a r
 
 ```
 client/src/
-├── api/              # fetch wrapper + API client
+├── api/              # fetch wrapper (client.ts), query-key registry, profileCache
 ├── components/
 │   ├── ui/           # general-purpose primitives
 │   ├── form/         # form-specific primitives
-│   └── *.jsx         # domain components at root
+│   ├── wizard/       # multi-step shell shared by onboarding and WizardDialog
+│   ├── <domain>/     # plants/, spaces/, journal/, today/… sub-components by owner
+│   └── *.tsx         # domain components at root
 ├── context/          # React contexts + providers (AuthContext, ToastContext)
 ├── errors/           # named Error subclasses, one per file (ValidationError…)
 ├── hooks/            # custom hooks (useAuth, useFormSubmit)
 ├── layouts/          # route layout shells
 ├── pages/            # route-level pages
+├── personality/      # personality copy pools (hero, confirm, welcome quotes)
 ├── types/            # Zod schemas + inferred types, one file per domain noun
-├── App.jsx           # route table + provider tree
+├── utils/            # pure helpers: formatting, dates, route depth
+├── App.tsx           # route table + provider tree + QueryClient defaults
 ├── main.tsx          # ReactDOM entry
 └── globals.css       # Tailwind @theme + @utility
 ```
 
-Rules: contexts in `context/` not `components/`; errors in `errors/` named after condition not HTTP code, no barrel export, catch with `instanceof`; hooks in `hooks/` even if just wrapping `useContext`; no colocation (no `Foo.test.jsx` next to `Foo.jsx`).
+Rules: contexts in `context/` not `components/`; errors in `errors/` named after condition not HTTP code, no barrel export, catch with `instanceof`; hooks in `hooks/` even if just wrapping `useContext`; no colocation (no `Foo.test.tsx` next to `Foo.tsx`).
 
 ### TypeScript
 
-Migration in progress — `allowJs` is on, so `.jsx` and `.tsx` coexist until wave 6b lands.
-Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`.
+The migration is complete: `allowJs` is off and no `.js` / `.jsx` is left under `client/src` or
+`client/tests`. Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`.
 
 **`.tsx` only when the file contains JSX.** Hooks that return JSX-free values stay `.ts`,
 even in `hooks/`. Utils, types, config → `.ts`.
@@ -571,7 +701,7 @@ the server, and the rules below govern those files specifically.
   Field names mirror `as_json` exactly, snake_case preserved — the server owns the shape
   and a rename layer is a second place to drift.
 - **Dates are `z.string()`.** They arrive as ISO strings and are never parsed. Formatting
-  stays in `utils/careStatus.js`.
+  stays in `utils/careStatus.ts`.
 - **`z.object`, not `z.looseObject`.** Unknown keys are stripped, so a field added to
   `as_json` but missed in the schema fails to *compile* at the call site, rather than
   existing at runtime while TypeScript denies it.
@@ -615,15 +745,39 @@ that union rather than re-declaring one.
 
 ### Tests
 
-Tests live in `client/tests/`, mirroring `client/src/` one-for-one. `src/hooks/useFormSubmit.js` → `tests/hooks/useFormSubmit.test.jsx`.
+Tests live in `client/tests/`, mirroring `client/src/` one-for-one. `src/hooks/useFormSubmit.ts` → `tests/hooks/useFormSubmit.test.tsx`.
 
 - `.test.tsx` / `.test.ts` — Vitest (RTL, `renderHook`, `vi.mock`)
 - `.spec.ts` — Playwright, under `tests/pages/` or `tests/e2e/`
 
 Two extensions are how Vitest and Playwright tell their files apart — don't cross.
-`.test.jsx` and `.spec.js` still exist and still run while the TypeScript migration is in
-flight; don't add new ones.
+No `.test.jsx` / `.spec.js` remain; don't add new ones.
 
 ### Extract as you go
 
 First use: inline. Second use: extract — that's the signal. Don't wait for three. Name for the job, not the shape (`useFormSubmit`, not `useAsyncHandler`). Extraction is part of the current ticket — not a followup.
+
+### Enforced by tooling
+
+What a tool fails on, and what only review catches. A rule moves from review to tool when it
+keeps coming back in review.
+
+| Rule | Checked by |
+|---|---|
+| Biome recommended (incl. `useImportType`) | `npm run lint` in CI; `lint.sh` auto-fixes |
+| `import type` for type-only imports | TypeScript `verbatimModuleSyntax` (`tsconfig.json:12`) |
+| Responses validated with Zod `.parse` | `request(path, schema)` requires a schema and parses (`api/client.ts:94`, `:169`) |
+| RuboCop + rubocop-rails, incl. `Rails/I18nLocaleTexts` | `rubocop` in CI; `lint.sh` runs `-A` |
+| Brakeman, bundler-audit | CI and `lint.sh` |
+| No nested ternaries (`noNestedTernary`) | Biome (coming in the enforcement PR) |
+| No barrel files (`noBarrelFile`, `noReExportAll`) | Biome (coming in the enforcement PR) |
+| No "Loading…" text in JSX | GritQL plugin (coming in the enforcement PR) |
+| No literal `queryKey` arrays outside `queryKeys.ts` | GritQL plugin (coming in the enforcement PR) |
+| No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL plugin (coming in the enforcement PR) |
+| Tests mirror `src/` under `client/tests/` | `lint.sh` check (coming in the enforcement PR) |
+| No hand-written memoisation | React Compiler (coming in the enforcement PR) |
+
+Review-only: everything else here, including naming, comments, render-branching helpers, the
+component buckets, dialog conventions, the icon paradigm, the Prefetch list, the four card
+states, and the Rails controller rules. The pre-commit gate's review triad is where they're
+caught.
