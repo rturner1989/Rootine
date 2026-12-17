@@ -32,6 +32,19 @@ describe('useToday', () => {
     expect(result.current).toBe('2026-06-11')
   })
 
+  it('re-arms for the following midnight once the day has moved', () => {
+    const { result } = renderHook(() => useToday())
+
+    act(() => {
+      vi.advanceTimersByTime(31 * 60 * 1000)
+    })
+    act(() => {
+      vi.advanceTimersByTime(24 * 60 * 60 * 1000)
+    })
+
+    expect(result.current).toBe('2026-06-12')
+  })
+
   it('catches up on focus when the midnight timer never fired', () => {
     const { result } = renderHook(() => useToday())
 
