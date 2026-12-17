@@ -51,7 +51,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **What:** The bell shows the server's `unread_count` as a coral badge, `9+` above nine. If the request fails, it shows no badge and its label becomes "Notifications unavailable".
 - **Why:**
   - Chrome has no room for an error panel, and "no notifications" would be a false claim when the count is unknown (`NotificationsTrigger.tsx:14`).
-  - The `9+` cap: Reason not recorded.
+  - The `9+` cap: the badge is 16px and two digits overflow it; `9+` is the common convention, and "lots" is all the number needs to say (confirmed 2026-12-17).
 
 ### 4.2 The drawer
 
@@ -66,8 +66,8 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`NotificationsDrawer.tsx:54`, PR #105).
   - **No dismiss:** mockup 30 draws a ✕ on every row. It was built, reviewed on screen and cut, because the row is already clickable and resolved care-due rows now clear themselves. Don't rebuild it from the mockup (PR #105; memory: project_organiser_vs_notifications_scope).
   - **Seen is not read:** seen means "you've glanced at it", read means "you've acted on it" (TICKET-044).
-  - The 5-per-group cap: Reason not recorded.
-  - Mark all as read as a loop of single `PATCH`es rather than one bulk request: Reason not recorded.
+  - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17).
+  - Mark all as read loops single `PATCH`es rather than one bulk request: it reuses the existing CRUD action instead of adding a custom bulk one (CLAUDE.md, standard CRUD actions), and volumes are small (confirmed 2026-12-17).
 
 ### 4.3 Clicking a row
 
@@ -90,7 +90,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:78`, `useProfile.ts:40`, PR #105, PR #120).
   - The general rule is CLAUDE.md "Mutation cache pattern".
-  - The 30-second staleTime: Reason not recorded.
+  - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell, drawer or sidebar mounts (confirmed 2026-12-17).
 
 ## 5. Decisions and justifications
 
