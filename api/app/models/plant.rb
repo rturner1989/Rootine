@@ -47,7 +47,7 @@ class Plant < ApplicationRecord
 
   # --- Validations ---
   validates :nickname, presence: true
-  validate :space_must_be_active, on: :update, if: :will_save_change_to_space_id?
+  validate :space_must_be_active, if: :will_save_change_to_space_id?
 
   # last_watered_at is allow_nil because set_initial_watered_at fills it
   # at create time; last_fed_at is allow_nil because some species don't
@@ -252,7 +252,7 @@ class Plant < ApplicationRecord
   end
 
   private def space_must_be_active
-    errors.add(:space, 'is archived') if space&.archived?
+    errors.add(:space, :archived) if space&.archived?
   end
 
   private def set_initial_watered_at

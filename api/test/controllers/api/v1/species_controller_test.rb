@@ -121,13 +121,12 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test 'grouped browse excludes archived spaces' do
-    @user.spaces.first.update!(archived_at: Time.current)
-    archived_name = @user.spaces.first.name
+    archived_space = @user.spaces.create!(name: 'Spare Room', archived_at: Time.current)
 
     get api_v1_species_index_path(browse: 1, group: 'spaces'), headers: auth_headers(@user), as: :json
 
     names = response.parsed_body['groups'].map { |group| group['space']['name'] }
-    assert_not_includes names, archived_name
+    assert_not_includes names, archived_space.name
   end
 
   test 'grouped browse applies filters within each group' do
