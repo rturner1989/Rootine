@@ -79,7 +79,38 @@ const SPACES = [
   spaceFixture({ id: 11, name: 'Bedroom', icon: 'bed' }),
 ]
 
-function mockFetch(url: string) {
+type PostedPlantBody = { plant: Record<string, unknown> }
+
+let postedBody: PostedPlantBody | null = null
+let createPlantErrors: Record<string, string[]> | null = null
+
+function createdPlant(plant: Record<string, unknown>) {
+  return {
+    id: 99,
+    nickname: plant.nickname,
+    notes: null,
+    space_id: 10,
+    space: SPACES[0],
+    species: SPECIES[0],
+    calculated_watering_days: 7,
+    calculated_feeding_days: 60,
+    water_status: 'healthy',
+    feed_status: 'healthy',
+    days_until_water: 7,
+    days_until_feed: 60,
+    last_watered_at: plant.last_watered_at,
+    last_fed_at: plant.last_fed_at,
+    acquired_at: plant.acquired_at ?? null,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+}
+
+function mockFetch(url: string, init?: RequestInit) {
+  if (url.endsWith('/api/v1/plants') && init?.method === 'POST') {
+    postedBody = JSON.parse(init.body as string) as PostedPlantBody
+    if (createPlantErrors) return Response.json({ errors: createPlantErrors }, { status: 422 })
+    return Response.json(createdPlant(postedBody.plant), { status: 201 })
+  }
   if (url.includes('/api/v1/species')) {
     return Response.json(SPECIES)
   }
@@ -116,9 +147,11 @@ function renderWithProviders(ui: ReactElement) {
 
 describe('AddPlantDialog', () => {
   beforeEach(() => {
+    postedBody = null
+    createPlantErrors = null
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url) => mockFetch(String(url))),
+      vi.fn(async (url, init) => mockFetch(String(url), init)),
     )
   })
 
@@ -204,5 +237,18 @@ describe('AddPlantDialog', () => {
     const fedInput = document.querySelectorAll<HTMLInputElement>('input[type="date"]')[1]
     expect(wateredInput.value).toBe(expected)
     expect(fedInput.value).toBe(expected)
+  })
+
+  it("shows the server's last_watered_at error on the watered field", async () => {
+    createPlantErrors = { last_watered_at: ["can't be more than 12 months ago"] }
+    renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'open dialog' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Snake Plant/ }))
+    await screen.findByLabelText('Nickname')
+    fireEvent.change(await screen.findByLabelText('Space'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add plant$/ }))
+
+    expect(await screen.findByText("can't be more than 12 months ago")).toBeInTheDocument()
+    expect(screen.getByLabelText(/When did you last water\?/)).toHaveAttribute('aria-invalid', 'true')
   })
 })

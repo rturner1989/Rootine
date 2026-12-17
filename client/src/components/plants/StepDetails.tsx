@@ -69,8 +69,8 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
       const trimmed = nickname.trim()
       if (!trimmed) throw new ValidationError({ nickname: 'Pick a nickname for your plant.' })
       if (!chosenSpaceId) throw new ValidationError({ space: 'Pick a space for this plant.' })
-      if (!lastWateredAt) throw new ValidationError({ last_watered_at: 'Pick when you last watered.' })
-      if (speciesFeeds && !lastFedAt) throw new ValidationError({ last_fed_at: 'Pick when you last fed.' })
+      if (!lastWateredAt) throw new ValidationError({ lastWateredAt: 'Pick when you last watered.' })
+      if (speciesFeeds && !lastFedAt) throw new ValidationError({ lastFedAt: 'Pick when you last fed.' })
 
       // Perenual results arrive with id=null. Hydrate via the show endpoint
       // first — the controller persists the Perenual row on first call.
@@ -156,7 +156,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
           onChange={(event) => setLastWateredAt(event.target.value)}
           max={today}
           required
-          error={fieldErrors.last_watered_at}
+          error={fieldErrors.lastWateredAt}
         />
 
         {speciesFeeds && (
@@ -166,7 +166,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
             onChange={(event) => setLastFedAt(event.target.value)}
             max={today}
             required
-            error={fieldErrors.last_fed_at}
+            error={fieldErrors.lastFedAt}
           />
         )}
       </Card.Body>
