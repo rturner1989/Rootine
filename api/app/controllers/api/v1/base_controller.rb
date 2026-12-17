@@ -4,7 +4,14 @@ module Api
   module V1
     class BaseController < ApplicationController
       before_action :authenticate!
+      around_action :use_user_time_zone
       before_action :touch_user_login
+
+      # "Today" is the user's calendar day, not the server's: the schedules,
+      # streaks and dashboard all read Date.current, which follows Time.zone.
+      private def use_user_time_zone(&)
+        Time.use_zone(current_user.time_zone, &)
+      end
 
       # First authenticated request of the calendar day bumps the user's
       # login streak + checks the :user_logged_in achievement triggers

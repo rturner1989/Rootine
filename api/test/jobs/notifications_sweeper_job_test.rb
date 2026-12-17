@@ -215,6 +215,19 @@ class NotificationsSweeperJobTest < ActiveJob::TestCase
     end
   end
 
+  test "anniversaries land on the user's calendar day" do
+    plant = plants(:wilty)
+    user = plant.space.user
+    user.update!(timezone: 'Pacific/Auckland')
+    plant.update_columns(created_at: Time.utc(2026, 5, 11, 9))
+
+    travel_to Time.utc(2026, 6, 9, 13, 0) do
+      NotificationsSweeperJob.perform_now
+    end
+
+    assert_equal [30], user.achievements.where(kind: 'plant_anniversary', source: plant).pluck(:milestone)
+  end
+
   private def milestones_for(user, plant)
     user.notifications
         .where(type: 'AchievementNotifier::Notification')

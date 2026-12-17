@@ -66,6 +66,23 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_includes json['errors']['onboarding_intent'], 'is not included in the list'
   end
 
+  test 'update accepts an IANA timezone the browser reports' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { timezone: 'America/Argentina/Buenos_Aires' } }, as: :json
+
+    assert_response :ok
+    assert_equal 'America/Argentina/Buenos_Aires', @user.reload.timezone
+  end
+
+  test 'update with an unknown timezone returns 422' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { timezone: 'Mars/Olympus_Mons' } }, as: :json
+
+    assert_response :unprocessable_content
+    assert_includes response.parsed_body['errors']['timezone'], 'is invalid'
+    assert_equal 'UTC', @user.reload.timezone
+  end
+
   test 'show returns notification preferences defaulting to opted in' do
     get api_v1_profile_path, headers: auth_headers(@user), as: :json
 
