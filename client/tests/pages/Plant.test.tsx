@@ -1,31 +1,60 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { ToastProvider } from '../../src/context/ToastContext'
+import { NotFoundError } from '../../src/errors/NotFoundError'
+import { ServerError } from '../../src/errors/ServerError'
 import Plant from '../../src/pages/Plant'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 
+function renderPlant() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/plants/3']}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/plants/:id" element={<Plant />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
 describe('Plant loading', () => {
   it('shows the plant-detail placeholders in a busy region on first load', () => {
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/plants/3']}>
-          <ToastProvider>
-            <Routes>
-              <Route path="/plants/:id" element={<Plant />} />
-            </Routes>
-          </ToastProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    )
+    renderPlant()
 
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Loading this plant…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+})
+
+describe('Plant load errors', () => {
+  it('shows the not-found state for a 404', async () => {
+    vi.mocked(request).mockRejectedValue(new NotFoundError())
+    renderPlant()
+
+    expect(await screen.findByRole('heading', { name: /in your greenhouse/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error state with a retry for any other failure, and retries', async () => {
+    vi.mocked(request).mockRejectedValue(new ServerError())
+    renderPlant()
+
+    expect(await screen.findByRole('heading', { name: /Couldn't open this plant/ })).toBeInTheDocument()
+    expect(screen.queryByText(/in your greenhouse/)).not.toBeInTheDocument()
+
+    vi.mocked(request).mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(request).toHaveBeenCalledWith('/api/v1/plants/3', expect.anything())
   })
 })
