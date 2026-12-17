@@ -22,10 +22,15 @@ const { week, todayKey } = vi.hoisted(() => {
   return { week: days, todayKey: isoLocal(start) }
 })
 
-// WeekStrip only reads `week` off useWeather's return value.
-vi.mock('../../../../src/hooks/useWeather', (): { useWeather: () => Pick<ReturnType<typeof useWeather>, 'week'> } => ({
-  useWeather: () => ({ week }),
-}))
+const weatherState = vi.hoisted(() => ({ isLoading: false }))
+
+// WeekStrip only reads `week` and `isLoading` off useWeather's return value.
+vi.mock(
+  '../../../../src/hooks/useWeather',
+  (): { useWeather: () => Pick<ReturnType<typeof useWeather>, 'week' | 'isLoading'> } => ({
+    useWeather: () => (weatherState.isLoading ? { week: [], isLoading: true } : { week, isLoading: false }),
+  }),
+)
 vi.mock('../../../../src/components/today/WeatherIcon', (): typeof WeatherIconModule => ({
   default: () => <span data-testid="wx" />,
 }))
@@ -39,6 +44,18 @@ function renderStrip() {
 }
 
 describe('WeekStrip', () => {
+  it('shows seven placeholder days while the forecast loads', () => {
+    weatherState.isLoading = true
+    try {
+      renderStrip()
+      expect(screen.getByRole('status')).toHaveTextContent('Loading this week…')
+      expect(screen.queryAllByRole('button')).toHaveLength(0)
+      expect(document.querySelectorAll('[aria-busy="true"] > div')).toHaveLength(7)
+    } finally {
+      weatherState.isLoading = false
+    }
+  })
+
   it('labels the current day "Today" with an emerald today-ring (no coral dot)', () => {
     const { container } = renderStrip()
     expect(screen.getByText('Today')).toBeInTheDocument()
