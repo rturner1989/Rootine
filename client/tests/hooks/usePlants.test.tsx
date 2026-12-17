@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '../../src/api/queryKeys'
 import { useCreatePlant, useDeletePlant, useLogCare, useUpdatePlant } from '../../src/hooks/usePlants'
 
 // These mutation hooks only read `request` — the resolved payload is
@@ -37,7 +38,7 @@ function invalidatesProfile<Args extends unknown[], Variables>(
       await result.current.mutateAsync(mutateArg)
     })
 
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['profile'] })))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: queryKeys.profile })))
   }
 }
 
@@ -71,7 +72,9 @@ function invalidatesNotifications<Args extends unknown[], Variables>(
       await result.current.mutateAsync(mutateArg)
     })
 
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['notifications'] })))
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: queryKeys.notifications })),
+    )
   }
 }
 
@@ -117,6 +120,6 @@ describe('moving a plant refreshes the room counts', () => {
       await result.current.mutateAsync({ id: 1, space_id: 2 })
     })
 
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['spaces'] })))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: queryKeys.spaces.all })))
   })
 })

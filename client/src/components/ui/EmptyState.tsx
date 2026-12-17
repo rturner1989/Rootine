@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react'
+import { nodeList } from '../../utils/nodeList'
 
 // Tone drives the illustration disc gradient. Forest is the only
 // light-on-dark tone — the others use ink-on-paper.
@@ -48,7 +49,7 @@ export default function EmptyState({
 }: EmptyStateProps) {
   const Heading = headingLevel
   const toneClass = DISC_TONE_CLASS[tone] ?? DISC_TONE_CLASS.mint
-  const actionList = Array.isArray(actions) ? actions.filter(Boolean) : actions ? [actions] : []
+  const actionList = nodeList(actions)
 
   if (variant === 'inline') {
     return (

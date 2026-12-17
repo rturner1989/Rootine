@@ -12,6 +12,7 @@ function renderWithClient(
 }
 
 function Probe({ fetcher }: { fetcher: () => Promise<unknown> }) {
+  // biome-ignore lint/plugin/query-keys-registry: a throwaway query that only exists to make the bar see a fetch
   useQuery({ queryKey: ['probe'], queryFn: fetcher })
   return null
 }
