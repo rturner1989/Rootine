@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TICKET-107: Desktop-only web app</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-107</div>
+  <h1>Make the web app desktop-only</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-high">Priority: High</span></div>
+</div>
+
+<section>
+<h2>Summary</h2>
+<p>The web app currently tries to be a phone app as well: a mobile top bar, a bottom dock, bottom-sheet dialogs, swipe gestures and about 220 phone breakpoint classes. Mobile will be its own experience later, so this ticket strips the phone layer out and makes the app a <strong>desktop app from 1024px up</strong>. It stays fluid from a small laptop to a wide monitor. Below 1024px a friendly page says Rootine is made for bigger screens.</p>
+<p>In one sentence: <strong>one desktop layout that flexes from 1024px to ultra-wide, with every phone-only path removed.</strong></p>
+</section>
+
+<section>
+<h2>Where this fits</h2>
+<div class="plan-strip">
+  <div class="plan-step done"><span class="num">020–103</span>v2 baseline</div>
+  <div class="plan-step done"><span class="num">#151–152</span>Card skeletons</div>
+  <div class="plan-step"><span class="num">106</span>House table</div>
+  <div class="plan-step current"><span class="num">107</span>Desktop-only</div>
+  <div class="plan-step"><span class="num">later</span>Prototype</div>
+  <div class="plan-step"><span class="num">later</span>Mobile app</div>
+</div>
+<p><strong>What came before.</strong> The v2 screens were built responsive, with a phone layout below <code>lg</code> (1024px): <code>MobileTopBar</code>, <code>Dock</code>, <code>MobileSearchDrawer</code>, Dialog as a bottom sheet, and <code>LandscapeLock</code>. Memory has long treated mobile web as best-effort, with the real mobile app planned as its own layer.</p>
+<p><strong>What this unlocks.</strong> Every later screen (TICKET-106's table, Plant Doctor, search) is designed and built once, for desktop. The design prototype and the design system are already desktop-only. It also fixes the narrow-laptop bug the Search and Organiser docs found: on the icon rail, search, the Organiser and the bell can't be reached.</p>
+<p><strong>Mental model:</strong> like dropping a mobile stylesheet and its <code>request.variant = :phone</code> views from a Rails app. The desktop views stay; the phone variants and the code that picks between them go.</p>
+</section>
+
+<section>
+<h2>Decided with Rob (17 Dec)</h2>
+<ul>
+<li><strong>Minimum width 1024px.</strong> Below it, a full-page notice replaces the app: "Rootine is made for bigger screens. A mobile app is on the way." This takes over from <code>LandscapeLock</code>.</li>
+<li><strong>Fluid within desktop.</strong> Layouts flex from 1024px to wide monitors: flexible grids, <code>fr</code> and percentage widths, max-width content containers. No fixed page widths.</li>
+<li><strong>Sidebar:</strong> full on wide screens, icon rail on narrow desktop. Both have working search, Organiser and bell, and the user can collapse it by hand.</li>
+<li><strong>Touch gestures removed:</strong> swipe-to-complete on ritual rows, drag-to-dismiss on dialogs, swipe in the photo lightbox. Every action keeps a click and keyboard path.</li>
+<li><strong>The PWA manifest stays.</strong> Desktop browsers can install the app too.</li>
+</ul>
+</section>
+
+<section>
+<h2>What you're building</h2>
+<div class="artifact-list">
+  <div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/MinWidthNotice.tsx</span><div class="role">Shown instead of the app below 1024px: the logo, a one-line explanation and the "mobile app on the way" note. It replaces <code>LandscapeLock</code> and uses CSS (a <code>@media (max-width: 1023px)</code> rule in one place), not a resize listener, so it costs nothing on desktop.</div></div>
+  <div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/layouts/AppLayout.tsx + components/Sidebar.tsx</span><div class="role">One desktop frame: a sidebar (full, or the icon rail on narrow desktop) and the main column. <code>MobileTopBar</code>, <code>Dock</code> and <code>MobileSearchDrawer</code> are gone. The rail gets real search, Organiser and bell triggers, and a toggle to collapse or expand.</div></div>
+  <div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/components/ui/Dialog.tsx + globals.css dialog rules</span><div class="role">The centred modal and the right-hand drawer only. The bottom-sheet CSS, the drag handle, drag-to-dismiss and the <code>max-width: 1023px</code> media check go.</div></div>
+  <div class="artifact"><span class="kind extend">sweep</span><span class="name">~40 component and page files</span><div class="role">Phone breakpoint classes come out. Where a class is <code>lg:</code>, its value becomes the base class. Where layouts were sized for phones first, they're re-expressed as fluid desktop layouts. Measured 17 Dec: <code>sm:</code> 90 uses in 34 files, <code>md:</code> 16 in 6, <code>lg:</code> 115 in 32, plus 13 <code>@media</code> blocks in <code>globals.css</code>.</div></div>
+  <div class="artifact"><span class="kind extend">sweep</span><span class="name">Gesture and touch code</span><div class="role">Ritual swipe (<code>today/week/DayRituals.tsx</code>, <code>WeekCard.tsx</code>), the lightbox swipe (<code>journal/PhotoLightbox.tsx</code>), the WeekStrip's horizontal phone scroller, and the <code>hover: none</code> branches in <code>usePrefetchOnIntent</code> and <code>Tooltip</code>. <code>useMediaQuery</code> goes if nothing desktop still needs it.</div></div>
+  <div class="artifact"><span class="kind extend">docs</span><span class="name">CLAUDE.md + tech docs</span><div class="role">CLAUDE.md gains a short "Desktop-only" rule, and loses or adjusts the phone notes: the iOS 16px input note, the dock glyph size (<code>w-5</code>), <code>hover: none</code> prefetch, and the "PWA mobile" memory pointer. Run <code>/sync-tech-design-doc</code> on the app-shell, search, organiser and Today docs after merge.</div></div>
+</div>
+</section>
+
+<section>
+<h2>Requirements</h2>
+<ol>
+<li><strong>Below 1024px the app is replaced by the notice</strong>, on every route including login and onboarding. Resizing past 1024px brings the app back without a reload.</li>
+<li><strong>From 1024px to 2560px every page lays out without horizontal scrolling, clipping or overlap.</strong> Content columns cap at a readable max width and centre; grids add columns as space allows.</li>
+<li><strong>The sidebar works at every desktop width.</strong> On wide screens it's full; on narrow desktop it's the icon rail. Both reach search (⌘K focuses a visible input), the Organiser and Notifications. The user's collapse or expand choice is remembered.</li>
+<li><strong>No phone-only code remains:</strong> no <code>MobileTopBar</code>, <code>Dock</code>, <code>MobileSearchDrawer</code>, <code>LandscapeLock</code>, bottom-sheet CSS, drag-to-dismiss or swipe handlers. No <code>sm:</code> or <code>md:</code> classes remain unless they serve a desktop width (state the reason in the PR if any survive).</li>
+<li><strong>Every action that had a gesture has a click and keyboard path:</strong> completing a ritual, closing any dialog (Esc, the close button, the scrim), and moving between photos in the lightbox (arrow buttons and arrow keys).</li>
+<li><strong>States are unchanged:</strong> skeletons, errors and empty states render as before at desktop widths.</li>
+<li><strong>Behaviour is unchanged:</strong> no API, cache or access changes.</li>
+</ol>
+</section>
+
+<section>
+<h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> At 1000px wide, every route shows the min-width notice; widening to 1100px shows the app.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> At 1024, 1280, 1440 and 2560px: Today, House (both views), Plant Detail, Journal, Encyclopedia, Me, onboarding and each dialog look right, with no horizontal scrollbar.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> At 1100px (icon rail): search, the Organiser and the bell all open; ⌘K focuses a visible search box.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> Collapsing the sidebar on a wide screen, then reloading, keeps it collapsed.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> Completing a ritual by click and by keyboard both work; the swipe is gone.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> The photo lightbox moves with its arrow buttons and the arrow keys.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(UI)</em> Dialogs open centred at every desktop width and close on Esc, the close button and a scrim click.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(test)</em> <code>git grep -E "MobileTopBar|Dock|MobileSearchDrawer|LandscapeLock"</code> in <code>client/src</code> finds nothing.</span></div>
+<div class="criterion"><div class="box"></div><span><em>(test)</em> Playwright: no horizontal overflow (<code>scrollWidth &lt;= clientWidth</code>) on each main route at 1024px and 1440px.</span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes (CLAUDE.md), with before/after screenshots at 1024px and 1440px on the PR.</span></div>
+</section>
+
+<section>
+<h2>Design references</h2>
+<p>The private design prototype (link held locally, never in the repo) is desktop-only and is the reference once Rob signs it off. Until then, the desktop frames of the v2 mockups apply. Ignore their phone frames.</p>
+<p><strong>In scope:</strong> removal, the min-width notice, the fluid desktop pass, the rail fix, gesture removal. <strong>Out of scope:</strong> any mobile experience (a separate future project); visual redesigns beyond what fluid layout needs; TICKET-106 (it builds on this and drops its phone layout).</p>
+<p><strong>Suggested split if it's too big for one PR:</strong> (a) min-width notice, shell and sidebar; (b) dialogs and gestures; (c) the breakpoint sweep, page by page. Same ticket, several PRs.</p>
+</section>
+
+<section>
+<h2>React concepts worth looking up</h2>
+<div class="learn"><strong>CSS-only responsive vs <code>matchMedia</code> in JS.</strong> A media query in CSS costs nothing and can't get out of sync. A <code>matchMedia</code> check in a component (like Dialog's <code>max-width: 1023px</code>) means re-rendering on resize and a first-render guess. For the min-width notice, prefer CSS that hides the app and shows the notice. That keeps React out of it entirely.</div>
+<div class="learn"><strong>Persisting UI preferences.</strong> The sidebar's collapsed state is a per-device choice, not account data, so <code>localStorage</code> read in a lazy <code>useState</code> initialiser (<code>useState(() =&gt; …)</code>) is enough. The lazy form reads storage once on mount, not on every render.</div>
+<div class="learn"><strong>Removing gesture props from Motion.</strong> Dialog and ritual rows use Motion's <code>drag</code> and <code>dragControls</code>. Removing them also removes the <code>onDragEnd</code> handlers and the "is this a tap or a drag" guards around clicks. Check the click handlers still fire on a plain click once the drag code is gone.</div>
+</section>
+
+<section>
+<h2>Rails ↔ React mental map</h2>
+<table class="rails-map">
+<thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>request.variant = :phone</code> + <code>*.html+phone.erb</code></td><td><code>sm:</code>/<code>md:</code> classes, <code>MobileTopBar</code>, <code>Dock</code></td><td>The phone variants being deleted</td></tr>
+<tr><td><code>app/views/layouts/application.html.erb</code></td><td><code>AppLayout.tsx</code></td><td>One desktop frame now</td></tr>
+<tr><td><code>cookies.permanent[:sidebar]</code></td><td><code>localStorage</code> + lazy <code>useState</code></td><td>Per-device UI preference</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/MinWidthNotice.tsx <span class="action">create</span></li>
+<li>client/src/components/LandscapeLock.tsx, MobileTopBar.tsx, Dock.tsx, search/MobileSearchDrawer.tsx <span class="action">delete</span></li>
+<li>client/src/layouts/AppLayout.tsx, components/Sidebar.tsx <span class="action">rewrite</span></li>
+<li>client/src/components/ui/Dialog.tsx, client/src/globals.css <span class="action">rewrite (dialog, @media)</span></li>
+<li>client/src/components/today/week/DayRituals.tsx, WeekCard.tsx, WeekStrip.tsx <span class="action">remove swipe and phone scroller</span></li>
+<li>client/src/components/journal/PhotoLightbox.tsx <span class="action">remove swipe, keep arrows</span></li>
+<li>client/src/hooks/usePrefetchOnIntent.ts, components/ui/Tooltip.tsx, hooks/useMediaQuery.ts <span class="action">simplify or delete</span></li>
+<li>~40 files with sm:/md:/lg: classes <span class="action">sweep</span></li>
+<li>client/tests/** (mobile tests removed, overflow spec added) <span class="action">update</span></li>
+<li>CLAUDE.md <span class="action">Desktop-only rule; remove phone notes</span></li>
+</ul>
+<p><em>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</em></p>
+</section>
+
+<section>
+<h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong><code>lg:</code> means "desktop" today.</strong> Promoting <code>lg:foo</code> to <code>foo</code> and deleting the unprefixed phone value is most of the sweep. Watch for <code>lg:hidden</code>/<code>hidden lg:flex</code> pairs: the phone element goes, the desktop one stays visible.</li>
+<li><strong>Tests that set a phone viewport</strong> (Playwright specs, <code>matchMedia</code> mocks) go or move to desktop sizes. Don't leave them asserting removed elements.</li>
+<li><strong>The narrow-desktop rail is the bug the docs found:</strong> search, the Organiser and the bell are unreachable there today (Search doc §9, Organiser doc §9). Fixing it is part of this ticket, not a follow-up.</li>
+<li><strong>Keep the PWA manifest</strong>, but check its icons and <code>display</code> make sense for a desktop install.</li>
+<li><strong>Don't change behaviour while sweeping.</strong> A layout PR that also renames things is hard to review.</li>
+<li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR with screenshots.</li>
+</ul>
+</section>
+</div>
+</body>
+</html>
