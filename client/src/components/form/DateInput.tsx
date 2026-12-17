@@ -1,6 +1,12 @@
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 import { useId } from 'react'
-import FormField, { FIELD_INPUT_BASE, FIELD_INPUT_INVALID, FIELD_INPUT_SM, FIELD_INPUT_VALID } from './FormField'
+import FormField, {
+  FIELD_INPUT_BASE,
+  FIELD_INPUT_INVALID,
+  FIELD_INPUT_SM,
+  FIELD_INPUT_VALID,
+  fieldDescribedBy,
+} from './FormField'
 
 export type DateInputSize = 'sm' | 'md'
 
@@ -33,7 +39,7 @@ export default function DateInput({
   const errorId = useId()
   const hintId = useId()
   const hasError = Boolean(error)
-  const describedBy = hasError ? errorId : hint ? hintId : undefined
+  const describedBy = fieldDescribedBy({ error, errorId, hint, hintId })
   const inputBase = size === 'sm' ? FIELD_INPUT_SM : FIELD_INPUT_BASE
 
   return (

@@ -3,6 +3,7 @@ import { render, renderHook, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request, setAccessToken } from '../../src/api/client'
+import { queryKeys } from '../../src/api/queryKeys'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { useAuth } from '../../src/hooks/useAuth'
 import { useProfile } from '../../src/hooks/useProfile'
@@ -371,7 +372,7 @@ describe('AuthContext', () => {
     })
 
     it('clears the query cache on logout so cached data cannot leak to the next user', async () => {
-      queryClient.setQueryData(['spaces'], [{ id: 1, name: 'Kitchen' }])
+      queryClient.setQueryData(queryKeys.spaces.all, [{ id: 1, name: 'Kitchen' }])
       const { result } = renderHook(() => useAuth(), { wrapper })
       await waitFor(() => expect(result.current.loading).toBe(false))
       await loginAsTestUser(result)
@@ -381,7 +382,7 @@ describe('AuthContext', () => {
         await result.current.logout()
       })
 
-      expect(queryClient.getQueryData(['spaces'])).toBeUndefined()
+      expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
     })
 
     it('still clears client state even when the logout API call fails', async () => {
@@ -428,7 +429,7 @@ describe('AuthContext', () => {
       })
 
       await waitFor(() => expect(result.current.user).toBeNull())
-      expect(queryClient.getQueryData(['profile'])).toBeUndefined()
+      expect(queryClient.getQueryData(queryKeys.profile)).toBeUndefined()
     })
 
     it('does not let a profile fetch already in flight sign the user back in', async () => {
@@ -452,7 +453,7 @@ describe('AuthContext', () => {
 
       await waitFor(() => expect(result.current.profile.isFetching).toBe(false))
       expect(result.current.auth.user).toBeNull()
-      expect(queryClient.getQueryData(['profile'])).not.toEqual(signedInUser)
+      expect(queryClient.getQueryData(queryKeys.profile)).not.toEqual(signedInUser)
     })
   })
 })

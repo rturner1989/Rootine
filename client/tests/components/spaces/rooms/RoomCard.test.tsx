@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../../src/api/client'
+import { queryKeys } from '../../../../src/api/queryKeys'
 import RoomCard from '../../../../src/components/spaces/rooms/RoomCard'
 
 const baseProps = {
@@ -88,7 +89,7 @@ describe('RoomCard', () => {
     fireEvent.pointerEnter(basilLink, { pointerType: 'mouse' })
     fireEvent.focus(basilLink)
 
-    await waitFor(() => expect(queryClient.getQueryData(['plants', 22])).toEqual({ id: 22 }))
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.plants.detail(22))).toEqual({ id: 22 }))
     expect(mockedRequest).toHaveBeenCalledTimes(1)
     expect(mockedRequest).toHaveBeenCalledWith('/api/v1/plants/22', expect.anything())
   })

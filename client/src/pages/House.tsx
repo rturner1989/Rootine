@@ -52,6 +52,12 @@ function readStoredView(): string | null {
   return cachedStoredView
 }
 
+function resolveView(urlView: string | null): 'list' | 'rooms' {
+  if (urlView === 'list' || urlView === 'rooms') return urlView
+  if (readStoredView() === 'list') return 'list'
+  return 'rooms'
+}
+
 function writeStoredView(value: string): void {
   cachedStoredView = value
   cachedStoredViewLoaded = true
@@ -62,8 +68,7 @@ function writeStoredView(value: string): void {
 export default function House() {
   const [searchParams, setSearchParams] = useSearchParams()
   const urlView = searchParams.get('view')
-  const storedView = readStoredView()
-  const view = urlView === 'list' || urlView === 'rooms' ? urlView : storedView === 'list' ? 'list' : 'rooms'
+  const view = resolveView(urlView)
   const filteredSpaceId = searchParams.get('space_id') ? Number(searchParams.get('space_id')) : null
   const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null })
   const [addState, setAddState] = useState({ open: false, key: 0 })

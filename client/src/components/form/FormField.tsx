@@ -16,6 +16,22 @@ export const FIELD_INPUT_SM =
 export const FIELD_INPUT_VALID = 'border-paper-edge focus:border-emerald focus:ring-emerald/15'
 export const FIELD_INPUT_INVALID = 'border-coral focus:border-coral focus:ring-coral/20'
 
+export function fieldDescribedBy({
+  error,
+  errorId,
+  hint,
+  hintId,
+}: {
+  error?: string | null
+  errorId: string
+  hint?: ReactNode
+  hintId: string
+}) {
+  if (error) return errorId
+  if (hint) return hintId
+  return undefined
+}
+
 export type FormFieldProps = {
   label: ReactNode
   labelHidden?: boolean
