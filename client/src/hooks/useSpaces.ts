@@ -91,6 +91,11 @@ export function useUpdateSpace() {
         return existing.map((space) => (space.id === updatedSpace.id ? updatedSpace : space))
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
+      // Rescheduling moves due dates and vitality, which Today (dashboard),
+      // the calendar's scheduled care (journal) and Me's stats (profile) show.
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
       // Space env drives which species suit it — reflow the grouped view.
       queryClient.invalidateQueries({ queryKey: queryKeys.species.groupedAll })
     },
@@ -101,7 +106,9 @@ export function useDeleteSpace() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => request(`/api/v1/spaces/${id}`, z.void(), { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      // Before the invalidations, which would refetch it into a 404.
+      queryClient.removeQueries({ queryKey: queryKeys.spaces.detail(id) })
       // Server-side cascade deletes the space's plants and everything
       // hanging off them — refetch every surface that lists those so none
       // keeps rendering ghost rows for plants that no longer exist.

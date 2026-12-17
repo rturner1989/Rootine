@@ -50,6 +50,8 @@ export default function AchievementsListener() {
       console.error('AchievementsListener: malformed AchievementsChannel broadcast', result.error, payload)
     }
     queryClient.invalidateQueries({ queryKey: queryKeys.achievements.all })
+    // Unlocks are journal events too, so the timeline and calendar show them.
+    queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
   })
 
   useEffect(() => {

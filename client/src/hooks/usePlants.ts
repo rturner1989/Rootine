@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { partialMatchKey, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
@@ -86,8 +86,19 @@ export function useDeletePlant() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => request(`/api/v1/plants/${id}`, z.void(), { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
+    onSuccess: (_, id) => {
+      // The detail page is still mounted here and re-renders before it
+      // navigates away. Invalidating its plant and care logs refetches them,
+      // and so does removing a query something still watches, so either way
+      // they 404. Drop only the unwatched ones and leave the watched ones out
+      // of the invalidation; they're garbage-collected once the page goes.
+      // Prefix matching takes the care logs with the detail key.
+      const deletedPlant = queryKeys.plants.detail(id)
+      queryClient.removeQueries({ queryKey: deletedPlant, predicate: (query) => query.getObserversCount() === 0 })
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.plants.all,
+        predicate: (query) => !partialMatchKey(query.queryKey, deletedPlant),
+      })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })

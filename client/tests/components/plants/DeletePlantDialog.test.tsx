@@ -143,6 +143,13 @@ describe('DeletePlantDialog', () => {
     expect(deleteButton).not.toBeDisabled()
   })
 
+  it('announces the warning as the dialog description', () => {
+    renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={() => {}} />)
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      "This removes Monty and all its care history. You can't undo this.",
+    )
+  })
+
   it('says photos are deleted with the plant and offers no export', () => {
     renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={() => {}} />)
     const photosCopy = screen.getByText(/Photos attached to Monty/)
