@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-086 — Safe deletes</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-086</div>
+  <h1>Deletes clean up after themselves and ask before taking a lot</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-high">Priority: High</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>The backfill docs found three problems with deleting:</p>
+  <ul>
+    <li><strong>Leftover notifications.</strong> A deleted plant leaves its care-due notifications in the drawer, pointing at a plant that no longer exists. Deleting a space does the same for every plant in it.</li>
+    <li><strong>No guard on space delete.</strong> Deleting a space wipes all its plants and their history behind one click, while a single month-old plant asks you to type its name.</li>
+    <li><strong>A false promise.</strong> The Delete Plant dialog tells people to "export" photos from the Journal first, and there is no export.</li>
+  </ul>
+  <p>In one sentence: <strong>a delete leaves nothing dangling, asks for effort in proportion to what it destroys, and doesn't promise a way out that isn't there.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">049</span>Delete Plant dialog</div>
+    <div class="plan-step done"><span class="num">#105</span>Notification lifecycle</div>
+    <div class="plan-step done"><span class="num">docs</span>Plants / spaces / journal docs</div>
+    <div class="plan-step current"><span class="num">086</span>Safe deletes</div>
+    <div class="plan-step"><span class="num">087</span>Archived spaces</div>
+  </div>
+  <p><strong>What came before.</strong>
+    <ul>
+      <li>TICKET-049 built the type-to-confirm guard for plants 30+ days old.</li>
+      <li>PR #105 made a care-due notification clear itself when its plant's care is done, by destroying the Noticed event. It didn't cover the plant itself being destroyed.</li>
+      <li>The plants doc §9 reproduced the leftover-notification bug in a rolled-back transaction.</li>
+    </ul>
+  </p>
+  <p><strong>What this unlocks.</strong> TICKET-087 (archived spaces) reuses the space-delete guard's "this space has plants" handling.</p>
+  <p><strong>Mental model:</strong> a missing <code>dependent: :destroy</code>. The notifications belong to the plant (<code>record</code> is the plant), but nothing on <code>Plant</code> declares that.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>api/app/models/plant.rb</div>
+      <div class="role">Destroying a plant destroys the Noticed events recorded against it, and with them their notifications. A space delete gets this for free, because it destroys each plant.</div></div>
+    <div class="artifact"><div class="name"><span class="kind component">component</span>Space delete confirm (House)</div>
+      <div class="role">When the space has plants, the confirm asks you to type the space's name, using the same pattern as DeletePlantDialog's guard. An empty space keeps the one-click confirm. Look at reusing the plant dialog's typed-confirm piece rather than copying it.</div></div>
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/plants/DeletePlantDialog.tsx</div>
+      <div class="role">The "What happens to photos?" copy stops promising an export. It says plainly that photos are deleted with the plant.</div></div>
+    <div class="artifact"><div class="name"><span class="kind hook">hook</span>useDeletePlant / useDeleteSpace</div>
+      <div class="role">Also refresh notifications (the drawer), the journal and photos, so nothing on screen still points at what was deleted.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>No leftover notifications.</strong> After a plant or space delete, no notification references a deleted plant, and the bell count drops right away.</li>
+    <li><strong>A space with plants needs the typed name to delete.</strong> The confirm still says how many plants go with it. An empty space deletes with a plain confirm.</li>
+    <li><strong>Honest delete copy.</strong> Delete Plant says photos are deleted with the plant, and offers nothing that doesn't exist.</li>
+    <li><strong>Nothing stale after a delete:</strong> the drawer, the journal and the photos grid all drop the deleted plant's items.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Error:</strong> unchanged. The confirm stays open to retry.</li>
+    <li><strong>Access:</strong> unchanged. Deletes scope through <code>current_user</code>.</li>
+    <li><strong>Cache:</strong> add <code>notifications</code>, <code>journal.all</code> and <code>photos.all</code> to both delete hooks.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Destroying a plant with a care-due notification leaves no <code>Noticed::Event</code> whose record is that plant. <span class="tag">(test, data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Destroying a space removes the care-due events of every plant in it. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Delete an overdue plant: the bell count drops and the drawer row disappears without a reload. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Deleting a space with plants keeps Delete disabled until the exact name is typed. An empty space deletes with one confirm. <span class="tag">(UI, test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>The Delete Plant dialog no longer mentions exporting. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>After a delete, the journal and photos show none of the deleted plant's items. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>Docs:</strong> plants doc §9 (leftover notifications, reproduced) and §4.4 (the 30-day guard and why); spaces doc §9 (one-click delete, confirmed 2026-12-17) and §4.4; journal doc §9 (export promise).</p>
+  <p>No mockup: this reuses the existing confirm dialogs.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong>Reusing the typed-confirm.</strong> DeletePlantDialog passes an <code>initialFocusRef</code> to ConfirmDialog so focus lands in the name field, because typing is the safety step there (<code>ConfirmDialog.tsx:46</code>). The space version needs the same. Extract the typed-confirm field once it has a second user; that's the "extract on second use" rule in CLAUDE.md.</div>
+</section>
+
+<section>
+  <h2>Rails ↔ React mental map</h2>
+  <table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+    <tr><td><code>has_many …, dependent: :destroy</code></td><td><code>invalidateQueries</code> on every affected key</td><td>The server cleans the data, and the client drops its cached copies</td></tr>
+    <tr><td><code>data: { turbo_confirm: … }</code></td><td><code>ConfirmDialog</code> plus a typed-name field</td><td>The guard lives in the component</td></tr>
+  </tbody></table>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>api/app/models/plant.rb <span class="action">extend</span></li>
+    <li>api/test/models/plant_test.rb, spaces_controller_test.rb <span class="action">extend</span></li>
+    <li>client/src/pages/House.tsx (space delete confirm) <span class="action">extend</span></li>
+    <li>client/src/components/plants/DeletePlantDialog.tsx <span class="action">minor tidy</span></li>
+    <li>client/src/hooks/usePlants.ts, useSpaces.ts <span class="action">minor tidy</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>Plant already cleans one case:</strong> <code>Plant#clear_care_due</code> (<code>plant.rb:274</code>) destroys events when care resolves them. Destroying the plant is the case that's missing.</li>
+    <li><strong>Existing leftovers:</strong> none in dev (checked: 0 of 1,505 plant-linked events). No production data yet, so no backfill is needed.</li>
+    <li><strong>Out of scope:</strong> a real photo export or download, which would be its own feature if wanted; archive behaviour (087).</li>
+    <li><strong>After merge:</strong> <code>/sync-tech-design-doc</code> on the plants, spaces and journal docs.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>
