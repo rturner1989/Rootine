@@ -17,6 +17,15 @@ module Authenticatable
     end
   end
 
+  # Re-authentication for account-level changes. A wrong password is a 422
+  # on current_password so the client lands it on that field.
+  private def require_current_password
+    return if current_user.authenticate(params[:current_password])
+
+    render json: { errors: { current_password: [I18n.t('activerecord.errors.models.user.attributes.current_password.incorrect')] } },
+      status: :unprocessable_content
+  end
+
   private def current_refresh_token
     RefreshToken.find_by_raw_token(cookies[:refresh_token])
   end

@@ -3,6 +3,8 @@
 module Api
   module V1
     class ProfilesController < BaseController
+      before_action :require_current_password, only: :destroy
+
       def show
         render json: current_user.as_json(stats: true)
       end
@@ -15,14 +17,9 @@ module Api
         end
       end
 
-      # Password re-auth mirrors Profile::PasswordsController — deleting
-      # the account is the one irreversible action here, so a leaked
-      # access token alone must not be enough to trigger it.
+      # Deleting the account is the one irreversible action here, so a
+      # leaked access token alone must not be enough to trigger it.
       def destroy
-        unless current_user.authenticate(params[:current_password])
-          return render json: { error: 'Current password is incorrect' }, status: :unprocessable_content
-        end
-
         current_user.destroy!
         head :no_content
       end

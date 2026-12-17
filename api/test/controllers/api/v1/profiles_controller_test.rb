@@ -112,7 +112,7 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_content
-    assert_equal 'Current password is incorrect', response.parsed_body['error']
+    assert_equal ['is incorrect'], response.parsed_body['errors']['current_password']
   end
 
   test 'destroy without a password does not delete the account' do

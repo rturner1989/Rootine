@@ -57,6 +57,8 @@ en:
               not_found: "isn't in the catalogue"
         user:
           attributes:
+            current_password:
+              incorrect: "is incorrect"
             password_confirmation:
               # Rails default: "doesn't match Password" — reads oddly because
               # "Password" is the humanised attribute name interpolated into
