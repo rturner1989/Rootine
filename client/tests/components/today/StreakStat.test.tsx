@@ -46,7 +46,7 @@ describe('StreakStat', () => {
     renderWidget()
     expect(screen.getByRole('status')).toHaveTextContent('Loading your streak…')
     expect(screen.queryByText('0')).not.toBeInTheDocument()
-    expect(screen.queryByText('Day streak')).not.toBeInTheDocument()
+    expect(screen.queryByText('Visit streak')).not.toBeInTheDocument()
   })
 
   it('renders the current streak from the dashboard response', async () => {
@@ -56,7 +56,7 @@ describe('StreakStat', () => {
 
     renderWidget()
     expect(await screen.findByText('5')).toBeInTheDocument()
-    expect(screen.getByText('Day streak')).toBeInTheDocument()
+    expect(screen.getByText('Visit streak')).toBeInTheDocument()
   })
 
   it('shows a retry affordance instead of a streak of 0 when the dashboard request fails', async () => {
@@ -66,7 +66,7 @@ describe('StreakStat', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     // A failed request must not read as "streak reset to zero".
     expect(screen.queryByText('0')).not.toBeInTheDocument()
-    expect(screen.queryByText('Day streak')).not.toBeInTheDocument()
+    expect(screen.queryByText('Visit streak')).not.toBeInTheDocument()
   })
 
   it('retries the dashboard query when the retry control is activated', async () => {

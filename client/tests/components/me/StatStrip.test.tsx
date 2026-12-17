@@ -19,7 +19,7 @@ describe('StatStrip', () => {
   it('renders the four server-backed stats', () => {
     render(<StatStrip stats={STATS} />)
 
-    expect(screen.getByText('Streak')).toBeInTheDocument()
+    expect(screen.getByText('Care streak')).toBeInTheDocument()
     expect(screen.getByText('Greenhouse')).toBeInTheDocument()
     expect(screen.getByText('Care logged')).toBeInTheDocument()
     expect(screen.getByText('Vitality')).toBeInTheDocument()
@@ -39,7 +39,7 @@ describe('StatStrip', () => {
   // Without a text-node space between them a screen reader reads "7days".
   it('separates value from unit in the accessible text', () => {
     render(<StatStrip stats={STATS} />)
-    const streak = screen.getByText('Streak').closest('li')
+    const streak = screen.getByText('Care streak').closest('li')
     if (!streak) throw new Error('expected the Streak stat to be inside a <li>')
     expect(streak.textContent).toContain('7 days')
   })
