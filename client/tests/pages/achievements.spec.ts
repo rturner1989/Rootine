@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 // Seeds the user state needed to trigger a login_streak_7 unlock on
 // the next authenticated request: streak=6, last_login=yesterday, and

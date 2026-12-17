@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 test.describe('Error states', () => {
   test('visiting a non-existent route renders the 404 ErrorState with layout chrome intact', async ({ page }) => {

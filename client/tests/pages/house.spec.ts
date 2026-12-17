@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 async function registerAndOnboard(
   page: Page,

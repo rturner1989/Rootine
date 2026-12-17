@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 const FIXTURE_IMAGE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

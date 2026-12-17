@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 test.describe('Primary navigation — sidebar (≥1200px)', () => {
   test.use({ viewport: { width: 1280, height: 800 } })

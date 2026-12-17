@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 // Triggers Noticed events server-side via rails runner so the drawer
 // has real data to show. CI runs Rails natively (no docker compose);

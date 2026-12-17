@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 // Walks the wizard with a single seeded plant so the dashboard renders
 // the WeekCard / Highlights / PlantsRow surfaces instead of the
