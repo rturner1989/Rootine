@@ -42,5 +42,5 @@ is probably out of date.
 | 13 | Profile / Me | Partial: memory only | 10 (1) | L 2 | Todo |
 | 14 | Weather | None (forecast-only rule lives in memory) | 2 (1) | L 2 | Documented: [2026-12-17-weather.md](2026-12-17-weather.md) |
 | 15 | Organiser | None | 4 (1) | L 1 | Documented: [2026-12-17-organiser.md](2026-12-17-organiser.md) |
-| 16 | Search | None | 6 (0) | M 8 | Todo |
+| 16 | Search | None | 6 (0) | M 8 | Documented: [2026-12-17-search.md](2026-12-17-search.md) |
 | 17 | App shell & navigation | Partial: CLAUDE.md "Prefetch — selective, on intent" | 7 (2) | H 24 | Documented: [2026-12-17-app-shell-and-navigation.md](2026-12-17-app-shell-and-navigation.md) |
