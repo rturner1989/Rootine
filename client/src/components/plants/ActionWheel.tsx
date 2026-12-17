@@ -3,10 +3,9 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { useToast } from '../../context/ToastContext'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
-import { useLogCare } from '../../hooks/usePlants'
+import { useQuickCare } from '../../hooks/useQuickCare'
 import type { Plant } from '../../types/plant'
 import RadialWheel, { type RadialWheelSize, type RadialWheelSpoke } from '../ui/RadialWheel'
 
@@ -55,8 +54,7 @@ export default function ActionWheel({
   centreSlot,
 }: ActionWheelProps) {
   const navigate = useNavigate()
-  const toast = useToast()
-  const logCare = useLogCare(plant?.id)
+  const logQuickCare = useQuickCare(plant)
   const { openPicker } = usePhotoPicker(plant?.id)
   // Mobile: viewport-centred dialog (mockup 18). Desktop: anchored to
   // clicked element. Breakpoint matches Tailwind `md` so the wheel
@@ -112,13 +110,11 @@ export default function ActionWheel({
     if (!plant) return
 
     if (spokeId === 'water') {
-      logCare.mutate({ care_type: 'watering' })
-      toast.success(`Watered ${plant.nickname} 💧`)
+      logQuickCare('watering')
       return
     }
     if (spokeId === 'feed') {
-      logCare.mutate({ care_type: 'feeding' })
-      toast.success(`Fed ${plant.nickname} 🌱`)
+      logQuickCare('feeding')
       return
     }
     if (spokeId === 'photo') {
