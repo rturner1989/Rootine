@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
+import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { passwordUpdateResponseSchema, type User, userSchema } from '../types/user'
 
@@ -34,7 +35,7 @@ export function useProfile() {
 // the one write.
 function useProfileWriteback() {
   const queryClient = useQueryClient()
-  return (profile: User) => queryClient.setQueryData(queryKeys.profile, profile)
+  return (profile: User) => writeProfile(queryClient, profile)
 }
 
 // Notification preferences gate what the notifications endpoint returns,

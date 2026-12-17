@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useEffect, useMemo, useStat
 import { z } from 'zod'
 import { disconnectCable } from '../api/cable'
 import { request, setAccessToken } from '../api/client'
+import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { authResponseSchema, tokenResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
@@ -103,10 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     enabled: false,
   })
 
-  const seedProfile = useCallback(
-    (profile: User | null) => queryClient.setQueryData(queryKeys.profile, profile),
-    [queryClient],
-  )
+  const seedProfile = useCallback((profile: User | null) => writeProfile(queryClient, profile), [queryClient])
 
   const refreshToken = useCallback(async () => {
     try {
