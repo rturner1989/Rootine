@@ -65,9 +65,11 @@ export default function SpaceFormDialog({
 
   const savedEnv = initEnv(space)
   const envChanged = (Object.keys(savedEnv) as (keyof SpaceEnv)[]).some((key) => env[key] !== savedEnv[key])
+  const plantsCount = space?.plants_count ?? 0
+  const plantsPhrase = plantsCount === 1 ? 'the plant' : `the ${pluralize(plantsCount, 'plant')}`
   const rescheduleHint =
-    isEdit && showEnvironment && envChanged && space && space.plants_count > 0
-      ? `Saving re-plans watering and feeding for ${space.plants_count === 1 ? 'the plant' : `the ${pluralize(space.plants_count, 'plant')}`} in this space.`
+    isEdit && showEnvironment && envChanged && plantsCount > 0
+      ? `Saving re-plans watering and feeding for ${plantsPhrase} in this space.`
       : null
 
   const { data: presets = [] } = useSpacePresets({ enabled: !isEdit })
