@@ -1,6 +1,6 @@
 import type { Subscription } from '@rails/actioncable'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cableConsumer } from '../api/cable'
 import { queryKeys } from '../api/queryKeys'
 import { useToast } from '../context/ToastContext'
@@ -26,19 +26,18 @@ export default function AchievementsListener() {
   const toast = useToast()
   const subscriptionRef = useRef<Subscription | null>(null)
   const subscribedUserRef = useRef<number | null>(null)
-  const receivedRef = useRef<((achievement: unknown) => void) | null>(null)
   const [connected, setConnected] = useState(false)
 
-  // Latest received-handler in a ref so the subscription's callback
-  // always reads fresh closures (toast / queryClient) without us
-  // having to recreate the subscription on every render.
+  // An Effect Event, so the long-lived subscription's callback always
+  // reads fresh closures (toast / queryClient) without us having to
+  // recreate the subscription on every render.
   //
   // The broadcast is treated as a signal, not a trusted payload — a
   // schema mismatch here must never take out invalidateQueries with it,
   // or the bell/achievements list stop refreshing along with the toast.
   // The REST-backed unseen/achievements fetches (already schema-checked)
   // stay the source of truth either way.
-  receivedRef.current = (payload: unknown) => {
+  const onAchievement = useEffectEvent((payload: unknown) => {
     const result = achievementSchema.safeParse(payload)
     if (result.success) {
       const achievement = result.data
@@ -51,7 +50,7 @@ export default function AchievementsListener() {
       console.error('AchievementsListener: malformed AchievementsChannel broadcast', result.error, payload)
     }
     queryClient.invalidateQueries({ queryKey: queryKeys.achievements.all })
-  }
+  })
 
   useEffect(() => {
     if (!userId) return
@@ -66,7 +65,7 @@ export default function AchievementsListener() {
     subscriptionRef.current = consumer.subscriptions.create('AchievementsChannel', {
       connected: () => setConnected(true),
       disconnected: () => setConnected(false),
-      received: (achievement) => receivedRef.current?.(achievement),
+      received: (achievement) => onAchievement(achievement),
     })
     subscribedUserRef.current = userId
   }, [userId])

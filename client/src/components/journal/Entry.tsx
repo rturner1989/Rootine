@@ -1,4 +1,3 @@
-import { memo } from 'react'
 import type { JournalEntry, JournalKind } from '../../types/journal'
 import PlantAvatar from '../plants/Avatar'
 
@@ -107,4 +106,4 @@ function Entry({ entry }: EntryProps) {
   )
 }
 
-export default memo(Entry)
+export default Entry

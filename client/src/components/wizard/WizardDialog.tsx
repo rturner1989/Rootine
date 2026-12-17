@@ -93,15 +93,18 @@ export default function WizardDialog<Result = unknown>({
     }
 
     setSubmitting(true)
+    let completedResult: Result | null | undefined
     try {
-      const completedResult = await onComplete()
-      if (completedResult == null) return
-
-      if (completion) setResult(completedResult)
-      else onClose()
-    } finally {
+      completedResult = await onComplete()
+    } catch (error) {
       setSubmitting(false)
+      throw error
     }
+    setSubmitting(false)
+    if (completedResult == null) return
+
+    if (completion) setResult(completedResult)
+    else onClose()
   }
 
   return (

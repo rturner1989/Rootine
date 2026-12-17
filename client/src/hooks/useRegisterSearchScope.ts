@@ -14,8 +14,8 @@ type UseRegisterSearchScopeOptions = {
 // page reverts the chrome to inactive.
 //
 // Keep `placeholder` and `onClearAll` referentially stable across
-// renders — pass primitive strings and stable functions, or wrap with
-// useCallback if the handler closes over changing state. An unstable
+// renders — pass primitive strings and plain functions, which the React
+// Compiler keeps stable until what they close over changes. An unstable
 // scope object would re-register every render and reset the query.
 export function useRegisterSearchScope({
   placeholder,

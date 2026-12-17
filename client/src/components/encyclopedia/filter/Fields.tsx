@@ -1,4 +1,3 @@
-import { memo } from 'react'
 import Action from '../../ui/Action'
 import Heading from '../../ui/Heading'
 import { DIFFICULTY_OPTIONS, type EncyclopediaFilterState, LIGHT_OPTIONS } from './config'
@@ -18,7 +17,7 @@ type FilterOption = { value: string; label: string; emoji: string }
 // The three Encyclopedia filter sections — Pet safety (single toggle),
 // Difficulty and Light (multi chips) — shared by the popover and dialog
 // panels via FilterControl's renderFields slot.
-const Fields = memo(function Fields({ draft, toggleValue, setValue }: FieldsProps) {
+function Fields({ draft, toggleValue, setValue }: FieldsProps) {
   return (
     <>
       <Heading as="h5" variant="eyebrow" className="text-ink-softer mb-2">
@@ -51,7 +50,7 @@ const Fields = memo(function Fields({ draft, toggleValue, setValue }: FieldsProp
       </div>
     </>
   )
-})
+}
 
 function renderChip(
   axisId: 'difficulty' | 'light',

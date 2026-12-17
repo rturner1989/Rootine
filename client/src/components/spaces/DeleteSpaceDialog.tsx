@@ -33,12 +33,12 @@ export default function DeleteSpaceDialog({ space, open, onClose, onDeleted }: D
     if (!typedMatches) return
     try {
       await deleteSpace.mutateAsync(space.id)
-      toast.success(`Deleted ${displayName}`)
-      onDeleted?.(space)
     } catch (error) {
       toast.error(`Couldn't delete ${displayName}`)
       throw error
     }
+    toast.success(`Deleted ${displayName}`)
+    onDeleted?.(space)
   }
 
   const message = requiresTypedConfirm

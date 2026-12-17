@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
@@ -80,38 +80,16 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     if (presetsError) toast.error(presetsError.message)
   }, [presetsError, toast])
 
-  const presetsByCategory = useMemo(() => {
-    const grouped: Record<SpaceCategory, SpacePreset[]> = { indoor: [], outdoor: [] }
-    for (const preset of presets) {
-      const bucket = grouped[preset.category]
-      if (bucket) bucket.push(preset)
-    }
-    return grouped
-  }, [presets])
+  const presetsByCategory = groupPresetsByCategory(presets)
+  const customSpaces = presetsLoaded ? customSpaceNames(presets, allSpaces, pendingCustom) : []
+  const customIconByName = iconsByName(allSpaces, pendingCustom)
 
-  const customSpaces = useMemo(() => {
-    if (!presetsLoaded) return []
-
-    const presetNames = new Set(presets.map((preset) => preset.name))
-    const serverCustomNames = allSpaces.filter((space) => !presetNames.has(space.name)).map((space) => space.name)
-    const pendingNames = pendingCustom.map((entry) => entry.name)
-    return Array.from(new Set([...serverCustomNames, ...pendingNames]))
-  }, [allSpaces, pendingCustom, presets, presetsLoaded])
-
-  const customIconByName = useMemo(() => {
-    const map = new Map<string, SpaceIcon | '' | null>()
-    for (const space of allSpaces) map.set(space.name, space.icon)
-    for (const entry of pendingCustom) map.set(entry.name, entry.icon)
-    return map
-  }, [allSpaces, pendingCustom])
-
-  const selectedSpaceSet = useMemo(() => new Set(selectedSpaces), [selectedSpaces])
+  const selectedSpaceSet = new Set(selectedSpaces)
 
   // Unselecting archives the space, and the server refuses to archive one
   // that holds plants, so these stay selected.
-  const spaceNamesWithPlants = useMemo(
-    () => new Set(allSpaces.filter((space) => !space.archived_at && space.plants_count > 0).map((space) => space.name)),
-    [allSpaces],
+  const spaceNamesWithPlants = new Set(
+    allSpaces.filter((space) => !space.archived_at && space.plants_count > 0).map((space) => space.name),
   )
   const keptSelectedReasonId = useId()
 
@@ -133,8 +111,8 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     setPendingCustom((prev) => [...prev, { name, category, icon }])
   }
 
-  const pendingCustomNames = useMemo(() => new Set(pendingCustom.map((entry) => entry.name)), [pendingCustom])
-  const serverByName = useMemo(() => new Map(allSpaces.map((space) => [space.name, space])), [allSpaces])
+  const pendingCustomNames = new Set(pendingCustom.map((entry) => entry.name))
+  const serverByName = new Map(allSpaces.map((space) => [space.name, space]))
 
   function canRemoveCustom(name: string) {
     if (pendingCustomNames.has(name)) return true
@@ -294,4 +272,27 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
       />
     </>
   )
+}
+
+function groupPresetsByCategory(presets: SpacePreset[]): Record<SpaceCategory, SpacePreset[]> {
+  const grouped: Record<SpaceCategory, SpacePreset[]> = { indoor: [], outdoor: [] }
+  for (const preset of presets) {
+    const bucket = grouped[preset.category]
+    if (bucket) bucket.push(preset)
+  }
+  return grouped
+}
+
+function customSpaceNames(presets: SpacePreset[], allSpaces: Space[], pendingCustom: PendingCustomSpace[]): string[] {
+  const presetNames = new Set(presets.map((preset) => preset.name))
+  const serverCustomNames = allSpaces.filter((space) => !presetNames.has(space.name)).map((space) => space.name)
+  const pendingNames = pendingCustom.map((entry) => entry.name)
+  return Array.from(new Set([...serverCustomNames, ...pendingNames]))
+}
+
+function iconsByName(allSpaces: Space[], pendingCustom: PendingCustomSpace[]): Map<string, SpaceIcon | '' | null> {
+  const iconByName = new Map<string, SpaceIcon | '' | null>()
+  for (const space of allSpaces) iconByName.set(space.name, space.icon)
+  for (const entry of pendingCustom) iconByName.set(entry.name, entry.icon)
+  return iconByName
 }

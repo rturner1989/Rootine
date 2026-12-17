@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 
 const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
 
@@ -57,43 +57,40 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', handleKey)
   }, [isActive])
 
-  const registerScope = useCallback((nextScope: SearchScope) => {
+  const registerScope = (nextScope: SearchScope) => {
     setScope(nextScope)
     return () => {
       setScope((current) => (current === nextScope ? null : current))
       setQuery('')
       setMobileDrawerOpen(false)
     }
-  }, [])
+  }
 
-  const clearAll = useCallback(() => {
+  const clearAll = () => {
     setQuery('')
     scope?.onClearAll?.()
-  }, [scope])
+  }
 
-  const openMobileDrawer = useCallback(() => setMobileDrawerOpen(true), [])
-  const closeMobileDrawer = useCallback(() => {
+  const openMobileDrawer = () => setMobileDrawerOpen(true)
+  const closeMobileDrawer = () => {
     setMobileDrawerOpen(false)
     setQuery('')
-  }, [])
+  }
 
-  const actionsValue = useMemo(
-    () => ({
-      isActive,
-      placeholder: scope?.placeholder ?? DEFAULT_PLACEHOLDER,
-      hasFilterToClear: Boolean(scope?.hasFilterToClear),
-      renderResults: scope?.renderResults ?? null,
-      setQuery,
-      clearAll,
-      registerScope,
-      openMobileDrawer,
-      closeMobileDrawer,
-      sidebarInputRef,
-    }),
-    [isActive, scope, clearAll, registerScope, openMobileDrawer, closeMobileDrawer],
-  )
+  const actionsValue = {
+    isActive,
+    placeholder: scope?.placeholder ?? DEFAULT_PLACEHOLDER,
+    hasFilterToClear: Boolean(scope?.hasFilterToClear),
+    renderResults: scope?.renderResults ?? null,
+    setQuery,
+    clearAll,
+    registerScope,
+    openMobileDrawer,
+    closeMobileDrawer,
+    sidebarInputRef,
+  }
 
-  const stateValue = useMemo(() => ({ query, isMobileDrawerOpen }), [query, isMobileDrawerOpen])
+  const stateValue = { query, isMobileDrawerOpen }
 
   return (
     <SearchActionsContext.Provider value={actionsValue}>
