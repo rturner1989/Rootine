@@ -182,7 +182,9 @@ Prefetch only where a click is likely, the wait is visible, and the request can'
 
 - **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
 - **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, and does nothing on `(hover: none)` devices. `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
-- **Never prefetch anything that can call Perenual.** `GET /species/:id` runs `refresh_if_stale!`, and the client can't tell which species would refresh, so species detail isn't prefetched.
+- **Never prefetch anything that can call Perenual on hover.** `GET /species/:id` runs `refresh_if_stale!`, and the client can't tell which species would refresh. A species card fetches on **press** instead (`usePrefetchOnPress`, pointerdown or Enter): pressing is commitment, so it spends nothing the click wouldn't.
+- **`useOpenWhenReady(query, to)`** keeps the current page on screen until the target's data is in (up to 400ms), then navigates, so the new page arrives with content rather than a blank frame or a skeleton that vanishes at once. Used on species cards; modified clicks still open a new tab.
+- **Pages render through `lazyPage`** (`pages/appPages.tsx`): plain `React.lazy` suspends on a page's first render even after its code was preloaded, which flashed the route fallback for a frame.
 
 ### Deferred rendering — `useDeferredValue` / `useTransition`
 
