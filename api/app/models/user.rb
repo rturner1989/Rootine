@@ -250,7 +250,7 @@ class User < ApplicationRecord
   # still carries anything the window has rolled off.
   #
   # Every notification read path goes through here: the drawer, the bell
-  # count and the seen-sweep must agree, or the badge counts rows the
+  # count and mark-all-read must agree, or the badge counts rows the
   # drawer won't show.
   def visible_notifications
     recent = notifications.where(read_at: NOTIFICATION_WINDOW.ago..).or(notifications.unread)
@@ -262,6 +262,19 @@ class User < ApplicationRecord
 
   def unread_notifications_count
     visible_notifications.unread.count
+  end
+
+  # The drawer loads only the newest rows, so the counts it shows come from
+  # here rather than from what it loaded.
+  def notification_counts
+    totals = visible_notifications.group(:type).count
+    unread = visible_notifications.unread.group(:type).count
+
+    {
+      unread_count: unread.values.sum,
+      week_count: visible_notifications.where(created_at: NOTIFICATION_WINDOW.ago..).count,
+      kind_counts: totals.to_h { |type, total| [ApplicationNotifier.kind_for(type), { total: total, unread: unread.fetch(type, 0) }] }
+    }
   end
 
   def vitality_percent

@@ -109,7 +109,9 @@ test.describe('Notifications drawer', () => {
   test('drawer renders grouped notifications and Mark all as read clears them', async ({ page }) => {
     const { email } = await registerUser(page, 'Group User')
     await completeOnboarding(page)
-    seedMilestonesForUser(email, 3)
+    // More than the drawer loads, so the counts and the bulk read must reach
+    // rows it never shows.
+    seedMilestonesForUser(email, 25)
     await page.reload()
 
     await page
@@ -122,10 +124,15 @@ test.describe('Notifications drawer', () => {
     await expect(drawer.getByRole('heading', { name: 'Achievements' })).toBeVisible()
     // Counter line is "{N} unread · {N} this week" — the · disambiguates
     // from sr-only "N unread" copy on the group badge + live region.
-    await expect(drawer.getByText(/3 unread · /)).toBeVisible()
+    await expect(drawer.getByText('25 unread · 25 this week')).toBeVisible()
 
+    const patches: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH') patches.push(new URL(request.url()).pathname)
+    })
     await drawer.getByRole('button', { name: 'Mark all as read' }).click()
-    await expect(drawer.getByText(/0 unread · /)).toBeVisible()
+    await expect(drawer.getByText(/^0 unread · /)).toBeVisible()
+    expect(patches).toEqual(['/api/v1/notifications/read_all'])
   })
 
   test('view all expands a group, back arrow returns to index', async ({ page }) => {

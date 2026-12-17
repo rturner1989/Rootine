@@ -1,12 +1,27 @@
 {
   "unread_count": 0,
+  "week_count": 0,
+  "kind_counts": {
+    "achievement": {
+      "total": 3,
+      "unread": 0
+    },
+    "care_due_feed": {
+      "total": 3,
+      "unread": 0
+    },
+    "care_due_water": {
+      "total": 5,
+      "unread": 0
+    }
+  },
   "notifications": [
     {
       "id": 563,
       "kind": "achievement",
       "title": "Achievement unlocked",
       "meta": "\u2b50 7-day visit streak",
-      "url": null,
+      "url": "/journal?kinds=achievement",
       "params": {
         "url": null,
         "emoji": "\u2b50",
@@ -15,7 +30,6 @@
         "achievement_id": 334
       },
       "read_at": "2026-06-03T13:54:02.353Z",
-      "seen_at": "2026-06-03T13:53:52.642Z",
       "created_at": "2026-05-24T11:56:08.302Z"
     },
     {
@@ -30,7 +44,6 @@
         "plant_nickname": "Spider Plant"
       },
       "read_at": "2026-05-21T08:08:10.675Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.930Z"
     },
     {
@@ -45,7 +58,6 @@
         "plant_nickname": "Spider Plant"
       },
       "read_at": "2026-05-21T08:08:10.677Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.924Z"
     },
     {
@@ -60,7 +72,6 @@
         "plant_nickname": "Snake Plant"
       },
       "read_at": "2026-05-21T08:08:10.702Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.919Z"
     },
     {
@@ -75,7 +86,6 @@
         "plant_nickname": "Monstera Deliciosa"
       },
       "read_at": "2026-05-21T08:08:10.717Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.913Z"
     },
     {
@@ -90,7 +100,6 @@
         "plant_nickname": "Monstera Deliciosa"
       },
       "read_at": "2026-05-21T08:08:10.718Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.907Z"
     },
     {
@@ -105,7 +114,6 @@
         "plant_nickname": "desert rose"
       },
       "read_at": "2026-05-21T08:08:10.735Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.902Z"
     },
     {
@@ -120,7 +128,6 @@
         "plant_nickname": "Aloe Vera"
       },
       "read_at": "2026-05-21T08:08:10.746Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.898Z"
     },
     {
@@ -135,7 +142,6 @@
         "plant_nickname": "Aloe Vera"
       },
       "read_at": "2026-05-21T08:08:10.748Z",
-      "seen_at": "2026-05-21T08:08:05.329Z",
       "created_at": "2026-05-21T07:00:09.892Z"
     },
     {
@@ -143,7 +149,7 @@
       "kind": "achievement",
       "title": "Achievement unlocked",
       "meta": "\ud83d\udca7 First care logged",
-      "url": null,
+      "url": "/journal?kinds=achievement",
       "params": {
         "url": null,
         "emoji": "\ud83d\udca7",
@@ -152,7 +158,6 @@
         "achievement_id": 95
       },
       "read_at": "2026-05-13T10:35:17.249Z",
-      "seen_at": "2026-05-13T10:35:14.956Z",
       "created_at": "2026-05-13T10:34:39.915Z"
     },
     {
@@ -160,7 +165,7 @@
       "kind": "achievement",
       "title": "Achievement unlocked",
       "meta": "\ud83c\udf31 First plant added",
-      "url": null,
+      "url": "/journal?kinds=achievement",
       "params": {
         "url": null,
         "emoji": "\ud83c\udf31",
@@ -169,7 +174,6 @@
         "achievement_id": 1
       },
       "read_at": "2026-05-11T10:26:17.145Z",
-      "seen_at": "2026-05-11T10:17:42.888Z",
       "created_at": "2026-05-11T10:17:27.978Z"
     }
   ]

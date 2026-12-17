@@ -1,9 +1,9 @@
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion, type Transition, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
-import { useMarkNotificationRead, useNotifications, useNotificationsSeen } from '../hooks/useNotifications'
+import { useEffect, useState } from 'react'
+import { useMarkAllNotificationsRead, useNotifications } from '../hooks/useNotifications'
 import { useNotificationsContext } from '../hooks/useNotificationsContext'
-import type { AppNotification } from '../types/notification'
+import type { AppNotification, NotificationsResponse } from '../types/notification'
 import { NOTIFICATION_FAMILIES } from '../utils/notificationFamilies'
 import NotificationItem from './notifications/NotificationItem'
 import Action from './ui/Action'
@@ -41,10 +41,16 @@ const FALLBACK_GROUP: NotificationGroupMeta = {
   iconClass: 'bg-mint text-emerald',
 }
 
+type GroupCount = { total: number; unread: number }
+
+function groupFor(kind: string): NotificationGroupMeta {
+  return GROUPS.find((candidate) => candidate.kinds.has(kind)) ?? FALLBACK_GROUP
+}
+
 function groupNotifications(notifications: AppNotification[]) {
   const buckets = new Map<string, { group: NotificationGroupMeta; items: AppNotification[] }>()
   for (const notification of notifications) {
-    const group = GROUPS.find((candidate) => candidate.kinds.has(notification.kind)) ?? FALLBACK_GROUP
+    const group = groupFor(notification.kind)
     const bucket = buckets.get(group.key) ?? { group, items: [] }
     bucket.items.push(notification)
     buckets.set(group.key, bucket)
@@ -52,30 +58,32 @@ function groupNotifications(notifications: AppNotification[]) {
   return Array.from(buckets.values())
 }
 
-// Mirrors User::NOTIFICATION_WINDOW — the server rolls read notifications
-// off after this, so a calendar-week tally would report "0 this week" on a
-// Monday above a drawer still holding six days of rows. Unread rows are
-// exempt from the roll-off server-side and so can sit outside this count;
-// the unread tally beside it is what speaks for those.
-const WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-
-function weekCount(notifications: AppNotification[]) {
-  const cutoff = Date.now() - WINDOW_MS
-  return notifications.filter((notification) => new Date(notification.created_at).getTime() >= cutoff).length
+function countsByGroup(kindCounts: NotificationsResponse['kind_counts']) {
+  const counts = new Map<string, GroupCount>()
+  for (const [kind, count] of Object.entries(kindCounts)) {
+    const key = groupFor(kind).key
+    const running = counts.get(key) ?? { total: 0, unread: 0 }
+    counts.set(key, { total: running.total + count.total, unread: running.unread + count.unread })
+  }
+  return counts
 }
 
 type NotificationGroupProps = {
   group: NotificationGroupMeta
   items: AppNotification[]
+  count: GroupCount
   onViewAll: () => void
   onClose: () => void
   capped: boolean
 }
 
-function NotificationGroup({ group, items, onViewAll, onClose, capped }: NotificationGroupProps) {
-  const groupUnread = items.filter((item) => !item.read_at).length
+function NotificationGroup({ group, items, count, onViewAll, onClose, capped }: NotificationGroupProps) {
+  const groupUnread = count.unread
   const visibleItems = capped ? items.slice(0, MAIN_VIEW_CAP) : items
-  const hasHiddenInCapped = items.length > MAIN_VIEW_CAP
+  const hasHiddenInCapped = count.total > MAIN_VIEW_CAP
+  // The drawer loads only the newest page, so an expanded group can hold
+  // fewer rows than its count.
+  const olderNotLoaded = !capped && count.total > items.length
   // Cap total stagger time so a 25-item expand doesn't take 1.5s. With
   // many items the per-item gap shrinks; with few it stays generous.
   const hiddenItemCount = Math.max(items.length - MAIN_VIEW_CAP, 0)
@@ -113,7 +121,7 @@ function NotificationGroup({ group, items, onViewAll, onClose, capped }: Notific
       // fades. The wrapping AnimatePresence's own initial={false} keeps
       // this from firing when the drawer first opens.
       initial={{ opacity: 0 }}
-      viewAll={hasHiddenInCapped ? { count: items.length, onClick: onViewAll } : null}
+      viewAll={hasHiddenInCapped ? { count: count.total, onClick: onViewAll } : null}
     >
       <ul className="flex flex-col gap-0.5">
         <AnimatePresence initial={false}>
@@ -147,6 +155,11 @@ function NotificationGroup({ group, items, onViewAll, onClose, capped }: Notific
           })}
         </AnimatePresence>
       </ul>
+      {olderNotLoaded && (
+        <p className="px-2 pt-2 text-[11px] text-ink-softer">
+          Showing the latest {items.length} of {count.total}.
+        </p>
+      )}
     </DialogCard>
   )
 }
@@ -154,8 +167,7 @@ function NotificationGroup({ group, items, onViewAll, onClose, capped }: Notific
 export default function NotificationsDrawer() {
   const { open, closeDrawer } = useNotificationsContext()
   const { data, isLoading, isError, refetch } = useNotifications()
-  const markSeen = useNotificationsSeen()
-  const markRead = useMarkNotificationRead()
+  const markAllRead = useMarkAllNotificationsRead()
   const [viewKey, setViewKey] = useState<string | null>(null)
   // Header swap lags the body — title + back-arrow change once items
   // have settled, so the eye finishes on the body content rather than
@@ -174,33 +186,16 @@ export default function NotificationsDrawer() {
     return () => clearTimeout(handle)
   }, [viewKey])
 
-  // useMutation rebuilds its return object on every render but the
-  // underlying mutate function is stable. Cache it in a ref so the
-  // open-effect's dep array can be a primitive and the mark-seen call
-  // only fires when open flips to true.
-  const markSeenRef = useRef(markSeen.mutate)
-  markSeenRef.current = markSeen.mutate
-
   useEffect(() => {
-    if (!open) {
-      setViewKey(null)
-      return
-    }
-    markSeenRef.current()
+    if (!open) setViewKey(null)
   }, [open])
 
   const notifications = data?.notifications ?? []
   const unreadCount = data?.unread_count ?? 0
   const grouped = groupNotifications(notifications)
-  const week = weekCount(notifications)
+  const groupCounts = countsByGroup(data?.kind_counts ?? {})
   const expandedGroup = viewKey ? grouped.find((entry) => entry.group.key === viewKey) : null
   const headerGroup = headerKey ? grouped.find((entry) => entry.group.key === headerKey) : null
-
-  function handleMarkAllRead() {
-    for (const notification of notifications) {
-      if (!notification.read_at) markRead.mutate(notification.id)
-    }
-  }
 
   function renderBody() {
     if (isLoading) {
@@ -235,6 +230,7 @@ export default function NotificationsDrawer() {
             key={group.key}
             group={group}
             items={items}
+            count={groupCounts.get(group.key) ?? { total: items.length, unread: 0 }}
             capped={!expandedGroup}
             onViewAll={() => setViewKey(group.key)}
             onClose={closeDrawer}
@@ -285,17 +281,20 @@ export default function NotificationsDrawer() {
       </header>
 
       <p aria-live="polite" className="sr-only">
-        {unreadCount} unread {unreadCount === 1 ? 'notification' : 'notifications'}
+        {data && `${unreadCount} unread ${unreadCount === 1 ? 'notification' : 'notifications'}`}
       </p>
 
-      <div className="flex items-center justify-between px-4 pb-2.5 text-[11px] font-semibold text-ink-softer shrink-0">
-        <span>
-          {unreadCount} unread · {week} this week
-        </span>
+      <div className="flex items-center justify-between min-h-4 px-4 pb-2.5 text-[11px] font-semibold text-ink-softer shrink-0">
+        {data && (
+          <span>
+            {unreadCount} unread · {data.week_count} this week
+          </span>
+        )}
         {unreadCount > 0 && (
           <Action
             variant="unstyled"
-            onClick={handleMarkAllRead}
+            onClick={() => markAllRead.mutate()}
+            disabled={markAllRead.isPending}
             className="text-emerald font-bold underline decoration-dotted"
           >
             Mark all as read

@@ -23,7 +23,6 @@ const CARE_DUE: AppNotification = {
   url: '/plants/12',
   params: { plant_nickname: 'Monty' },
   read_at: null,
-  seen_at: null,
   created_at: '2026-09-11T09:00:00Z',
 }
 
