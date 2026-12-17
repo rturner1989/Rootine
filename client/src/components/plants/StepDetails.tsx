@@ -44,6 +44,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
   const [chosenSpaceId, setChosenSpaceId] = useState<number | null>(initialSpaceId)
   const [lastWateredAt, setLastWateredAt] = useState(today)
   const [lastFedAt, setLastFedAt] = useState(today)
+  const [acquiredAt, setAcquiredAt] = useState('')
 
   // Auto-pick the only available space once it loads. The initial
   // useState ran with an empty list when StepDetails mounted before
@@ -69,8 +70,8 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
       const trimmed = nickname.trim()
       if (!trimmed) throw new ValidationError({ nickname: 'Pick a nickname for your plant.' })
       if (!chosenSpaceId) throw new ValidationError({ space: 'Pick a space for this plant.' })
-      if (!lastWateredAt) throw new ValidationError({ last_watered_at: 'Pick when you last watered.' })
-      if (speciesFeeds && !lastFedAt) throw new ValidationError({ last_fed_at: 'Pick when you last fed.' })
+      if (!lastWateredAt) throw new ValidationError({ lastWateredAt: 'Pick when you last watered.' })
+      if (speciesFeeds && !lastFedAt) throw new ValidationError({ lastFedAt: 'Pick when you last fed.' })
 
       // Perenual results arrive with id=null. Hydrate via the show endpoint
       // first — the controller persists the Perenual row on first call.
@@ -92,6 +93,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
         nickname: trimmed,
         last_watered_at: lastWateredAt,
         last_fed_at: speciesFeeds ? lastFedAt : null,
+        acquired_at: acquiredAt || null,
       })
       onSubmitSuccess(plant)
     },
@@ -156,7 +158,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
           onChange={(event) => setLastWateredAt(event.target.value)}
           max={today}
           required
-          error={fieldErrors.last_watered_at}
+          error={fieldErrors.lastWateredAt}
         />
 
         {speciesFeeds && (
@@ -166,9 +168,18 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
             onChange={(event) => setLastFedAt(event.target.value)}
             max={today}
             required
-            error={fieldErrors.last_fed_at}
+            error={fieldErrors.lastFedAt}
           />
         )}
+
+        <DateInput
+          label="When did you get it?"
+          value={acquiredAt}
+          onChange={(event) => setAcquiredAt(event.target.value)}
+          max={today}
+          hint="Optional. Leave blank if it's new today."
+          error={fieldErrors.acquiredAt}
+        />
       </Card.Body>
 
       <Card.Footer divider={false} className="flex gap-2.5">

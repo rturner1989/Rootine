@@ -120,6 +120,35 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_in_delta Time.zone.parse(fed).to_i, Time.zone.parse(json['last_fed_at']).to_i, 1
   end
 
+  test 'create stores acquired_at so the plant can predate the app' do
+    acquired = 2.years.ago.to_date
+
+    post api_v1_plants_path, headers: auth_headers(@user),
+      params: { plant: { space_id: @space.id, species_id: @species.id, nickname: 'Heirloom', acquired_at: acquired.iso8601 } },
+      as: :json
+
+    assert_response :created
+    assert_equal acquired.iso8601, response.parsed_body['acquired_at']
+  end
+
+  test 'create with a blank acquired_at leaves it unset' do
+    post api_v1_plants_path, headers: auth_headers(@user),
+      params: { plant: { space_id: @space.id, species_id: @species.id, nickname: 'Brand New', acquired_at: nil } },
+      as: :json
+
+    assert_response :created
+    assert_nil response.parsed_body['acquired_at']
+  end
+
+  test 'create rejects a future acquired_at' do
+    post api_v1_plants_path, headers: auth_headers(@user),
+      params: { plant: { space_id: @space.id, species_id: @species.id, nickname: 'Not Yet', acquired_at: (Date.current + 1).iso8601 } },
+      as: :json
+
+    assert_response :unprocessable_content
+    assert_equal ["can't be in the future"], response.parsed_body['errors']['acquired_at']
+  end
+
   test 'create rejects future-dated last_watered_at' do
     post api_v1_plants_path, headers: auth_headers(@user),
       params: {
@@ -318,6 +347,30 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_content
     assert response.parsed_body['errors']['last_watered_at'].present?
+  end
+
+  test 'update rejects a future acquired_at' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { acquired_at: (Date.current + 1).iso8601 } }, as: :json
+
+    assert_response :unprocessable_content
+    assert_equal ["can't be in the future"], response.parsed_body['errors']['acquired_at']
+  end
+
+  test 'update sets and clears acquired_at' do
+    acquired = 3.years.ago.to_date
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { acquired_at: acquired.iso8601 } }, as: :json
+
+    assert_response :ok
+    assert_equal acquired, @plant.reload.acquired_at
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { acquired_at: nil } }, as: :json
+
+    assert_response :ok
+    assert_nil @plant.reload.acquired_at
   end
 
   test 'update rejects a last_watered_at older than 12 months' do

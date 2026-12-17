@@ -123,10 +123,18 @@ class JournalStream
     paged(photo_scope, :taken_at).includes(plant: :species).map { |photo| photo_entry(photo) }
   end
 
+  # An acquisition's occurred_at is midnight of its date, so a cursor later
+  # that same day still has it ahead; only a cursor at exactly midnight has
+  # already passed it.
   private def acquisition_entries
     scope = acquisition_scope
-    scope = scope.where(acquired_at: ...@before.to_date) if @before
+    scope = scope.where(acquired_at: ..last_acquisition_date_before_cursor) if @before
     scope.includes(:species).order(acquired_at: :desc).limit(@limit).map { |plant| acquisition_entry(plant) }
+  end
+
+  private def last_acquisition_date_before_cursor
+    cursor_date = @before.to_date
+    @before == @before.beginning_of_day ? cursor_date.prev_day : cursor_date
   end
 
   private def achievement_entries

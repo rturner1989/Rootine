@@ -66,8 +66,8 @@ export default function PlantFormDialog({
         throw new ValidationError({ nickname: `"${trimmed}" is already in your list — pick a different name.` })
       }
       if (!chosenSpaceId) throw new ValidationError({ space: 'Pick a space for this plant.' })
-      if (!lastWateredAt) throw new ValidationError({ last_watered_at: 'Pick when you last watered.' })
-      if (speciesFeeds && !lastFedAt) throw new ValidationError({ last_fed_at: 'Pick when you last fed.' })
+      if (!lastWateredAt) throw new ValidationError({ lastWateredAt: 'Pick when you last watered.' })
+      if (speciesFeeds && !lastFedAt) throw new ValidationError({ lastFedAt: 'Pick when you last fed.' })
 
       await onAdd({
         species,
@@ -140,7 +140,7 @@ export default function PlantFormDialog({
             onChange={(event) => setLastWateredAt(event.target.value)}
             max={today}
             required
-            error={fieldErrors.last_watered_at}
+            error={fieldErrors.lastWateredAt}
           />
 
           {speciesFeeds && (
@@ -150,7 +150,7 @@ export default function PlantFormDialog({
               onChange={(event) => setLastFedAt(event.target.value)}
               max={today}
               required
-              error={fieldErrors.last_fed_at}
+              error={fieldErrors.lastFedAt}
             />
           )}
         </Card.Body>
