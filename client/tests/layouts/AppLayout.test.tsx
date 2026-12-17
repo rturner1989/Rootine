@@ -116,17 +116,18 @@ describe('AppLayout page transitions', () => {
     expect(opacityOf(routePageOf('Journal page'))).toBeLessThan(0.1)
   })
 
-  // A sideways tab switch has nothing to say, so the old page must not linger
-  // and overlap the new one; only a slide gets a visible exit.
-  it('drops the old page at once on a same-depth switch, while a slide keeps its exit', async () => {
-    const sideways = renderAt('/')
-    await sideways.navigate('/journal')
+  it('drops the old page at once on a sideways switch', async () => {
+    const { navigate } = renderAt('/')
+    await navigate('/journal')
     await waitFor(() => expect(screen.queryByText('Today page')).not.toBeInTheDocument(), { timeout: 60 })
-    cleanup()
+  })
 
-    const deeper = renderAt('/house')
-    await deeper.navigate('/plants/1')
-    expect(screen.getByText('House page')).toBeInTheDocument()
+  // A slide only moves the arriving page: two pages sliding past each other
+  // read as a glitch on busy screens like the Encyclopedia grid.
+  it('drops the old page at once when sliding deeper, so the two never overlap', async () => {
+    const { navigate } = renderAt('/house')
+    await navigate('/plants/1')
+    await waitFor(() => expect(screen.queryByText('House page')).not.toBeInTheDocument(), { timeout: 60 })
   })
 
   it("shows a page outline, not a spinner, while a page's code is still loading", async () => {

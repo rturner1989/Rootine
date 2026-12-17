@@ -78,9 +78,10 @@ function slideOffset({ direction, reduceMotion }: PageMotion): number {
   return ENTRY_OFFSET[direction]
 }
 
-// A slide carries meaning (deeper or back up), so it gets the time to read.
-// A sideways tab switch carries none: the old page goes at once and the new
-// one only fades in briefly, or the overlap reads as sluggish.
+// Only the arriving page moves: the old one goes at once in every direction,
+// because two pages overlapping mid-slide read as a glitch. A slide carries
+// meaning (deeper or back up), so it gets the time to read; a sideways tab
+// switch carries none and only fades in briefly.
 function isSlide(pageMotion: PageMotion): boolean {
   return slideOffset(pageMotion) !== 0
 }
@@ -92,13 +93,9 @@ const pageVariants: Variants = {
     x: 0,
     transition: { duration: isSlide(pageMotion) ? 0.2 : 0.1, ease: 'easeOut' },
   }),
-  exit: (pageMotion: PageMotion) => ({
-    opacity: 0,
-    x: -slideOffset(pageMotion),
-    // 0.01, not 0: in the browser Motion treats a zero duration as unset and
-    // falls back to its default, so the old tab page lingered ~150ms.
-    transition: { duration: isSlide(pageMotion) ? 0.15 : 0.01, ease: 'easeIn' },
-  }),
+  // 0.01, not 0: in the browser Motion treats a zero duration as unset and
+  // falls back to its default, which left the old page lingering ~150ms.
+  exit: { opacity: 0, transition: { duration: 0.01 } },
 }
 
 type RoutePageProps = { pageMotion: PageMotion; children: ReactNode; ref?: Ref<HTMLDivElement> }
