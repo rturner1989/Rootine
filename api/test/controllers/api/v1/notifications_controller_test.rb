@@ -68,6 +68,7 @@ class Api::V1::NotificationsControllerTest < ActionDispatch::IntegrationTest
     patch api_v1_notification_path(notification), headers: auth_headers(@other_user), as: :json
 
     assert_response :not_found
+    assert_equal({ 'error' => 'Not found' }, response.parsed_body)
   end
 
   test 'index hides a family the user has muted, and restores it when unmuted' do

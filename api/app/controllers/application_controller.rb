@@ -1,28 +1,31 @@
 # frozen_string_literal: true
 
-# Controller hierarchy:
+# Controller hierarchy (lib/rubocop/cop/plantcare forbids skip_before_action,
+# so a controller that must not authenticate inherits from this class
+# directly rather than opting out further down):
 #
-#   ApplicationController (cookies, authenticatable concern — no auth enforced)
-#     ├── Api::V1::BaseController (before_action :authenticate! — all protected resources)
-#     │   ├── SpacesController
-#     │   ├── PlantsController
-#     │   ├── SpeciesController
-#     │   ├── DashboardController
-#     │   ├── ProfilesController
-#     │   │
-#     │   ├── Api::V1::Profile::PasswordsController (nested password resource)
-#     │   │
-#     │   └── Api::V1::Plants::PlantScopedController (before_action :set_plant — nested plant resources)
+#   ApplicationController (cookies, Authenticatable, RecordNotFound → 404; no auth enforced)
+#     ├── Api::V1::BaseController (authenticate! + daily login touch)
+#     │   ├── every authenticated resource (Spaces, Plants, Species, Journal, Profiles, …)
+#     │   ├── Spaces::ArchivesController, Profile::PasswordsController, … (nested, scope in their own before_action)
+#     │   └── Plants::PlantScopedController (set_plant from params[:plant_id])
 #     │       ├── CareLogsController
 #     │       └── PlantPhotosController
 #     │
-#     ├── Api::V1::AuthController (shared token issuance + user JSON — unauthenticated)
-#     │   ├── RegistrationsController (POST /registration)
-#     │   └── SessionsController (POST/DELETE /session)
+#     ├── Api::V1::AuthController (token issuance + user JSON)
+#     │   ├── RegistrationsController
+#     │   └── SessionsController
 #     │
-#     └── Api::V1::TokensController (refresh token exchange — standalone, unauthenticated)
+#     ├── Api::V1::PasswordResetsController (emailed-token reset)
+#     └── Api::V1::TokensController (refresh-cookie exchange)
 #
 class ApplicationController < ActionController::API
   include ActionController::Cookies
   include Authenticatable
+
+  # Unscoped .find misses answer the same way as a scoped find_by miss, so
+  # a missing record and someone else's record stay indistinguishable.
+  rescue_from ActiveRecord::RecordNotFound do
+    render json: { error: 'Not found' }, status: :not_found
+  end
 end

@@ -125,6 +125,27 @@ class Api::V1::Plants::PlantPhotosControllerTest < ActionDispatch::IntegrationTe
     assert_response :unprocessable_content
   end
 
+  test 'cannot destroy another users photo through your own plant' do
+    janes_plant = Plant.create!(space: spaces(:janes_kitchen), species: species(:monstera), nickname: 'Janes Monstera')
+    photo = janes_plant.plant_photos.create!(image: fixture_image)
+
+    assert_no_difference('PlantPhoto.count') do
+      delete api_v1_plant_plant_photo_path(@plant, photo), headers: auth_headers(@user), as: :json
+    end
+
+    assert_response :not_found
+  end
+
+  test 'cannot destroy a photo of one of your plants through another of your plants' do
+    photo = plants(:spike).plant_photos.create!(image: fixture_image)
+
+    assert_no_difference('PlantPhoto.count') do
+      delete api_v1_plant_plant_photo_path(@plant, photo), headers: auth_headers(@user), as: :json
+    end
+
+    assert_response :not_found
+  end
+
   private def fixture_image
     fixture_file_upload('test_plant.jpg', 'image/jpeg')
   end

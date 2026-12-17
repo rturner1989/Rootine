@@ -20,8 +20,8 @@ class Api::V1::Profile::PasswordsControllerTest < ActionDispatch::IntegrationTes
       params: { current_password: 'wrong', user: { password: 'newpassword1', password_confirmation: 'newpassword1' } }, as: :json
 
     assert_response :unprocessable_content
-    json = response.parsed_body
-    assert_equal 'Current password is incorrect', json['error']
+    assert_equal ['is incorrect'], response.parsed_body['errors']['current_password']
+    assert @user.reload.authenticate('greenthumb99')
   end
 
   test 'update with mismatched confirmation fails' do

@@ -22,9 +22,11 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class RefreshToken < ApplicationRecord
+  TTL = 30.days
+
   belongs_to :user
 
-  def self.generate(user, expires_in: 30.days)
+  def self.generate(user, expires_in: TTL)
     raw_token = SecureRandom.urlsafe_base64(32)
     refresh_token = user.refresh_tokens.create!(
       token_digest: Digest::SHA256.hexdigest(raw_token),

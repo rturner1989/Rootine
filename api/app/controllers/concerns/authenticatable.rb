@@ -17,6 +17,15 @@ module Authenticatable
     end
   end
 
+  # A 422 on current_password, not a bare error, so the client lands it on
+  # that field.
+  private def require_current_password
+    return if current_user.authenticate(params[:current_password])
+
+    render json: { errors: { current_password: [I18n.t('activerecord.errors.models.user.attributes.current_password.incorrect')] } },
+      status: :unprocessable_content
+  end
+
   private def current_refresh_token
     RefreshToken.find_by_raw_token(cookies[:refresh_token])
   end
@@ -25,9 +34,9 @@ module Authenticatable
     cookies[:refresh_token] = {
       value: raw_token,
       httponly: true,
-      secure: Rails.env.production?,
+      secure: Rails.application.config.force_ssl,
       same_site: :lax,
-      expires: 30.days.from_now,
+      expires: RefreshToken::TTL.from_now,
       path: '/api/v1'
     }
   end

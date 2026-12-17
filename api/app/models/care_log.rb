@@ -77,9 +77,9 @@ class CareLog < ApplicationRecord
 
   private def check_care_logged_achievements
     CheckAchievementsJob.perform_later(
-      event: 'care_logged',
+      event: AchievementCatalogue::CARE_LOGGED,
       user_id: plant.user.id,
-      source_type: 'CareLog',
+      source_type: CareLog.name,
       source_id: id
     )
   end

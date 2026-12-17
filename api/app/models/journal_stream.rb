@@ -14,8 +14,11 @@
 class JournalStream
   include FeedFiltering
 
-  KINDS = %w[water feed photo achievement acquisition].freeze
-  CARE_KIND_BY_TYPE = { CareLog::WATERING => 'water', CareLog::FEEDING => 'feed' }.freeze
+  PHOTO = 'photo'
+  ACHIEVEMENT = 'achievement'
+  ACQUISITION = 'acquisition'
+  KINDS = [*CareSchedule::CARE_KINDS, PHOTO, ACHIEVEMENT, ACQUISITION].freeze
+  CARE_KIND_BY_TYPE = { CareLog::WATERING => CareSchedule::WATER, CareLog::FEEDING => CareSchedule::FEED }.freeze
 
   attr_reader :limit
 
@@ -62,9 +65,9 @@ class JournalStream
     [
       care_scope.pluck(:performed_at, :care_type)
                 .map { |performed_at, type| { occurred_at: performed_at, kind: CARE_KIND_BY_TYPE.fetch(type) } },
-      photo_scope.pluck(:taken_at).map { |taken_at| { occurred_at: taken_at, kind: 'photo' } },
-      acquisition_scope.pluck(:acquired_at).map { |acquired_at| { occurred_at: acquired_at.to_time, kind: 'acquisition' } },
-      achievement_scope.pluck(:earned_at).map { |earned_at| { occurred_at: earned_at, kind: 'achievement' } }
+      photo_scope.pluck(:taken_at).map { |taken_at| { occurred_at: taken_at, kind: PHOTO } },
+      acquisition_scope.pluck(:acquired_at).map { |acquired_at| { occurred_at: acquired_at.to_time, kind: ACQUISITION } },
+      achievement_scope.pluck(:earned_at).map { |earned_at| { occurred_at: earned_at, kind: ACHIEVEMENT } }
     ].flatten
   end
 
@@ -111,7 +114,7 @@ class JournalStream
     return @user.achievements.none unless kind_included?('achievement')
 
     scope = @user.achievements
-    scope = scope.where(source_type: 'Plant', source_id: @plant_ids) if @plant_ids
+    scope = scope.where(source_type: Plant.name, source_id: @plant_ids) if @plant_ids
     apply_date_range(scope, :earned_at)
   end
 
@@ -149,7 +152,7 @@ class JournalStream
       care_scope.group(:plant_id).count.each { |id, count| tally[id] += count }
       photo_scope.group(:plant_id).count.each { |id, count| tally[id] += count }
       acquisition_scope.pluck(:id).each { |id| tally[id] += 1 }
-      achievement_scope.where(source_type: 'Plant').group(:source_id).count.each { |id, count| tally[id] += count }
+      achievement_scope.where(source_type: Plant.name).group(:source_id).count.each { |id, count| tally[id] += count }
       tally.reject! { |id, _| id.nil? }
       tally
     end
@@ -208,7 +211,7 @@ class JournalStream
   private def photo_entry(photo)
     {
       id: "photo-#{photo.id}",
-      kind: 'photo',
+      kind: PHOTO,
       occurred_at: photo.taken_at,
       plant: plant_payload(photo.plant),
       caption: photo.caption,
@@ -219,7 +222,7 @@ class JournalStream
   private def acquisition_entry(plant)
     {
       id: "acquisition-#{plant.id}",
-      kind: 'acquisition',
+      kind: ACQUISITION,
       occurred_at: plant.acquired_at.to_time,
       plant: plant_payload(plant)
     }
@@ -229,7 +232,7 @@ class JournalStream
     source = achievement.source
     {
       id: "achievement-#{achievement.id}",
-      kind: 'achievement',
+      kind: ACHIEVEMENT,
       occurred_at: achievement.earned_at,
       label: achievement.label,
       emoji: achievement.emoji,

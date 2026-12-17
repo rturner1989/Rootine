@@ -7,7 +7,9 @@
 # (#care_due_between); this object just filters the plants, walks the kinds,
 # and stitches the results into the calendar payload.
 class CareSchedule
-  CARE_KINDS = %w[water feed].freeze
+  WATER = 'water'
+  FEED = 'feed'
+  CARE_KINDS = [WATER, FEED].freeze
 
   def initialize(user, from:, to:, plant_ids: nil, kinds: nil)
     @user = user

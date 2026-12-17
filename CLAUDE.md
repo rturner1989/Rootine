@@ -79,7 +79,15 @@ Then commit + PR. The order matters: gate → fix → lint → commit. Running t
 
 **After merge** — if the ticket touched a feature with a tech design doc, run `/sync-tech-design-doc` on it.
 
-**Parallel agents and worktrees** — the `api` container bind-mounts *this* checkout's `api/`, and every agent shares one test database. An agent in a separate worktree runs Rails tests against the wrong code. Build agents that touch `api/` run one at a time in the main checkout, each on its own branch.
+**Parallel agents and worktrees** — the default is working in the foreground in the main checkout. Worktrees and subagents are allowed whenever parallel work pays off. The one trap: the main stack's `api` container bind-mounts *this* checkout's `api/`, the dev server serves whatever is checked out here, and its agents share one test database. So a worktree that runs Rails tests, or needs a browser check, gets **its own isolated stack**:
+
+- `cp .env <worktree>/` and add a `docker-compose.<lane>.yml` beside it that overrides the ports with `!override` (for example api `3001:3000`, client `5174:5173`). Keep both files out of git (`.git/info/exclude`).
+- Run every compose command from the worktree with its own project name: `docker compose -p plantcare-<lane> -f docker-compose.yml -f docker-compose.<lane>.yml …`. The project name gives it separate Postgres, Redis and `node_modules` volumes. `./scripts/*.sh` call plain `docker compose`, which hits the main stack, so run their commands by hand with those flags.
+- Build a fresh database with `bin/rails db:schema:load` (development and test), then `db:seed`. Old migrations don't replay from scratch.
+- Browser-check it on `http://[::1]:<client port>`. Cookies ignore the port, so `localhost` and `127.0.0.1` would share the main stack's sessions.
+- Tear it down with `docker compose -p plantcare-<lane> … down -v`, then remove the worktree.
+
+Docs-only and read-only work needs no stack: a plain worktree is enough.
 
 ### Browser checks
 
