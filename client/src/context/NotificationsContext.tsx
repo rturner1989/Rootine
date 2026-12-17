@@ -1,6 +1,6 @@
 import type { Subscription } from '@rails/actioncable'
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useEffect, useRef, useState } from 'react'
 import { cableConsumer } from '../api/cable'
 import { queryKeys } from '../api/queryKeys'
 import { useAuth } from '../hooks/useAuth'
@@ -21,8 +21,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const subscriptionRef = useRef<Subscription | null>(null)
   const subscribedUserRef = useRef<number | null>(null)
 
-  const openDrawer = useCallback(() => setOpen(true), [])
-  const closeDrawer = useCallback(() => setOpen(false), [])
+  const openDrawer = () => setOpen(true)
+  const closeDrawer = () => setOpen(false)
 
   // No unsubscribe-in-cleanup — see AchievementsListener for the
   // rationale. StrictMode's sub→unsub→resub cycle drops the redis
@@ -47,7 +47,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     subscribedUserRef.current = userId
   }, [userId, queryClient])
 
-  const value = useMemo(() => ({ open, openDrawer, closeDrawer }), [open, openDrawer, closeDrawer])
+  const value = { open, openDrawer, closeDrawer }
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
 }

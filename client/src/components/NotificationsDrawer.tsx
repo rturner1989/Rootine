@@ -1,6 +1,6 @@
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion, type Transition, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useMarkNotificationRead, useNotifications, useNotificationsSeen } from '../hooks/useNotifications'
 import { useNotificationsContext } from '../hooks/useNotificationsContext'
 import type { AppNotification } from '../types/notification'
@@ -174,19 +174,16 @@ export default function NotificationsDrawer() {
     return () => clearTimeout(handle)
   }, [viewKey])
 
-  // useMutation rebuilds its return object on every render but the
-  // underlying mutate function is stable. Cache it in a ref so the
-  // open-effect's dep array can be a primitive and the mark-seen call
-  // only fires when open flips to true.
-  const markSeenRef = useRef(markSeen.mutate)
-  markSeenRef.current = markSeen.mutate
+  // An Effect Event so the mark-seen call fires only when open flips to
+  // true, not whenever useMutation hands back a new result object.
+  const onOpened = useEffectEvent(() => markSeen.mutate())
 
   useEffect(() => {
     if (!open) {
       setViewKey(null)
       return
     }
-    markSeenRef.current()
+    onOpened()
   }, [open])
 
   const notifications = data?.notifications ?? []

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { request } from '../../api/client'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useCreatePlant } from '../../hooks/usePlants'
 import { useSpaces } from '../../hooks/useSpaces'
 import type { Plant } from '../../types/plant'
+import type { Space } from '../../types/space'
 import { type SpeciesIndexResult, speciesSchema } from '../../types/species'
 import { todayISO } from '../../utils/dateInput'
 import { formatSpaceName, getSpaceEmoji } from '../../utils/spaceIcons'
@@ -25,13 +26,9 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
   const { data: spaces = [] } = useSpaces()
   const createPlant = useCreatePlant()
 
-  const activeSpaces = useMemo(() => spaces.filter((space) => !space.archived_at), [spaces])
+  const activeSpaces = spaces.filter((space) => !space.archived_at)
 
-  const initialSpaceId = useMemo(() => {
-    if (defaultSpaceId && activeSpaces.some((space) => space.id === defaultSpaceId)) return defaultSpaceId
-    if (activeSpaces.length === 1) return activeSpaces[0].id
-    return null
-  }, [defaultSpaceId, activeSpaces])
+  const initialSpaceId = initialSpaceIdFor(activeSpaces, defaultSpaceId)
 
   const today = todayISO()
   // `feeding_frequency_days` only exists on the cached Species shape — a
@@ -192,4 +189,10 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
       </Card.Footer>
     </form>
   )
+}
+
+function initialSpaceIdFor(activeSpaces: Space[], defaultSpaceId: number | null): number | null {
+  if (defaultSpaceId && activeSpaces.some((space) => space.id === defaultSpaceId)) return defaultSpaceId
+  if (activeSpaces.length === 1) return activeSpaces[0].id
+  return null
 }

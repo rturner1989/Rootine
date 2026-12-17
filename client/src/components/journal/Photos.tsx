@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { useInfiniteScrollSentinel } from '../../hooks/useInfiniteScrollSentinel'
@@ -48,12 +48,9 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
   const { openPicker, isUploading } = usePhotoPicker(plantId ?? undefined)
   const toast = useToast()
 
-  const closeLightbox = useCallback(() => setActiveIndex(null), [])
-  const showPrev = useCallback(() => setActiveIndex((index) => (index != null && index > 0 ? index - 1 : index)), [])
-  const showNext = useCallback(
-    () => setActiveIndex((index) => (index != null && index < photos.length - 1 ? index + 1 : index)),
-    [photos.length],
-  )
+  const closeLightbox = () => setActiveIndex(null)
+  const showPrev = () => setActiveIndex((index) => (index != null && index > 0 ? index - 1 : index))
+  const showNext = () => setActiveIndex((index) => (index != null && index < photos.length - 1 ? index + 1 : index))
 
   async function confirmDelete() {
     if (!deleteTarget) return

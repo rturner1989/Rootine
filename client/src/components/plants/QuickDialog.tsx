@@ -1,6 +1,6 @@
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
@@ -44,13 +44,10 @@ export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) 
   // Hold the last opened plant so the Dialog's exit animation can run
   // after the parent clears its active-plant state. Without this, the
   // component returns null mid-close and AnimatePresence skips the
-  // exit choreography. Effect (not render-time mutation) for React 19
-  // concurrent-mode safety.
-  const lastPlantRef = useRef(plant)
-  useEffect(() => {
-    if (plant) lastPlantRef.current = plant
-  }, [plant])
-  const renderPlant = plant ?? lastPlantRef.current
+  // exit choreography.
+  const [lastPlant, setLastPlant] = useState(plant)
+  if (plant && plant !== lastPlant) setLastPlant(plant)
+  const renderPlant = plant ?? lastPlant
   const logCare = useLogCare(renderPlant?.id)
   const { openPicker } = usePhotoPicker(renderPlant?.id)
 

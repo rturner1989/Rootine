@@ -1,5 +1,5 @@
 import { faPenToSquare, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
 import { useSearchState } from '../../hooks/useSearch'
 import type { Plant } from '../../types/plant'
@@ -105,21 +105,7 @@ export default function RoomsView({
     document.getElementById(`space-${focusSpaceId}`)?.scrollIntoView({ block: 'center' })
   }, [focusSpaceId, hasCards])
 
-  const cards = useMemo(() => {
-    if (!spaces || !plants) return []
-
-    const visibleSpaces = trimmedQuery
-      ? spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
-      : spaces
-    return visibleSpaces.map((space) => {
-      const spacePlants = plants.filter((plant) => plant.space?.id === space.id)
-      return {
-        space,
-        peek: peekFor(spacePlants),
-        nextCare: nextCareFor(spacePlants),
-      }
-    })
-  }, [spaces, plants, trimmedQuery])
+  const cards = buildRoomCards(spaces, plants, trimmedQuery)
 
   if (spaces.length === 0) {
     return (
@@ -188,4 +174,18 @@ export default function RoomsView({
       })}
     </ul>
   )
+}
+
+function buildRoomCards(spaces: Space[] | undefined, plants: Plant[] | undefined, trimmedQuery: string) {
+  if (!spaces || !plants) return []
+
+  const visibleSpaces = trimmedQuery ? spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery)) : spaces
+  return visibleSpaces.map((space) => {
+    const spacePlants = plants.filter((plant) => plant.space?.id === space.id)
+    return {
+      space,
+      peek: peekFor(spacePlants),
+      nextCare: nextCareFor(spacePlants),
+    }
+  })
 }
