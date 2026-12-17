@@ -44,7 +44,7 @@ export default function IntentCard({ profile }: IntentCardProps) {
               aria-current={isChosen ? 'true' : undefined}
               className={`flex flex-col items-center text-center gap-1 px-1.5 py-2.5 rounded-md border ${
                 isChosen
-                  ? 'bg-mint border-emerald shadow-[0_3px_10px_rgba(20,144,47,0.18)]'
+                  ? 'bg-mint border-emerald shadow-[0_3px_10px_rgba(17,123,40,0.18)]'
                   : 'bg-paper-deep border-transparent'
               }`}
             >

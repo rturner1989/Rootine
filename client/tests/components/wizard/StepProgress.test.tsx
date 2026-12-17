@@ -26,7 +26,7 @@ describe('StepProgress', () => {
     const { container } = render(<StepProgress step={3} total={5} />)
     const bars = container.querySelectorAll('[role="presentation"] > div')
     expect(bars[2]).toHaveClass('bg-emerald')
-    expect(bars[2].className).toContain('shadow-[0_0_0_3px_rgba(20,144,47,0.2)]')
+    expect(bars[2].className).toContain('shadow-[0_0_0_3px_rgba(17,123,40,0.2)]')
   })
 
   it('marks bars after the current step as pending', () => {

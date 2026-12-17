@@ -1,7 +1,7 @@
 const BAR_BASE = 'flex-1 h-[5px] rounded-full'
 const BAR_PENDING = 'bg-emerald/20'
 const BAR_DONE = 'bg-emerald'
-const BAR_ACTIVE = 'bg-emerald shadow-[0_0_0_3px_rgba(20,144,47,0.2)]'
+const BAR_ACTIVE = 'bg-emerald shadow-[0_0_0_3px_rgba(17,123,40,0.2)]'
 
 export type StepProgressProps = {
   step: number
