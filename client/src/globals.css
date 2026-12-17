@@ -222,7 +222,7 @@
   /* Toast chip gradients — bold, gradient-filled 36px circles per kind.
    * Vessel stays paper-glass; the chip is what shouts. Direction 135deg
    * so the radial highlight in Toast.jsx lands top-left. */
-  --gradient-toast-success: linear-gradient(135deg, var(--leaf), var(--emerald));
+  --gradient-toast-success: linear-gradient(135deg, var(--leaf-deep), var(--emerald));
   --gradient-toast-error: linear-gradient(135deg, #ff7a4d, var(--coral-deep));
   --gradient-toast-warn: linear-gradient(135deg, #ffd479, var(--sunshine-deep));
   --gradient-toast-info: linear-gradient(135deg, #8fc5e8, var(--sky-deep));

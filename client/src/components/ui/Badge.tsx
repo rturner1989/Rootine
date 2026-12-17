@@ -46,12 +46,12 @@ const SCHEMES = {
   },
   leaf: {
     softBg: 'bg-leaf/10',
-    solidBg: 'bg-leaf',
+    solidBg: 'bg-leaf-deep',
     outlineBorder: 'border-leaf',
     quietText: 'text-forest',
-    solidText: 'text-card',
-    iconBg: 'bg-leaf',
-    iconText: 'text-card',
+    solidText: 'text-white',
+    iconBg: 'bg-leaf-deep',
+    iconText: 'text-white',
   },
   emerald: {
     softBg: 'bg-emerald/10',

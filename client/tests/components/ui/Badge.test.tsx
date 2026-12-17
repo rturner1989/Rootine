@@ -34,8 +34,8 @@ describe('Badge', () => {
         </Badge>,
       )
       const badge = screen.getByText('12')
-      expect(badge).toHaveClass('bg-leaf')
-      expect(badge).toHaveClass('text-card')
+      expect(badge).toHaveClass('bg-leaf-deep')
+      expect(badge).toHaveClass('text-white')
     })
 
     it('applies soft forest scheme (inactive nav count)', () => {
