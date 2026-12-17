@@ -614,7 +614,8 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 @utility skeleton-shimmer {
-  background-color: var(--color-paper-deep);
+  /* ink-softer tint: paper-deep sat too close to the cards to read as loading. */
+  background-color: color-mix(in srgb, var(--color-ink-softer) 22%, transparent);
   background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
   background-size: 200% 100%;
   background-repeat: no-repeat;
