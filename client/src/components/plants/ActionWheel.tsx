@@ -63,8 +63,15 @@ export default function ActionWheel({
   const [position, setPosition] = useState<Position | null>(null)
   // Persists across portal mount cycles — RadialWheel re-mounts every
   // time the wheel opens, so its internal first-open detection resets
-  // and the orbit choreography would replay forever. We track here.
+  // and the orbit choreography would replay forever. Marked when the
+  // first open closes: marking it on open landed before the portal
+  // mounted, so the wheel never orbited at all.
   const [firstOpenSeen, setFirstOpenSeen] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (!open) setFirstOpenSeen(true)
+  }
 
   useEffect(() => {
     if (!open) {
@@ -96,12 +103,6 @@ export default function ActionWheel({
       window.removeEventListener('resize', close)
     }
   }, [open, anchor, onOpenChange, isMobile, centered])
-
-  // Mark orbit as seen after first successful open. Subsequent opens
-  // skip orbit and use quick-reveal stagger.
-  useEffect(() => {
-    if (open) setFirstOpenSeen(true)
-  }, [open])
 
   const spokes = PLANT_ACTION_SPOKES.map((spoke) => ({ ...spoke, primary: spoke.id === primaryAction }))
 

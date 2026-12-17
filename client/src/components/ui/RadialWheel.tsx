@@ -64,18 +64,19 @@ function magnifyFalloff(dimensions: WheelDimensions): number {
   return dimensions.spoke * 1.6
 }
 
-// Flip the "seen" flag on the FIRST `open=true` and never look back.
-// Don't wait for the orbital animation to finish — the wrapper's
-// `initial` prop is captured at mount, so the first-open spokes start
-// at -90 regardless of when the flag flips. Tying the flip to a
-// timeout-with-cleanup would mean closing the wheel mid-orbit cancels
-// the flip, leaving the wheel stuck in orbit-mode forever.
+// The orbit plays for the whole of the first open and is marked seen when
+// that open ends. Marking it on open re-rendered the wheel straight away
+// with the quick-reveal timings, which cut the orbit short before it could
+// show. Flipping on close (not on a timer) means a close mid-orbit still
+// counts, so the next open never orbits again.
 function useFirstOpen(open: boolean): boolean {
   const [seen, setSeen] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
 
-  useEffect(() => {
-    if (open) setSeen(true)
-  }, [open])
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (!open) setSeen(true)
+  }
 
   return !seen
 }

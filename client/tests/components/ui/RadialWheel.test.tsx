@@ -20,8 +20,11 @@ type MockMotionProps = {
 
 vi.mock('motion/react', () => ({
   motion: {
+    // The duration survives as an attribute so the orbit-vs-quick reveal is observable.
     div: ({ children, initial, animate, exit, transition, ...kwargs }: MockMotionProps) => (
-      <div {...kwargs}>{children}</div>
+      <div data-duration={(transition as { duration?: number } | undefined)?.duration} {...kwargs}>
+        {children}
+      </div>
     ),
     button: ({ children, initial, animate, exit, transition, whileHover, whileTap, ...kwargs }: MockMotionProps) => (
       <button type="button" {...kwargs}>
@@ -181,5 +184,37 @@ describe('RadialWheel', () => {
   it("distributes spokes evenly around 360° starting at 12 o'clock", () => {
     render(<RadialWheel spokes={SPOKES} defaultOpen />)
     expect(screen.getAllByRole('menuitem')).toHaveLength(SPOKES.length)
+  })
+
+  describe('first-open orbit', () => {
+    const ORBIT_DURATION = '0.5'
+    const QUICK_REVEAL_DURATION = '0.22'
+
+    function spokeWrapperDuration(): string | null {
+      const firstSpoke = screen.getAllByRole('menuitem')[0]
+      return firstSpoke.closest('[data-duration].absolute.top-1\\/2')?.getAttribute('data-duration') ?? null
+    }
+
+    it('orbits for the whole first open, then quick-reveals on the next', () => {
+      render(<RadialWheel spokes={SPOKES} centreLabel="Plant actions" />)
+      const centre = screen.getByRole('button', { name: 'Plant actions' })
+
+      fireEvent.click(centre)
+      expect(spokeWrapperDuration()).toBe(ORBIT_DURATION)
+
+      fireEvent.click(centre)
+      fireEvent.click(centre)
+      expect(spokeWrapperDuration()).toBe(QUICK_REVEAL_DURATION)
+    })
+
+    it('orbits when it mounts already open', () => {
+      render(<RadialWheel spokes={SPOKES} defaultOpen />)
+      expect(spokeWrapperDuration()).toBe(ORBIT_DURATION)
+    })
+
+    it('skips the orbit when the caller has seen it', () => {
+      render(<RadialWheel spokes={SPOKES} defaultOpen firstOpenSeen />)
+      expect(spokeWrapperDuration()).toBe(QUICK_REVEAL_DURATION)
+    })
   })
 })
