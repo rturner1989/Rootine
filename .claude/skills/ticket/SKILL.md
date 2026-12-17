@@ -282,6 +282,7 @@ This is a standing library the ticket writer draws from. When writing a ticket, 
 | Rails asset pipeline precompile | `vite build` | Different but same idea: bundle for production |
 | `params.expect(plant: [...])` | Manually pick fields in the submit handler | No strong-params equivalent on the client |
 | `RAILS_ENV` | `import.meta.env.MODE` | Vite env via `import.meta.env` |
+| `@plants.sort_by` / `.order(params[:sort])` | TanStack Table via `useDataTable` (`mode: 'client'` / `'server'`) | Headless: owns sort/group/page state; `ui/Table` renders the markup |
 | `I18n.t('hello')` | No built-in — use a library if needed | Not in MVP scope for PlantCare |
 | `turbo_frame_tag src:` with placeholder content | `<Suspense fallback={...}>` around a `useSuspenseQuery` child | Placeholder until content arrives; the frame owns it, not the partial |
 | `rescue_from` scoped to one partial | Error boundary (`ui/errors/ErrorBoundary`) + `QueryErrorResetBoundary` | Catches render-time failures below it; retry resets query + boundary |

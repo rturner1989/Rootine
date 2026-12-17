@@ -19,9 +19,9 @@ function plantStatus(plant: Plant): PlantMood {
 }
 
 const MOOD_ICON: Record<PlantMood, { glyph: string; className: string }> = {
-  thriving: { glyph: '✓', className: 'text-leaf' },
+  thriving: { glyph: '✓', className: 'text-emerald' },
   thirsty: { glyph: '💧', className: 'text-sunshine-deep' },
-  wilting: { glyph: '!', className: 'text-coral shadow-[0_0_0_2px_rgba(255,107,61,0.22)]' },
+  wilting: { glyph: '!', className: 'text-coral-deep shadow-[0_0_0_2px_rgba(255,107,61,0.22)]' },
 }
 
 const MOOD_LABEL: Record<PlantMood, string> = {

@@ -290,7 +290,7 @@ export default function House() {
       <ArchivedSpaces />
 
       <AddSpaceDialog
-        key={addState.key}
+        key={`add-${addState.key}`}
         open={addState.open}
         onClose={closeAddDialog}
         onAdd={handleAddSpace}
@@ -307,7 +307,7 @@ export default function House() {
       />
 
       <DeleteSpaceDialog
-        key={deleteState.key}
+        key={`delete-${deleteState.key}`}
         space={deleteState.space}
         open={deleteState.open}
         onClose={closeDeleteDialog}

@@ -43,7 +43,7 @@ function orbitPosition(index: number, count: number): number {
 
 const PULSE_ANIMATE = {
   boxShadow: [
-    '0 0 0 0 rgba(255,107,61,0.4), 0 4px 14px rgba(20,144,47,0.18)',
+    '0 0 0 0 rgba(255,107,61,0.4), 0 4px 14px rgba(17,123,40,0.18)',
     '0 0 0 12px rgba(255,107,61,0)',
     '0 0 0 0 rgba(255,107,61,0)',
   ],
