@@ -19,7 +19,9 @@ module Api
         location = current_user.weather_location
         cache_key = "weather:#{location[:latitude].round(2)}:#{location[:longitude].round(2)}:v2"
 
-        payload = Rails.cache.fetch(cache_key, expires_in: CACHE_TTL) do
+        # skip_nil: a provider blip must not pin a 502 on everyone at these
+        # coordinates for the whole TTL.
+        payload = Rails.cache.fetch(cache_key, expires_in: CACHE_TTL, skip_nil: true) do
           self.class.client_class.forecast(latitude: location[:latitude], longitude: location[:longitude])
         end
 

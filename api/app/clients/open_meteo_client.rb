@@ -16,6 +16,11 @@
 class OpenMeteoClient
   BASE_URL = 'https://api.open-meteo.com/v1'
 
+  # Seconds. The forecast is fetched inside a web request, so a hung
+  # provider must fail fast into the same nil (502) path as an error.
+  OPEN_TIMEOUT = 3
+  READ_TIMEOUT = 5
+
   # icon_name maps to a FontAwesome icon on the client (Solid set). Emoji
   # is kept as a fallback / sr-friendly hint in the week-row variant.
   WEATHER_CODES = {
@@ -69,7 +74,7 @@ class OpenMeteoClient
   end
 
   private def build_connection
-    Faraday.new(url: BASE_URL) do |f|
+    Faraday.new(url: BASE_URL, request: { open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }) do |f|
       f.response :json
       f.response :raise_error
     end

@@ -3,6 +3,12 @@
 class PerenualClient
   BASE_URL = 'https://perenual.com/api/v2'
 
+  # Seconds. Details and search run inside web requests (species lookup,
+  # the search box), so a hung Perenual must fail into the same degraded
+  # path as an error rather than hold the request open.
+  OPEN_TIMEOUT = 3
+  READ_TIMEOUT = 8
+
   HARDINESS_ZONE_TEMPS = {
     '1' => { min: -51.1, max: -45.6 },
     '2' => { min: -45.6, max: -40.0 },
@@ -26,7 +32,7 @@ class PerenualClient
   end
 
   private def build_connection
-    Faraday.new(url: BASE_URL) do |f|
+    Faraday.new(url: BASE_URL, request: { open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }) do |f|
       f.params['key'] = @api_key
       f.response :json
       f.response :raise_error
