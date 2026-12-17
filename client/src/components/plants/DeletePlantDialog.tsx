@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { useDeletePlant } from '../../hooks/usePlants'
 import type { Plant } from '../../types/plant'
-import TextInput from '../form/TextInput'
+import TypedConfirmInput from '../form/TypedConfirmInput'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import Avatar from './Avatar'
 
@@ -86,19 +86,12 @@ export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantD
       </details>
 
       {requiresTypedConfirm && (
-        <TextInput
+        <TypedConfirmInput
           ref={typedInputRef}
           label="Type the plant's name to confirm"
-          type="text"
+          expected={plant.nickname}
           value={typedName}
-          onChange={(event) => setTypedName(event.target.value)}
-          placeholder={plant.nickname}
-          hint={
-            <>
-              Match exactly: <strong className="font-bold">{plant.nickname}</strong>
-            </>
-          }
-          autoComplete="off"
+          onChange={setTypedName}
         />
       )}
     </ConfirmDialog>
