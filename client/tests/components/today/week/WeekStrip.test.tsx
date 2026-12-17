@@ -23,6 +23,9 @@ const { week, todayKey } = vi.hoisted(() => {
 })
 
 const weatherState = vi.hoisted(() => ({ isLoading: false }))
+const userToday = vi.hoisted(() => ({ day: '' }))
+
+vi.mock('../../../../src/hooks/useToday', () => ({ useToday: () => userToday.day || todayKey }))
 
 // WeekStrip only reads `week` and `isLoading` off useWeather's return value.
 vi.mock(
@@ -65,6 +68,18 @@ describe('WeekStrip', () => {
 
     // The old coral "today" dot is retired — coral is reserved for overdue.
     expect(container.querySelector('.bg-coral')).toBeNull()
+  })
+
+  it("marks the user's today, not the browser's, when the two disagree", () => {
+    userToday.day = week[1].date
+    try {
+      renderStrip()
+      const todayButton = screen.getByRole('button', { name: /today/i })
+      expect(todayButton).toHaveAccessibleName(new RegExp(`· ${Number(week[1].date.slice(8))} · today`))
+      expect(screen.getAllByText('Today')).toHaveLength(1)
+    } finally {
+      userToday.day = ''
+    }
   })
 
   it('renders task-count dots in the canonical care colours', () => {
