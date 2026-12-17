@@ -21,8 +21,9 @@ describe('Today loading', () => {
       </QueryClientProvider>,
     )
 
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('Loading your plants…')
+    // The header streak ring announces its own load too; the page's status is the one under test.
+    const statuses = screen.getAllByRole('status').map((element) => element.textContent)
+    expect(statuses).toContain('Loading your plants…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rob')
   })
