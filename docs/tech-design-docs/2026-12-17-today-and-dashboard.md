@@ -70,7 +70,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - Deduplicating stops a plant overdue for both water and feed showing twice (`Highlights.tsx:180`).
   - The cap of three keeps overdue tiles on one row of the desktop grid, so the card doesn't grow into a wall; the 3-day streak threshold is where a streak becomes worth protecting, since a one- or two-day streak isn't worth a nudge (confirmed 2026-12-17).
-  - The discover fallback means the card always offers something useful to do, never an empty card (confirmed 2026-12-17).
+  - The discover fallback means the card always offers something useful to do, never an empty card (confirmed 2026-12-17; also commit 3ef97a2, whose Highlights comment lists a "fallback discover prompt" among the tiles).
 
 ### 4.3 This week
 
@@ -84,7 +84,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - The strip shares the journal calendar's dot colours, not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:47`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The swipe is right-to-left to match iOS (`DayRituals.tsx:120`). The 96px threshold is far enough that a scroll or a stray swipe won't log care, and short enough to be easy on purpose (confirmed 2026-12-17).
-  - The strip's days come from the weather forecast, so weather and dots share one strip (TICKET-038 ticket: "7-day strip with weather + care dots"). Taking the day list from the forecast rather than the calendar: The strip was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17). Not having a forecast means not having days, which is a gap (§9). See §9.
+  - The strip's days come from the weather forecast rather than the calendar: it was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17; also TICKET-038, "7-day strip with weather + care dots"). Not having a forecast means not having days, which is a gap (§9).
 
 ### 4.4 One-tap care
 
@@ -110,7 +110,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - The milestones port the v2 mockup (`StreakStat.tsx:14`, mockup 17).
   - The ring is labelled "Day streak" so it isn't mistaken for the journal's care streak (PR #96).
-  - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17).
+  - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
   - Greenwich gives the widgets something to render before a location exists (`user.rb:94`).
   - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt; changing it lives on Me (confirmed 2026-12-17).
   - Browsers refuse geolocation on insecure origins with a fake denial (`LocationButton.tsx:47`, commit b8f1b0b).
@@ -157,7 +157,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.4 Vitality excludes unknown
 
 - **What:** Each plant contributes a water and a feed score: healthy 100, due soon 75, due today 50, overdue 25. `unknown` is skipped. No plants is 0.
-- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17).
+- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17). The steps are a deliberate Phase 1 simplification of the v2 spec's 0–100 per-plant health score rolled up from mood history, photo cadence and overdue incidents, with vitality as its average (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives). That richer score stays as future work (Rob, 17 Dec; noted in the spec).
 
 ## 6. Impact on other areas
 

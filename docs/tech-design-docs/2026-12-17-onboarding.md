@@ -75,7 +75,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
   - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:142`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:43`).
-  - Saving on Continue rather than on each tap, unlike the per-add commit planned for TICKET-045: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17).
+  - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).
 
 ### 4.6 Step 3: plants
@@ -106,12 +106,12 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.9 First-run reveal
 
 - **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar, Dock, top bar and main area in, and shows a "Welcome, <name>" toast.
-- **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
+- **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). The written trail partly supports this: the flag is `plantcare_tour_pending`, named for the planned post-onboarding tour whose completion the UI spec also kept in localStorage (`docs/specs/2026-04-09-plantcare-ui-design.md`, driver.js row), and PR #30 built the reveal as its consumer. Neither says why localStorage over a server field. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
 
 ### 4.10 Start your jungle (Today)
 
 - **What:** An onboarded account with no spaces at all sees "Start your jungle" on Today. It opens a three-step dialog (space, species, details), lands on the new plant's page, and doesn't touch the onboarding fields. If the person goes back and picks a different space, the one already created is archived.
-- **Why:** Leaving the first space behind would give the person an empty space they never actually chose, so switching retires it (confirmed 2026-12-17). Archiving keeps the space restorable from House, and it can't be refused because the plant is only saved on the last step (`StartJungleDialog.tsx`, TICKET-052 #60, TICKET-087 #124). Step 2 requires a space, so this mainly catches accounts that later delete them all.
+- **Why:** Leaving the first space behind would give the person an empty space they never actually chose, so switching retires it (confirmed 2026-12-17; also commit 99f7280, TICKET-052 #60, which built `StartJungleDialog` to archive the old space "so it doesn't sit as an orphan space"). Archiving keeps the space restorable from House, and it can't be refused because the plant is only saved on the last step (`StartJungleDialog.tsx`, TICKET-052 #60, TICKET-087 #124). Step 2 requires a space, so this mainly catches accounts that later delete them all.
 
 ## 5. Decisions and justifications
 
