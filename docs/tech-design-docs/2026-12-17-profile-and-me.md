@@ -168,10 +168,10 @@ All authenticated, scoped to `current_user`. Each success returns the profile be
 ## 9. Known gaps
 
 - **Bare "Streak" label.** Me shows the care streak as "Streak", the ambiguity PR #96 fixed on Today by renaming its ring "Day streak" (`StatStrip.tsx:29`). Decided follow-up (Rob, 2026-12-17): relabel it "Care streak" so the two don't read as the same number.
-- **Half-saved edit.** If the avatar upload fails after the profile PATCH succeeds, the dialog shows "Couldn't save your profile" though name and email did save (`EditProfileDialog.tsx:76`).
-- **Location can't be changed or cleared.** Me has no location control, and Today's button disappears once one is saved. Decided fix (Rob, 2026-12-17): a location row on Me (use my location / clear). Planned, not built.
-- **`timezone` is never written.** It's permitted, but no client sends it; all 3,766 local users are `UTC`. The plan listed it under Profile.
+- ~~**Half-saved edit.** If the avatar upload fails after the profile PATCH succeeds, the dialog shows "Couldn't save your profile" though name and email did save (`EditProfileDialog.tsx:76`).~~ Fixed in #168.
+- ~~**Location can't be changed or cleared.** Me has no location control, and Today's button disappears once one is saved. Decided fix (Rob, 2026-12-17): a location row on Me (use my location / clear). Planned, not built.~~ Fixed in #167.
+- ~~**`timezone` is never written.** It's permitted, but no client sends it; all 3,766 local users are `UTC`. The plan listed it under Profile.~~ Fixed in #165.
 - **Comment drift:**
-  - `user.rb:51` says intent drives Today, notifications and the species filter. Nothing reads it after onboarding (§4.3).
-  - `LocationButton.tsx:16` says it POSTs; it PATCHes, and it bypasses `useUpdateProfile`.
+  - ~~`user.rb:51` says intent drives Today, notifications and the species filter. Nothing reads it after onboarding (§4.3).~~ Fixed in #171.
+  - ~~`LocationButton.tsx:16` says it POSTs; it PATCHes, and it bypasses `useUpdateProfile`.~~ Fixed in #167.
   - `Me.tsx:16` restates NotificationsCard's unexported field type, and NotificationsCard's `disabled` prop is never passed.

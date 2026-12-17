@@ -249,15 +249,15 @@ All three endpoints require auth and are scoped through `current_user`.
 Recorded during the backfill. TICKET-086 (#120) already closed notifications left behind by plant and
 space deletes.
 
-- **Read rows are never purged.** The window hides them, but the table grows forever (PR #105). The dev DB holds 254 rows read more than 7 days ago.
-- **Orphaned events on account delete.** `User` destroys its notifications, but a user-level achievement's event has no plant to cascade through, so it survives with no notifications. The dev DB has 225 of these, all `AchievementNotifier` events with a nil record.
-- **Seen has no reader.** The drawer-open sweep writes `seen_at`, but nothing on the client uses it, and the bell counts unread. TICKET-044 described seen as clearing a "subtle indicator" that was never built.
-- **Only the first 20 rows reach the client.** As a result:
-  - "View all (N)", the per-group "N NEW" and "this week" count the loaded page only, while `unread_count` is the server total.
-  - Mark all as read can't reach rows past the first 20 (`NotificationsDrawer.tsx:200`).
-- **The subheading counts before it knows.** While the list loads it reads "0 unread · 0 this week" above the skeleton: `unreadCount` and the week count default to 0 with no data (`NotificationsDrawer.tsx:193`, `:293`).
+- ~~**Read rows are never purged.** The window hides them, but the table grows forever (PR #105). The dev DB holds 254 rows read more than 7 days ago.~~ Fixed in #169.
+- ~~**Orphaned events on account delete.** `User` destroys its notifications, but a user-level achievement's event has no plant to cascade through, so it survives with no notifications. The dev DB has 225 of these, all `AchievementNotifier` events with a nil record.~~ Fixed in #169.
+- ~~**Seen has no reader.** The drawer-open sweep writes `seen_at`, but nothing on the client uses it, and the bell counts unread. TICKET-044 described seen as clearing a "subtle indicator" that was never built.~~ Fixed in #169.
+- ~~**Only the first 20 rows reach the client.** As a result:~~ Fixed in #169: the counts come from the server and mark-all is one request.
+  - ~~"View all (N)", the per-group "N NEW" and "this week" count the loaded page only, while `unread_count` is the server total.~~
+  - ~~Mark all as read can't reach rows past the first 20 (`NotificationsDrawer.tsx:200`).~~
+- ~~**The subheading counts before it knows.** While the list loads it reads "0 unread · 0 this week" above the skeleton: `unreadCount` and the week count default to 0 with no data (`NotificationsDrawer.tsx:193`, `:293`).~~ Fixed in #169.
 - **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution and a mute change don't broadcast. Another tab or device stays stale until it refetches.
-- **Achievement rows look like plant rows.** The eyebrow falls back to "Plant" because achievement params carry no `plant_nickname`, and every row's avatar is 🌱 (`NotificationItem.tsx:55`, `:62`).
+- ~~**Achievement rows look like plant rows.** The eyebrow falls back to "Plant" because achievement params carry no `plant_nickname`, and every row's avatar is 🌱 (`NotificationItem.tsx:55`, `:62`).~~ Fixed in #169.
 - **Stale comment.** `usePlants.ts:139` says logging care marks the care-due notification read. It destroys it (§5.4).
-- **Orphan `/notifications` route.** It's a placeholder page; the drawer superseded it (`App.tsx:95`; memory: project_next_session_tasks).
+- ~~**Orphan `/notifications` route.** It's a placeholder page; the drawer superseded it (`App.tsx:95`; memory: project_next_session_tasks).~~ Fixed in #169.
 - **Deliberate limits:** UTC sweep; in-app delivery only (web push and email are Phase 2); the cable's production `allowed_request_origins` is on the pre-production checklist.

@@ -39,7 +39,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ## 3. What exists
 
 - **API:** `GET /api/v1/dashboard` (`api/app/controllers/api/v1/dashboard_controller.rb`), with an optional `date`. §7
-- **Model methods:** `User#tasks_on`, `#vitality_percent`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:146`). §5
+- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:146`). §5
 - **Client page:** `client/src/pages/Today.tsx`, reading `useDashboard` and `usePlants`. §4
 - **Client components** (`client/src/components/today/`):
   - `TodayHeader` and `StreakStat`;
@@ -191,11 +191,10 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Request:** optional `date` (`YYYY-MM-DD`), which changes only `tasks`; one that doesn't parse means today, not a 400. Everything else is always as of today.
 - **Response:**
   - `plants_needing_water` and `plants_needing_feeding`: full plant records with status `overdue` or `due_today`;
-  - `upcoming_care`: plants with either status `due_soon`;
   - `tasks`: the rituals for the date;
   - `tasks_by_day`: seven `{ water, feed }` counts keyed by ISO date, from today;
-  - `streak`: `{ current, longest, care_current, care_longest }`, where `current` is the visit streak;
-  - `stats`: `{ total_plants, total_spaces, vitality_percent }`.
+  - `streak`: `{ current, care_current }`, where `current` is the visit streak;
+  - `stats`: `{ total_plants, total_spaces }`, where `total_spaces` leaves out archived spaces.
 - **Errors and side effects:** none beyond the base controller's visit-streak bump.
 
 <details><summary>Example response (plant records trimmed)</summary>
@@ -204,15 +203,14 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 {
   "plants_needing_water": [{ "id": 627, "nickname": "Monty", "water_status": "overdue", "feed_status": "healthy", "days_until_water": -2 }],
   "plants_needing_feeding": [],
-  "upcoming_care": [],
   "tasks": [
     { "id": "plant-627-water", "kind": "water", "plant_id": 627, "plant_nickname": "Monty",
       "personality": "dramatic", "due_on": "2026-12-15", "due_state": "overdue",
       "due_label": "2 days overdue", "target_date": "2026-12-17" }
   ],
   "tasks_by_day": { "2026-12-17": { "water": 1, "feed": 0 }, "2026-12-18": { "water": 1, "feed": 0 } },
-  "streak": { "current": 1, "longest": 7, "care_current": 1, "care_longest": 2 },
-  "stats": { "total_plants": 7, "total_spaces": 4, "vitality_percent": 100 }
+  "streak": { "current": 1, "care_current": 1 },
+  "stats": { "total_plants": 7, "total_spaces": 4 }
 }
 ```
 
@@ -228,15 +226,15 @@ Today stores nothing else of its own: tasks, dots and vitality are computed per 
 
 ## 9. Known gaps
 
-Code-wrong follow-ups found while writing this doc, not yet fixed.
+Code-wrong follow-ups found while writing this doc.
 
 - **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:79`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure.
-- **Future days say "Due today".** `build_task` sets `due_state` to `due_today` for anything not yet overdue (`plant.rb:196`), so a preview of Wednesday shows a "Due today" pill beside "Due Wed 8 May".
-- **The wheel toasts before it knows.** `QuickDialog.tsx:52` and `ActionWheel.tsx:121` show "Watered …" before the request settles and report no failure. The swipe was fixed in review; these weren't.
-- **Three clocks.** `tasks_by_day` keys are the server's UTC date, the strip's days are the forecast's local dates (`timezone: 'auto'`), and "is today" is the browser's date. Near midnight, or away from UTC, dots can land on the wrong day or vanish. `selectedDate` is also set once on mount, so Today left open past midnight keeps showing yesterday, read-only.
-- **Unread payload.** The client parses but never reads `upcoming_care`, `streak.longest`, `streak.care_longest` or `stats.vitality_percent`. Vitality costs a second query and walk of every plant per request.
+- ~~**Future days say "Due today".** `build_task` sets `due_state` to `due_today` for anything not yet overdue (`plant.rb:196`), so a preview of Wednesday shows a "Due today" pill beside "Due Wed 8 May".~~ Fixed in #165.
+- ~~**The wheel toasts before it knows.** `QuickDialog.tsx:52` and `ActionWheel.tsx:121` show "Watered …" before the request settles and report no failure. The swipe was fixed in review; these weren't.~~ Fixed in #168.
+- **Three clocks.** ~~`tasks_by_day` keys are the server's UTC date,~~ the strip's days are the forecast's local dates (`timezone: 'auto'`), and "is today" is the browser's date. Near midnight, or away from UTC, dots can land on the wrong day or vanish. ~~`selectedDate` is also set once on mount, so Today left open past midnight keeps showing yesterday, read-only.~~ Partly fixed in #165: the server now keys `tasks_by_day` by the user's day, and Today moves to the new day at midnight. The strip still takes its days from the forecast and the browser.
+- ~~**Unread payload.** The client parses but never reads `upcoming_care`, `streak.longest`, `streak.care_longest` or `stats.vitality_percent`. Vitality costs a second query and walk of every plant per request.~~ Fixed in #171. All four are gone from the API and the schema.
 - **Two names for one number.** Today's ring says "Day streak", the Organiser card says "Visit streak" (flagged in PR #96, left as is).
 - **Comment drift.**
-  - `dashboard_controller.rb:41` says future-day dots count only the exact due date. Line 59 and the code say they're cumulative (also in the scheduling doc §9).
+  - ~~`dashboard_controller.rb:41` says future-day dots count only the exact due date. Line 59 and the code say they're cumulative (also in the scheduling doc §9).~~ Fixed in #171.
   - `Highlights.tsx:26` says the card hides when no tile fires, but the discover tile always fires once data exists.
 - **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: tap opens the wheel, and the Organiser is a drawer everywhere.
