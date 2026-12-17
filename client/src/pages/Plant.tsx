@@ -41,7 +41,7 @@ import type { CareType } from '../types/careLog'
 // live in separate namespaces (type vs. value) but Biome's noRedeclare
 // still flags the shadow.
 import type { Plant as PlantRecord } from '../types/plant'
-import { pluralize } from '../utils/pluralize'
+import { plantAgeLabel } from '../utils/plantAge'
 
 type PlantDialog = 'edit' | 'log' | 'delete'
 
@@ -61,14 +61,7 @@ type PlantMenuAction = {
 function ageLabel(plant: PlantRecord): string | null {
   const anchor = plant.acquired_at ?? plant.created_at
   if (!anchor) return null
-  const days = Math.floor((Date.now() - new Date(anchor).getTime()) / (1000 * 60 * 60 * 24))
-  if (days < 7) return `${pluralize(days || 1, 'day')} with you`
-  if (days < 60) {
-    const weeks = Math.floor(days / 7)
-    return `${pluralize(weeks, 'week')} with you`
-  }
-  const months = Math.floor(days / 30)
-  return `${pluralize(months, 'month')} with you`
+  return `${plantAgeLabel(anchor)} with you`
 }
 
 function primaryActionFor(plant: PlantRecord): 'water' | 'feed' | null {
