@@ -105,16 +105,18 @@ class Plant < ApplicationRecord
     end
   end
 
+  # Calendar days, not elapsed hours, so a card's status agrees with
+  # next_*_on and everything built on it (rituals, week dots, calendar).
   def days_until_water
-    return nil unless last_watered_at && calculated_watering_days
+    return nil unless next_water_on
 
-    calculated_watering_days - days_since_watered
+    (next_water_on - Date.current).to_i
   end
 
   def days_until_feed
-    return nil unless last_fed_at && calculated_feeding_days
+    return nil unless next_feed_on
 
-    calculated_feeding_days - days_since_fed
+    (next_feed_on - Date.current).to_i
   end
 
   def next_water_on
@@ -232,14 +234,6 @@ class Plant < ApplicationRecord
       date += interval.days
     end
     dates
-  end
-
-  private def days_since_watered
-    ((Time.current - last_watered_at) / 1.day).to_i
-  end
-
-  private def days_since_fed
-    ((Time.current - last_fed_at) / 1.day).to_i
   end
 
   private def should_recalculate?

@@ -307,6 +307,41 @@ class PlantTest < ActiveSupport::TestCase
     assert Noticed::Notification.exists?(water_due.id)
   end
 
+  test 'a plant watered at 23:00 on a 1-day interval is due today at 08:00 the next morning' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: Time.zone.local(2026, 6, 9, 23, 0), every: 1)
+
+      assert_equal 0, plant.days_until_water
+      assert_equal :due_today, plant.water_status
+      assert_equal ['water'], plant.tasks_on(Date.current).pluck(:kind)
+    end
+  end
+
+  test 'feed status counts calendar days, not elapsed hours' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 7)
+      plant.update_columns(last_fed_at: Time.zone.local(2026, 6, 9, 23, 0), calculated_feeding_days: 1)
+
+      assert_equal 0, plant.days_until_feed
+      assert_equal :due_today, plant.feed_status
+    end
+  end
+
+  test 'due_soon thresholds stay at 2 days for water and 3 for feed' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 2)
+      plant.update_columns(last_fed_at: 1.hour.ago, calculated_feeding_days: 3)
+
+      assert_equal :due_soon, plant.water_status
+      assert_equal :due_soon, plant.feed_status
+
+      plant.update_columns(calculated_watering_days: 3, calculated_feeding_days: 4)
+
+      assert_equal :healthy, plant.water_status
+      assert_equal :healthy, plant.feed_status
+    end
+  end
+
   private def scheduled_plant(last_watered_at:, every:)
     plant = @space.plants.create!(nickname: 'Cadence', species: @species)
     plant.update_columns(last_watered_at: last_watered_at, calculated_watering_days: every)
