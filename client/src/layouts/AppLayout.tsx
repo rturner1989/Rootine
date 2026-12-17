@@ -1,6 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
+import type { ReactNode, Ref } from 'react'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useLocation, useOutlet } from 'react-router-dom'
 import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
 import Dock from '../components/Dock'
@@ -19,6 +20,7 @@ import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useSearchActions } from '../hooks/useSearch'
+import { type RouteDirection, routeDirection } from '../utils/routeDepth'
 
 function RouteFallback() {
   return (
@@ -50,6 +52,92 @@ function renderRouteError({ reset }: { reset: () => void }) {
   )
 }
 
+type PageMotion = { direction: RouteDirection; reduceMotion: boolean }
+
+const PAGE_SLIDE_PX = 24
+
+const ENTRY_OFFSET: Record<RouteDirection, number> = {
+  forward: PAGE_SLIDE_PX,
+  back: -PAGE_SLIDE_PX,
+  same: 0,
+  none: 0,
+}
+
+function slideOffset({ direction, reduceMotion }: PageMotion): number {
+  if (reduceMotion) return 0
+
+  return ENTRY_OFFSET[direction]
+}
+
+const pageVariants: Variants = {
+  enter: (pageMotion: PageMotion) => ({ opacity: 0, x: slideOffset(pageMotion) }),
+  present: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+  exit: (pageMotion: PageMotion) => ({
+    opacity: 0,
+    x: -slideOffset(pageMotion),
+    transition: { duration: 0.15, ease: 'easeIn' },
+  }),
+}
+
+type RoutePageProps = { pageMotion: PageMotion; children: ReactNode; ref?: Ref<HTMLDivElement> }
+
+// `inert` because popLayout lifts the leaving page out of flow and on top of
+// the arriving one; without it the fading copy would swallow clicks and focus.
+// The min-h-0 variant passes a page root's own bounding (Journal's internal
+// scroll) through this wrapper, as if the root were still main's direct child.
+function RoutePage({ pageMotion, children, ref }: RoutePageProps) {
+  const isPresent = useIsPresent()
+
+  return (
+    <motion.div
+      ref={ref}
+      inert={!isPresent}
+      custom={pageMotion}
+      variants={pageVariants}
+      initial="enter"
+      animate="present"
+      exit="exit"
+      className="flex flex-col flex-1 has-[>.min-h-0]:min-h-0"
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+// Direction comes from route depth, not history, so browser Back from a plant
+// still slides back. It must be settled during render: the leaving page reads
+// it through AnimatePresence's `custom` the moment its exit starts. Keyed by
+// pathname so a query-string change (House's ?view=) never remounts the page.
+function RouteTransition() {
+  const location = useLocation()
+  const outlet = useOutlet()
+  const reduceMotion = useReducedMotion() ?? false
+  const [lastRoute, setLastRoute] = useState<{ pathname: string; direction: RouteDirection }>({
+    pathname: location.pathname,
+    direction: 'none',
+  })
+
+  if (lastRoute.pathname !== location.pathname) {
+    setLastRoute({ pathname: location.pathname, direction: routeDirection(lastRoute.pathname, location.pathname) })
+  }
+
+  const pageMotion = { direction: lastRoute.direction, reduceMotion }
+
+  // overflow-x-clip, not hidden: a hidden box can still be scrolled by focus
+  // moving into a page mid-slide, and would never scroll back (see #125).
+  return (
+    <div className="relative flex flex-col flex-1 overflow-x-clip has-[>*>.min-h-0]:min-h-0">
+      <AnimatePresence mode="popLayout" initial={false} custom={pageMotion}>
+        <RoutePage key={location.pathname} pageMotion={pageMotion}>
+          <Suspense fallback={<RouteFallback />}>
+            <ErrorBoundary fallback={renderRouteError}>{outlet}</ErrorBoundary>
+          </Suspense>
+        </RoutePage>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export default function AppLayout() {
   const mainRef = useRef<HTMLElement>(null)
   const location = useLocation()
@@ -74,7 +162,10 @@ export default function AppLayout() {
   useEffect(() => {
     if (previousPathRef.current === location.pathname) return
     previousPathRef.current = location.pathname
-    mainRef.current?.focus()
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0
+      mainRef.current.focus()
+    }
     setDrawerOpen(false)
     closeSearchDrawer()
   }, [location.pathname, closeSearchDrawer])
@@ -114,11 +205,7 @@ export default function AppLayout() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut', delay: 0.15 }}
         >
-          <Suspense fallback={<RouteFallback />}>
-            <ErrorBoundary key={location.pathname} fallback={renderRouteError}>
-              <Outlet />
-            </ErrorBoundary>
-          </Suspense>
+          <RouteTransition />
         </motion.main>
       ) : (
         <main
@@ -127,11 +214,7 @@ export default function AppLayout() {
           tabIndex={-1}
           className="md:ml-[64px] desktop:ml-[260px] pt-[calc(env(safe-area-inset-top)+74px)] md:pt-0 pb-[calc(74px+clamp(2px,env(safe-area-inset-bottom),12px))] xs:pb-0 flex flex-col flex-1 min-h-0 overflow-y-auto focus:outline-none"
         >
-          <Suspense fallback={<RouteFallback />}>
-            <ErrorBoundary key={location.pathname} fallback={renderRouteError}>
-              <Outlet />
-            </ErrorBoundary>
-          </Suspense>
+          <RouteTransition />
         </main>
       )}
 
