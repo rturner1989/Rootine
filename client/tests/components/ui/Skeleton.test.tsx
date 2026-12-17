@@ -26,6 +26,21 @@ describe('Skeleton', () => {
     })
   })
 
+  describe('Rows', () => {
+    it('renders three hidden avatar rows by default', () => {
+      const { container } = render(<Skeleton.Rows />)
+      const wrapper = container.firstElementChild
+
+      expect(wrapper).toHaveAttribute('aria-hidden', 'true')
+      expect(wrapper?.querySelectorAll('.rounded-full.skeleton-shimmer.w-9')).toHaveLength(3)
+    })
+
+    it('renders the requested number of rows', () => {
+      const { container } = render(<Skeleton.Rows count={5} />)
+      expect(container.firstElementChild?.children).toHaveLength(5)
+    })
+  })
+
   describe('Card', () => {
     it('frames its shapes without exposing them to assistive tech', () => {
       const { container } = render(

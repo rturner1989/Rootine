@@ -1,6 +1,7 @@
 import { useAchievements } from '../../hooks/useAchievements'
 import DialogCard from '../ui/DialogCard'
 import WidgetError from '../ui/errors/WidgetError'
+import Skeleton from '../ui/Skeleton'
 
 const HEADER_ICON = (
   <span
@@ -18,7 +19,13 @@ export default function AchievementsWidget() {
 
   function renderBody() {
     if (error) return <WidgetError label="Couldn't load your achievements." onRetry={() => refetch()} />
-    if (isLoading) return <p className="px-3 pb-3 text-xs text-ink-soft">Loading…</p>
+    if (isLoading) {
+      return (
+        <Skeleton.Region label="Loading achievements…">
+          <Skeleton.Rows count={3} />
+        </Skeleton.Region>
+      )
+    }
     if (achievements.length === 0) {
       return <p className="px-3 pb-3 text-xs text-ink-soft">No achievements yet — keep tending.</p>
     }

@@ -54,6 +54,16 @@ function renderDrawer() {
 describe('NotificationsDrawer', () => {
   afterEach(() => vi.mocked(request).mockReset())
 
+  it('shows a skeleton while notifications load', async () => {
+    vi.mocked(request).mockReturnValue(new Promise(() => {}))
+
+    const user = userEvent.setup()
+    renderDrawer()
+    await user.click(screen.getByText('open'))
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading notifications…')
+    expect(screen.queryByText(/caught up/i)).not.toBeInTheDocument()
+  })
+
   it('shows the caught-up empty state when there are no notifications', async () => {
     vi.mocked(request).mockResolvedValue({ unread_count: 0, notifications: [] } satisfies NotificationsResponse)
 

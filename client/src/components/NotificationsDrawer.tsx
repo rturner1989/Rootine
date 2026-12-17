@@ -13,6 +13,7 @@ import Drawer from './ui/Drawer'
 import EmptyState from './ui/EmptyState'
 import WidgetError from './ui/errors/WidgetError'
 import Heading from './ui/Heading'
+import Skeleton from './ui/Skeleton'
 
 const MAIN_VIEW_CAP = 5
 
@@ -202,7 +203,13 @@ export default function NotificationsDrawer() {
   }
 
   function renderBody() {
-    if (isLoading) return <p className="px-3 py-6 text-sm text-ink-softer">Loading…</p>
+    if (isLoading) {
+      return (
+        <Skeleton.Region label="Loading notifications…">
+          <Skeleton.Rows count={4} />
+        </Skeleton.Region>
+      )
+    }
     if (isError) return <WidgetError label="Couldn't load your notifications." onRetry={() => refetch()} />
     if (notifications.length === 0) {
       return (

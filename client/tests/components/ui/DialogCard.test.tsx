@@ -57,6 +57,32 @@ describe('DialogCard', () => {
     expect(screen.getByText('3 NEW')).toBeInTheDocument()
   })
 
+  describe('loading', () => {
+    it('keeps the real header and swaps the body for a skeleton', () => {
+      render(
+        <DialogCard label="Weather" loading>
+          <p>Body content</p>
+        </DialogCard>,
+      )
+      expect(screen.getByText('Weather')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+      expect(screen.queryByText('Body content')).not.toBeInTheDocument()
+    })
+
+    it('takes a custom status label and skeleton shape', () => {
+      render(
+        <DialogCard
+          label="Weather"
+          loading
+          loadingLabel="Loading weather…"
+          skeleton={<div data-testid="weather-skeleton" />}
+        />,
+      )
+      expect(screen.getByRole('status')).toHaveTextContent('Loading weather…')
+      expect(screen.getByTestId('weather-skeleton')).toBeInTheDocument()
+    })
+  })
+
   describe('viewAll affordance', () => {
     it('omits view-all button when viewAll prop is null', () => {
       render(

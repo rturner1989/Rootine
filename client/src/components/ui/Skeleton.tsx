@@ -33,6 +33,29 @@ function Text({ lines = 2, className = '' }: SkeletonTextProps) {
   )
 }
 
+export type SkeletonRowsProps = {
+  count?: number
+  className?: string
+}
+
+function Rows({ count = 3, className = '' }: SkeletonRowsProps) {
+  const rowNumbers = Array.from({ length: count }, (_, index) => index + 1)
+  return (
+    <div aria-hidden="true" className={`flex flex-col ${className}`}>
+      {rowNumbers.map((rowNumber) => (
+        <div key={rowNumber} className="flex items-center gap-3 px-3 py-3">
+          <Skeleton variant="round" className="w-9 h-9 shrink-0" />
+          <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+            <Skeleton variant="line" className="w-1/2" />
+            <Skeleton variant="line" className="h-2.5 w-1/3" />
+          </div>
+          <Skeleton variant="line" className="h-5 w-14 shrink-0" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export type SkeletonCardProps = {
   className?: string
   children?: ReactNode
@@ -73,4 +96,4 @@ function Region({ label, className = '', children }: SkeletonRegionProps) {
   )
 }
 
-export default Object.assign(Skeleton, { Text, Card: SkeletonCard, Region })
+export default Object.assign(Skeleton, { Text, Rows, Card: SkeletonCard, Region })
