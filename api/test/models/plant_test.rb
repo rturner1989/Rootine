@@ -225,6 +225,18 @@ class PlantTest < ActiveSupport::TestCase
     end
   end
 
+  test 'destroying a plant destroys its achievement notification' do
+    plant = @space.plants.create!(nickname: 'Milestone Mo', species: @species)
+    Achievement.unlock!(user: current_user, kind: 'plant_anniversary', source: plant, metadata: { day_count: 30 })
+    unlocked = current_user.notifications.joins(:event)
+                           .find_by!(noticed_events: { type: 'AchievementNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(unlocked.event_id)
+    assert_not Noticed::Notification.exists?(unlocked.id)
+  end
+
   test 'destroying a plant leaves user-milestone achievements intact' do
     plant = @space.plants.create!(nickname: 'Solo', species: @species)
     # plant_created event triggers first_plant unlock; the source on the

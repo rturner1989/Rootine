@@ -58,7 +58,7 @@ class SpaceTest < ActiveSupport::TestCase
     assert other_space.valid?
   end
 
-  test 'destroying a space destroys the care-due events of every plant in it' do
+  test 'destroying a space destroys the care-due events and notifications of every plant in it' do
     space = @user.spaces.create!(name: 'Sunroom')
     plants = Array.new(2) do |index|
       plant = space.plants.create!(nickname: "Overdue #{index}", species: species(:monstera))
@@ -66,11 +66,15 @@ class SpaceTest < ActiveSupport::TestCase
       plant
     end
     NotificationsSweeperJob.perform_now
-    assert_equal 2, Noticed::Event.where(type: 'CareDue::WaterNotifier', record: plants).count
+    water_due_ids = @user.notifications.joins(:event)
+                         .where(noticed_events: { type: 'CareDue::WaterNotifier', record_id: plants.map(&:id) })
+                         .ids
+    assert_equal 2, water_due_ids.size
 
     space.destroy!
 
     assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plants.map(&:id))
+    assert_not Noticed::Notification.exists?(id: water_due_ids)
   end
 
   test 'PRESETS only reference allowed icons' do
