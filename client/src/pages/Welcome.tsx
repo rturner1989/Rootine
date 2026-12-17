@@ -80,7 +80,11 @@ export default function Welcome() {
     navigate(pathForStep(target))
   }
 
+  // Only ever moves forward, so stepping back to change an answer doesn't
+  // lose the furthest point to resume from.
   async function persistStepReached(target: number) {
+    if (target <= (user?.onboarding_step_reached ?? 0)) return
+
     try {
       await updateUser({ onboarding_step_reached: target })
     } catch (err) {
@@ -100,9 +104,11 @@ export default function Welcome() {
   }
 
   async function handleSetIntent(chosenIntent: OnboardingIntent) {
+    const target = nextVisibleStep(step, chosenIntent)
+    const stepReached = Math.max(target, user?.onboarding_step_reached ?? 0)
     try {
-      await updateUser({ onboarding_intent: chosenIntent, onboarding_step_reached: 2 })
-      goToStep(2)
+      await updateUser({ onboarding_intent: chosenIntent, onboarding_step_reached: stepReached })
+      goToStep(target)
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't save your intent — try again."))
     }
@@ -110,11 +116,13 @@ export default function Welcome() {
 
   async function handleFinish() {
     const route = intentConfig?.completionRoute ?? '/'
+    const completionNote = intentConfig?.completionNote
     setFinishing(true)
     try {
       await markOnboarded()
       localStorage.setItem('plantcare_tour_pending', 'true')
       navigate(route, { replace: true })
+      if (completionNote) toast.info(completionNote)
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't finish setup — please try again"))
       setFinishing(false)

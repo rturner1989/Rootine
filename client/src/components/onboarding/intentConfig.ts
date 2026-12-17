@@ -32,6 +32,7 @@ type WizardBehaviour = {
   skipSteps: number[]
   completionRoute: string
   completionCta: string
+  completionNote?: string
 }
 
 // What the wizard does with each intent, composed onto the shared
@@ -53,11 +54,12 @@ const WIZARD_BEHAVIOUR: Record<OnboardingIntent, WizardBehaviour> = {
     completionCta: 'Enter your greenhouse · take your time',
   },
   sick_plant: {
-    previewLine: "We'll skip the tour and head straight to diagnosing.",
+    previewLine: "We'll keep setup short so you can get back to your plant.",
     previewIcon: '🩺',
     skipSteps: [4, 5],
-    completionRoute: '/doctor',
-    completionCta: "Let's check on that plant",
+    completionRoute: '/',
+    completionCta: 'Check on your plant',
+    completionNote: 'Plant Doctor is on its way. Until then, Today keeps an eye on your plant for you.',
   },
   browsing: {
     previewLine: "We'll surface the library so you can browse before committing.",
@@ -110,4 +112,20 @@ export function previousVisibleStep(currentStep: number, intent: OnboardingInten
     candidate -= 1
   }
   return Math.max(candidate, FIRST_STEP)
+}
+
+// The numbered steps this intent shows, in order. Step 0 is the unnumbered
+// welcome screen.
+export function visibleSteps(intent: OnboardingIntent | null | undefined): number[] {
+  return Array.from({ length: LAST_STEP }, (_, index) => index + 1).filter((step) => !intentSkipsStep(intent, step))
+}
+
+// Where a returning user picks up: the furthest step they reached, moved on
+// past any step their intent skips.
+export function resumeStep(stepReached: number, intent: OnboardingIntent | null | undefined): number {
+  let candidate = Math.min(Math.max(stepReached, FIRST_STEP), LAST_STEP)
+  while (candidate < LAST_STEP && intentSkipsStep(intent, candidate)) {
+    candidate += 1
+  }
+  return candidate
 }
