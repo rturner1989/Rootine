@@ -160,6 +160,24 @@ class NotificationsSweeperJobTest < ActiveJob::TestCase
     assert_equal 0, milestones_for(user, plant).count
   end
 
+  test 'each later anniversary unlocks after the first' do
+    plant = plants(:wilty)
+    user = plant.space.user
+    created_on = Date.new(2025, 3, 1)
+    plant.update_columns(created_at: created_on.in_time_zone.change(hour: 9))
+
+    [created_on + 30.days, created_on + 100.days, created_on + 1.year, created_on + 2.years].each do |anniversary_on|
+      travel_to anniversary_on.in_time_zone.change(hour: 7) do
+        NotificationsSweeperJob.perform_now
+      end
+    end
+
+    earned = user.achievements.where(kind: 'plant_anniversary', source: plant).order(:milestone)
+    assert_equal [30, 100, 365, 730], earned.pluck(:milestone)
+    assert_equal ['30 days with Wilty', '100 days with Wilty', '1 year with Wilty', '2 years with Wilty'], earned.map(&:label)
+    assert_equal 4, milestones_for(user, plant).count
+  end
+
   private def milestones_for(user, plant)
     user.notifications
         .where(type: 'AchievementNotifier::Notification')

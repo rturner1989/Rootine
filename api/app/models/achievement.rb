@@ -21,6 +21,7 @@
 #  earned_at   :datetime         not null
 #  kind        :string           not null
 #  metadata    :jsonb            not null
+#  milestone   :integer
 #  seen_at     :datetime
 #  source_type :string
 #  created_at  :datetime         not null
@@ -30,11 +31,11 @@
 #
 # Indexes
 #
-#  index_achievements_on_earned_at                  (earned_at)
-#  index_achievements_on_source_type_and_source_id  (source_type,source_id)
-#  index_achievements_on_user_id                    (user_id)
-#  index_achievements_on_user_id_and_seen_at        (user_id,seen_at)
-#  index_achievements_on_user_kind_source           (user_id,kind,source_type,source_id) UNIQUE NULLS NOT DISTINCT
+#  index_achievements_on_earned_at                   (earned_at)
+#  index_achievements_on_source_type_and_source_id   (source_type,source_id)
+#  index_achievements_on_user_id                     (user_id)
+#  index_achievements_on_user_id_and_seen_at         (user_id,seen_at)
+#  index_achievements_on_user_kind_source_milestone  (user_id,kind,source_type,source_id,milestone) UNIQUE NULLS NOT DISTINCT
 #
 # Foreign Keys
 #
@@ -64,13 +65,13 @@ class Achievement < ApplicationRecord
   after_create_commit :broadcast_unlock
 
   # --- Class methods ---
-  # Idempotent unlock — repeat calls for the same (user, kind, source)
-  # are no-ops. Returns the Achievement (newly-created or existing).
+  # Idempotent unlock — repeat calls for the same (user, kind, source,
+  # milestone) are no-ops. Returns the Achievement (newly-created or existing).
   # The DB-level unique constraint catches the race when two callsites
   # try to unlock the same kind concurrently.
-  def self.unlock!(user:, kind:, source: nil, metadata: {})
+  def self.unlock!(user:, kind:, source: nil, milestone: nil, metadata: {})
     source_type = source ? source.class.base_class.name : nil
-    attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id }
+    attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id, milestone: milestone }
     record = find_or_initialize_by(attrs)
     return record if record.persisted?
 
@@ -90,8 +91,9 @@ class Achievement < ApplicationRecord
       next unless definition[:condition].call(user, source)
 
       kind_source = definition[:source_for]&.call(source)
+      milestone = definition[:milestone_for]&.call(source)
       metadata = definition[:metadata_for]&.call(user, source) || {}
-      unlock!(user: user, kind: kind, source: kind_source, metadata: metadata)
+      unlock!(user: user, kind: kind, source: kind_source, milestone: milestone, metadata: metadata)
     end
   end
 

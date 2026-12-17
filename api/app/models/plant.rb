@@ -46,6 +46,7 @@ class Plant < ApplicationRecord
   DUE_TODAY = 'due_today'
   SCHEDULED = 'scheduled'
   ANCHOR_LOOKBACK = 12.months
+  ANNIVERSARY_DAYS = [30, 100].freeze
 
   # --- Scopes ---
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
@@ -171,6 +172,17 @@ class Plant < ApplicationRecord
     return overdue_due_dates(next_on, from, to) if next_on < Date.current
 
     upcoming_due_dates(next_on, interval, from, to)
+  end
+
+  # The milestone that falls on `date`: day 30, day 100, then every year.
+  # `day_count` is the milestone's key, so a plant earns each one once.
+  def anniversary(on: Date.current)
+    start_on = created_at.to_date
+    days = (on - start_on).to_i
+    return { day_count: days } if ANNIVERSARY_DAYS.include?(days)
+
+    years = on.year - start_on.year
+    { day_count: days, years: years } if years.positive? && start_on + years.years == on
   end
 
   def as_json(_options = {})
