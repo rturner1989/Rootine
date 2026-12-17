@@ -29,6 +29,7 @@ class CareLog < ApplicationRecord
   WATERING = 'watering'
   FEEDING = 'feeding'
   CARE_TYPES = [WATERING, FEEDING].freeze
+  PLANT_ANCHORS = { WATERING => :last_watered_at, FEEDING => :last_fed_at }.freeze
 
   # --- Scopes ---
   scope :chronological, -> { order(performed_at: :desc) }
@@ -36,10 +37,14 @@ class CareLog < ApplicationRecord
   # --- Validations ---
   validates :care_type, presence: true, inclusion: { in: CARE_TYPES }
   validates :performed_at, presence: true
+  validates :performed_at, comparison: { less_than_or_equal_to: -> { Time.current }, message: :in_future }, allow_nil: true
+  validates :performed_at,
+            comparison: { greater_than_or_equal_to: -> { Plant::ANCHOR_LOOKBACK.ago }, message: :older_than_lookback },
+            allow_nil: true
 
   # --- Callbacks ---
   before_validation :set_performed_at, on: :create
-  after_create :update_plant_timestamps
+  after_create :advance_plant_anchor
   after_create_commit :update_user_aggregates
   after_create_commit :check_care_logged_achievements
 
@@ -59,11 +64,15 @@ class CareLog < ApplicationRecord
     self.performed_at ||= Time.current
   end
 
-  private def update_plant_timestamps
-    case care_type
-    when WATERING then plant.update!(last_watered_at: performed_at)
-    when FEEDING then plant.update!(last_fed_at: performed_at)
-    end
+  # Forward-only so that backfilling an older watering into the journal
+  # can't pull the schedule back. Edit Plant writes the anchors directly
+  # and may still move them backwards; that's the user correcting the record.
+  private def advance_plant_anchor
+    anchor = PLANT_ANCHORS.fetch(care_type)
+    current_anchor = plant.public_send(anchor)
+    return if current_anchor && current_anchor > performed_at
+
+    plant.update!(anchor => performed_at)
   end
 
   private def check_care_logged_achievements
