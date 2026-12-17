@@ -53,6 +53,8 @@ en:
               in_future: "can't be in the future"
             space:
               archived: "is archived"
+            species:
+              not_found: "isn't in the catalogue"
         user:
           attributes:
             password_confirmation:
