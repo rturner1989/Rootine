@@ -19,8 +19,9 @@ const HOVER_SCHEMES = {
 
 export type ActionIconScheme = keyof typeof HOVER_SCHEMES
 
+// xs draws at 20px but its hit area reaches 24px, the WCAG 2.5.8 minimum.
 const SIZES = {
-  xs: { wrapper: 'w-5 h-5', icon: 'w-2.5 h-2.5' },
+  xs: { wrapper: "w-5 h-5 before:absolute before:-inset-0.5 before:content-['']", icon: 'w-2.5 h-2.5' },
   sm: { wrapper: 'w-7 h-7', icon: 'w-3 h-3' },
   md: { wrapper: 'w-9 h-9', icon: 'w-4 h-4' },
 } as const
