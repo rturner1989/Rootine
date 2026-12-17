@@ -71,6 +71,7 @@ export type DialogProps = {
   onClose?: () => void
   title?: string
   ariaLabelledBy?: string
+  ariaDescribedBy?: string
   // Card.Header / Card.Body / Card.Footer land here as direct children —
   // Dialog IS a Card, consumers never wrap them in another one.
   children?: ReactNode
@@ -85,6 +86,7 @@ export default function Dialog({
   onClose,
   title,
   ariaLabelledBy,
+  ariaDescribedBy,
   children,
   className = '',
   placement = 'center',
@@ -181,6 +183,7 @@ export default function Dialog({
               role="dialog"
               aria-modal="true"
               aria-labelledby={ariaLabelledBy ?? (title ? titleId : undefined)}
+              aria-describedby={ariaDescribedBy}
               tabIndex={-1}
               variant={cardVariant}
               className={`relative shadow-[var(--shadow-md)] flex flex-col min-h-0 px-6 pt-2 pb-6 gap-4 sm:pt-6 outline-none ${className}`}
