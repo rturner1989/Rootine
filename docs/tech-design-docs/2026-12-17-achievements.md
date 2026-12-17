@@ -128,7 +128,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Why:**
   - The anniversary days come from the plan's milestone set (plan 2026-04-24 B6, `PLANT_ANNIVERSARY_DAYS`).
   - **Exact-day match:** the daily sweep only asks "is today day N?", so the check stays stateless (confirmed 2026-12-17). The cost is in Known gaps: a missed sweep skips that anniversary.
-  - **`created_at` rather than `acquired_at`:** `acquired_at` didn't exist when anniversaries were built (it arrived with TICKET-089, #127). Rob decided on 17 Dec that they should count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105).
+  - **`created_at` rather than `acquired_at`:** `acquired_at` didn't exist when anniversaries were built (it arrived with TICKET-089, #127). Counting from `created_at` was also the v2 plan's (plan 2026-04-24 B6: "Computed from `Plant.created_at`"). Rob decided on 17 Dec that they should count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105).
   - **Nickname snapshot:** the label renders without loading the plant, and keeps the name the plant had when it earned the badge, even if it's later renamed or deleted (confirmed 2026-12-17).
 - **Inferred:**
   - Exact match keeps the condition stateless.

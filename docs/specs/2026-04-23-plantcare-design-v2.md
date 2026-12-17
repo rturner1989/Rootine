@@ -210,6 +210,10 @@ Lock the mechanics now so layouts reserve slots for them.
 | **Milestones** | 7 / 30 / 100 / 365 day anniversaries per plant. Anniversary per-collection. | — | Auto-created journal system event + subtle on-screen moment. | 1 |
 | **Weekly recap** | Summary of the week: care actions, mood changes, best/worst day, trending plants. | — | Auto-generated Sunday evening. Appears as a Today widget slot. | 2 |
 
+> **Superseded 2026-12-17 (Streak):** the Today ring shows a visit streak (consecutive days the app is opened), not "days attended" by logging. See `docs/tech-design-docs/2026-12-17-today-and-dashboard.md`.
+>
+> **Simplified 2026-12-17 (Per-plant health score, Jungle vitality):** Phase 1 ships vitality as the average of simple per-status steps (healthy 100, due soon 75, due today 50, overdue 25), a deliberate simplification. The rolled-up 0–100 health score above stays as future work. See `docs/tech-design-docs/2026-12-17-today-and-dashboard.md` §5.4.
+
 **No permadeath in Phase 1.** "Parched" is the worst state. Parched plants trigger a rescue mission rather than being removed. Only user-initiated "retire" removes a plant.
 
 **Streak grace rule.** One skip-day per rolling 7 days. Prevents single-bad-day from punishing a multi-month streak holder. Mobile notification on grace-day-burned.
