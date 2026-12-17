@@ -57,6 +57,15 @@ describe('Dialog', () => {
       )
       expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-labelledby')
     })
+
+    it('takes its accessible description from ariaDescribedBy', () => {
+      render(
+        <Dialog open={true} onClose={() => {}} title="Delete" ariaDescribedBy="consequence">
+          <p id="consequence">This can't be undone.</p>
+        </Dialog>,
+      )
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription("This can't be undone.")
+    })
   })
 
   describe('close triggers', () => {

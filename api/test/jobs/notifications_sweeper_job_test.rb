@@ -2,6 +2,7 @@
 
 require 'test_helper'
 
+# rubocop:disable-next Rails/SkipsModelValidations -- update_columns pins an anchor relative to a travelled-to clock without the fixtures' other anchors tripping the bounds
 class NotificationsSweeperJobTest < ActiveJob::TestCase
   test 'fires CareDue::WaterNotifier for plants with water overdue' do
     plant = plants(:wilty)
@@ -171,5 +172,17 @@ class NotificationsSweeperJobTest < ActiveJob::TestCase
   private def water_due_rows(user, plant)
     user.notifications.joins(:event)
         .where(noticed_events: { type: 'CareDue::WaterNotifier', record_type: 'Plant', record_id: plant.id })
+  end
+
+  test 'the overdue day count follows calendar days' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = plants(:wilty)
+      plant.update_columns(last_watered_at: Time.zone.local(2026, 5, 31, 23, 0), calculated_watering_days: 7)
+
+      NotificationsSweeperJob.perform_now
+
+      water_due = plant.space.user.notifications.find_by!(type: 'CareDue::WaterNotifier::Notification')
+      assert_equal 3, water_due.event.params[:days_overdue]
+    end
   end
 end
