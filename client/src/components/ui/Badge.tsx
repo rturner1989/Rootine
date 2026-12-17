@@ -76,9 +76,9 @@ const SCHEMES = {
     solidBg: 'bg-coral',
     outlineBorder: 'border-coral',
     quietText: 'text-coral-deep',
-    solidText: 'text-card',
+    solidText: 'text-on-coral',
     iconBg: 'bg-coral',
-    iconText: 'text-card',
+    iconText: 'text-on-coral',
   },
   // Glassmorphic — translucent paper over dark backdrops (auth marketing
   // peek pills, future hero overlays).

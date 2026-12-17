@@ -95,7 +95,7 @@ function NotificationGroup({ group, items, onViewAll, onClose, capped }: Notific
       <span className="sr-only">{groupUnread} unread</span>
       <span
         aria-hidden="true"
-        className="px-1.5 py-px rounded-full bg-coral text-paper text-[9px] font-extrabold tracking-[0.06em]"
+        className="px-1.5 py-px rounded-full bg-coral text-on-coral text-[9px] font-extrabold tracking-[0.06em]"
       >
         {groupUnread} NEW
       </span>
