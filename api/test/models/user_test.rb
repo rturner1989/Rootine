@@ -405,6 +405,27 @@ class UserTest < ActiveSupport::TestCase
     ).deliver(user)
   end
 
+  test 'destroying a user removes their notification events, user-level ones included' do
+    user = users(:john)
+    AchievementNotifier.with(record: nil, achievement_id: 1, label: 'Streak', emoji: '⭐').deliver(user)
+    deliver_water_due(user)
+    event_ids = user.notifications.pluck(:event_id)
+
+    user.destroy!
+
+    assert_not Noticed::Event.exists?(id: event_ids)
+    assert_not Noticed::Notification.exists?(event_id: event_ids)
+  end
+
+  test 'destroying a user leaves other users\' notification events alone' do
+    other = users(:jane)
+    AchievementNotifier.with(record: nil, achievement_id: 1, label: 'Streak', emoji: '⭐').deliver(other)
+
+    users(:john).destroy!
+
+    assert_equal 1, other.notifications.count
+  end
+
   test 'avatar_url is nil until an avatar is attached' do
     user = users(:john)
     assert_nil user.avatar_url

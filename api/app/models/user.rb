@@ -132,6 +132,9 @@ class User < ApplicationRecord
 
   # --- Callbacks ---
   before_save :downcase_email
+  # Prepended so it runs before `notifications` is destroyed, while the
+  # event ids can still be found through them.
+  before_destroy :destroy_notification_events, prepend: true
 
   # --- Class methods ---
   # Mirror of the downcase_email callback's normalization so lookups hit
@@ -342,6 +345,13 @@ class User < ApplicationRecord
   end
 
   # --- Private ---
+  # A user-level achievement's event has no plant to cascade through, so
+  # without this it outlives the account. Every event has one recipient,
+  # and destroying it deletes its notifications.
+  private def destroy_notification_events
+    Noticed::Event.where(id: notifications.select(:event_id)).destroy_all
+  end
+
   private def downcase_email
     self.email = email.downcase.strip
   end
