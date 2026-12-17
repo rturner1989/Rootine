@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useState } from 'react'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useSpacePresets } from '../../hooks/useSpaces'
@@ -63,10 +63,7 @@ export default function SpaceFormDialog({
   const [env, setEnv] = useState<SpaceEnv>(() => initEnv(space))
 
   const { data: presets = [] } = useSpacePresets({ enabled: !isEdit })
-  const availablePresets = useMemo(() => {
-    if (isEdit) return []
-    return presets.filter((preset) => !existingNames.has(preset.name))
-  }, [isEdit, presets, existingNames])
+  const availablePresets = isEdit ? [] : presets.filter((preset) => !existingNames.has(preset.name))
 
   function applyPreset(preset: SpacePreset) {
     setName(preset.name)

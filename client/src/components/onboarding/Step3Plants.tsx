@@ -1,7 +1,7 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { FormEvent } from 'react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { request } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import { useCreatePlant, useDeletePlant, usePlants } from '../../hooks/usePlants'
@@ -46,9 +46,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
   const createPlant = useCreatePlant()
   const deletePlant = useDeletePlant()
 
-  // Memoised so PlantFormDialog gets a stable Set ref when the plant list
-  // hasn't changed — keeps its useEffect deps tight + dup check is O(1).
-  const existingNicknames = useMemo(() => new Set(addedPlants.map((plant) => plant.nickname)), [addedPlants])
+  const existingNicknames = new Set(addedPlants.map((plant) => plant.nickname))
 
   function handleSpeciesTap(species: SpeciesIndexResult) {
     setPendingSpecies(species)

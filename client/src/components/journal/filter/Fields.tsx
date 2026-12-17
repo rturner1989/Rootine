@@ -1,4 +1,3 @@
-import { memo } from 'react'
 import type { Plant } from '../../../types/plant'
 import DateInput from '../../form/DateInput'
 import Action from '../../ui/Action'
@@ -22,14 +21,7 @@ export type FieldsProps = {
 // The three filter sections — Plants / Event types / Date — shared by the
 // popover and dialog panels. `hidePlants` (Plant Detail journal) and
 // `hideKinds` (Photos tab) drop the irrelevant sections.
-const Fields = memo(function Fields({
-  plants,
-  draft,
-  toggleValue,
-  setValue,
-  hidePlants = false,
-  hideKinds = false,
-}: FieldsProps) {
+function Fields({ plants, draft, toggleValue, setValue, hidePlants = false, hideKinds = false }: FieldsProps) {
   function handlePreset(preset: (typeof DATE_PRESETS)[number]) {
     const range = presetRange(preset)
     setValue('dateFrom', range.dateFrom)
@@ -130,6 +122,6 @@ const Fields = memo(function Fields({
       </div>
     </>
   )
-})
+}
 
 export default Fields

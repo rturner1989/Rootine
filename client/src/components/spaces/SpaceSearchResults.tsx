@@ -1,4 +1,3 @@
-import { memo } from 'react'
 import { usePlants } from '../../hooks/usePlants'
 import { useSpaces } from '../../hooks/useSpaces'
 import type { Space } from '../../types/space'
@@ -57,4 +56,4 @@ function SpaceSearchResults({ query, onSelect }: SpaceSearchResultsProps) {
   )
 }
 
-export default memo(SpaceSearchResults)
+export default SpaceSearchResults

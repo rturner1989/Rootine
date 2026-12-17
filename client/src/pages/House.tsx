@@ -1,5 +1,5 @@
 import { faHouse, faListUl, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons'
-import { useCallback, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import RowSkeleton from '../components/plants/RowSkeleton'
@@ -89,7 +89,7 @@ export default function House() {
   const totalSpaces = spaces?.length ?? 0
   const totalPlants = plants?.length ?? 0
   const overdueCount = (plants ?? []).reduce((acc, plant) => acc + (isOverdue(plant) ? 1 : 0), 0)
-  const existingNames = useMemo(() => new Set(spaces?.map((space) => space.name) ?? []), [spaces])
+  const existingNames = new Set(spaces?.map((space) => space.name) ?? [])
 
   const filteredSpace = filteredSpaceId ? spaces?.find((space) => space.id === filteredSpaceId) : null
   const { query: searchQuery, setQuery: setSearchQuery } = useSearch()
@@ -111,7 +111,7 @@ export default function House() {
     )
   }
 
-  const clearSpaceFilter = useCallback(() => {
+  const clearSpaceFilter = () => {
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev)
@@ -120,20 +120,14 @@ export default function House() {
       },
       { replace: true },
     )
-  }, [setSearchParams])
+  }
 
-  const onSelectResult = useCallback(
-    (space: Space) => {
-      writeStoredView('list')
-      setSearchParams({ view: 'list', space_id: String(space.id) })
-    },
-    [setSearchParams],
-  )
+  const onSelectResult = (space: Space) => {
+    writeStoredView('list')
+    setSearchParams({ view: 'list', space_id: String(space.id) })
+  }
 
-  const renderResults = useCallback(
-    ({ query }: { query: string }) => <SpaceSearchResults query={query} onSelect={onSelectResult} />,
-    [onSelectResult],
-  )
+  const renderResults = ({ query }: { query: string }) => <SpaceSearchResults query={query} onSelect={onSelectResult} />
 
   const searchPlaceholder = filteredSpace ? `Search ${formatSpaceName(filteredSpace.name)}…` : 'Search spaces…'
 
