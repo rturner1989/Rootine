@@ -186,6 +186,14 @@ Prefetch only where a click is likely, the wait is visible, and the request can'
 - **`useOpenWhenReady(query, to)`** keeps the current page on screen until the target's data is in (up to 400ms), then navigates, so the new page arrives with content rather than a blank frame or a skeleton that vanishes at once. Used on species cards; modified clicks still open a new tab.
 - **Pages render through `lazyPage`** (`pages/appPages.tsx`): plain `React.lazy` suspends on a page's first render even after its code was preloaded, which flashed the route fallback for a frame.
 
+### Loading states — skeletons, never "Loading…" text
+
+Anything that loads its own data shows a skeleton in the shape of what's coming, never a "Loading…" line or a spinner. `components/ui/Skeleton` is the kit: plain blocks, `Skeleton.Text`, `Skeleton.Rows` (avatar + two lines + tag, the common list-card shape), `Skeleton.Card`, and `Skeleton.Region` (wrap every skeleton in one, with a status label ending in "…", like "Loading weather…"; it's what screen readers hear, and its 150ms reveal delay keeps fast loads from flashing).
+
+- **Widget cards:** `<DialogCard loading>` keeps the real header and shimmers the body by default. Pass `skeleton` for a body shape closer to the loaded one, and `loadingLabel` for the status.
+- **Pages and lists:** a sibling `*Skeleton` component mirrors the loaded layout (`RowSkeleton`, `RoomCardSkeleton`, `SpeciesGridSkeleton`, `EntrySkeleton`). Same box sizes as the real thing, so nothing jumps when data lands.
+- **Spinners** are for actions in progress (a submitting button), "loading more" at the foot of an infinite list, and the app's first boot before any layout exists (`App.tsx` `RouteFallback`). Not for a card or page's data on its way.
+
 ### Deferred rendering — `useDeferredValue` / `useTransition`
 
 | Hook | Mechanism | Use when |

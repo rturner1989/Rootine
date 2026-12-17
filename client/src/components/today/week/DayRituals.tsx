@@ -11,6 +11,7 @@ import PlantActionWheel from '../../plants/ActionWheel'
 import PlantAvatar from '../../plants/Avatar'
 import Action from '../../ui/Action'
 import EmptyState from '../../ui/EmptyState'
+import Skeleton from '../../ui/Skeleton'
 
 type DashboardTask = DashboardResponse['tasks'][number]
 
@@ -58,7 +59,11 @@ export default function DayRituals({
   const sorted = [...tasks].sort((a, b) => (STATE_PRIORITY[a.due_state] ?? 9) - (STATE_PRIORITY[b.due_state] ?? 9))
 
   if (isLoading) {
-    return <p className="px-3 py-6 text-center text-sm text-ink-soft">Loading rituals…</p>
+    return (
+      <Skeleton.Region label="Loading rituals…">
+        <Skeleton.Rows count={3} className="-mx-2" />
+      </Skeleton.Region>
+    )
   }
 
   if (sorted.length === 0) {

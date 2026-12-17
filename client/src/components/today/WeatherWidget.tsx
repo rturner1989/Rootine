@@ -2,6 +2,7 @@ import { useWeather } from '../../hooks/useWeather'
 import type { CurrentWeather, ForecastDay } from '../../types/weather'
 import DialogCard from '../ui/DialogCard'
 import WidgetError from '../ui/errors/WidgetError'
+import Skeleton from '../ui/Skeleton'
 import LocationButton from './LocationButton'
 import WeatherIcon from './WeatherIcon'
 
@@ -65,6 +66,44 @@ function StripVariant({ today, locationLabel, week }: StripVariantProps) {
           )}
         </div>
       </div>
+    </section>
+  )
+}
+
+const FORECAST_SLOTS = [1, 2, 3, 4, 5]
+
+const CARD_SKELETON = (
+  <div className="flex flex-col gap-3 px-3 pb-3">
+    <div className="flex items-center gap-3">
+      <Skeleton variant="round" className="w-12 h-12 shrink-0" />
+      <div className="flex-1 flex flex-col gap-1.5">
+        <Skeleton variant="line" className="w-1/2" />
+        <Skeleton variant="line" className="h-2.5 w-3/4" />
+      </div>
+    </div>
+    <div className="flex justify-between gap-1 pt-3 border-t border-paper-edge/40">
+      {FORECAST_SLOTS.map((slot) => (
+        <div key={slot} className="flex flex-col items-center gap-1.5 flex-1">
+          <Skeleton variant="line" className="h-[15px] w-6" />
+          <Skeleton variant="round" className="w-7 h-7" />
+          <Skeleton variant="line" className="h-4 w-5" />
+        </div>
+      ))}
+    </div>
+  </div>
+)
+
+function StripSkeleton() {
+  return (
+    <section aria-label="Weather" className="rounded-md bg-paper shadow-warm-sm">
+      <Skeleton.Region label="Loading weather…" className="flex items-center gap-4 px-5 py-4">
+        <Skeleton variant="round" className="w-14 h-14 shrink-0" />
+        <div className="flex-1 flex flex-col gap-2">
+          <Skeleton variant="line" className="h-3 w-24" />
+          <Skeleton variant="line" className="h-[30px] w-40" />
+          <Skeleton variant="line" className="h-4 w-2/3" />
+        </div>
+      </Skeleton.Region>
     </section>
   )
 }
@@ -134,17 +173,16 @@ export default function WeatherWidget({ variant = 'card' }: WeatherWidgetProps) 
   }
 
   if (isLoading || !today) {
-    if (variant === 'strip') {
-      return (
-        <section aria-label="Weather" className="flex items-center px-5 py-4 rounded-md bg-paper shadow-warm-sm">
-          <p className="text-xs text-ink-soft">Loading weather…</p>
-        </section>
-      )
-    }
+    if (variant === 'strip') return <StripSkeleton />
     return (
-      <DialogCard icon={HEADER_ICON} label="Weather" headingVariant="panel">
-        <div className="px-3 pb-3 text-xs text-ink-soft">Loading…</div>
-      </DialogCard>
+      <DialogCard
+        icon={HEADER_ICON}
+        label="Weather"
+        headingVariant="panel"
+        loading
+        loadingLabel="Loading weather…"
+        skeleton={CARD_SKELETON}
+      />
     )
   }
 

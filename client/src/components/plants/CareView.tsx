@@ -11,6 +11,7 @@ import Action from '../ui/Action'
 import Card from '../ui/Card'
 import EmptyState from '../ui/EmptyState'
 import Heading from '../ui/Heading'
+import Skeleton from '../ui/Skeleton'
 
 const RELATIVE_TIME = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
@@ -105,7 +106,13 @@ function RecentCarePanel({ plant }: CareViewProps) {
   const recent = logs.slice(0, 5)
 
   function renderRows() {
-    if (isLoading) return <p className="text-sm text-ink-soft">Loading…</p>
+    if (isLoading) {
+      return (
+        <Skeleton.Region label="Loading recent care…">
+          <Skeleton.Rows count={3} className="-mx-3" />
+        </Skeleton.Region>
+      )
+    }
     if (recent.length === 0) {
       return (
         <EmptyState

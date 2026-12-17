@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Action from './Action'
 import Card from './Card'
 import Heading, { type HeadingVariant } from './Heading'
+import Skeleton from './Skeleton'
 
 const MotionCard = motion.create(Card)
 
@@ -44,8 +45,16 @@ export type DialogCardProps = {
   initial?: ComponentProps<typeof MotionCard>['initial']
   bodyClassName?: string
   className?: string
+  // The header is known before the data is, so it renders for real and
+  // only the body shimmers. `skeleton` swaps the default lines for a
+  // shape that matches the loaded body.
+  loading?: boolean
+  loadingLabel?: string
+  skeleton?: ReactNode
   children?: ReactNode
 }
+
+const DEFAULT_SKELETON = <Skeleton.Text lines={3} className="px-2 pb-1" />
 
 // `initial` defaults to false so a card mounting with its page (Today's
 // widgets, the organiser) simply appears. Consumers that mount and
@@ -62,6 +71,9 @@ export default function DialogCard({
   initial = false,
   bodyClassName = '',
   className = '',
+  loading = false,
+  loadingLabel = 'Loading…',
+  skeleton = DEFAULT_SKELETON,
   children,
 }: DialogCardProps) {
   const showViewAllSlot = Boolean(viewAll) && !expanded
@@ -117,7 +129,9 @@ export default function DialogCard({
           </motion.div>
         )}
       </Card.Header>
-      <Card.Body className={`px-2 pb-2 ${expanded ? '' : '!overflow-visible'} ${bodyClassName}`}>{children}</Card.Body>
+      <Card.Body className={`px-2 pb-2 ${expanded ? '' : '!overflow-visible'} ${bodyClassName}`}>
+        {loading ? <Skeleton.Region label={loadingLabel}>{skeleton}</Skeleton.Region> : children}
+      </Card.Body>
       <Card.Footer divider={false}>
         <AnimatePresence initial={false} onExitComplete={handleViewAllExitComplete}>
           {/* `viewAll &&` narrows for `.count` below — the project forbids
