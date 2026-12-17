@@ -2,7 +2,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import ActionIcon from './ActionIcon'
 import Popover, { type PopoverPlacement } from './Popover'
 import type { TooltipPlacement } from './Tooltip'
@@ -42,7 +42,7 @@ function Menu({ label, children }: MenuProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
 
-  const value = useMemo(() => ({ open, setOpen, triggerRef, panelRef, panelId, label }), [open, panelId, label])
+  const value = { open, setOpen, triggerRef, panelRef, panelId, label }
 
   return (
     <MenuContext.Provider value={value}>

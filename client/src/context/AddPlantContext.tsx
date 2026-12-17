@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useState } from 'react'
 
 type AddPlantOpenOptions = {
   defaultSpaceId?: number | null
@@ -21,23 +21,20 @@ export default AddPlantContext
 export function AddPlantProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AddPlantState>({ isOpen: false, defaultSpaceId: null })
 
-  const open = useCallback((opts: AddPlantOpenOptions = {}) => {
+  const open = (opts: AddPlantOpenOptions = {}) => {
     setState({ isOpen: true, defaultSpaceId: opts.defaultSpaceId ?? null })
-  }, [])
+  }
 
-  const close = useCallback(() => {
+  const close = () => {
     setState({ isOpen: false, defaultSpaceId: null })
-  }, [])
+  }
 
-  const value = useMemo(
-    () => ({
-      isOpen: state.isOpen,
-      defaultSpaceId: state.defaultSpaceId,
-      open,
-      close,
-    }),
-    [state, open, close],
-  )
+  const value = {
+    isOpen: state.isOpen,
+    defaultSpaceId: state.defaultSpaceId,
+    open,
+    close,
+  }
 
   return <AddPlantContext.Provider value={value}>{children}</AddPlantContext.Provider>
 }

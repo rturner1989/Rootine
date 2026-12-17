@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
 import ToastContainer from '../components/ui/Toast'
 
 type ToastKind = 'success' | 'warn' | 'info' | 'undo' | 'error' | 'loading'
@@ -71,109 +71,92 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const idCounterRef = useRef(0)
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
 
-  const clearTimer = useCallback((id: number) => {
+  const clearTimer = (id: number) => {
     const timer = timersRef.current.get(id)
     if (timer) {
       clearTimeout(timer)
       timersRef.current.delete(id)
     }
-  }, [])
+  }
 
-  const removeToast = useCallback(
-    (id: number) => {
-      clearTimer(id)
+  const removeToast = (id: number) => {
+    clearTimer(id)
+    setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
+  }
+
+  const scheduleAutoDismiss = (id: number, duration: number) => {
+    clearTimer(id)
+    if (!duration || duration <= 0) return
+    const timer = setTimeout(() => {
+      timersRef.current.delete(id)
       setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
-    },
-    [clearTimer],
-  )
+    }, duration)
+    timersRef.current.set(id, timer)
+  }
 
-  const scheduleAutoDismiss = useCallback(
-    (id: number, duration: number) => {
-      clearTimer(id)
-      if (!duration || duration <= 0) return
-      const timer = setTimeout(() => {
-        timersRef.current.delete(id)
-        setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
-      }, duration)
-      timersRef.current.set(id, timer)
-    },
-    [clearTimer],
-  )
+  const showToast = (options: ToastOptions) => {
+    const { kind = 'info', title, meta, action } = options
+    const duration = durationFor(kind, options.duration)
+    const id = idCounterRef.current++
+    const incoming: ToastItem = { id, kind, title, meta, action, duration }
 
-  const showToast = useCallback(
-    (options: ToastOptions) => {
-      const { kind = 'info', title, meta, action } = options
-      const duration = durationFor(kind, options.duration)
-      const id = idCounterRef.current++
-      const incoming: ToastItem = { id, kind, title, meta, action, duration }
+    setToasts((current) => {
+      const next = [...current, incoming]
+      if (next.length <= STACK_LIMIT) return next
+      // Stack at cap — trim oldest non-sticky toast. Errors + loading
+      // toasts are exempt so the user never loses an unresolved problem
+      // message to a flood of background success pings.
+      const trimIndex = next.findIndex((toastItem) => !STICKY_KINDS.has(toastItem.kind))
+      if (trimIndex === -1) return next
+      clearTimer(next[trimIndex].id)
+      return next.filter((_, index) => index !== trimIndex)
+    })
 
-      setToasts((current) => {
-        const next = [...current, incoming]
-        if (next.length <= STACK_LIMIT) return next
-        // Stack at cap — trim oldest non-sticky toast. Errors + loading
-        // toasts are exempt so the user never loses an unresolved problem
-        // message to a flood of background success pings.
-        const trimIndex = next.findIndex((toastItem) => !STICKY_KINDS.has(toastItem.kind))
-        if (trimIndex === -1) return next
-        clearTimer(next[trimIndex].id)
-        return next.filter((_, index) => index !== trimIndex)
-      })
+    scheduleAutoDismiss(id, duration)
+    return id
+  }
 
-      scheduleAutoDismiss(id, duration)
-      return id
-    },
-    [scheduleAutoDismiss, clearTimer],
-  )
+  const resolveToast = (id: number, options?: string | ToastOptions) => {
+    const opts = normalize(options)
+    const kind = opts.kind ?? 'success'
+    const duration = durationFor(kind, opts.duration)
+    setToasts((current) =>
+      current.map((toastItem) =>
+        toastItem.id === id
+          ? {
+              ...toastItem,
+              kind,
+              title: opts.title ?? toastItem.title,
+              meta: opts.meta,
+              action: opts.action,
+              duration,
+            }
+          : toastItem,
+      ),
+    )
+    scheduleAutoDismiss(id, duration)
+  }
 
-  const resolveToast = useCallback(
-    (id: number, options?: string | ToastOptions) => {
-      const opts = normalize(options)
-      const kind = opts.kind ?? 'success'
-      const duration = durationFor(kind, opts.duration)
-      setToasts((current) =>
-        current.map((toastItem) =>
-          toastItem.id === id
-            ? {
-                ...toastItem,
-                kind,
-                title: opts.title ?? toastItem.title,
-                meta: opts.meta,
-                action: opts.action,
-                duration,
-              }
-            : toastItem,
-        ),
-      )
-      scheduleAutoDismiss(id, duration)
-    },
-    [scheduleAutoDismiss],
-  )
-
-  const fireKind = useCallback(
+  const fireKind =
     (kind: ToastKind): FireToast =>
-      (stringOrOptions, extraOptions) => {
-        const opts = normalize(stringOrOptions, extraOptions)
-        return showToast({ ...opts, kind })
-      },
-    [showToast],
-  )
+    (stringOrOptions, extraOptions) => {
+      const opts = normalize(stringOrOptions, extraOptions)
+      return showToast({ ...opts, kind })
+    }
 
-  const toast = useMemo(
-    () => ({
-      show: (stringOrOptions: string | ToastOptions, extraOptions?: ToastOptions) =>
-        showToast(normalize(stringOrOptions, extraOptions)),
-      dismiss: removeToast,
-      resolve: resolveToast,
-      success: fireKind('success'),
-      error: fireKind('error'),
-      warn: fireKind('warn'),
-      warning: fireKind('warn'),
-      info: fireKind('info'),
-      undo: fireKind('undo'),
-      loading: fireKind('loading'),
-    }),
-    [showToast, removeToast, resolveToast, fireKind],
-  )
+  const toast = {
+    show: (stringOrOptions: string | ToastOptions, extraOptions?: ToastOptions) =>
+      showToast(normalize(stringOrOptions, extraOptions)),
+    dismiss: removeToast,
+    resolve: resolveToast,
+    success: fireKind('success'),
+    error: fireKind('error'),
+    warn: fireKind('warn'),
+    warning: fireKind('warn'),
+    info: fireKind('info'),
+    undo: fireKind('undo'),
+    loading: fireKind('loading'),
+  }
 
   return (
     <ToastContext.Provider value={toast}>

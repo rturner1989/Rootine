@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
 import { useEffect, useId, useRef } from 'react'
+import { attempt } from '../../utils/attempt'
 import Action from './Action'
 import Card from './Card'
 import Dialog from './Dialog'
@@ -65,20 +66,12 @@ export default function ConfirmDialog({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (confirmDisabled || loading) return
-    try {
-      const result = onConfirm?.()
-      // onConfirm's return is `unknown` (sync or async, consumer's choice) —
-      // duck-typed thenable check same as the original, cast only to read
-      // `.then` off a value TS otherwise won't let us access properties on.
-      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
-        await result
-      }
-    } catch {
-      // Consumer's onConfirm reported the error (toast, log). Stay
-      // open so the user can retry. Swallow here so the rejection
-      // doesn't surface as an unhandled promise warning.
-      return
-    }
+    // A rejection means the consumer's onConfirm already reported it (toast,
+    // log). Stay open so the user can retry.
+    const failure = await attempt(async () => {
+      await onConfirm?.()
+    })
+    if (failure) return
     onClose()
   }
 
