@@ -48,10 +48,9 @@ class User < ApplicationRecord
   has_one_attached :avatar
 
   # --- Constants ---
-  # Onboarding intent — drives the R9 wizard branch (mockup 19) and downstream
-  # behaviour (Today landing variant, notifications defaults, species filter,
-  # streak prominence). Symbol keys are the canonical DB values; the strings
-  # are user-facing labels rendered by the wizard's intent picker.
+  # Onboarding intent — picks the wizard's branch (mockup 19) and where it
+  # ends. After onboarding nothing reads it; Me only displays it. Symbol keys
+  # are the canonical DB values; the strings are the intent picker's labels.
   USER_INTENT_LABELS = {
     forgetful: 'I keep forgetting',
     just_starting: "I'm just starting",
@@ -95,7 +94,7 @@ class User < ApplicationRecord
   # Coordinates the weather backend should query for this user. Falls
   # back to Greenwich (51.4779, -0.0015) when the user hasn't set a
   # location — gives weather widgets something to render rather than a
-  # null state. Onboarding can collect a real location later.
+  # null state until the user sets one on Me.
   GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)', default: true }.freeze
   SAVED_LOCATION_LABEL = 'Your location'
 

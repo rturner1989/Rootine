@@ -24,8 +24,8 @@ module Api
         }
       end
 
-      # Date param drives the rituals list — Today defaults to today,
-      # WeekCalendar can pass any date in the visible week.
+      # Date param drives the rituals list — Today defaults to today and
+      # previews any other day of the visible week.
       private def selected_date
         return Date.current if params[:date].blank?
 
@@ -34,12 +34,10 @@ module Api
         Date.current
       end
 
-      # Per-day water/feed counts for the calendar dot row. A plant
-      # contributes to today's dots when its next-due date is on or
-      # before today (overdue + due-today bucketed onto today). For
-      # future days only the exact next-due date counts — calendar
-      # answers "what's scheduled on Wednesday", not "what's still
-      # outstanding by Wednesday".
+      # Per-day water/feed counts for the week strip's dots. Cumulative — once
+      # a task is past its next_*_on date, it stays in the dot count for every
+      # later day until completed. Same logic as Plant#tasks_on so the dots
+      # match the ritual list count for that day exactly.
       private def tasks_by_day_for_week(plants)
         WEEK_DAYS.times.with_object({}) do |offset, hash|
           date = Date.current + offset.days
@@ -52,10 +50,6 @@ module Api
         end
       end
 
-      # Cumulative — once a task is past its next_*_on date, it stays
-      # in the dot count for every subsequent day until completed. Same
-      # logic as Plant#tasks_on so the calendar dots match the ritual
-      # list count for that day exactly.
       private def water_falls_on?(plant, date)
         plant.next_water_on && plant.next_water_on <= date
       end
