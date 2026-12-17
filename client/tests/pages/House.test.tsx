@@ -97,3 +97,22 @@ describe('House loading', () => {
     expect(document.querySelector('[aria-busy="true"]')).toBeNull()
   })
 })
+
+describe('arriving from a plant breadcrumb', () => {
+  afterEach(() => mockedRequest.mockReset())
+
+  // The crumb names the space but not a view, so House keeps the view the
+  // user was in; in rooms that means scrolling to the room they came from.
+  it('stays in the rooms view and scrolls the named room into view', async () => {
+    serveHouse()
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+
+    renderHouse('/house?space_id=1')
+
+    await screen.findAllByText('Living Room')
+    expect(screen.getByRole('radio', { name: /Rooms/ })).toBeChecked()
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    expect(scrollIntoView.mock.contexts[0]).toHaveAttribute('id', 'space-1')
+  })
+})
