@@ -68,6 +68,16 @@ Rack::Attack.throttle('password_resets/email', limit: 3, period: 1.hour) do |req
   read_email.call(req, 'password_reset', 'email')
 end
 
+# Searches and perenual_id lookups can each spend a call from the shared
+# Perenual quota (100/day across every user), so one client looping on
+# them would starve everyone else for the rest of the day.
+Rack::Attack.throttle('species_perenual/ip', limit: 30, period: 15.minutes) do |req|
+  next unless req.get? && req.path.start_with?('/api/v1/species')
+  next unless req.params['q'].present? || req.params['perenual_id'].present?
+
+  client_ip.call(req)
+end
+
 # POST /api/v1/token is deliberately unthrottled. It fires on every app
 # boot, so a limit low enough to matter would cut off anyone with a few
 # tabs open — and there is nothing to guess: the refresh token is 32 bytes

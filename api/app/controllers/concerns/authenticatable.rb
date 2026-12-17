@@ -25,7 +25,7 @@ module Authenticatable
     cookies[:refresh_token] = {
       value: raw_token,
       httponly: true,
-      secure: Rails.env.production?,
+      secure: Rails.application.config.force_ssl,
       same_site: :lax,
       expires: 30.days.from_now,
       path: '/api/v1'

@@ -136,4 +136,27 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     all_species = body['groups'].flat_map { |group| group['species'] }
     assert(all_species.none? { |species| species['pet_safe'] == false })
   end
+
+  # Unauthenticated on purpose: Rack::Attack counts the request before the
+  # controller rejects it, so the throttle is exercised without a real
+  # Perenual call.
+  test 'searches and perenual lookups are throttled per IP' do
+    with_throttling do
+      15.times { get api_v1_species_index_path(q: 'fern'), as: :json }
+      15.times { get api_v1_species_path('lookup', perenual_id: 42), as: :json }
+      assert_response :unauthorized
+
+      get api_v1_species_index_path(q: 'fern'), as: :json
+
+      assert_response :too_many_requests
+    end
+  end
+
+  test 'local species reads do not count toward the Perenual throttle' do
+    with_throttling do
+      31.times { get api_v1_species_path(species(:monstera)), as: :json }
+
+      assert_response :unauthorized
+    end
+  end
 end

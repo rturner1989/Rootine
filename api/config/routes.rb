@@ -5,7 +5,19 @@ Rails.application.routes.draw do
 
   Sidekiq::Web.use(ActionDispatch::Cookies)
   Sidekiq::Web.use(ActionDispatch::Session::CookieStore, key: '_sidekiq_session')
-  mount Sidekiq::Web => '/sidekiq'
+
+  # The dashboard can retry, delete and enqueue jobs, so outside development
+  # it only exists behind HTTP Basic, and only when both credentials are set.
+  if Rails.env.development?
+    mount Sidekiq::Web => '/sidekiq'
+  elsif ENV['SIDEKIQ_WEB_USERNAME'].present? && ENV['SIDEKIQ_WEB_PASSWORD'].present?
+    Sidekiq::Web.use(Rack::Auth::Basic, 'Sidekiq') do |username, password|
+      # & rather than && so a wrong username still pays for the password compare.
+      ActiveSupport::SecurityUtils.secure_compare(username, ENV.fetch('SIDEKIQ_WEB_USERNAME')) &
+        ActiveSupport::SecurityUtils.secure_compare(password, ENV.fetch('SIDEKIQ_WEB_PASSWORD'))
+    end
+    mount Sidekiq::Web => '/sidekiq'
+  end
 
   # Dev-only: browse outbound email at /letter_opener. Production swaps the
   # delivery method to real SMTP, which means this mount never runs there.
