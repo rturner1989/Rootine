@@ -7,16 +7,6 @@ import { plantSchema } from '../types/plant'
 
 type PlantWriteData = {
   species_id?: number | null
-  // Required, not optional — both real callers (StepDetails on create,
-  // EditPlantDialog on update) always send a concrete id, never omit it or
-  // send null. Rails handles it inconsistently on the two actions this type
-  // covers: plants_controller.rb's plant_params whitelist never includes
-  // space_id at all. On create, set_space reads params.dig(:plant, :space_id)
-  // directly (outside plant_params) and 404s if the space isn't found — so
-  // it's de facto required there. On update, there's no equivalent read, so
-  // a space_id sent on PATCH is silently dropped by the server. That gap is
-  // a known, separately-ticketed Rails bug — this type describes what the
-  // client sends, not what the server currently does with it.
   space_id: number
   nickname?: string
   notes?: string | null
@@ -78,6 +68,8 @@ export function useUpdatePlant() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.detail(variables.id) })
+      // A space move shifts plants_count on both rooms.
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       // Rescheduling on an environment change moves vitality.
@@ -98,6 +90,8 @@ export function useDeletePlant() {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
     },
   })

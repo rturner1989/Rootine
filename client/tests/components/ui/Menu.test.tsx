@@ -28,6 +28,12 @@ describe('Menu', () => {
       expect(screen.getByRole('button', { name: 'Living Room actions' })).toBeInTheDocument()
     })
 
+    it('uses the vertical ellipsis by default, the app-wide action-menu icon', () => {
+      renderBasic()
+      const trigger = screen.getByRole('button', { name: 'Living Room actions' })
+      expect(trigger.querySelector('svg')).toHaveAttribute('data-icon', 'ellipsis-vertical')
+    })
+
     it('panel is hidden until trigger is clicked', () => {
       renderBasic()
       expect(screen.queryByRole('menu')).toBeNull()

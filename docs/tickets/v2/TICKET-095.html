@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-095 — Skeleton loading states</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-095</div>
+  <h1>Loading looks like the page it's about to become</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Priority: Medium</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Every page and panel that waits on data shows a centred <code>&lt;Spinner&gt;</code> today: 17 places, and no skeletons anywhere. The page then jumps from a spinner to full layout, which reads as slow and shifts everything on screen.</p>
+  <p>This ticket adds one skeleton primitive with a small set of shapes that mirror the real cards, rows and search results. Pages render those shapes while they load.</p>
+  <p>In one sentence: <strong>while data loads, you see the outline of what's coming, from one shared set of shapes rather than a spinner, and not hand-rolled per page.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step done"><span class="num">mockup 28</span>Empty states</div>
+    <div class="plan-step done"><span class="num">mockup 32</span>Error states</div>
+    <div class="plan-step current"><span class="num">095</span>Loading states</div>
+    <div class="plan-step"><span class="num">096</span>Selective prefetch</div>
+  </div>
+  <p><strong>What came before.</strong> Empty and error states have per-page designs (memory: empty-states and error-states mockups). Loading never got one. That's the third state every data surface has.</p>
+  <p><strong>What this unlocks.</strong> 096 prefetch makes many loads instant. The loads that remain still need to look intentional, and this covers them.</p>
+  <p><strong>Mental model:</strong> a partial you render in place of the collection while it's empty, shaped like the collection's own partial.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind component">component</span>client/src/components/ui/Skeleton.tsx</div>
+      <div class="role">
+        <p>The base block: a rounded, muted surface with a gentle shimmer. The shimmer goes in a <code>@utility</code> in globals.css (per the CLAUDE.md CSS rule), and it is still under <code>prefers-reduced-motion</code>.</p>
+        <p>Size and position come from the call site, like every <code>ui/</code> primitive. The block is <code>aria-hidden</code>; the region that's loading carries the status (next row).</p>
+      </div></div>
+    <div class="artifact"><div class="name"><span class="kind component">component</span>Shapes, composed from Skeleton</div>
+      <div class="role">
+        <p>A few named shapes that match real components: a card (RoomCard / species card), a list row (plants Row / journal entry), a search-result row, and text lines.</p>
+        <p>Each shape lives beside the component it imitates, so the two change together. For example <code>spaces/rooms/RoomCard</code> gets a skeleton next to it, and <code>plants/Row</code> gets one too. A shape used across domains goes in <code>ui/</code>.</p>
+      </div></div>
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>The page-level loaders</div>
+      <div class="role">
+        <p>Today, House, Plant, Me, Journal (timeline, week, calendar, day detail, photos), Encyclopedia, species detail, the species picker and species search results all swap their spinner for the matching shape.</p>
+        <p>Spinners stay where an action is pending: in a button, in a chip, or in the "updating from Perenual" chip.</p>
+      </div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>One primitive, a few shapes.</strong> No page hand-rolls grey boxes.</li>
+    <li><strong>The skeleton matches the real layout</strong> closely enough that content replaces it without the page jumping.</li>
+    <li><strong>Accessible.</strong> The loading region has <code>aria-busy="true"</code> and one polite status ("Loading plants…"), and the shapes are hidden from assistive tech.</li>
+    <li><strong>Reduced motion:</strong> no shimmer, a static block only.</li>
+    <li><strong>Only the first load shows a skeleton.</strong> A background refetch keeps the data on screen and shows no skeleton.</li>
+  </ol>
+  <h3>States, access, cache</h3>
+  <ul>
+    <li><strong>Cache:</strong> unchanged. Key off <code>isPending</code> (no data yet), not <code>isFetching</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>With a throttled network, Today, House, Journal and Encyclopedia each show shaped placeholders, then real content with no visible jump. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>No page-level <code>&lt;Spinner&gt;</code> remains for initial data loads (grep). <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Skeleton renders <code>aria-hidden</code>, and its region exposes <code>aria-busy</code> plus a status. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Under <code>prefers-reduced-motion</code> the skeleton doesn't animate. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>A refetch after a mutation doesn't flash skeletons over existing data. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p><strong>No loading mockup exists.</strong> Shapes follow the real components' CSS. Read RoomCard, Row and the species card markup before building, per the CLAUDE.md visual-accountability pre-flight.</p>
+  <p>Tokens: <code>bg-paper-deep</code> family, <code>rounded-md</code>, warm shadows are off for placeholders.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong><code>isPending</code> vs <code>isFetching</code>.</strong> <code>isPending</code> is true only while a query has no data. <code>isFetching</code> is true during any request, including background refetches. A skeleton keyed on <code>isFetching</code> would flash over good data every time a mutation invalidates the list. Pages already early-return on loading (CLAUDE.md render-branching rule), so the skeleton slots into that same <code>if</code>.</div>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>client/src/components/ui/Skeleton.tsx <span class="action">create</span></li>
+    <li>client/src/globals.css (shimmer <code>@utility</code>) <span class="action">extend</span></li>
+    <li>Shapes beside RoomCard, plants/Row, the species card and the search result <span class="action">create</span></li>
+    <li>pages/Today, House, Plant, Me, encyclopedia/*, components/journal/* <span class="action">extend</span></li>
+    <li>client/tests/components/ui/Skeleton.test.tsx <span class="action">create</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>Don't over-fit.</strong> A shape needs the outline (avatar circle, two lines, a chip), not every pixel.</li>
+    <li><strong>A large set of rows</strong> renders a fixed handful of skeleton rows (3–5), not a guess at the real count.</li>
+    <li><strong>Out of scope:</strong> prefetching (096) and Suspense-based data loading.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>/browser-check</code> → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>
