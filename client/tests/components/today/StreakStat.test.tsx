@@ -40,6 +40,15 @@ function renderWidget() {
 describe('StreakStat', () => {
   afterEach(() => vi.mocked(request).mockReset())
 
+  it('shows a placeholder, not a zero streak, while the dashboard loads', () => {
+    vi.mocked(request).mockReturnValue(new Promise(() => {}))
+
+    renderWidget()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your streak…')
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText('Day streak')).not.toBeInTheDocument()
+  })
+
   it('renders the current streak from the dashboard response', async () => {
     vi.mocked(request).mockResolvedValue(
       dashboardFixture({ streak: { current: 5, longest: 5, care_current: 5, care_longest: 5 } }),
