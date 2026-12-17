@@ -231,6 +231,24 @@ class PlantTest < ActiveSupport::TestCase
     assert_equal 'Due today', water_task[:due_label]
   end
 
+  test 'anniversary is the latest milestone reached, counted from acquired_at' do
+    plant = @space.plants.create!(nickname: 'Old Faithful', species: @species, acquired_at: Date.new(2024, 2, 29))
+
+    assert_nil plant.anniversary(on: Date.new(2024, 3, 29))
+    assert_equal({ day_count: 30 }, plant.anniversary(on: Date.new(2024, 3, 30)))
+    assert_equal({ day_count: 30 }, plant.anniversary(on: Date.new(2024, 6, 1)))
+    assert_equal({ day_count: 100 }, plant.anniversary(on: Date.new(2024, 6, 8)))
+    assert_equal({ day_count: 365, years: 1 }, plant.anniversary(on: Date.new(2025, 2, 28)))
+    assert_equal({ day_count: 1461, years: 4 }, plant.anniversary(on: Date.new(2028, 3, 5)))
+  end
+
+  test 'anniversary falls back to created_at without an acquired_at' do
+    plant = @space.plants.create!(nickname: 'Newcomer', species: @species)
+    plant.update_columns(created_at: Time.zone.local(2026, 1, 1, 9))
+
+    assert_equal({ day_count: 30 }, plant.anniversary(on: Date.new(2026, 1, 31)))
+  end
+
   test 'destroying a plant cascades to its per-plant achievements' do
     plant = @space.plants.create!(nickname: 'Cascading Charlie', species: @species)
     Achievement.unlock!(user: current_user, kind: 'plant_anniversary', source: plant, metadata: { day_count: 30 })

@@ -174,15 +174,21 @@ class Plant < ApplicationRecord
     upcoming_due_dates(next_on, interval, from, to)
   end
 
-  # The milestone that falls on `date`: day 30, day 100, then every year.
-  # `day_count` is the milestone's key, so a plant earns each one once.
+  # The latest milestone reached by `on`: day 30, day 100, then every year,
+  # counted from when the plant was acquired. Latest rather than exact-day,
+  # so a missed sweep catches up the next day; `day_count` is the milestone's
+  # key, so each one is still earned once.
   def anniversary(on: Date.current)
-    start_on = created_at.to_date
-    days = (on - start_on).to_i
-    return { day_count: days } if ANNIVERSARY_DAYS.include?(days)
-
+    start_on = acquired_at || created_at.to_date
     years = on.year - start_on.year
-    { day_count: days, years: years } if years.positive? && start_on + years.years == on
+    years -= 1 if start_on + years.years > on
+
+    milestones = ANNIVERSARY_DAYS.map { |days| [start_on + days, nil] }
+    milestones << [start_on + years.years, years] if years.positive?
+    reached_on, year_count = milestones.select { |milestone_on, _| milestone_on <= on }.max_by(&:first)
+    return nil unless reached_on
+
+    { day_count: (reached_on - start_on).to_i, years: year_count }.compact
   end
 
   def as_json(_options = {})
