@@ -29,8 +29,7 @@ Sidekiq::Testing.inline! do
       achievement_id: i + 1,
       title: 'Achievement unlocked',
       label: "#{30 + i} days with Wilty",
-      emoji: '🏆',
-      url: "/plants/#{plant.id}"
+      emoji: '🏆'
     ).deliver(user)
   end
 end
@@ -160,7 +159,7 @@ test.describe('Notifications drawer', () => {
     await expect(drawer.getByRole('heading', { name: 'Notifications' })).toBeVisible()
   })
 
-  test('clicking a notification marks it read and navigates to plant detail', async ({ page }) => {
+  test('clicking an achievement marks it read and opens the journal at achievements', async ({ page }) => {
     const { email } = await registerUser(page, 'Click User')
     await completeOnboarding(page)
     seedMilestonesForUser(email, 1)
@@ -175,6 +174,15 @@ test.describe('Notifications drawer', () => {
     const item = drawer.getByRole('button', { name: /30 days with/ }).first()
     await item.click()
 
-    await expect(page).toHaveURL(/\/plants\/\d+$/)
+    await expect(page).toHaveURL(/\/journal\?kinds=achievement$/)
+  })
+
+  test('the old /notifications page is gone', async ({ page }) => {
+    await registerUser(page, 'Old Route User')
+    await completeOnboarding(page)
+
+    await page.goto('/notifications')
+
+    await expect(page.getByText("This page isn't")).toBeVisible()
   })
 })

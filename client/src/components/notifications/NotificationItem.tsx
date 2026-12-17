@@ -19,6 +19,36 @@ function timeAgo(isoString: string): string {
   return new Date(isoString).toLocaleDateString()
 }
 
+// params is Record<string, unknown>: every notifier's shape isn't modelled
+// (types/notification.ts), so string fields are narrowed where they're read.
+function stringParam(notification: AppNotification, key: string): string | null {
+  const value = notification.params?.[key]
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+// Mirrors the journal's achievement entry: the achievement's own emoji on a
+// sunshine disc, where a care row shows a plant.
+function rowAppearance(notification: AppNotification) {
+  if (notification.kind === 'achievement') {
+    return {
+      avatar: stringParam(notification, 'emoji') ?? '🏆',
+      avatarClass: 'bg-sunshine',
+      eyebrow: notification.title,
+      eyebrowClass: 'text-sunshine-deep',
+      detail: null,
+      body: stringParam(notification, 'label') ?? notification.meta,
+    }
+  }
+  return {
+    avatar: '🌱',
+    avatarClass: 'bg-[image:var(--gradient-paper)]',
+    eyebrow: stringParam(notification, 'plant_nickname') ?? 'Plant',
+    eyebrowClass: 'text-emerald',
+    detail: notification.meta,
+    body: notification.title,
+  }
+}
+
 export type NotificationItemProps = {
   notification: AppNotification
   onClose?: () => void
@@ -28,9 +58,10 @@ export default function NotificationItem({ notification, onClose }: Notification
   const navigate = useNavigate()
   const markRead = useMarkNotificationRead()
   const unread = !notification.read_at
+  const appearance = rowAppearance(notification)
 
   // Closing follows navigation, not the click: a notification with nowhere to
-  // go (achievements) would otherwise shut the drawer mid-triage.
+  // go would otherwise shut the drawer mid-triage.
   function handleClick() {
     if (unread) markRead.mutate(notification.id)
     if (!notification.url) return
@@ -48,21 +79,18 @@ export default function NotificationItem({ notification, onClose }: Notification
       {unread && <span className="sr-only">Unread.</span>}
       <span
         aria-hidden="true"
-        className={`w-7 h-7 rounded-full bg-[image:var(--gradient-paper)] flex items-center justify-center text-[13px] shrink-0 ring-2 ${
+        className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] shrink-0 ring-2 ${appearance.avatarClass} ${
           unread ? 'ring-coral' : 'ring-paper-edge'
         }`}
       >
-        🌱
+        {appearance.avatar}
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-softer mb-0.5">
-          {/* params is Record<string, unknown> — every notifier's params shape isn't
-          modeled (types/notification.ts); CareDue::* always sends plant_nickname
-          as a string. */}
-          <span className="text-emerald">{(notification.params?.plant_nickname as string | undefined) ?? 'Plant'}</span>
-          {notification.meta && <span> · {notification.meta}</span>}
+          <span className={appearance.eyebrowClass}>{appearance.eyebrow}</span>
+          {appearance.detail && <span> · {appearance.detail}</span>}
         </span>
-        <span className="block text-xs text-ink leading-snug">{notification.title}</span>
+        <span className="block text-xs text-ink leading-snug">{appearance.body}</span>
       </span>
       <span className="font-display italic text-[10px] text-ink-softer shrink-0 pt-0.5">
         {timeAgo(notification.created_at)}

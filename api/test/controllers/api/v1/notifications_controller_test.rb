@@ -53,6 +53,14 @@ class Api::V1::NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ['achievement'], response.parsed_body['kind_counts'].keys
   end
 
+  test 'achievement notifications link to the journal' do
+    deliver_achievement(@user)
+
+    get api_v1_notifications_path, headers: auth_headers(@user), as: :json
+
+    assert_equal AchievementNotifier::URL, response.parsed_body['notifications'].first['url']
+  end
+
   test 'index returns notifications newest first' do
     older = deliver_achievement(@user, title: 'Earned first')
     older.update!(created_at: 2.days.ago)
