@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# Default auto-fixes. --check reports without writing, matching CI.
+MODE="${1:---write}"
+if [ "$MODE" != "--write" ] && [ "$MODE" != "--check" ]; then
+  echo "Usage: $0 [--write|--check]" >&2
+  exit 2
+fi
+
 PASS=0
 FAIL=0
 
@@ -22,10 +29,18 @@ echo "================================"
 echo "  PlantCare Lint"
 echo "================================"
 
-run_check "RuboCop (API)" "docker compose exec api bundle exec rubocop -A"
+if [ "$MODE" = "--check" ]; then
+  RUBOCOP_CMD="docker compose exec api bundle exec rubocop"
+  BIOME_SCRIPT="lint"
+else
+  RUBOCOP_CMD="docker compose exec api bundle exec rubocop -A"
+  BIOME_SCRIPT="lint:fix"
+fi
+
+run_check "RuboCop (API)" "$RUBOCOP_CMD"
 run_check "Brakeman (API)" "docker compose exec api bundle exec brakeman --no-pager -q"
 run_check "Bundler Audit (API)" "docker compose exec api bundle exec bundler-audit check --update"
-run_check "Biome (Client)" "cd client && npm run lint:fix"
+run_check "Biome + test layout (Client)" "cd client && npm run $BIOME_SCRIPT"
 run_check "TypeScript (Client)" "cd client && npm run typecheck"
 
 echo ""

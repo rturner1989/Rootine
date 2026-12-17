@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider, queryOptions } from '@tanstack/react-
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '../../src/api/queryKeys'
 import { usePrefetchOnIntent } from '../../src/hooks/usePrefetchOnIntent'
 
 let queryClient: QueryClient
 const fetchPlant = vi.fn()
 
-const plantQuery = queryOptions({ queryKey: ['plants', 7], queryFn: fetchPlant })
+const plantQuery = queryOptions({ queryKey: queryKeys.plants.detail(7), queryFn: fetchPlant })
 
 function Target() {
   return (
@@ -43,7 +44,7 @@ describe('usePrefetchOnIntent', () => {
 
     fireEvent.pointerEnter(screen.getByText('Fern'), { pointerType: 'mouse' })
 
-    await waitFor(() => expect(queryClient.getQueryData(['plants', 7])).toEqual({ id: 7 }))
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.plants.detail(7))).toEqual({ id: 7 }))
     expect(fetchPlant).toHaveBeenCalledTimes(1)
   })
 
@@ -63,12 +64,12 @@ describe('usePrefetchOnIntent', () => {
     fireEvent.pointerEnter(link, { pointerType: 'mouse' })
     fireEvent.focus(link)
 
-    await waitFor(() => expect(queryClient.getQueryData(['plants', 7])).toEqual({ id: 7 }))
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.plants.detail(7))).toEqual({ id: 7 }))
     expect(fetchPlant).toHaveBeenCalledTimes(1)
   })
 
   it('skips while fresh data is cached', async () => {
-    queryClient.setQueryData(['plants', 7], { id: 7 })
+    queryClient.setQueryData(queryKeys.plants.detail(7), { id: 7 })
     renderTarget()
 
     fireEvent.pointerEnter(screen.getByText('Fern'), { pointerType: 'mouse' })

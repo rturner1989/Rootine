@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "npx @biomejs/biome check .",
-    "lint:fix": "npx @biomejs/biome check --write .",
+    "lint": "npx @biomejs/biome check . && npm run lint:test-layout",
+    "lint:fix": "npx @biomejs/biome check --write . && npm run lint:test-layout",
+    "lint:test-layout": "node scripts/check-test-layout.mjs",
     "typecheck": "tsc --noEmit",
     "format": "npx @biomejs/biome format --write .",
     "test": "npm run test:unit && npm run test:e2e",

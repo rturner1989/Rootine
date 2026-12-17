@@ -48,11 +48,12 @@ export default function ListView({
   const hasActiveFilter = Boolean(filteredSpaceId) || trimmedQuery.length > 0
 
   const groups = useMemo(() => {
-    const visibleSpaces = filteredSpaceId
-      ? spaces.filter((space) => space.id === filteredSpaceId)
-      : trimmedQuery
-        ? spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
-        : spaces
+    let visibleSpaces = spaces
+    if (filteredSpaceId) {
+      visibleSpaces = spaces.filter((space) => space.id === filteredSpaceId)
+    } else if (trimmedQuery) {
+      visibleSpaces = spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
+    }
     return visibleSpaces.map((space) => ({
       space,
       plants: plants.filter((plant) => plant.space?.id === space.id),

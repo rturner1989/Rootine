@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsPropertyObjectMember() as $key where { $key <: r"(?s)queryKey\s*:\s*\[.*" },
+  JsCallExpression() as $key where {
+    $key <: r"(?s)[^(]*\b(?:invalidateQueries|refetchQueries|resetQueries|removeQueries|cancelQueries|setQueryData|getQueryData|setQueriesData|getQueriesData|getQueryState|prefetchQuery|ensureQueryData|fetchQuery)\(\s*\[.*"
+  }
+} where {
+  $filename <: not r".*/src/api/queryKeys\.ts",
+  register_diagnostic(span=$key, message="Use api/queryKeys.ts", severity="error")
+}
