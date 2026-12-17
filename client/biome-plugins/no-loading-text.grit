@@ -1,0 +1,14 @@
+language js
+
+or {
+  JsxText() as $text,
+  JsxExpressionChild() as $child where {
+    $child <: contains or {
+      JsStringLiteralExpression(),
+      JsTemplateExpression()
+    } as $text
+  }
+} where {
+  $text <: r"(?s).*Loading(?:…|\.\.\.).*",
+  register_diagnostic(span=$text, message="Use a skeleton (CLAUDE.md Loading states)", severity="error")
+}

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
+import { queryKeys } from '../../../src/api/queryKeys'
 import Row from '../../../src/components/plants/Row'
 import { usePlant } from '../../../src/hooks/usePlants'
 import type { Plant } from '../../../src/types/plant'
@@ -165,7 +166,7 @@ describe('Row', () => {
       fireEvent.pointerEnter(row, { pointerType: 'mouse' })
       fireEvent.pointerEnter(row, { pointerType: 'mouse' })
 
-      await waitFor(() => expect(queryClient.getQueryData(['plants', 1])).toEqual(baseHealthy))
+      await waitFor(() => expect(queryClient.getQueryData(queryKeys.plants.detail(1))).toEqual(baseHealthy))
       expect(mockedRequest).toHaveBeenCalledTimes(1)
       expect(mockedRequest).toHaveBeenCalledWith('/api/v1/plants/1', expect.anything())
     })
@@ -176,7 +177,7 @@ describe('Row', () => {
       const row = screen.getByRole('link', { name: /Monty/ })
 
       fireEvent.pointerEnter(row, { pointerType: 'mouse' })
-      await waitFor(() => expect(queryClient.getQueryData(['plants', 1])).toEqual(baseHealthy))
+      await waitFor(() => expect(queryClient.getQueryData(queryKeys.plants.detail(1))).toEqual(baseHealthy))
       fireEvent.click(row)
 
       expect(screen.getByText('Detail for Monty')).toBeInTheDocument()

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref, TextareaHTMLAttributes } from 'react'
 import { useId } from 'react'
-import FormField, { FIELD_INPUT_BASE, FIELD_INPUT_INVALID, FIELD_INPUT_VALID } from './FormField'
+import FormField, { FIELD_INPUT_BASE, FIELD_INPUT_INVALID, FIELD_INPUT_VALID, fieldDescribedBy } from './FormField'
 
 export type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & {
   label: ReactNode
@@ -26,7 +26,7 @@ export default function Textarea({
   const errorId = useId()
   const hintId = useId()
   const hasError = Boolean(error)
-  const describedBy = hasError ? errorId : hint ? hintId : undefined
+  const describedBy = fieldDescribedBy({ error, errorId, hint, hintId })
 
   return (
     <FormField

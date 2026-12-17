@@ -30,6 +30,14 @@ export type QuickDialogProps = {
   onClose?: () => void
 }
 
+function primaryCareAction(plant: Plant): 'water' | 'feed' | null {
+  if (plant.water_status === 'overdue') return 'water'
+  if (plant.feed_status === 'overdue') return 'feed'
+  if (plant.water_status === 'due_today') return 'water'
+  if (plant.feed_status === 'due_today') return 'feed'
+  return null
+}
+
 export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) {
   const navigate = useNavigate()
   const toast = useToast()
@@ -62,16 +70,7 @@ export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) 
 
   const isUrgent = display.water_status === 'overdue' || display.feed_status === 'overdue'
 
-  const primaryAction =
-    display.water_status === 'overdue'
-      ? 'water'
-      : display.feed_status === 'overdue'
-        ? 'feed'
-        : display.water_status === 'due_today'
-          ? 'water'
-          : display.feed_status === 'due_today'
-            ? 'feed'
-            : null
+  const primaryAction = primaryCareAction(display)
 
   const spokes = PLANT_ACTION_SPOKES.map((spoke) => ({ ...spoke, primary: spoke.id === primaryAction }))
 
