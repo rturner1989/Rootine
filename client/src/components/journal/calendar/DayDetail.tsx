@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useJournal } from '../../../hooks/useJournal'
+import { useJournalWindow } from '../../../hooks/useJournalWindow'
 import type { ScheduledCareItem } from '../../../types/journal'
 import Spinner from '../../ui/Spinner'
 import Entry from '../Entry'
@@ -37,13 +37,12 @@ export default function DayDetail({ date, filters, scheduled = [], bare = false 
   }, [bare])
 
   const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
-  const { data, isLoading, error } = useJournal({
+  const { entries, isLoading, error } = useJournalWindow({
     plantIds: filters.plantIds,
     kinds: filters.kinds,
     dateFrom: date.toISOString(),
     dateTo: dayEnd.toISOString(),
   })
-  const entries = data?.pages.flatMap((page) => page.entries) ?? []
 
   function renderBody() {
     if (isLoading) {

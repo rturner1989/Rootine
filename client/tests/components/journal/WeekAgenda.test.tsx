@@ -1,0 +1,85 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../../src/api/client'
+import WeekAgenda from '../../../src/components/journal/WeekAgenda'
+import type { JournalCalendarSummary, JournalEntry, JournalIndexResponse } from '../../../src/types/journal'
+
+vi.mock('../../../src/api/client', () => ({
+  request: vi.fn(),
+}))
+
+const mockedRequest = vi.mocked(request)
+
+const EMPTY_SUMMARY = {
+  entry_count: 0,
+  plant_count: 0,
+  kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+  top_plants: [],
+  streak: { days: 0 },
+} satisfies JournalCalendarSummary
+
+const WEEK_START = new Date(2026, 11, 14)
+
+function waterEntry(nickname: string, dayOffset: number): JournalEntry {
+  return {
+    kind: 'water',
+    id: `water-${nickname}`,
+    occurred_at: new Date(2026, 11, 14 + dayOffset, 12).toISOString(),
+    plant: { id: dayOffset, nickname, species: null },
+    notes: null,
+  }
+}
+
+function servePages(pages: JournalEntry[][]) {
+  mockedRequest.mockImplementation(async (url) => {
+    const cursor = new URL(String(url), 'http://test').searchParams.get('before')
+    const index = cursor ? Number(cursor) : 0
+    return {
+      entries: pages[index],
+      next_cursor: index === pages.length - 1 ? null : String(index + 1),
+      summary: EMPTY_SUMMARY,
+    } satisfies JournalIndexResponse
+  })
+}
+
+function renderWeek() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <WeekAgenda weekStart={WEEK_START} filters={{ plantIds: [], kinds: [] }} today={WEEK_START} />
+    </QueryClientProvider>,
+  )
+}
+
+describe('WeekAgenda', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('lists entries from every page of the week, not just the first', async () => {
+    servePages([[waterEntry('Monty', 0), waterEntry('Fern', 1)], [waterEntry('Cactus', 3)], [waterEntry('Basil', 6)]])
+    renderWeek()
+
+    expect(await screen.findByText('Watered Basil')).toBeInTheDocument()
+    for (const nickname of ['Monty', 'Fern', 'Cactus']) {
+      expect(screen.getByText(`Watered ${nickname}`)).toBeInTheDocument()
+    }
+  })
+
+  it('keeps the loading status up while later pages are still loading', async () => {
+    mockedRequest.mockImplementation(async (url) => {
+      if (new URL(String(url), 'http://test').searchParams.get('before')) return new Promise(() => {})
+      return {
+        entries: [waterEntry('Monty', 0)],
+        next_cursor: '1',
+        summary: EMPTY_SUMMARY,
+      } satisfies JournalIndexResponse
+    })
+    renderWeek()
+
+    await vi.waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('status', { name: 'Loading this week' })).toBeInTheDocument()
+    expect(screen.queryByText('Watered Monty')).not.toBeInTheDocument()
+  })
+})
