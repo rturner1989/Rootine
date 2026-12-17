@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, request } from '../../src/api/client'
+import { queryKeys } from '../../src/api/queryKeys'
 import { useUpdateProfile } from '../../src/hooks/useProfile'
 import type { User } from '../../src/types/user'
 
@@ -51,7 +52,7 @@ describe('useUpdateProfile writeback', () => {
       await result.current.mutateAsync({ name: 'Renamed' })
     })
 
-    expect(queryClient.getQueryData(['profile'])).toEqual(SAVED_PROFILE)
+    expect(queryClient.getQueryData(queryKeys.profile)).toEqual(SAVED_PROFILE)
   })
 
   // The save can outlive the session: logout while it was in flight must not
@@ -64,6 +65,6 @@ describe('useUpdateProfile writeback', () => {
       await result.current.mutateAsync({ name: 'Renamed' })
     })
 
-    expect(queryClient.getQueryData(['profile'])).toBeUndefined()
+    expect(queryClient.getQueryData(queryKeys.profile)).toBeUndefined()
   })
 })

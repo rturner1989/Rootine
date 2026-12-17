@@ -8,6 +8,11 @@
   "files": {
     "ignoreUnknown": true
   },
+  "plugins": [
+    "./biome-plugins/no-loading-text.grit",
+    "./biome-plugins/query-keys-registry.grit",
+    "./biome-plugins/no-fill-colour-text.grit"
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

@@ -11,6 +11,7 @@ export type QuoteSize = keyof typeof SIZES
 const SCHEMES = {
   coral: 'text-coral-deep',
   emerald: 'text-emerald',
+  // biome-ignore lint/plugin/no-fill-colour-text: the glyph is aria-hidden decoration, so it carries no text contrast requirement
   sunshine: 'text-sunshine',
   ink: 'text-ink-softer',
 } as const

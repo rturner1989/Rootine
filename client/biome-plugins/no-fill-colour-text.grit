@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $classes where {
+  $classes <: r"(?s).*\btext-(?:coral|sunshine)(?:[^-\w].*)?",
+  register_diagnostic(span=$classes, message="coral/sunshine are fills; use -deep for text", severity="error")
+}

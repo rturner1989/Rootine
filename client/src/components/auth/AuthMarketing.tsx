@@ -19,9 +19,11 @@ export default function AuthMarketing() {
 
       <ul className="mt-auto flex flex-col gap-2.5">
         <Badge as="li" scheme="glass" size="md" icon="🌿">
+          {/* biome-ignore lint/plugin/no-fill-colour-text: sunshine reads on the dark forest marketing panel; -deep is for light surfaces */}
           <em className="font-display italic text-sunshine">Monstera</em> needs water · 3d overdue
         </Badge>
         <Badge as="li" scheme="glass" size="md" icon="🎂">
+          {/* biome-ignore lint/plugin/no-fill-colour-text: sunshine reads on the dark forest marketing panel; -deep is for light surfaces */}
           <em className="font-display italic text-sunshine">Basil</em> · 30 days with you today
         </Badge>
         <Badge as="li" scheme="glass" size="md" icon="🌧">
