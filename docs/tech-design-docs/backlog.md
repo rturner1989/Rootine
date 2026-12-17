@@ -33,7 +33,7 @@ is probably out of date.
 | 9 | Realtime (ActionCable) | None | 3 (0) | M 7 | H: three silent dev-setup gotchas, cookie path coupling. May fold into #2 or #7 | Documented: folded into [2026-12-17-notifications.md](2026-12-17-notifications.md) §5.7; cable auth in [2026-11-12-auth-and-sessions.md](2026-11-12-auth-and-sessions.md) §5.7 |
 | 10 | Today / dashboard | Partial: UI spec §5 (v1) | 12 (4) | L 6 | M: one-tap log vs Plant Detail dialog, intentionally split | Documented: [2026-12-17-today-and-dashboard.md](2026-12-17-today-and-dashboard.md) |
 | 11 | Achievements | Partial: `docs/achievements.md` | 7 (2) | M 8 | M: Achievement is canonical, backfilling | Documented: [2026-12-17-achievements.md](2026-12-17-achievements.md) (supersedes `docs/achievements.md`) |
-| 12 | API client + Zod boundary | Partial: TypeScript migration spec, CLAUDE.md | 10 (3) | H 24 | L: already written down | Todo |
+| 12 | API client + Zod boundary | Partial: TypeScript migration spec, CLAUDE.md | 10 (3) | H 24 | L: already written down | Documented: [2026-12-17-api-client-and-zod.md](2026-12-17-api-client-and-zod.md) |
 
 ## Low band
 
