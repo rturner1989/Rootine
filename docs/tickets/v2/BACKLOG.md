@@ -15,6 +15,7 @@ Low-priority work found by the tech-docs backfill (`docs/tech-design-docs/`) and
 | 100 E2E test users pile up | Playwright specs sign up `test-*` users against the dev DB and never delete them (3,708 on 17 Dec). Add teardown, or a `rails runner` cleanup in the e2e script. | TICKET-087 browser check |
 | 101 Age badge in years | Plant Detail's `ageLabel` stops at months, so a two-year-old plant reads "24 months with you". Add a ≥ 365-day branch. | TICKET-089 browser check |
 | 102 Logout vs in-flight profile fetch | `AuthContext.test` "still clears client state even when the logout API call fails" flaked in CI on 17 Dec (passes locally 8/8): `user` came back as a full profile after logout. Likely race: `logout` seeds null then `queryClient.clear()`, but a profile refetch already in flight can resolve afterwards and write the user back. Investigate (cancelQueries before clear?) and make the test deterministic. | CI on PR #126 |
+| 104 Perenual image links expire | Perenual returns time-limited storage URLs (e.g. desert rose's `wasabisys.com` link now 403s), and we store them permanently on `Species#image_url`, so cards fall back to 🌿 once a link expires. Refresh the URL in `refresh_if_stale!`, or copy the image into Active Storage on first fetch. | Encyclopedia image flash (17 Dec) |
 
 **Fully written, not built:** TICKET-084 (reset-link expiry copy), 088, 089, 095, 096.
 
