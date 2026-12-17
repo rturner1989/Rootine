@@ -63,7 +63,7 @@ The repo is public. Claude artifacts made for Rob (the design system, the design
 Run this gate **before the first commit/PR of a ticket — not after**. It's the per-ticket workflow, not optional polish. Skip a step only with an explicit reason (e.g. "DHH n/a — no backend").
 
 1. **Tests green** — `./scripts/run_tests.sh` (vitest + the Playwright specs the change touches) and `cd client && npm run typecheck`.
-2. **Comment audit** — `/comment-audit` (or apply the Comments discipline below) over the diff. Delete narration; keep only weight-carrying *why*.
+2. **Comment audit** — apply the Comments discipline below over your diff. Delete narration; keep only weight-carrying *why*.
 3. **Review triad** on the changed surfaces — run the applicable ones, skip-with-reason otherwise:
    - `/accessibility` — any frontend / UI change.
    - `/react-best-practices` — any React component / hook change.
@@ -144,7 +144,7 @@ Code speaks for itself. Comments reinforce, never narrate. A comment must carry 
 
 **Delete on sight:** WHAT-narration, identifier-restatement, task narration (`// for TICKET-013`), diff narration (`// now using X`), banners/dividers/changelogs-in-code, unowned TODOs, multi-paragraph essays.
 
-Borderline cases bias toward deletion. Run `/comment-audit` before substantive commits.
+Borderline cases bias toward deletion. Audit your diff's comments before substantive commits.
 
 ### Env boolean flags
 
@@ -775,6 +775,11 @@ Tests live in `client/tests/`, mirroring `client/src/` one-for-one. `src/hooks/u
 Two extensions are how Vitest and Playwright tell their files apart — don't cross.
 No `.test.jsx` / `.spec.js` remain; don't add new ones.
 
+Playwright specs import `test` from `tests/helpers/test.ts`, not `@playwright/test`. It serves
+captured payloads for the routes Rails proxies to Open-Meteo and Perenual and blocks every
+other origin, so CI never depends on a third party. The global teardown deletes the
+`test-<uuid>@example.com` users `registerUser` creates.
+
 ### Extract as you go
 
 First use: inline. Second use: extract — that's the signal. Don't wait for three. Name for the job, not the shape (`useFormSubmit`, not `useAsyncHandler`). Extraction is part of the current ticket — not a followup.
@@ -788,7 +793,7 @@ keeps coming back in review.
 |---|---|
 | Biome recommended (incl. `useImportType`) | `npm run lint` in CI; `lint.sh` auto-fixes |
 | `import type` for type-only imports | TypeScript `verbatimModuleSyntax` (`tsconfig.json:12`) |
-| Responses validated with Zod `.parse` | `request(path, schema)` requires a schema and parses (`api/client.ts:94`, `:169`) |
+| Responses validated with Zod `.parse` | `request(path, schema)` requires a schema and parses (`request` in `api/client.ts`) |
 | RuboCop + rubocop-rails, incl. `Rails/I18nLocaleTexts` | `rubocop` in CI; `lint.sh` runs `-A` |
 | Brakeman, bundler-audit, `npm audit --audit-level=high` | CI `security` jobs and `lint.sh` |
 | No nested ternaries (`noNestedTernary`) | Biome |
