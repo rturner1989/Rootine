@@ -5,14 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
-import {
-  useCreateSpace,
-  useDeleteSpace,
-  useSpace,
-  useSpacePresets,
-  useSpaces,
-  useUpdateSpace,
-} from '../../src/hooks/useSpaces'
+import { useCreateSpace, useDeleteSpace, useSpacePresets, useSpaces, useUpdateSpace } from '../../src/hooks/useSpaces'
 import type { Space } from '../../src/types/space'
 import { spacePresetSchema, spaceSchema } from '../../src/types/space'
 
@@ -155,26 +148,6 @@ describe('useSpaces hooks', () => {
 
       expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))
     })
-  })
-
-  it('useDeleteSpace drops the deleted space instead of refetching it into a 404', async () => {
-    mockedRequest.mockResolvedValue(spaceFixture())
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    const { result } = renderHook(() => ({ space: useSpace(1), deleteSpace: useDeleteSpace() }), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      ),
-    })
-    await waitFor(() => expect(result.current.space.isSuccess).toBe(true))
-    mockedRequest.mockClear()
-    mockedRequest.mockResolvedValueOnce(undefined)
-
-    await act(async () => {
-      await result.current.deleteSpace.mutateAsync(1)
-    })
-
-    expect(mockedRequest.mock.calls.map(([path]) => path)).toEqual(['/api/v1/spaces/1'])
-    expect(queryClient.getQueryData(queryKeys.spaces.detail(1))).toBeUndefined()
   })
 
   // Changing a space's environment reschedules every plant in it on the server.

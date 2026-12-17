@@ -55,14 +55,6 @@ export function useSpacePresets({ enabled = true }: { enabled?: boolean } = {}) 
   })
 }
 
-export function useSpace(id?: number | string | null) {
-  return useQuery({
-    queryKey: queryKeys.spaces.detail(Number(id)),
-    queryFn: () => request(`/api/v1/spaces/${id}`, spaceSchema),
-    enabled: !!id,
-  })
-}
-
 export function useCreateSpace() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -106,9 +98,7 @@ export function useDeleteSpace() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => request(`/api/v1/spaces/${id}`, z.void(), { method: 'DELETE' }),
-    onSuccess: (_, id) => {
-      // Before the invalidations, which would refetch it into a 404.
-      queryClient.removeQueries({ queryKey: queryKeys.spaces.detail(id) })
+    onSuccess: () => {
       // Server-side cascade deletes the space's plants and everything
       // hanging off them — refetch every surface that lists those so none
       // keeps rendering ghost rows for plants that no longer exist.

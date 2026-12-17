@@ -32,7 +32,6 @@ describe('queryKeys', () => {
   it('spaces', () => {
     expect(queryKeys.spaces.all).toEqual(['spaces'])
     expect(queryKeys.spaces.list('indoor')).toEqual(['spaces', 'indoor'])
-    expect(queryKeys.spaces.detail(3)).toEqual(['spaces', 3])
     expect(queryKeys.spaces.presets).toEqual(['spaces', 'presets'])
   })
 
@@ -78,7 +77,6 @@ describe('queryKeys', () => {
   it('every variant starts with its resource prefix', () => {
     expect(queryKeys.plants.detail(1)[0]).toBe(queryKeys.plants.all[0])
     expect(queryKeys.plants.careLogs(1, 'watering')[0]).toBe(queryKeys.plants.all[0])
-    expect(queryKeys.spaces.detail(1)[0]).toBe(queryKeys.spaces.all[0])
     expect(queryKeys.spaces.presets[0]).toBe(queryKeys.spaces.all[0])
     expect(queryKeys.journal.calendar('a', 'b', {})[0]).toBe(queryKeys.journal.all[0])
     expect(queryKeys.photos.list({})[0]).toBe(queryKeys.photos.all[0])

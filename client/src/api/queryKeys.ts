@@ -35,7 +35,6 @@ export const queryKeys = {
   spaces: {
     all: ['spaces'],
     list: (scope?: string) => ['spaces', scope],
-    detail: (id: number) => ['spaces', id],
     presets: ['spaces', 'presets'],
   },
 
