@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
@@ -28,18 +28,19 @@ export function usePlants(spaceId?: number | null) {
   })
 }
 
-// `id` arrives as a string from useParams() at the Plant Detail route —
-// the URL interpolation doesn't care about the type, but queryKeys.plants
-// keys off a number, so the cache key coerces it. Nothing reads this
-// specific detail key by exact match (invalidation elsewhere goes through
-// the ['plants'] prefix), so the coercion doesn't change observable
-// behaviour — only the query's own key stays internally consistent.
-export function usePlant(id?: number | string | null) {
-  return useQuery({
-    queryKey: queryKeys.plants.detail(Number(id)),
+export function plantQuery(id: number) {
+  return queryOptions({
+    queryKey: queryKeys.plants.detail(id),
     queryFn: () => request(`/api/v1/plants/${id}`, plantSchema),
-    enabled: !!id,
   })
+}
+
+// `id` arrives as a string from useParams() at the Plant Detail route, while
+// the hover prefetch passes plant.id as a number. Both go through
+// plantQuery(Number(...)) so they land in the same cache slot — a key that
+// differed by type would prefetch an entry the page never reads.
+export function usePlant(id?: number | string | null) {
+  return useQuery({ ...plantQuery(Number(id)), enabled: !!id })
 }
 
 export function useCreatePlant() {

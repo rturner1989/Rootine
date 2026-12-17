@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { plantQuery } from '../../../hooks/usePlants'
+import { usePrefetchOnIntent } from '../../../hooks/usePrefetchOnIntent'
 import type { Species } from '../../../types/species'
 import PlantAvatar from '../../plants/Avatar'
 import Card from '../../ui/Card'
@@ -86,13 +88,7 @@ export default function RoomCard({
                   plant.urgent ? 'rounded-full ring-2 ring-coral shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
                 }`}
               >
-                <Link
-                  to={`/plants/${plant.id}`}
-                  aria-label={`View ${plant.nickname ?? plant.species?.common_name ?? 'plant'}`}
-                  className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-paper-warm"
-                >
-                  <PlantAvatar imageUrl={plant.species?.image_url} size="xs" shape="circle" />
-                </Link>
+                <PeekPlantLink plant={plant} />
               </li>
             ))}
             {hiddenCount > 0 && (
@@ -118,6 +114,21 @@ export default function RoomCard({
         {renderEnvLine({ weatherPill, envHint })}
       </Card.Footer>
     </Card>
+  )
+}
+
+function PeekPlantLink({ plant }: { plant: RoomCardPeekPlant }) {
+  const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
+
+  return (
+    <Link
+      to={`/plants/${plant.id}`}
+      {...prefetchHandlers}
+      aria-label={`View ${plant.nickname ?? plant.species?.common_name ?? 'plant'}`}
+      className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-paper-warm"
+    >
+      <PlantAvatar imageUrl={plant.species?.image_url} size="xs" shape="circle" />
+    </Link>
   )
 }
 

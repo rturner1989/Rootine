@@ -63,6 +63,7 @@ Run this gate **before the first commit/PR of a ticket — not after**. It's the
    Fix blocking findings in-branch before committing. Run the triad as the skills, not as a self-review — a builder reviewing its own diff misses what the skills catch.
 4. **Browser check** — `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Claude in Chrome only, never a headless script standing in for it. Facts below.
 5. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
+6. **Screenshots on the PR** — any change users can see gets a `## Screenshots` section in the PR body via the `pr-screenshots` skill (images on the `pr-assets` branch; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
 
 Then commit + PR. The order matters: gate → fix → lint → commit. Running the triad/audit *after* pushing defeats the gate.
 
@@ -174,6 +175,14 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
 Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `['spaces', *]` with the response, then `invalidateQueries(['plants'])` because server reschedules every plant in the space. Step 4 remount on Back nav reads patched cache instead of stale.
+
+### Prefetch — selective, on intent
+
+Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant Row or RoomCard link, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
+
+- **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
+- **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, and does nothing on `(hover: none)` devices. `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
+- **Never prefetch anything that can call Perenual.** `GET /species/:id` runs `refresh_if_stale!`, and the client can't tell which species would refresh, so species detail isn't prefetched.
 
 ### Deferred rendering — `useDeferredValue` / `useTransition`
 
