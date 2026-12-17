@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { shouldRetryQuery } from './api/queryRetry'
 import LandscapeLock from './components/LandscapeLock'
 import ProtectedRoute from './components/ProtectedRoute'
 import Spinner from './components/ui/Spinner'
@@ -24,7 +25,7 @@ const Welcome = lazy(() => import('./pages/Welcome'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 1000 * 60 * 2, retry: 1 },
+    queries: { staleTime: 1000 * 60 * 2, retry: shouldRetryQuery },
   },
 })
 
