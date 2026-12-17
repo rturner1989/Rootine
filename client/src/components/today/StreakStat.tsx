@@ -1,5 +1,6 @@
 import { useDashboard } from '../../hooks/useDashboard'
 import ProgressRing from '../ProgressRing'
+import Skeleton from '../ui/Skeleton'
 
 const MILESTONES = [7, 30, 100, 365]
 
@@ -16,7 +17,7 @@ export type StreakStatProps = {
 // Reuses the ProgressRing primitive established in onboarding so the
 // shape stays consistent across surfaces.
 export default function StreakStat({ className = '' }: StreakStatProps) {
-  const { data, isError, refetch } = useDashboard()
+  const { data, isLoading, isError, refetch } = useDashboard()
 
   // Mounted inline in the page header and inside a DialogCard in the
   // Organiser drawer — both budget for exactly a 72px ring, not a
@@ -52,6 +53,21 @@ export default function StreakStat({ className = '' }: StreakStatProps) {
           </button>
         </ProgressRing>
       </div>
+    )
+  }
+
+  // Without this the ring reads "0 day streak" until the dashboard lands,
+  // which looks like a lost streak rather than one on its way.
+  if (isLoading) {
+    return (
+      <Skeleton.Region label="Loading your streak…">
+        <ProgressRing value={0} size={72} strokeWidth={5} trackColor="var(--paper-deep)" className={className}>
+          <span className="flex flex-col items-center gap-1.5">
+            <Skeleton variant="line" className="h-5 w-5" />
+            <Skeleton variant="line" className="h-2 w-10" />
+          </span>
+        </ProgressRing>
+      </Skeleton.Region>
     )
   }
 
