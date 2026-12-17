@@ -90,6 +90,8 @@ export function useDeletePlant() {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
     },
   })

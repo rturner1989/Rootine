@@ -225,6 +225,18 @@ class PlantTest < ActiveSupport::TestCase
     end
   end
 
+  test 'destroying a plant destroys its achievement notification' do
+    plant = @space.plants.create!(nickname: 'Milestone Mo', species: @species)
+    Achievement.unlock!(user: current_user, kind: 'plant_anniversary', source: plant, metadata: { day_count: 30 })
+    unlocked = current_user.notifications.joins(:event)
+                           .find_by!(noticed_events: { type: 'AchievementNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(unlocked.event_id)
+    assert_not Noticed::Notification.exists?(unlocked.id)
+  end
+
   test 'destroying a plant leaves user-milestone achievements intact' do
     plant = @space.plants.create!(nickname: 'Solo', species: @species)
     # plant_created event triggers first_plant unlock; the source on the
@@ -305,6 +317,18 @@ class PlantTest < ActiveSupport::TestCase
     plant.update!(nickname: 'Renamed')
 
     assert Noticed::Notification.exists?(water_due.id)
+  end
+
+  test 'destroying a plant destroys its care-due events and their notifications' do
+    plant = scheduled_plant(last_watered_at: 40.days.ago, every: 7)
+    NotificationsSweeperJob.perform_now
+    water_due = current_user.notifications.joins(:event)
+                            .find_by!(noticed_events: { type: 'CareDue::WaterNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plant.id)
+    assert_not Noticed::Notification.exists?(water_due.id)
   end
 
   private def scheduled_plant(last_watered_at:, every:)
