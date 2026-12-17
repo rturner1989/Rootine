@@ -26,7 +26,7 @@ module Api
         end
 
         if payload
-          render json: payload.merge(location_label: location[:label])
+          render json: payload.merge(location_label: location[:label], location_is_default: location[:default])
         else
           render json: { error: 'Weather unavailable' }, status: :bad_gateway
         end

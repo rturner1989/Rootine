@@ -31,6 +31,17 @@ class Api::V1::WeatherControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Clear', json['today']['label']
     assert_equal 1, json['week'].length
     assert_kind_of String, json['location_label']
+    assert_equal true, json['location_is_default']
+  end
+
+  test 'flags a saved location as not the default' do
+    @user.update!(latitude: 53.48, longitude: -2.24)
+    Api::V1::WeatherController.client_class = stub_client(today: { label: 'Clear' }, week: [])
+
+    get api_v1_weather_path, headers: auth_headers(@user), as: :json
+
+    assert_equal false, response.parsed_body['location_is_default']
+    assert_equal User::SAVED_LOCATION_LABEL, response.parsed_body['location_label']
   end
 
   test 'returns 502 when upstream forecast is nil' do

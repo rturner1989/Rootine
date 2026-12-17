@@ -29,7 +29,10 @@ export const userSchema = z.object({
   // the BigDecimal-as-string case Species#as_json hits).
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
-  location_label: z.string().nullable(),
+  // User#weather_location resolves the label and the default flag, so the
+  // client never compares against server copy.
+  location_label: z.string(),
+  location_is_default: z.boolean(),
   notify_care_reminders: z.boolean(),
   notify_achievements: z.boolean(),
   joined_on: z.string(),

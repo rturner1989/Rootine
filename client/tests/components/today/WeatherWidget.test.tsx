@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as ApiClientModule from '../../../src/api/client'
 import { request } from '../../../src/api/client'
 import WeatherWidget from '../../../src/components/today/WeatherWidget'
+import { ToastProvider } from '../../../src/context/ToastContext'
+import type { WeatherResponse } from '../../../src/types/weather'
+import weatherFixture from '../../fixtures/api/weather.json'
 
-// WeatherWidget's dependency tree only calls `request`. Tests either reject
-// it or leave it pending, so there's no resolved shape to verify.
 vi.mock(
   '../../../src/api/client',
   (): Pick<typeof ApiClientModule, 'request'> => ({
@@ -18,7 +19,9 @@ function renderWidget(props = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <WeatherWidget {...props} />
+      <ToastProvider>
+        <WeatherWidget {...props} />
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
@@ -59,5 +62,24 @@ describe('WeatherWidget', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't load the weather/i)
     expect(screen.getByRole('region', { name: 'Weather' })).toBeInTheDocument()
     expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()
+  })
+
+  it('strip variant offers "Use my location" when the server says the location is the default', async () => {
+    vi.mocked(request).mockResolvedValue({
+      ...weatherFixture,
+      location_label: 'Anywhere',
+      location_is_default: true,
+    } satisfies WeatherResponse)
+
+    renderWidget({ variant: 'strip' })
+    expect(await screen.findByRole('button', { name: 'Use my location' })).toBeInTheDocument()
+  })
+
+  it('strip variant hides "Use my location" once a location is saved', async () => {
+    vi.mocked(request).mockResolvedValue({ ...weatherFixture, location_is_default: false } satisfies WeatherResponse)
+
+    renderWidget({ variant: 'strip' })
+    expect(await screen.findByText(/Your location/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use my location' })).not.toBeInTheDocument()
   })
 })

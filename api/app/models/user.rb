@@ -96,7 +96,8 @@ class User < ApplicationRecord
   # back to Greenwich (51.4779, -0.0015) when the user hasn't set a
   # location — gives weather widgets something to render rather than a
   # null state. Onboarding can collect a real location later.
-  GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)' }.freeze
+  GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)', default: true }.freeze
+  SAVED_LOCATION_LABEL = 'Your location'
 
   # How long a notification lingers after the user has read it. Measured from
   # read_at, not created_at, so the week starts when it was actually seen —
@@ -237,7 +238,7 @@ class User < ApplicationRecord
 
   def weather_location
     if latitude.present? && longitude.present?
-      { latitude: latitude.to_f, longitude: longitude.to_f, label: location_label.presence || 'Your location' }
+      { latitude: latitude.to_f, longitude: longitude.to_f, label: location_label.presence || SAVED_LOCATION_LABEL, default: false }
     else
       GREENWICH_FALLBACK
     end
@@ -295,6 +296,7 @@ class User < ApplicationRecord
   # that only need the record (onboarding completion, auth payloads)
   # shouldn't pay for a scan they never read.
   def as_json(options = {})
+    location = weather_location
     payload = {
       id: id,
       email: email,
@@ -306,7 +308,8 @@ class User < ApplicationRecord
       avatar_url: avatar_url,
       latitude: latitude&.to_f,
       longitude: longitude&.to_f,
-      location_label: location_label,
+      location_label: location[:label],
+      location_is_default: location[:default],
       notify_care_reminders: notify_care_reminders,
       notify_achievements: notify_achievements,
       joined_on: created_at.to_date
