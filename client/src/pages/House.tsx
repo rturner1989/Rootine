@@ -271,6 +271,7 @@ export default function House() {
           onAddSpace={openAddDialog}
           onEditSpace={openEditDialog}
           onDeleteSpace={requestDeleteSpace}
+          focusSpaceId={filteredSpaceId}
         />
       )}
 

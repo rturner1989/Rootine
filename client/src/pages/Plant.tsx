@@ -228,7 +228,7 @@ export default function Plant() {
 
   const breadcrumbItemsWithGaps: (BreadcrumbItem | null)[] = [
     { label: 'House', to: '/house' },
-    plant.space?.name ? { label: plant.space.name, to: `/house?view=list&space_id=${plant.space.id}` } : null,
+    plant.space?.name ? { label: plant.space.name, to: `/house?space_id=${plant.space.id}` } : null,
     { label: plant.nickname },
   ]
   const breadcrumbItems = breadcrumbItemsWithGaps.filter((item): item is BreadcrumbItem => item !== null)

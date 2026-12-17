@@ -1,5 +1,5 @@
 import { faPenToSquare, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
 import { useSearchState } from '../../hooks/useSearch'
 import type { Plant } from '../../types/plant'
@@ -22,6 +22,7 @@ type RoomsViewProps = {
   onAddSpace: () => void
   onEditSpace: (space: Space) => void
   onDeleteSpace?: (space: Space) => void
+  focusSpaceId?: number | null
 }
 
 function needsCare(plant: Plant): boolean {
@@ -89,10 +90,20 @@ export default function RoomsView({
   onAddSpace,
   onEditSpace,
   onDeleteSpace,
+  focusSpaceId,
 }: RoomsViewProps) {
   const { open: openAddPlant } = useAddPlant()
   const { query, isMobileDrawerOpen } = useSearchState()
   const trimmedQuery = isMobileDrawerOpen ? '' : query.trim().toLowerCase()
+
+  // A plant's breadcrumb names its space without forcing a view; in rooms,
+  // that means bringing the room the user came from back on screen.
+  const hasCards = spaces.length > 0
+  useEffect(() => {
+    if (!focusSpaceId || !hasCards) return
+
+    document.getElementById(`space-${focusSpaceId}`)?.scrollIntoView({ block: 'center' })
+  }, [focusSpaceId, hasCards])
 
   const cards = useMemo(() => {
     if (!spaces || !plants) return []
@@ -139,7 +150,7 @@ export default function RoomsView({
         const isOutdoor = space.category === 'outdoor'
         const displayName = formatSpaceName(space.name)
         return (
-          <li key={space.id} className="relative">
+          <li key={space.id} id={`space-${space.id}`} className="relative">
             <RoomCard
               spaceId={space.id}
               icon={getSpaceEmoji(space.icon)}
