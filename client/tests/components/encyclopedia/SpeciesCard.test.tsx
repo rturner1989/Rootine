@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../../src/api/client'
 import SpeciesCard from '../../../src/components/encyclopedia/SpeciesCard'
 import type { Species, SpeciesIndexResult, SpeciesSearchResult } from '../../../src/types/species'
 
@@ -44,11 +46,28 @@ function speciesSearchResultFixture(overrides: Partial<SpeciesSearchResult> = {}
   }
 }
 
+vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
+
 function renderCard(species: SpeciesIndexResult) {
   return render(
-    <MemoryRouter>
-      <SpeciesCard species={species} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SpeciesCard species={species} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+function renderWithRoutes(species: SpeciesIndexResult) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/encyclopedia']}>
+        <Routes>
+          <Route path="/encyclopedia" element={<SpeciesCard species={species} />} />
+          <Route path="/encyclopedia/species/:id" element={<p>Species page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -104,5 +123,72 @@ describe('SpeciesCard', () => {
     const { container } = renderCard({ ...base, image_url: null })
     expect(container.querySelector('img')).toBeNull()
     expect(screen.getByText('🌿')).toBeInTheDocument()
+  })
+
+  // Opening a species cold showed a blank page while its record loaded. A
+  // press is commitment, so fetching on it costs no Perenual quota that the
+  // click wouldn't spend anyway; hovering never fetches.
+  describe('loading the species on press', () => {
+    afterEach(() => vi.mocked(request).mockReset())
+
+    it('starts fetching a catalogue species when the card is pressed', () => {
+      vi.mocked(request).mockReturnValue(new Promise(() => {}))
+      renderCard(base)
+
+      fireEvent.pointerDown(screen.getByRole('link'))
+
+      expect(request).toHaveBeenCalledWith(`/api/v1/species/${base.id}`, expect.anything())
+    })
+
+    it('does not fetch on hover', () => {
+      renderCard(base)
+
+      fireEvent.pointerEnter(screen.getByRole('link'), { pointerType: 'mouse' })
+
+      expect(request).not.toHaveBeenCalled()
+    })
+  })
+
+  // The grid stays on screen until the species is ready (or 400ms pass), so
+  // arriving never shows a blank page or a skeleton that vanishes at once.
+  describe('opening a species', () => {
+    afterEach(() => {
+      vi.mocked(request).mockReset()
+      vi.useRealTimers()
+    })
+
+    it('stays on the grid until the species has loaded, then opens it', async () => {
+      let resolveSpecies: (value: unknown) => void = () => {}
+      vi.mocked(request).mockReturnValue(new Promise((resolve) => (resolveSpecies = resolve)))
+      renderWithRoutes(base)
+
+      fireEvent.click(screen.getByRole('link'))
+
+      expect(screen.queryByText('Species page')).not.toBeInTheDocument()
+      await act(async () => resolveSpecies(base))
+      expect(await screen.findByText('Species page')).toBeInTheDocument()
+    })
+
+    it('opens anyway after 400ms when the species is slow', async () => {
+      vi.useFakeTimers()
+      vi.mocked(request).mockReturnValue(new Promise(() => {}))
+      renderWithRoutes(base)
+
+      fireEvent.click(screen.getByRole('link'))
+      await act(async () => vi.advanceTimersByTime(399))
+      expect(screen.queryByText('Species page')).not.toBeInTheDocument()
+      await act(async () => vi.advanceTimersByTime(1))
+
+      expect(screen.getByText('Species page')).toBeInTheDocument()
+    })
+
+    it('leaves modified clicks to the browser, for opening in a new tab', () => {
+      vi.mocked(request).mockReturnValue(new Promise(() => {}))
+      renderWithRoutes(base)
+
+      const notPrevented = fireEvent.click(screen.getByRole('link'), { metaKey: true })
+
+      expect(notPrevented).toBe(true)
+    })
   })
 })

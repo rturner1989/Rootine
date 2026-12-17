@@ -23,6 +23,22 @@ describe('SpeciesImage', () => {
     expect(screen.getByText('🌿')).toBeInTheDocument()
   })
 
+  // A dead link (an expired Perenual URL) fails on every mount; without
+  // remembering it, returning to the grid flashes a broken image each time.
+  it('goes straight to the fallback on a later mount once a URL has failed', () => {
+    const url = 'https://example.com/expired.jpg'
+    const first = render(<SpeciesImage imageUrl={url} />)
+    const img = first.container.querySelector('img')
+    if (!img) throw new Error('expected an <img> to be rendered')
+    fireEvent.error(img)
+    first.unmount()
+
+    const second = render(<SpeciesImage imageUrl={url} />)
+
+    expect(second.container.querySelector('img')).toBeNull()
+    expect(screen.getByText('🌿')).toBeInTheDocument()
+  })
+
   it('forwards className to size the box', () => {
     const { container } = render(
       <SpeciesImage imageUrl="https://example.com/fern.jpg" className="w-full aspect-[1.2]" />,
