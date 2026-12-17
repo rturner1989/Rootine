@@ -601,6 +601,33 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* Loading placeholder — paper-deep block with a soft light band sweeping
+ * left to right. The band is twice the block's width, so positions past
+ * 100% / below 0% park it fully off either edge between sweeps. */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+@utility skeleton-shimmer {
+  background-color: var(--color-paper-deep);
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+}
+
 @utility hero-image-fade {
   background: linear-gradient(
     to right,
