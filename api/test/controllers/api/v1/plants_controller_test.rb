@@ -205,6 +205,28 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test 'create refuses an archived space' do
+    archived_space = @user.spaces.create!(name: 'Spare Room', archived_at: 1.day.ago)
+
+    assert_no_difference 'Plant.count' do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: archived_space.id, nickname: 'Hidden Plant' } }, as: :json
+    end
+
+    assert_response :unprocessable_content
+    assert_equal [I18n.t('activerecord.errors.models.plant.attributes.space.archived')],
+      response.parsed_body['errors']['space']
+  end
+
+  test "create in another user's space returns not found" do
+    assert_no_difference 'Plant.count' do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: spaces(:janes_kitchen).id, nickname: 'Stray Plant' } }, as: :json
+    end
+
+    assert_response :not_found
+  end
+
   test 'update plant' do
     patch api_v1_plant_path(@plant), headers: auth_headers(@user),
       params: { plant: { nickname: 'Sir Plantalot Jr' } }, as: :json
@@ -273,8 +295,7 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test 'cannot move a plant into an archived space' do
-    archived = spaces(:bedroom)
-    archived.archive!
+    archived = @user.spaces.create!(name: 'Spare room', category: 'indoor', archived_at: Time.current)
 
     patch api_v1_plant_path(@plant), headers: auth_headers(@user),
       params: { plant: { space_id: archived.id } }, as: :json

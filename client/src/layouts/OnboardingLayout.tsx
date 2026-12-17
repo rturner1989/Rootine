@@ -24,7 +24,10 @@ export default function OnboardingLayout() {
   const isLastStep = step === LAST_STEP
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[image:var(--gradient-mint)]">
+    // overflow-clip, not overflow-hidden: a hidden box can still be scrolled by
+    // focus moving into a step that is mid-slide, which shifted the whole wizard
+    // 200px off-centre and pushed the progress strip out of view.
+    <div className="relative min-h-dvh overflow-clip bg-[image:var(--gradient-mint)]">
       <div
         aria-hidden="true"
         className="onboarding-blob onboarding-blob-mint pointer-events-none absolute"
