@@ -2,6 +2,7 @@ import { faHouse, faListUl, faTableCellsLarge } from '@fortawesome/free-solid-sv
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
+import RowSkeleton from '../components/plants/RowSkeleton'
 import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
 import ArchivedSpaces from '../components/spaces/ArchivedSpaces'
 import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
@@ -9,12 +10,13 @@ import FilterChip from '../components/spaces/FilterChip'
 import ListView from '../components/spaces/ListView'
 import QueryChip from '../components/spaces/QueryChip'
 import RoomsView from '../components/spaces/RoomsView'
+import RoomCardSkeleton from '../components/spaces/rooms/RoomCardSkeleton'
 import SpaceFormDialog, { type SpaceFormPayload } from '../components/spaces/SpaceFormDialog'
 import SpaceSearchResults from '../components/spaces/SpaceSearchResults'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
 import PageHeader from '../components/ui/PageHeader'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import { usePlants } from '../hooks/usePlants'
 import { useRegisterSearchScope } from '../hooks/useRegisterSearchScope'
 import { useSearch } from '../hooks/useSearch'
@@ -199,9 +201,17 @@ export default function House() {
     return (
       <div className="flex flex-col flex-1 gap-5 lg:gap-7 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
         {header}
-        <div role="status" aria-label="Loading your house" className="flex items-center justify-center py-16">
-          <Spinner />
-        </div>
+        {view === 'list' ? (
+          <Skeleton.Region label="Loading your house…">
+            <Skeleton.Card className="overflow-hidden py-1">
+              <RowSkeleton count={4} />
+            </Skeleton.Card>
+          </Skeleton.Region>
+        ) : (
+          <Skeleton.Region label="Loading your house…" className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <RoomCardSkeleton count={6} />
+          </Skeleton.Region>
+        )}
       </div>
     )
   }

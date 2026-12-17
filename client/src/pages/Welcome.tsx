@@ -16,7 +16,7 @@ import Step4Environment from '../components/onboarding/Step4Environment'
 import Step5Stakes from '../components/onboarding/Step5Stakes'
 import Step6Journal from '../components/onboarding/Step6Journal'
 import Step7Done from '../components/onboarding/Step7Done'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import WizardCard from '../components/wizard/WizardCard'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
@@ -24,6 +24,28 @@ import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { useSpeciesSearch } from '../hooks/useSpecies'
 import type { OnboardingIntent } from '../types/user'
+
+const STEP_TILE_PLACEHOLDERS = [1, 2, 3, 4]
+
+// Rendered inside WizardCard rather than in place of the wizard, so the card
+// frame and progress strip hold still while a resumed step's spaces load.
+function renderStepLoading() {
+  return (
+    <Skeleton.Region label="Loading your spaces…" className="flex-1 flex flex-col items-center gap-4 min-h-0">
+      <Skeleton variant="line" className="h-8 w-1/2 mt-2" />
+      <Skeleton variant="line" className="w-2/3" />
+      <div className="w-full grid grid-cols-2 gap-3 mt-4">
+        {STEP_TILE_PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} className="h-20" />
+        ))}
+      </div>
+      <div className="w-full mt-auto flex justify-between">
+        <Skeleton variant="round" className="h-10 w-24" />
+        <Skeleton variant="round" className="h-10 w-32" />
+      </div>
+    </Skeleton.Region>
+  )
+}
 
 export default function Welcome() {
   const { step: slug } = useParams()
@@ -110,15 +132,9 @@ export default function Welcome() {
   }, [markOnboarded, navigate, intentConfig, toast])
 
   const needsSpaces = step === 2 || step === 3 || step === 4
-  if (needsSpaces && existingSpaces === undefined) {
-    return (
-      <div className="flex items-center justify-center min-h-dvh">
-        <Spinner />
-      </div>
-    )
-  }
 
   function renderStep() {
+    if (needsSpaces && existingSpaces === undefined) return renderStepLoading()
     if (step === 0) return <Step0Welcome onNext={handleNext} />
     if (step === 1) return <Step1Intent initialIntent={intent} onBack={handleBack} onContinue={handleSetIntent} />
     if (step === 2) return <Step2Spaces onBack={handleBack} onComplete={handleNext} />

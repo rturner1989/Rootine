@@ -8,7 +8,7 @@ import WeekCard from '../components/today/week/WeekCard'
 import Action from '../components/ui/Action'
 import EmptyState from '../components/ui/EmptyState'
 import ErrorState from '../components/ui/errors/ErrorState'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import { useAddPlant } from '../hooks/useAddPlant'
 import { useAuth } from '../hooks/useAuth'
 import { useDashboard } from '../hooks/useDashboard'
@@ -17,6 +17,44 @@ import { usePlants } from '../hooks/usePlants'
 function todayIso() {
   const today = new Date()
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+}
+
+const HIGHLIGHT_PLACEHOLDERS = [1, 2, 3]
+const TASK_PLACEHOLDERS = [1, 2, 3]
+const PLANT_PLACEHOLDERS = [1, 2, 3, 4]
+
+function renderLoadingBody() {
+  return (
+    <Skeleton.Region label="Loading your plants…" className="flex flex-col gap-4 lg:gap-5 min-w-0">
+      <Skeleton className="h-[88px]" />
+      <Skeleton.Card className="p-4 gap-3">
+        <Skeleton variant="line" className="h-4 w-28" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {HIGHLIGHT_PLACEHOLDERS.map((placeholder) => (
+            <Skeleton key={placeholder} className="h-[60px]" />
+          ))}
+        </div>
+      </Skeleton.Card>
+      <Skeleton.Card className="p-4 gap-3">
+        <Skeleton variant="line" className="h-4 w-32" />
+        <Skeleton className="h-14" />
+        {TASK_PLACEHOLDERS.map((placeholder) => (
+          <div key={placeholder} className="flex items-center gap-3">
+            <Skeleton variant="round" className="shrink-0 w-10 h-10" />
+            <Skeleton.Text lines={2} className="flex-1" />
+          </div>
+        ))}
+      </Skeleton.Card>
+      <Skeleton.Card className="p-4 gap-3 overflow-hidden">
+        <Skeleton variant="line" className="h-4 w-36" />
+        <div className="flex gap-3">
+          {PLANT_PLACEHOLDERS.map((placeholder) => (
+            <Skeleton key={placeholder} className="shrink-0 w-40 h-[166px]" />
+          ))}
+        </div>
+      </Skeleton.Card>
+    </Skeleton.Region>
+  )
 }
 
 export default function Today() {
@@ -41,13 +79,9 @@ export default function Today() {
 
   if (isLoading) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-label="Loading your plants"
-        className="flex-1 flex items-center justify-center min-h-dvh"
-      >
-        <Spinner />
+      <div className="flex flex-col flex-1 gap-4 lg:gap-6 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+        <TodayHeader firstName={firstName} />
+        {renderLoadingBody()}
       </div>
     )
   }

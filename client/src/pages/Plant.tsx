@@ -28,7 +28,7 @@ import Heading from '../components/ui/Heading'
 import Menu from '../components/ui/Menu'
 import Quote from '../components/ui/Quote'
 import RadialWheel from '../components/ui/RadialWheel'
-import Spinner from '../components/ui/Spinner'
+import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePhotoPicker } from '../hooks/usePhotoPicker'
@@ -78,6 +78,39 @@ function primaryActionFor(plant: PlantRecord): 'water' | 'feed' | null {
   return null
 }
 
+const CARE_RING_PLACEHOLDERS = [1, 2, 3, 4]
+
+// The radial wheel is 320px below the md breakpoint and 440px above it,
+// matching the page's compact media query.
+function renderLoading() {
+  return (
+    <Skeleton.Region
+      label="Loading this plant…"
+      className="flex flex-col gap-6 lg:gap-8 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden"
+    >
+      <Skeleton variant="line" className="h-2.5 w-40" />
+      <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-10 gap-4">
+        <div className="shrink-0 w-[320px] h-[320px] md:w-[440px] md:h-[440px] rounded-full border-2 border-dashed border-paper-edge flex items-center justify-center">
+          <Skeleton variant="round" className="w-[100px] h-[100px] md:w-[150px] md:h-[150px]" />
+        </div>
+        <div className="flex flex-col items-center lg:items-start gap-3 w-full max-w-md">
+          <Skeleton variant="line" className="h-8 w-3/5" />
+          <Skeleton variant="line" className="h-3.5 w-2/5" />
+          <div className="flex gap-2 mt-2">
+            <Skeleton variant="round" className="h-6 w-24" />
+            <Skeleton variant="round" className="h-6 w-20" />
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3">
+        {CARE_RING_PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} className="h-24" />
+        ))}
+      </div>
+    </Skeleton.Region>
+  )
+}
+
 export default function Plant() {
   const { id } = useParams()
   const toast = useToast()
@@ -100,13 +133,7 @@ export default function Plant() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50dvh]">
-        <Spinner />
-      </div>
-    )
-  }
+  if (isLoading) return renderLoading()
 
   if (error || !plant) {
     return (
