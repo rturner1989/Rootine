@@ -84,6 +84,7 @@ const SPACES = [
 type PatchedPlantBody = { plant: Record<string, unknown> }
 
 let patchedBody: PatchedPlantBody | null = null
+let updatePlantErrors: Record<string, string[]> | null = null
 
 function defaultMockFetch(url: string, init?: RequestInit) {
   if (url.includes('/api/v1/spaces')) {
@@ -91,6 +92,7 @@ function defaultMockFetch(url: string, init?: RequestInit) {
   }
   if (url.includes(`/api/v1/plants/${PLANT.id}`) && init?.method === 'PATCH') {
     patchedBody = JSON.parse(init.body as string) as PatchedPlantBody
+    if (updatePlantErrors) return Response.json({ errors: updatePlantErrors }, { status: 422 })
     return Response.json({ ...PLANT, ...patchedBody.plant })
   }
   return Response.json({})
@@ -110,6 +112,7 @@ function renderWithProviders(ui: ReactElement) {
 describe('EditPlantDialog', () => {
   beforeEach(() => {
     patchedBody = null
+    updatePlantErrors = null
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url, init) => defaultMockFetch(String(url), init)),
@@ -173,5 +176,64 @@ describe('EditPlantDialog', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: /Delete plant/i })).toBeInTheDocument()
+  })
+
+  describe('when did you get it', () => {
+    function acquiredInput() {
+      return screen.getByLabelText('When did you get it?') as HTMLInputElement
+    }
+
+    it('pre-fills from the plant, and starts blank when the plant has none', () => {
+      const { unmount } = renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={() => {}} />)
+      expect(acquiredInput().value).toBe('2026-01-01')
+      unmount()
+
+      renderWithProviders(<EditPlantDialog plant={{ ...PLANT, acquired_at: null }} open onClose={() => {}} />)
+      expect(acquiredInput().value).toBe('')
+    })
+
+    it('enables Save when only the date changes', async () => {
+      renderWithProviders(<EditPlantDialog plant={{ ...PLANT, acquired_at: null }} open onClose={() => {}} />)
+      const save = screen.getByRole('button', { name: /^Save changes$/ })
+      expect(save).toBeDisabled()
+
+      fireEvent.change(acquiredInput(), { target: { value: '2024-03-15' } })
+      await waitFor(() => expect(save).not.toBeDisabled())
+    })
+
+    it('sends the new date, or null once cleared', async () => {
+      renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={() => {}} />)
+      fireEvent.change(acquiredInput(), { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: /^Save changes$/ }))
+
+      await waitFor(() => expect(patchedBody).not.toBeNull())
+      expect(patchedBody?.plant).toMatchObject({ acquired_at: null })
+    })
+
+    it('re-seeds the date when a different plant is opened', () => {
+      const { rerender } = renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={() => {}} />)
+      fireEvent.change(acquiredInput(), { target: { value: '2024-03-15' } })
+
+      rerender(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <ToastProvider>
+              <EditPlantDialog plant={{ ...PLANT, id: 8, acquired_at: '2023-06-01' }} open onClose={() => {}} />
+            </ToastProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      )
+      expect(acquiredInput().value).toBe('2023-06-01')
+    })
+
+    it("shows the server's acquired_at error on the date field", async () => {
+      updatePlantErrors = { acquired_at: ["can't be in the future"] }
+      renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={() => {}} />)
+      fireEvent.change(acquiredInput(), { target: { value: '2024-03-15' } })
+      fireEvent.click(screen.getByRole('button', { name: /^Save changes$/ }))
+
+      expect(await screen.findByText("can't be in the future")).toBeInTheDocument()
+      expect(acquiredInput()).toHaveAttribute('aria-invalid', 'true')
+    })
   })
 })

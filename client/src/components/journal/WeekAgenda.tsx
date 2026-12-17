@@ -1,4 +1,4 @@
-import { useJournal } from '../../hooks/useJournal'
+import { useJournalWindow } from '../../hooks/useJournalWindow'
 import type { JournalEntry, ScheduledCareItem } from '../../types/journal'
 import { addDays } from '../../utils/calendarGrid'
 import { isoDateKey } from '../../utils/dateKey'
@@ -39,14 +39,14 @@ export type WeekAgendaProps = {
 export default function WeekAgenda({ weekStart, scheduled = [], filters, today, fill = false }: WeekAgendaProps) {
   const weekEnd = addDays(weekStart, DAYS_IN_WEEK - 1)
   const rangeEnd = new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate(), 23, 59, 59, 999)
-  const { data, isLoading, error, refetch } = useJournal({
+  const { entries, isLoading, error, refetch } = useJournalWindow({
     plantIds: filters.plantIds,
     kinds: filters.kinds,
     dateFrom: weekStart.toISOString(),
     dateTo: rangeEnd.toISOString(),
   })
 
-  const entriesByDay = groupByDay<JournalEntry>(data?.pages.flatMap((page) => page.entries) ?? [], (entry) =>
+  const entriesByDay = groupByDay<JournalEntry>(entries, (entry) =>
     entry.occurred_at ? isoDateKey(new Date(entry.occurred_at)) : null,
   )
   const scheduledByDay = groupByDay<ScheduledCareItem>(scheduled, (item) => item.date)
