@@ -108,8 +108,8 @@ species, on press).
   - The choice is made once per mount so a page that started on the lazy wrapper never swaps component type mid-life, which would remount it and drop its state (`appPages.tsx:7`, PR #140).
   - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:26`).
   - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.tsx:39`).
-  - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17).
-  - A boundary per page: one page breaking mustn't take down the sidebar, the dock or the next page, and navigating away resets it without a reload (confirmed 2026-12-17).
+  - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17). Idle-time deferral itself first appeared in onboarding's Step 3 image preload, "without stealing frames from the entry animation" (commit 4e6118c); that fallback was 400ms, and 1500ms came with the app-page preload on 17 Dec (commit 1f60d0b).
+  - A boundary per page: one page breaking mustn't take down the sidebar, the dock or the next page, and navigating away resets it without a reload (confirmed 2026-12-17; also mockup 32, whose notes wrap every region "in a top-level `ErrorBoundary`", with the full-page 500 only for errors that escape every boundary).
 
 ### 5.5 One skeleton primitive; shapes live beside their components
 

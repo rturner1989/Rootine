@@ -66,8 +66,8 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`NotificationsDrawer.tsx:54`, PR #105).
   - **No dismiss:** mockup 30 draws a ✕ on every row. It was built, reviewed on screen and cut, because the row is already clickable and resolved care-due rows now clear themselves. Don't rebuild it from the mockup (PR #105; memory: project_organiser_vs_notifications_scope).
   - **Seen is not read:** seen means "you've glanced at it", read means "you've acted on it" (TICKET-044).
-  - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17).
-  - Mark all as read loops single `PATCH`es rather than one bulk request: it reuses the existing CRUD action instead of adding a custom bulk one (CLAUDE.md, standard CRUD actions), and volumes are small (confirmed 2026-12-17).
+  - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17). The cap was set in PR #49, whose description says "capped at 5 per group" without a reason.
+  - Mark all as read loops single `PATCH`es rather than one bulk request: it reuses the existing CRUD action instead of adding a custom bulk one (CLAUDE.md, standard CRUD actions), and volumes are small (confirmed 2026-12-17; also TICKET-044 Notes & gotchas: "Don't add a server-side bulk-read endpoint", iterate client-side, "with max ~20 items per page that's fine", with `PATCH /api/v1/notifications/read_all` as the follow-up if it's ever hit hard). PR #49's description says mark-all "hits the singleton `notifications_seen` action"; that's inaccurate, the code loops `PATCH` per unread row (`NotificationsDrawer.tsx:198`).
 
 ### 4.3 Clicking a row
 
@@ -90,7 +90,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:78`, `useProfile.ts:40`, PR #105, PR #120).
   - The general rule is CLAUDE.md "Mutation cache pattern".
-  - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell, drawer or sidebar mounts (confirmed 2026-12-17).
+  - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell, drawer or sidebar mounts (confirmed 2026-12-17; also TICKET-044, which set `staleTime: 30_000` on `useNotifications` and has cable updates replace polling: "no polling").
 
 ## 5. Decisions and justifications
 
