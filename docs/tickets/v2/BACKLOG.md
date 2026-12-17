@@ -14,6 +14,7 @@ Low-priority work found by the tech-docs backfill (`docs/tech-design-docs/`) and
 | 099 Focus after restore | Restoring an archived space on House removes its row and drops keyboard focus to the body; the toast announces it. Move focus to the restored room or the toggle. | TICKET-087 triad |
 | 100 E2E test users pile up | Playwright specs sign up `test-*` users against the dev DB and never delete them (3,708 on 17 Dec). Add teardown, or a `rails runner` cleanup in the e2e script. | TICKET-087 browser check |
 | 101 Age badge in years | Plant Detail's `ageLabel` stops at months, so a two-year-old plant reads "24 months with you". Add a ≥ 365-day branch. | TICKET-089 browser check |
+| 104 Perenual image links expire | Perenual returns time-limited storage URLs (e.g. desert rose's `wasabisys.com` link now 403s), and we store them permanently on `Species#image_url`, so cards fall back to 🌿 once a link expires. Refresh the URL in `refresh_if_stale!`, or copy the image into Active Storage on first fetch. | Encyclopedia image flash (17 Dec) |
 
 **Fully written, not built:** TICKET-084 (reset-link expiry copy), 088, 089, 095, 096.
 

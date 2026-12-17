@@ -66,7 +66,7 @@ function Region({ label, className = '', children }: SkeletonRegionProps) {
       <span role="status" className="sr-only">
         {label}
       </span>
-      <div aria-busy="true" className={className}>
+      <div aria-busy="true" className={`skeleton-reveal ${className}`}>
         {children}
       </div>
     </>

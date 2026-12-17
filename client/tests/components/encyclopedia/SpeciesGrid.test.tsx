@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -46,9 +47,11 @@ function speciesSearchResultFixture(overrides: Partial<SpeciesSearchResult> = {}
 
 function renderGrid(species: SpeciesIndexResult[]) {
   return render(
-    <MemoryRouter>
-      <SpeciesGrid species={species} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SpeciesGrid species={species} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 

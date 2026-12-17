@@ -78,27 +78,17 @@ function slideOffset({ direction, reduceMotion }: PageMotion): number {
   return ENTRY_OFFSET[direction]
 }
 
-// A slide carries meaning (deeper or back up), so it gets the time to read.
-// A sideways tab switch carries none: the old page goes at once and the new
-// one only fades in briefly, or the overlap reads as sluggish.
-function isSlide(pageMotion: PageMotion): boolean {
-  return slideOffset(pageMotion) !== 0
-}
-
+// Only the arriving page moves, and only sideways: the old page goes at once
+// (two pages overlapping mid-slide read as a glitch), and nothing fades,
+// because with the old page gone a fade-in shows the empty background for a
+// frame. A deeper or shallower move slides into place; a tab switch, or any
+// move with reduced motion on, is an instant swap.
 const pageVariants: Variants = {
-  enter: (pageMotion: PageMotion) => ({ opacity: 0, x: slideOffset(pageMotion) }),
-  present: (pageMotion: PageMotion) => ({
-    opacity: 1,
-    x: 0,
-    transition: { duration: isSlide(pageMotion) ? 0.2 : 0.1, ease: 'easeOut' },
-  }),
-  exit: (pageMotion: PageMotion) => ({
-    opacity: 0,
-    x: -slideOffset(pageMotion),
-    // 0.01, not 0: in the browser Motion treats a zero duration as unset and
-    // falls back to its default, so the old tab page lingered ~150ms.
-    transition: { duration: isSlide(pageMotion) ? 0.15 : 0.01, ease: 'easeIn' },
-  }),
+  enter: (pageMotion: PageMotion) => ({ x: slideOffset(pageMotion) }),
+  present: { x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+  // 0.01, not 0: in the browser Motion treats a zero duration as unset and
+  // falls back to its default, which left the old page lingering ~150ms.
+  exit: { opacity: 0, transition: { duration: 0.01 } },
 }
 
 type RoutePageProps = { pageMotion: PageMotion; children: ReactNode; ref?: Ref<HTMLDivElement> }

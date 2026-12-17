@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
@@ -38,6 +38,15 @@ export function useSpeciesSearch(query: string) {
 // The show endpoint reads perenual_id, fetches + persists it, and returns
 // the full record; `fallback` (name/image from the search summary) lets the
 // page render immediately even if Perenual is briefly unreachable.
+// One definition shared by the detail page and the card's press-time fetch,
+// so the fetched entry is exactly the one the page reads.
+export function speciesQuery(id: number) {
+  return queryOptions({
+    queryKey: queryKeys.species.detail(id),
+    queryFn: () => request(`/api/v1/species/${id}`, speciesSchema),
+  })
+}
+
 export function useSpecies(
   id?: number | string | null,
   {
@@ -46,14 +55,16 @@ export function useSpecies(
     fallback = null,
   }: { enabled?: boolean; perenualId?: string | null; fallback?: SpeciesLookupFallback | null } = {},
 ) {
+  const catalogue = speciesQuery(Number(id))
+
   return useQuery({
     queryKey: perenualId ? ['species', 'perenual', String(perenualId)] : queryKeys.species.detail(Number(id)),
-    queryFn: () => {
-      if (!perenualId) return request(`/api/v1/species/${id}`, speciesSchema)
-
-      const params = new URLSearchParams({ perenual_id: String(perenualId), ...(fallback ?? {}) })
-      return request(`/api/v1/species/lookup?${params}`, speciesSchema)
-    },
+    queryFn: perenualId
+      ? () => {
+          const params = new URLSearchParams({ perenual_id: String(perenualId), ...(fallback ?? {}) })
+          return request(`/api/v1/species/lookup?${params}`, speciesSchema)
+        }
+      : catalogue.queryFn,
     enabled: enabled && (perenualId ? true : !!id),
   })
 }

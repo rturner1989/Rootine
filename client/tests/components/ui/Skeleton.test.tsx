@@ -38,6 +38,18 @@ describe('Skeleton', () => {
   })
 
   describe('Region', () => {
+    // A load that finishes in a few frames would otherwise flash the
+    // placeholders; the reveal utility keeps them invisible for a beat first.
+    it('holds the placeholders back briefly so fast loads never flash them', () => {
+      render(
+        <Skeleton.Region label="Loading plants…">
+          <Skeleton className="h-4" />
+        </Skeleton.Region>,
+      )
+
+      expect(document.querySelector('[aria-busy="true"]')).toHaveClass('skeleton-reveal')
+    })
+
     it('marks the loading region busy and announces one polite status', () => {
       render(
         <Skeleton.Region label="Loading plants…">
