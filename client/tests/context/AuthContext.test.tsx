@@ -2,7 +2,7 @@ import { defaultScheduler, notifyManager, QueryClient, QueryClientProvider } fro
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { request, setAccessToken, type setSessionExpiredHandler } from '../../src/api/client'
+import { refreshAccessToken, request, setAccessToken, type setSessionExpiredHandler } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { ToastProvider } from '../../src/context/ToastContext'
@@ -19,6 +19,7 @@ let mockAccessToken: string | null = null
 let sessionExpiredHandler: (() => void) | null = null
 vi.mock('../../src/api/client', () => ({
   request: vi.fn<typeof request>(),
+  refreshAccessToken: vi.fn<typeof refreshAccessToken>(),
   setAccessToken: vi.fn<typeof setAccessToken>((token) => {
     mockAccessToken = token
   }),
@@ -30,6 +31,7 @@ vi.mock('../../src/api/client', () => ({
 
 const mockedRequest = vi.mocked(request)
 const mockedSetAccessToken = vi.mocked(setAccessToken)
+const mockedRefreshAccessToken = vi.mocked(refreshAccessToken)
 
 function logoutRequestCount() {
   return mockedRequest.mock.calls.filter(
@@ -87,6 +89,7 @@ describe('AuthContext', () => {
     vi.unstubAllGlobals()
     mockedRequest.mockReset()
     mockedSetAccessToken.mockReset()
+    mockedRefreshAccessToken.mockReset()
   })
 
   describe('useAuth hook', () => {
@@ -108,47 +111,38 @@ describe('AuthContext', () => {
 
   describe('initial session restore', () => {
     it('skips the refresh probe entirely when no session hint is set', async () => {
-      const fetchSpy = vi.fn().mockResolvedValue({ ok: false, status: 401 })
-      vi.stubGlobal('fetch', fetchSpy)
-
       const { result } = renderHook(() => useAuth(), { wrapper })
       await waitFor(() => expect(result.current.loading).toBe(false))
 
       expect(result.current.user).toBeNull()
-      // Key assertion: /api/v1/token was NOT called because there was no hint
-      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(mockedRefreshAccessToken).not.toHaveBeenCalled()
     })
 
-    it('attempts the refresh probe when a session hint is present', async () => {
+    it('clears a stale hint when the shared refresh is rejected', async () => {
       localStorage.setItem(SESSION_HINT_KEY, 'true')
-      const fetchSpy = vi.fn().mockResolvedValue({ ok: false, status: 401 })
-      vi.stubGlobal('fetch', fetchSpy)
+      mockedRefreshAccessToken.mockRejectedValue(new UnauthorizedError())
 
       const { result } = renderHook(() => useAuth(), { wrapper })
       await waitFor(() => expect(result.current.loading).toBe(false))
 
       expect(result.current.user).toBeNull()
-      expect(fetchSpy).toHaveBeenCalledWith('/api/v1/token', expect.objectContaining({ method: 'POST' }))
-      // The 401 response should have cleared the now-stale hint
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(1)
       expect(localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     })
 
-    it('restores the session on mount when the hint is set and the refresh cookie is valid', async () => {
+    it('restores the session through the shared refresh, never its own POST /token', async () => {
       localStorage.setItem(SESSION_HINT_KEY, 'true')
       const restoredUser = { ...BASE_USER_FIELDS, id: 1, email: 'restored@example.com', name: 'Restored User' }
-      vi.stubGlobal(
-        'fetch',
-        vi
-          .fn()
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ access_token: 'fresh-token' }),
-          })
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => restoredUser,
-          }),
-      )
+      const fetchSpy = vi.fn()
+      vi.stubGlobal('fetch', fetchSpy)
+      mockedRefreshAccessToken.mockImplementation(async () => {
+        mockAccessToken = 'fresh-token'
+        return 'fresh-token'
+      })
+      mockedRequest.mockImplementation(async (path) => {
+        if (path === '/api/v1/profile') return restoredUser
+        throw new Error(`unexpected request ${path}`)
+      })
 
       const { result } = renderHook(() => useAuth(), { wrapper })
 
@@ -156,30 +150,20 @@ describe('AuthContext', () => {
         expect(result.current.user).toEqual(restoredUser)
       })
       expect(result.current.loading).toBe(false)
-      expect(mockedSetAccessToken).toHaveBeenCalledWith('fresh-token')
-      // Hint survives a successful restore
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(1)
+      expect(fetchSpy).not.toHaveBeenCalled()
       expect(localStorage.getItem(SESSION_HINT_KEY)).toBe('true')
     })
 
     it('leaves user=null and clears the hint when the profile fetch fails after refresh', async () => {
       localStorage.setItem(SESSION_HINT_KEY, 'true')
-      vi.stubGlobal(
-        'fetch',
-        vi
-          .fn()
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ access_token: 'fresh-token' }),
-          })
-          .mockResolvedValueOnce({
-            ok: false,
-            status: 500,
-          }),
-      )
+      mockedRefreshAccessToken.mockResolvedValue('fresh-token')
+      mockedRequest.mockRejectedValue(new Error('Request failed: 500'))
 
       const { result } = renderHook(() => useAuth(), { wrapper })
       await waitFor(() => expect(result.current.loading).toBe(false))
       expect(result.current.user).toBeNull()
+      expect(mockedSetAccessToken).toHaveBeenCalledWith(null)
       expect(localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     })
   })

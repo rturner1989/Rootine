@@ -56,7 +56,9 @@ function processRefreshQueue(error: unknown, token: string | null): void {
   refreshQueue = []
 }
 
-async function refreshAccessToken(): Promise<string> {
+// The one path to POST /token: the 401 retry below and the session restore
+// on page load both come through here, so concurrent callers share a refresh.
+export async function refreshAccessToken(): Promise<string> {
   if (isRefreshing) {
     return new Promise<string>((resolve, reject) => {
       refreshQueue.push({ resolve, reject })

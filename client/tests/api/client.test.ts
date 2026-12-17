@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { request, setAccessToken, setSessionExpiredHandler } from '../../src/api/client'
+import {
+  getAccessToken,
+  refreshAccessToken,
+  request,
+  setAccessToken,
+  setSessionExpiredHandler,
+} from '../../src/api/client'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { ValidationError } from '../../src/errors/ValidationError'
 
@@ -107,5 +113,23 @@ describe('request — field validation errors', () => {
     await expect(request('/api/v1/plants', z.unknown(), { method: 'POST' })).rejects.toMatchObject({
       fields: { nickname: 'is taken, is too long, and has spaces' },
     })
+  })
+})
+
+describe('refreshAccessToken', () => {
+  afterEach(() => {
+    setAccessToken(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('shares one POST /token between concurrent callers', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { access_token: 'fresh-token' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const tokens = await Promise.all([refreshAccessToken(), refreshAccessToken()])
+
+    expect(tokens).toEqual(['fresh-token', 'fresh-token'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(getAccessToken()).toBe('fresh-token')
   })
 })
