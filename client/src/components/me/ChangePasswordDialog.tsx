@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
-import { isStatusError } from '../../errors/StatusError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useChangePassword } from '../../hooks/useProfile'
 import PasswordStrengthBar from '../form/PasswordStrengthBar'
@@ -23,50 +22,23 @@ export default function ChangePasswordDialog({ open, onClose }: ChangePasswordDi
   const [currentPassword, setCurrentPassword] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  // A wrong current password comes back as a plain 422 message rather
-  // than a field error, so it needs its own slot to land on the field
-  // it actually belongs to.
-  const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null)
-  // onSuccess closes over the render that began the submit, so it cannot
-  // see state set inside `action` — gating on it would announce a
-  // rejected change as a success. Record the outcome on a ref instead,
-  // same as ResetPassword's expired-token branch: null means rejected.
-  const successMessageRef = useRef<string | null>(null)
+
+  const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
+    action: async () => {
+      const { message } = await changePassword.mutateAsync({ currentPassword, password, passwordConfirmation })
+      toast.success(message)
+      onClose()
+    },
+    errorMessage: "Couldn't update your password",
+  })
 
   useEffect(() => {
     if (!open) return
     setCurrentPassword('')
     setPassword('')
     setPasswordConfirmation('')
-    setCurrentPasswordError(null)
-    successMessageRef.current = null
-  }, [open])
-
-  const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({
-    action: async () => {
-      setCurrentPasswordError(null)
-      successMessageRef.current = null
-      try {
-        const { message } = await changePassword.mutateAsync({ currentPassword, password, passwordConfirmation })
-        successMessageRef.current = message
-      } catch (error) {
-        // A wrong current password is a 422 with a bare message, not the
-        // field-errors shape useFormSubmit knows how to route — swallow
-        // it so it lands on the field rather than a red toast.
-        if (isStatusError(error) && error.status === 422 && error.body?.error) {
-          setCurrentPasswordError(error.body.error)
-          return
-        }
-        throw error
-      }
-    },
-    errorMessage: "Couldn't update your password",
-    onSuccess: () => {
-      if (successMessageRef.current === null) return
-      toast.success(successMessageRef.current)
-      onClose()
-    },
-  })
+    clearFieldErrors()
+  }, [open, clearFieldErrors])
 
   return (
     <Dialog open={open} onClose={onClose} title={TITLE}>
@@ -80,11 +52,8 @@ export default function ChangePasswordDialog({ open, onClose }: ChangePasswordDi
             label="Current password"
             type="password"
             value={currentPassword}
-            onChange={(event) => {
-              setCurrentPassword(event.target.value)
-              setCurrentPasswordError(null)
-            }}
-            error={currentPasswordError}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            error={fieldErrors.currentPassword}
             autoComplete="current-password"
             required
           />

@@ -40,6 +40,11 @@ class Plant < ApplicationRecord
 
   # --- Constants ---
   DUE_STATUSES = [:overdue, :due_today].freeze
+  WATER_DUE_SOON_DAYS = 2
+  FEED_DUE_SOON_DAYS = 3
+  OVERDUE = 'overdue'
+  DUE_TODAY = 'due_today'
+  SCHEDULED = 'scheduled'
   ANCHOR_LOOKBACK = 12.months
 
   # --- Scopes ---
@@ -90,7 +95,7 @@ class Plant < ApplicationRecord
       :overdue
     elsif days_until.zero?
       :due_today
-    elsif days_until <= 2
+    elsif days_until <= WATER_DUE_SOON_DAYS
       :due_soon
     else
       :healthy
@@ -106,7 +111,7 @@ class Plant < ApplicationRecord
       :overdue
     elsif days_until.zero?
       :due_today
-    elsif days_until <= 3
+    elsif days_until <= FEED_DUE_SOON_DAYS
       :due_soon
     else
       :healthy
@@ -146,14 +151,14 @@ class Plant < ApplicationRecord
   def tasks_on(date)
     tasks = []
 
-    tasks << build_task(kind: 'water', due_on: next_water_on, target_date: date) if next_water_on && next_water_on <= date
+    tasks << build_task(kind: CareSchedule::WATER, due_on: next_water_on, target_date: date) if next_water_on && next_water_on <= date
 
-    tasks << build_task(kind: 'feed', due_on: next_feed_on, target_date: date) if next_feed_on && next_feed_on <= date
+    tasks << build_task(kind: CareSchedule::FEED, due_on: next_feed_on, target_date: date) if next_feed_on && next_feed_on <= date
 
     tasks
   end
 
-  # Care due-dates for `kind` ('water' | 'feed') falling within [from, to],
+  # Care due-dates for `kind` (one of CareSchedule::CARE_KINDS) falling within [from, to],
   # as { date:, state: } hashes — the forward-looking layer of the journal
   # calendar. An upcoming cadence recurs forward by its interval (a forecast
   # that assumes on-time care); an overdue plant yields a single overdue
@@ -193,7 +198,7 @@ class Plant < ApplicationRecord
   private def build_task(kind:, due_on:, target_date:)
     today = Date.current
     days_overdue_today = (today - due_on).to_i
-    state = days_overdue_today.positive? ? 'overdue' : 'due_today'
+    state = days_overdue_today.positive? ? OVERDUE : DUE_TODAY
     label = if days_overdue_today.positive?
       "#{days_overdue_today} #{'day'.pluralize(days_overdue_today)} overdue"
     elsif due_on == today
@@ -217,8 +222,8 @@ class Plant < ApplicationRecord
 
   private def care_cadence(kind)
     case kind
-    when 'water' then [next_water_on, calculated_watering_days]
-    when 'feed' then [next_feed_on, calculated_feeding_days]
+    when CareSchedule::WATER then [next_water_on, calculated_watering_days]
+    when CareSchedule::FEED then [next_feed_on, calculated_feeding_days]
     end
   end
 
@@ -230,7 +235,7 @@ class Plant < ApplicationRecord
     # today isn't in view (other months).
     return [] unless Date.current.between?(from, to)
 
-    [{ date: Date.current, state: 'overdue', overdue_since: due_on }]
+    [{ date: Date.current, state: OVERDUE, overdue_since: due_on }]
   end
 
   private def upcoming_due_dates(next_on, interval, from, to)
@@ -238,7 +243,7 @@ class Plant < ApplicationRecord
     dates = []
     date = next_on
     while date <= to
-      dates << { date: date, state: date == today ? 'due_today' : 'scheduled' } if date >= from
+      dates << { date: date, state: date == today ? DUE_TODAY : SCHEDULED } if date >= from
       date += interval.days
     end
     dates
@@ -283,9 +288,9 @@ class Plant < ApplicationRecord
 
   private def check_plant_created_achievements
     CheckAchievementsJob.perform_later(
-      event: 'plant_created',
+      event: AchievementCatalogue::PLANT_CREATED,
       user_id: user.id,
-      source_type: 'Plant',
+      source_type: Plant.name,
       source_id: id
     )
   end

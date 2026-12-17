@@ -10,9 +10,8 @@
 #   :label          — string OR lambda(metadata) returning a string
 #   :notifier       — symbol picking which Notifier (if any) fires on
 #                     unlock; nil means silent (no notification)
-#   :trigger_event  — symbol matching what callsites pass to
-#                     Achievement.check_triggers(event:). Common ones:
-#                     :plant_created, :care_logged, :daily_sweep
+#   :trigger_event  — one of the event constants below, matching what
+#                     callsites pass to Achievement.check_triggers(event:)
 #   :condition      — lambda(user, source) → boolean. Decides whether
 #                     unlock! fires for this user/source combo.
 #   :source_for     — optional lambda(source) → ActiveRecord. When the
@@ -31,6 +30,11 @@
 #
 # See docs/achievements.md for the human-readable catalogue + how-to.
 module AchievementCatalogue
+  PLANT_CREATED = :plant_created
+  CARE_LOGGED = :care_logged
+  USER_LOGGED_IN = :user_logged_in
+  DAILY_SWEEP = :daily_sweep
+
   PLANT_ANNIVERSARY_DAYS = [30, 100, 365].freeze
 
   KINDS = {
@@ -38,7 +42,7 @@ module AchievementCatalogue
       emoji: '🌱',
       label: 'First plant added',
       notifier: :achievement,
-      trigger_event: :plant_created,
+      trigger_event: PLANT_CREATED,
       condition: ->(user, _source) { user.plants.exists? }
     },
 
@@ -50,7 +54,7 @@ module AchievementCatalogue
         "#{days} days with #{nickname}"
       },
       notifier: :achievement,
-      trigger_event: :daily_sweep,
+      trigger_event: DAILY_SWEEP,
       condition: ->(_user, plant) {
         next false unless plant
 
@@ -68,7 +72,7 @@ module AchievementCatalogue
       emoji: '💧',
       label: 'First care logged',
       notifier: :achievement,
-      trigger_event: :care_logged,
+      trigger_event: CARE_LOGGED,
       condition: ->(user, _source) { user.care_logs_count >= 1 }
     },
 
@@ -76,7 +80,7 @@ module AchievementCatalogue
       emoji: '🔥',
       label: '7-day care streak',
       notifier: :achievement,
-      trigger_event: :care_logged,
+      trigger_event: CARE_LOGGED,
       condition: ->(user, _source) { user.current_care_streak_days >= 7 }
     },
 
@@ -84,7 +88,7 @@ module AchievementCatalogue
       emoji: '🔥',
       label: '30-day care streak',
       notifier: :achievement,
-      trigger_event: :care_logged,
+      trigger_event: CARE_LOGGED,
       condition: ->(user, _source) { user.current_care_streak_days >= 30 }
     },
 
@@ -93,7 +97,7 @@ module AchievementCatalogue
       label: '7-day visit streak',
       notifier: :achievement,
       surface: :splash,
-      trigger_event: :user_logged_in,
+      trigger_event: USER_LOGGED_IN,
       condition: ->(user, _source) { user.current_login_streak_days >= 7 }
     },
 
@@ -102,7 +106,7 @@ module AchievementCatalogue
       label: '30-day visit streak',
       notifier: :achievement,
       surface: :splash,
-      trigger_event: :user_logged_in,
+      trigger_event: USER_LOGGED_IN,
       condition: ->(user, _source) { user.current_login_streak_days >= 30 }
     }
   }.freeze

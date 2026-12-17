@@ -5,7 +5,10 @@ require 'test_helper'
 class PhotoFeedTest < ActiveSupport::TestCase
   include ActionDispatch::TestProcess::FixtureFile
 
+  # Noon keeps every "N days ago" anchor and Date.current on the same
+  # calendar day for the whole test, however close the run is to midnight.
   setup do
+    travel_to Time.current.noon
     @john = users(:john)
     @jane = users(:jane)
     @sir = plants(:sir_plantalot)

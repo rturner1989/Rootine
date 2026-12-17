@@ -81,6 +81,7 @@ class User < ApplicationRecord
 
   # Smaller than a plant photo: an avatar is only ever rendered at 120px.
   AVATAR_MAX_BYTES = 5.megabytes
+  MINIMUM_PASSWORD_LENGTH = 8
 
   # `unknown` is omitted — skipping it from the average lets a freshly-
   # added plant (no feed signal yet) not drag the score to half-dead.
@@ -122,7 +123,7 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
   validates :onboarding_step_reached, numericality: { greater_than_or_equal_to: 0, only_integer: true }
-  validates :password, length: { minimum: 8 }, if: -> { new_record? || !password.nil? }
+  validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, if: -> { new_record? || !password.nil? }
   validate :password_composition, if: -> { password.present? }
   validate :password_not_common, if: -> { password.present? }
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }

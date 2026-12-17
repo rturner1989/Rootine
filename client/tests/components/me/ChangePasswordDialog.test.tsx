@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChangePasswordDialog from '../../../src/components/me/ChangePasswordDialog'
 import type { useToast } from '../../../src/context/ToastContext'
+import { ValidationError } from '../../../src/errors/ValidationError'
 import type { useChangePassword } from '../../../src/hooks/useProfile'
 
 const mutateAsync = vi.fn()
@@ -28,10 +29,6 @@ function fillForm({ current = 'oldpassword1', next = 'newpassword1' } = {}) {
   fireEvent.change(screen.getByLabelText(/current password/i), { target: { value: current } })
   fireEvent.change(screen.getByLabelText(/^new password/i), { target: { value: next } })
   fireEvent.change(screen.getByLabelText(/confirm new password/i), { target: { value: next } })
-}
-
-function rejectWith(status: number, body: unknown): Error & { status: number; body: unknown } {
-  return Object.assign(new Error('rejected'), { status, body })
 }
 
 const SERVER_MESSAGE = 'Password updated — your other devices have been signed out.'
@@ -66,12 +63,11 @@ describe('ChangePasswordDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  // Regression: onSuccess closes over the pre-submit render, so gating on
-  // state set inside the action reported a rejected change as a success —
-  // the dialog closed and claimed the password had been updated.
+  // Regression: a rejected change was once announced as a success and
+  // closed the dialog.
   describe('when the current password is wrong', () => {
     beforeEach(() => {
-      mutateAsync.mockRejectedValue(rejectWith(422, { error: 'Current password is incorrect' }))
+      mutateAsync.mockRejectedValue(new ValidationError({ currentPassword: 'is incorrect' }))
     })
 
     it('shows the error on the current-password field', async () => {
@@ -79,7 +75,7 @@ describe('ChangePasswordDialog', () => {
       fillForm()
       fireEvent.click(screen.getByRole('button', { name: /update password/i }))
 
-      expect(await screen.findByText('Current password is incorrect')).toBeInTheDocument()
+      expect(await screen.findByText('is incorrect')).toBeInTheDocument()
       expect(screen.getByLabelText(/current password/i)).toHaveAttribute('aria-invalid', 'true')
     })
 
@@ -89,7 +85,7 @@ describe('ChangePasswordDialog', () => {
       fillForm()
       fireEvent.click(screen.getByRole('button', { name: /update password/i }))
 
-      await screen.findByText('Current password is incorrect')
+      await screen.findByText('is incorrect')
       expect(success).not.toHaveBeenCalled()
       expect(onClose).not.toHaveBeenCalled()
     })
@@ -98,7 +94,7 @@ describe('ChangePasswordDialog', () => {
       render(<ChangePasswordDialog open onClose={() => {}} />)
       fillForm()
       fireEvent.click(screen.getByRole('button', { name: /update password/i }))
-      await screen.findByText('Current password is incorrect')
+      await screen.findByText('is incorrect')
 
       mutateAsync.mockResolvedValue({ message: SERVER_MESSAGE })
       fireEvent.click(screen.getByRole('button', { name: /update password/i }))

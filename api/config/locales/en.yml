@@ -30,6 +30,12 @@
 en:
   hello: "Hello world"
 
+  # Shared by AttachedImageValidator, which runs on several models.
+  errors:
+    messages:
+      unsupported_image_type: "must be a %{types} image"
+      image_too_large: "must be smaller than %{max_megabytes}MB"
+
   # Override default ActiveRecord validation messages where Rails' defaults
   # read awkwardly in the UI. Keys mirror the model / attribute hierarchy —
   # `activerecord.errors.models.<model>.attributes.<attr>.<validator>`.
@@ -47,8 +53,12 @@ en:
               in_future: "can't be in the future"
             space:
               archived: "is archived"
+            species:
+              not_found: "isn't in the catalogue"
         user:
           attributes:
+            current_password:
+              incorrect: "is incorrect"
             password_confirmation:
               # Rails default: "doesn't match Password" — reads oddly because
               # "Password" is the humanised attribute name interpolated into

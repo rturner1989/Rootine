@@ -1,12 +1,17 @@
 plugins:
   - rubocop-rails
 
+require:
+  - ./lib/rubocop/plantcare.rb
+
 AllCops:
   NewCops: enable
   SuggestExtensions: false
   Exclude:
     - 'db/**/*'
-    - 'config/**/*'
+    - 'config/boot.rb'
+    - 'config/environment.rb'
+    - 'config/puma.rb'
     - 'scripts/**/*'
     - 'vendor/**/*'
     - 'bin/**/*'
@@ -14,6 +19,9 @@ AllCops:
 # Line length — 160 is more practical than the default 120
 Layout/LineLength:
   Max: 160
+
+Layout/ExtraSpacing:
+  AllowForAlignment: false
 
 Layout/HashAlignment:
   Enabled: false
@@ -130,3 +138,32 @@ Rails/HasAndBelongsToMany:
 
 Rails/DynamicFindBy:
   Enabled: false
+
+# Project cops — lib/rubocop/cop/plantcare/
+Plantcare/NoSkipBeforeAction:
+  Enabled: true
+  Include:
+    - 'app/controllers/**/*.rb'
+
+Plantcare/DuplicateBeforeAction:
+  Enabled: true
+  Include:
+    - 'app/controllers/**/*.rb'
+
+Plantcare/CrudControllerActions:
+  Enabled: true
+  Include:
+    - 'app/controllers/**/*_controller.rb'
+
+Plantcare/EnvBooleanCompare:
+  Enabled: true
+
+Plantcare/LocaleValidationMessage:
+  Enabled: true
+  Include:
+    - 'app/**/*.rb'
+
+Plantcare/ForeignKeyInParams:
+  Enabled: true
+  Include:
+    - 'app/controllers/**/*.rb'

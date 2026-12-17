@@ -17,7 +17,7 @@ module Api
         return if current_user.last_login_on == Date.current
 
         current_user.mark_logged_in_today!
-        Achievement.check_triggers(event: :user_logged_in, user: current_user)
+        Achievement.check_triggers(event: AchievementCatalogue::USER_LOGGED_IN, user: current_user)
       end
 
       # ?key=a,b comes in as a CSV string; ?key[]=a&key[]=b arrives as an

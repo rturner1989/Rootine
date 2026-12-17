@@ -46,11 +46,11 @@ class AttachedImageValidator < ActiveModel::EachValidator
 
     blob.identify unless blob.identified?
 
-    record.errors.add(attribute, "must be a #{readable_types} image") unless CONTENT_TYPES.key?(blob.content_type)
+    record.errors.add(attribute, :unsupported_image_type, types: readable_types) unless CONTENT_TYPES.key?(blob.content_type)
 
     return if blob.byte_size <= options[:max_bytes]
 
-    record.errors.add(attribute, "must be smaller than #{options[:max_bytes] / 1.megabyte}MB")
+    record.errors.add(attribute, :image_too_large, max_megabytes: options[:max_bytes] / 1.megabyte)
   end
 
   private def readable_types
