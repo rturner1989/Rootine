@@ -80,10 +80,14 @@ const PLANT = plantFixture()
 type PostedCareLogBody = { care_log: Record<string, unknown> }
 
 let postedBody: PostedCareLogBody | null = null
+let rejectPerformedAt: string | null = null
 
 function mockFetch(url: string, init?: RequestInit) {
   if (url.includes(`/api/v1/plants/${PLANT.id}/care_logs`) && init?.method === 'POST') {
     postedBody = JSON.parse(init.body as string) as PostedCareLogBody
+    if (rejectPerformedAt) {
+      return Response.json({ errors: { performed_at: [rejectPerformedAt] } }, { status: 422 })
+    }
     // careLogSchema requires created_at too — the server stamps it, the
     // client never sends it, so the fixture adds it back onto the echo.
     return Response.json({ id: 1, created_at: '2026-05-01T00:00:00Z', ...postedBody.care_log })
@@ -105,6 +109,7 @@ function renderWithProviders(ui: ReactElement) {
 describe('LogCareDialog', () => {
   beforeEach(() => {
     postedBody = null
+    rejectPerformedAt = null
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url, init) => mockFetch(String(url), init)),
@@ -152,5 +157,20 @@ describe('LogCareDialog', () => {
     await waitFor(() => expect(postedBody).not.toBeNull())
     if (!postedBody) throw new Error('expected the POST body to have been captured')
     expect(postedBody.care_log.notes).toBeNull()
+  })
+
+  it('shows a rejected date inline on the When field, keeps the dialog open, and fires no toast', async () => {
+    rejectPerformedAt = "can't be more than 12 months ago"
+    const onClose = vi.fn()
+    renderWithProviders(<LogCareDialog plant={PLANT} open onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /^Log care$/ }))
+
+    const whenField = screen.getByLabelText(/When/)
+    await waitFor(() => expect(whenField).toHaveAttribute('aria-invalid', 'true'))
+    expect(whenField).toHaveAccessibleDescription("can't be more than 12 months ago")
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
