@@ -1,7 +1,7 @@
 # Journal and photos
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-059 timeline (#65), TICKET-060 photos, shared journal and filters (#66), TICKET-061 stats rail (#67), TICKET-062 calendar (#68), TICKET-064 timeline + calendar merge (#69), TICKET-086 delete cleanup (#120)
+**Built in:** TICKET-059 timeline (#65), TICKET-060 photos, shared journal and filters (#66), TICKET-061 stats rail (#67), TICKET-062 calendar (#68), TICKET-064 timeline + calendar merge (#69), TICKET-086 delete cleanup (#120), TICKET-088 full week and day windows (#126), TICKET-089 acquisition dates (#127)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 9.
@@ -65,11 +65,13 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - **The overdue trail:** a coral band runs from the missed day up to today, and today carries an "N overdue" badge.
   - **Clicking a day** opens that day's details: an anchored popover on desktop, a bottom sheet on phones.
   - **Week view** lists each day's entries and due care.
+  - **Week view and day details load the whole window.** `useJournalWindow` walks `useJournal`'s pages until `next_cursor` runs out, and reports loading until then (PR #126).
 - **Why:**
   - The calendar shows which kinds occurred, not counts.
   - The urgent state should surface.
   - The mockup has no separate acquisition colour (`calendarGrid.ts:11`, `:47`, `:75`, `:121`).
   - Day details use exact local-day bounds, so they match the day the dots were bucketed into, whatever the server's timezone (`DayDetail.tsx:9`).
+  - A bounded window must show every entry, like the calendar's dots (§5.3). One default page stopped at 30 and silently cut a busy week or day short. Showing loading until the last page lands stops a partial window reading as complete (`useJournalWindow.ts:4`, PR #126).
 
 ### 4.4 Photos
 
@@ -86,7 +88,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 4.5 Cache
 
-- **What:** Journal queries are infinite (List, Photos) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
+- **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
 - **Why:**
   - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:39`).
   - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:57`).
@@ -107,7 +109,10 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 ### 5.2 Cursor paging on the event time
 
 - **What:** Each page returns at most `limit` entries (default 30, maximum 100). `next_cursor` is the last entry's time to the millisecond, and the next page asks for entries strictly before it. `date_to` given as a bare date includes that whole day.
-- **Why:** A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
+  - An acquisition is a date, so its time is midnight. A page whose cursor falls later that same day still includes it; only a cursor at exactly midnight has passed it.
+- **Why:**
+  - A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
+  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:126`, PR #127).
 
 ### 5.3 The calendar gets compact, unpaginated events
 
@@ -206,10 +211,9 @@ The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants
 ## 9. Known gaps
 
 Recorded during the backfill. TICKET-086 (#120) closed the export Delete Plant promised and the stale
-journal and photos after plant and space deletes.
+journal and photos after plant and space deletes. TICKET-088 (#126) closed the 30-entry cap on week view
+and day details, and TICKET-089 (#127) made acquisitions appear by capturing `acquired_at` (plants doc §4.2).
 
-- **Week view and day details stop at 30 entries.** Both fetch one default page and never load more, so a busy week or day is silently cut short. This contradicts the calendar's own uncapped design (§5.3; `WeekAgenda.tsx:42`, `DayDetail.tsx:40`).
-- **Acquisitions never appear.** They read `plants.acquired_at`, which nothing sets (plants doc §9).
 - **Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.
 - **Comment and code drift:**
   - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
