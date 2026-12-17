@@ -45,7 +45,7 @@ type CategoryFieldsetProps = {
 function CategoryFieldset({ emoji, label, children }: CategoryFieldsetProps) {
   return (
     <fieldset className="border-0 p-0 m-0 text-left">
-      <legend className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.14em] uppercase text-ink-soft mb-2.5">
+      <legend className="flex items-center gap-2 eyebrow-label text-ink-soft mb-2.5">
         <span aria-hidden="true">{emoji}</span>
         {label}
       </legend>

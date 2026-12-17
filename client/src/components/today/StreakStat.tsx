@@ -1,5 +1,5 @@
 import { useDashboard } from '../../hooks/useDashboard'
-import ProgressRing from '../ProgressRing'
+import ProgressRing from '../ui/ProgressRing'
 import Skeleton from '../ui/Skeleton'
 
 const MILESTONES = [7, 30, 100, 365]

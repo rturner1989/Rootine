@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { AriaRole, ReactNode, RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+// biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap, { FOCUSABLE_SELECTOR } from '../../hooks/useFocusTrap'
 
 // Anchored popover panel. Two positioning modes:

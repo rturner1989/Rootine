@@ -73,6 +73,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
         <MotionCard
           layoutId="wizard-frame"
           transition={MORPH_TRANSITION}
+          // biome-ignore lint/plugin: Motion only scale-corrects a layoutId morph's radius when it is set in style
           style={{ borderRadius: 14 }}
           className="absolute inset-0 p-1.5"
         >

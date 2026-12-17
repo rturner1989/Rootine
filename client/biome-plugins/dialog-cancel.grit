@@ -1,0 +1,6 @@
+language js
+
+JsxElement() as $button where {
+  $button <: r"(?s)<Action\s[^<]*variant=\"ghost\"[^<]*>\s*Cancel\s*</Action>",
+  register_diagnostic(span=$button, message="Cancel uses variant secondary, never ghost (CLAUDE.md Dialogs)", severity="error")
+}

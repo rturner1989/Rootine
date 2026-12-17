@@ -123,7 +123,7 @@ export default function Tooltip({ placement = 'bottom', className = '', children
 
   return (
     <>
-      <span ref={anchorRef} aria-hidden="true" style={{ display: 'none' }} />
+      <span ref={anchorRef} aria-hidden="true" className="hidden" />
       {open &&
         position &&
         createPortal(

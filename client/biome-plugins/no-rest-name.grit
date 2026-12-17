@@ -1,0 +1,12 @@
+language js
+
+or {
+  JsRestParameter(),
+  JsObjectBindingPatternRest(),
+  JsArrayBindingPatternRestElement(),
+  JsObjectAssignmentPatternRest(),
+  JsArrayAssignmentPatternRestElement()
+} as $spread where {
+  $spread <: r"\.\.\.\s*rest",
+  register_diagnostic(span=$spread, message="Name rest parameters ...kwargs", severity="error")
+}

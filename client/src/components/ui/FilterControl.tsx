@@ -2,7 +2,9 @@ import { faFilter } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
+// biome-ignore lint/style/noRestrictedImports: useFilterDraft is schema-driven, not domain-aware; hooks/ owns every hook
 import { useFilterDraft } from '../../hooks/useFilterDraft'
+// biome-ignore lint/style/noRestrictedImports: useMediaQuery is app-agnostic; hooks/ owns every hook
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { countActive, type FilterDraft, type FilterSchema } from '../../utils/filterSchema'
 import Action from './Action'

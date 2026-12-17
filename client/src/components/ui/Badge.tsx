@@ -158,6 +158,7 @@ export default function Badge({
       {icon && <span className={`${sizeRecipe.icon} ${schemeRecipe.iconBg} ${schemeRecipe.iconText}`}>{icon}</span>}
       {children}
       {onClear && (
+        // biome-ignore lint/plugin: chip-internal clear sized by Badge's own size recipe, not ActionIcon's
         <Action
           variant="unstyled"
           onClick={onClear}

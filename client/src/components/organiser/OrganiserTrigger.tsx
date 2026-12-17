@@ -17,6 +17,7 @@ export default function OrganiserTrigger({ size = 'sm' }: OrganiserTriggerProps)
   const iconSize = size === 'lg' ? 'w-4 h-4' : 'w-3 h-3'
 
   return (
+    // biome-ignore lint/plugin: mirrors NotificationsTrigger beside it, which hand-rolls for its unread badge; 26px sm has no ActionIcon size
     <Action
       variant="unstyled"
       onClick={openDrawer}

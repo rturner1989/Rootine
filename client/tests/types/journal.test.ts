@@ -33,7 +33,7 @@ describe('journalCalendarResponseSchema', () => {
   it('rejects a scheduled entry missing plant_id — CareSchedule#entry always sets it', () => {
     const broken = {
       ...journalCalendarFixture,
-      scheduled: journalCalendarFixture.scheduled.map(({ plant_id: _plantId, ...rest }) => rest),
+      scheduled: journalCalendarFixture.scheduled.map(({ plant_id: _plantId, ...kwargs }) => kwargs),
     }
     expect(journalCalendarResponseSchema.safeParse(broken).success).toBe(false)
   })

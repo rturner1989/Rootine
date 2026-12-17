@@ -1,0 +1,13 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $classes where {
+  $classes <: r"(?s).*\btext-\[10px\](?:[^-\w].*)?",
+  $classes <: r"(?s).*\bfont-extrabold\b.*",
+  $classes <: r"(?s).*\buppercase\b.*",
+  $classes <: r"(?s).*\btracking-\[0\.14em\].*",
+  register_diagnostic(span=$classes, message="Hand-rolled eyebrow: use the eyebrow-label utility", severity="error")
+}

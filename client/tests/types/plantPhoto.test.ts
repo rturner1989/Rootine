@@ -14,7 +14,7 @@ describe('photoFeedResponseSchema', () => {
   it('rejects when a photo item has no plant — PhotoFeed#payload always nests one', () => {
     const broken = {
       ...photoFeedFixture,
-      photos: photoFeedFixture.photos.map(({ plant: _plant, ...rest }) => rest),
+      photos: photoFeedFixture.photos.map(({ plant: _plant, ...kwargs }) => kwargs),
     }
     expect(photoFeedResponseSchema.safeParse(broken).success).toBe(false)
   })

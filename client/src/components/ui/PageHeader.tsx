@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+// biome-ignore lint/style/noRestrictedImports: useMediaQuery is app-agnostic; hooks/ owns every hook
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import Heading, { type HeadingVariant } from './Heading'
 import Preheading from './Preheading'

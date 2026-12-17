@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import ProgressRing from '../ProgressRing'
+import ProgressRing from './ProgressRing'
 
 // Distinct from ProgressRing despite sharing the SVG arc — CareRing
 // represents state (Water · Feed · Light · Mood), ProgressRing represents

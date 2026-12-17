@@ -248,6 +248,7 @@ function RailBody({ user, onLogout }: RailBodyProps) {
       </div>
 
       <div className="flex justify-center pb-2">
+        {/* biome-ignore lint/plugin: disabled 40px placeholder in rail chrome, a size and colour no ActionIcon scheme has */}
         <Action
           variant="unstyled"
           disabled

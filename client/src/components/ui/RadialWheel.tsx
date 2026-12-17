@@ -444,8 +444,7 @@ export default function RadialWheel({
               return (
                 <motion.div
                   key={spoke.id}
-                  className="absolute top-1/2 left-1/2 pointer-events-none"
-                  style={{ width: 0, height: 0 }}
+                  className="absolute top-1/2 left-1/2 w-0 h-0 pointer-events-none"
                   initial={wrapperInitial}
                   animate={wrapperAnimate}
                   exit={wrapperExit}

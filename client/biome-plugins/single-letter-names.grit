@@ -1,0 +1,7 @@
+language js
+
+JsIdentifierBinding() as $name where {
+  $name <: r"[A-Za-z]",
+  $name <: not r"[ijkabxyz]",
+  register_diagnostic(span=$name, message="Single-letter name: say what it holds (CLAUDE.md Naming; allowed: i/j/k loop indices, a/b comparators, x/y coordinates, z for Zod)", severity="warn")
+}

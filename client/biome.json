@@ -11,7 +11,15 @@
   "plugins": [
     "./biome-plugins/no-loading-text.grit",
     "./biome-plugins/query-keys-registry.grit",
-    "./biome-plugins/no-fill-colour-text.grit"
+    "./biome-plugins/no-fill-colour-text.grit",
+    "./biome-plugins/action-icon.grit",
+    "./biome-plugins/no-literal-inline-style.grit",
+    "./biome-plugins/glyph-scale.grit",
+    "./biome-plugins/eyebrow-label.grit",
+    "./biome-plugins/dialog-cancel.grit",
+    "./biome-plugins/no-rest-name.grit",
+    "./biome-plugins/safe-parse.grit",
+    "./biome-plugins/single-letter-names.grit"
   ],
   "formatter": {
     "enabled": true,
@@ -29,6 +37,10 @@
       "performance": {
         "noBarrelFile": "error",
         "noReExportAll": "error"
+      },
+      "suspicious": {
+        "noTsIgnore": "error",
+        "noExplicitAny": "error"
       }
     }
   },
@@ -51,5 +63,65 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/components/ui/*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../*",
+                      "../*/**",
+                      "!../../utils/**",
+                      "!../../errors/**",
+                      "../../hooks/**",
+                      "../../api/**",
+                      "../../context/**",
+                      "../../types/**"
+                    ],
+                    "message": "ui/ primitives stay app-agnostic: no domain components, hooks, api, context or types (CLAUDE.md Components)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/ui/*/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../../*",
+                      "../../*/**",
+                      "!../../../utils/**",
+                      "!../../../errors/**",
+                      "../../../hooks/**",
+                      "../../../api/**",
+                      "../../../context/**",
+                      "../../../types/**"
+                    ],
+                    "message": "ui/ primitives stay app-agnostic: no domain components, hooks, api, context or types (CLAUDE.md Components)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

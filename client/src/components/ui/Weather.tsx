@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
+// biome-ignore lint/style/noRestrictedImports: Weather renders the API weather shape; moving it out of ui/ is a design call left open
 import type { CurrentWeather, ForecastDay } from '../../types/weather'
 
 const SCHEMES = {

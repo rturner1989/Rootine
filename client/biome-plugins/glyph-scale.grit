@@ -1,0 +1,9 @@
+language js
+
+or {
+  JsxSelfClosingElement(),
+  JsxOpeningElement()
+} as $icon where {
+  $icon <: r"(?s)<FontAwesomeIcon\b.*className=.*[\s\"'`:!{][wh]-(?:\[[^\]]*\]|px|0|0\.5|1|1\.5|2|3\.5|[6-9]|[0-9][0-9]+|auto|full|fit|min|max|screen)[\s\"'`}].*",
+  register_diagnostic(span=$icon, message="Glyph off the w-2.5 / w-3 / w-4 / w-5 scale (CLAUDE.md icon-glyph size scale)", severity="error")
+}

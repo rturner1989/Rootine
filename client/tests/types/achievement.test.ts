@@ -20,7 +20,7 @@ describe('achievementsResponseSchema', () => {
 
   it('rejects an achievement missing emoji — Achievement#as_json always sets it', () => {
     const broken = {
-      achievements: achievementsIndexFixture.achievements.map(({ emoji: _emoji, ...rest }) => rest),
+      achievements: achievementsIndexFixture.achievements.map(({ emoji: _emoji, ...kwargs }) => kwargs),
     }
     expect(achievementsResponseSchema.safeParse(broken).success).toBe(false)
   })
