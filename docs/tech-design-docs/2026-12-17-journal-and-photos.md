@@ -1,0 +1,221 @@
+# Journal and photos
+
+**Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
+**Built in:** TICKET-059 timeline (#65), TICKET-060 photos, shared journal and filters (#66), TICKET-061 stats rail (#67), TICKET-062 calendar (#68), TICKET-064 timeline + calendar merge (#69)
+
+> **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
+> **Changing it?** Read 4, 5 and 9.
+
+## 1. Outline
+
+**What it does.** The journal is the record of a person's plants over time: waterings, feedings, photos,
+new plants and achievements, shown as a month or week calendar or a scrolling list, with the care
+that's coming up drawn on the same calendar. A Photos tab collects every photo. The same journal sits
+on each plant's page, scoped to that plant.
+
+**How it works.**
+
+- One read model merges four sources (care logs, photos, plant acquisitions, achievements) through the
+  current user, filtered in SQL and paged by a timestamp cursor (§5.1–5.2).
+- The calendar asks for a compact, unpaginated list of the window's events, so a busy month can't be
+  cut short (§5.3).
+- Filters live in the URL and drive every view and both tabs (§4.2).
+- Photos are a separate cursor feed, validated by what the bytes actually are (§5.5–5.6).
+
+Upcoming and overdue care on the calendar comes from the scheduling doc
+(`2026-11-12-plant-care-scheduling.md` §5.8).
+
+## 2. Definitions
+
+| Term | Meaning |
+| ---- | ------- |
+| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. |
+| Logged vs scheduled | Logged: something happened (filled dot). Scheduled: care is due (hollow ring), or overdue (coral, pulsing). |
+| Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
+
+## 3. What exists
+
+- **Read models:** `JournalStream` (`api/app/models/journal_stream.rb`) and `PhotoFeed` (`api/app/models/photo_feed.rb`). They share parameter parsing through `FeedFiltering`. `CareSchedule` adds scheduled care to the calendar. §5
+- **API:** `GET /journal`, `GET /journal/calendar`, `GET /photos`, and per-plant photo index/create/destroy. §7
+- **Client:** `components/Journal.tsx` has two tabs, Journal entries (List / Week / Month, with a stats rail) and Photos (masonry grid, lightbox). It's shared by `/journal` and Plant Detail. §4
+
+## 4. Front-end behaviour
+
+### 4.1 One journal, two surfaces
+
+- **What:** `/journal` shows every plant, with a desktop-only stats rail. Plant Detail embeds the same component scoped to that plant: no stats rail, no plant filter, and an Add photo button on its Photos tab. Month is the default view.
+- **Why:**
+  - Sharing the component was a deliberate choice over a separate plant journal (TICKET-060, #66).
+  - "Most active plants" means nothing for one plant, and the streak is user-wide (TICKET-061; `Entries.tsx:76`).
+  - Month as default was your call when the timeline and calendar merged (TICKET-064 ticket).
+  - Uploads happen per plant, because a photo belongs to one (`tests/pages/journal.spec.ts:115`).
+
+### 4.2 Filters in the URL, applied everywhere
+
+- **What:** Plants (multi), event kinds (multi), and a date range (7, 30 or 90 days, all, or custom). They sit in the URL and are edited as a draft until Apply.
+  - Week and Month ignore the date filter, because the visible window is the date range.
+  - Photos ignores kinds.
+  - The filter opens as a popover on desktop and a dialog on phones.
+- **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:48`).
+
+### 4.3 Calendar reading rules
+
+- **What:**
+  - **Dots per day show which kinds happened, not how many.** Logged beats scheduled for the same kind, and overdue beats scheduled. Achievement and acquisition share one milestone dot.
+  - **The overdue trail:** a coral band runs from the missed day up to today, and today carries an "N overdue" badge.
+  - **Clicking a day** opens that day's details: an anchored popover on desktop, a bottom sheet on phones.
+  - **Week view** lists each day's entries and due care.
+- **Why:**
+  - The calendar shows which kinds occurred, not counts.
+  - The urgent state should surface.
+  - The mockup has no separate acquisition colour (`calendarGrid.ts:11`, `:47`, `:75`, `:121`).
+  - Day details use exact local-day bounds, so they match the day the dots were bucketed into, whatever the server's timezone (`DayDetail.tsx:9`).
+
+### 4.4 Photos
+
+- **What:**
+  - **The grid** is a CSS-columns masonry with lazy images and infinite scroll.
+  - **The lightbox** supports swipe and arrow keys, traps focus, and has delete behind a confirm.
+  - **Upload** is one tap: the native picker opens, the photo uploads straight away, and there's no caption.
+  - **A rejected file** gets the server's reason in a toast.
+- **Why:**
+  - **No layout library:** CSS columns are enough (`Photos.tsx:22`).
+  - **The lightbox's own focus trap:** Dialog's trap is tied to its card (`PhotoLightbox.tsx:39`).
+  - **No caption at upload:** that's a later edit feature (`usePhotoPicker.ts:6`).
+  - **The rejection reason goes in the toast:** the picker is a button, so there's no field to show it on (`usePhotoPicker.ts:36`).
+
+### 4.5 Cache
+
+- **What:** Journal queries are infinite (List, Photos) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes and photo changes invalidate the `journal` keys; photo changes also invalidate `photos`.
+- **Why:**
+  - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:39`).
+  - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:57`).
+  - The general rule is CLAUDE.md "Mutation cache pattern".
+
+## 5. Decisions and justifications
+
+### 5.1 One query object over four sources
+
+- **What:** `JournalStream` reads care logs, photos, plants with an `acquired_at`, and achievements, all through the current user. Each source is filtered in SQL, then merged and sorted newest first.
+  - Filtering to plants hides user-level achievements such as the login streak.
+  - The summary's streak is the global care streak, not filtered.
+- **Why:**
+  - Filtering at the source means the merge only sorts already-narrow sets (`journal_stream.rb:3`).
+  - User-level achievements have no plant and would clutter a single-plant view (`journal_stream.rb:11`).
+  - The streak is labelled "Care streak" to tell it apart from Today's login streak (TICKET-061).
+
+### 5.2 Cursor paging on the event time
+
+- **What:** Each page returns at most `limit` entries (default 30, maximum 100). `next_cursor` is the last entry's time to the millisecond, and the next page asks for entries strictly before it. `date_to` given as a bare date includes that whole day.
+- **Why:** A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
+
+### 5.3 The calendar gets compact, unpaginated events
+
+- **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. The client buckets the events by local day.
+- **Why:**
+  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:55`).
+  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:55`).
+
+### 5.4 Photos share one feed
+
+- **What:** `PhotoFeed` serves both `GET /photos` (all or some plants) and the per-plant photo index, with the same cursor (`taken_at`) and payload.
+- **Why:** So pagination and shape stay identical across both surfaces (`photo_feed.rb:3`).
+
+### 5.5 What counts as an image
+
+- **What:** An image is accepted only as JPEG, PNG, WebP or HEIC, up to 10MB. The check uses the type identified from the bytes, not the type the upload claims. SVG is refused.
+- **Why:**
+  - Active Storage takes the declared type from the client, so checking it checks nothing (`attached_image_validator.rb:7`).
+  - SVG can carry script and is served back to viewers (`attached_image_validator.rb:20`).
+  - 10MB because these come straight off a phone, and the largest seen was about 3MB (`plant_photo.rb:27`).
+  - The real protection against a disguised upload is Active Storage serving blobs with `nosniff`; the type check is defence in depth.
+
+### 5.6 Proxy URLs, and upload time as the photo date
+
+- **What:**
+  - `image_url` is a Rails proxy path, so the blob streams through Rails rather than redirecting.
+  - `taken_at` defaults to the upload time.
+- **Why:**
+  - A redirect points at the internal API host, which the browser can't reach behind the dev or production proxy (`plant_photo.rb:49`).
+  - Upload time is the simplest date; reading EXIF is a later improvement. The API already accepts `taken_at`, so that needs no contract change (confirmed 2026-12-17).
+
+## 6. Impact on other areas
+
+**Other screens**
+
+- **Plant Detail** embeds the journal (plants doc §4.6).
+- **Today's week strip** uses the same dot vocabulary (`client/src/utils/careDots.ts`).
+- **Stats rail links:** they lead to plant pages.
+
+**Writers into the journal**
+
+- **Care logging, plant create/update/delete, photo upload/delete:** each invalidates the journal (§4.5).
+- **Achievements:** they appear in the journal, but the broadcast that announces a new one doesn't refresh it (§9).
+
+**Existing data**
+
+- **Deleting a plant** removes its care logs, photos and per-plant achievements, and with them their journal history (plants doc §5.3).
+
+## 7. APIs
+
+### 7.1 `GET /api/v1/journal`
+
+- **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` (care), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
+
+<details><summary>Example response</summary>
+
+```json
+{
+  "entries": [
+    { "id": "water-512", "kind": "water", "occurred_at": "2026-12-16T08:12:03.418Z",
+      "plant": { "id": 627, "nickname": "Monty", "species": { "id": 3, "common_name": "Snake Plant", "personality": "chill" } },
+      "notes": null }
+  ],
+  "next_cursor": "2026-12-16T08:12:03.418Z",
+  "summary": {
+    "entry_count": 41, "plant_count": 4,
+    "kind_counts": { "water": 30, "feed": 6, "photo": 3, "achievement": 2, "acquisition": 0 },
+    "top_plants": [{ "id": 627, "nickname": "Monty", "image_url": null, "count": 14 }],
+    "streak": { "days": 5 }
+  }
+}
+```
+
+</details>
+
+### 7.2 `GET /api/v1/journal/calendar`
+
+- **Request:** `date_from`, `date_to` (the visible grid), `plant_ids`, `kinds`.
+- **Response:** `{ events: [{ occurred_at, kind }], scheduled: [{ date, kind, state, overdue_since, plant_id, plant_nickname }], summary }`. Not paginated.
+
+### 7.3 Photos
+
+- **`GET /api/v1/photos`:** `plant_ids`, `date_from`, `date_to`, `before`, `limit`. Returns `{ photos: [{ id, image_url, caption, taken_at, plant: { id, nickname } }], next_cursor }`.
+- **`POST /api/v1/plants/:plant_id/plant_photos`:** multipart `plant_photo[image]`, plus optional `caption` and `taken_at`. Returns 201 with the photo, or 422 `{ errors: { image: [...] } }`.
+- **`DELETE /api/v1/plants/:plant_id/plant_photos/:id`:** 204. Another user's plant or photo returns 404.
+
+## 8. Schema
+
+| Table | Columns that matter | Constraints, indexes, notes |
+| ----- | ------------------- | --------------------------- |
+| `plant_photos` | `plant_id`, `caption`, `taken_at`, Active Storage `image` | `taken_at` required (defaults to upload time); image required, validated by `AttachedImageValidator` |
+
+The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants.acquired_at` and `achievements`.
+
+## 9. Known gaps
+
+Recorded during the backfill; not fixed or ticketed yet.
+
+- **Delete Plant promises an export that doesn't exist.** It tells users to "export" a plant's photos from the Journal first, and there's no export (`DeletePlantDialog.tsx:83`).
+- **Week view and day details stop at 30 entries.** Both fetch one default page and never load more, so a busy week or day is silently cut short. This contradicts the calendar's own uncapped design (§5.3; `WeekAgenda.tsx:42`, `DayDetail.tsx:40`).
+- **Acquisitions never appear.** They read `plants.acquired_at`, which nothing sets (plants doc §9).
+- **Stale caches after:**
+  - a space delete (journal and photos aren't refreshed);
+  - a plant delete (photos aren't refreshed);
+  - a new achievement (the journal isn't refreshed).
+- **Comment and code drift:**
+  - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
+  - `calendarGrid.ts:138` describes features that now exist;
+  - two components keep their own copies of the kind emoji and dot maps.
+- **Not built yet:** weather on calendar days (TICKET-063, waiting on historical weather data); a Milestones tab; caption editing.
