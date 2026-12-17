@@ -36,9 +36,11 @@ gem 'rack-attack'
 
 # Image processing (ActiveStorage). image_processing 2.x made its backends
 # soft dependencies, so ruby-vips must be named here or Active Storage's
-# vips analyzer silently loses its library.
+# vips analyzer silently loses its library. require: false because Active
+# Storage requires it on first use; loading it at boot needs libvips on every
+# host, and CI's runner doesn't have it.
 gem 'image_processing', '~> 2.0', '>= 2.0.3'
-gem 'ruby-vips', '~> 2.0'
+gem 'ruby-vips', '~> 2.0', require: false
 
 # HTTP client (for Perenual API)
 gem 'faraday'
