@@ -57,7 +57,7 @@ const SCHEMES = {
     softBg: 'bg-emerald/10',
     solidBg: 'bg-emerald',
     outlineBorder: 'border-emerald',
-    quietText: 'text-emerald',
+    quietText: 'text-emerald-deep',
     solidText: 'text-card',
     iconBg: 'bg-emerald',
     iconText: 'text-card',

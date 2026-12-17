@@ -52,7 +52,15 @@
   --color-mint-2: #c7ecca;
   --color-lime: #86db65;
   --color-leaf: #32c456;
+  /* Leaf is a fill (2.3:1 under white text). leaf-deep is a darker leaf
+   * that white text clears at 4.7:1, so it is the light end of the primary
+   * button's gradient. */
+  --color-leaf-deep: #188633;
   --color-emerald: #117b28;
+  /* Emerald text on its own 10% tint is 4.5:1 over paper and 4.0:1 over
+   * the mint page ground. emerald-deep is the text on emerald tints: 4.8:1
+   * or better over every ground (5.4:1 over paper), 5.6:1 on mint. */
+  --color-emerald-deep: #0f6c23;
   --color-forest: #0b3a1a;
   --color-forest-2: #124626;
   --color-ink: #0a1d0e;
@@ -157,7 +165,9 @@
   --mint-2: #c7ecca;
   --lime: #86db65;
   --leaf: #32c456;
+  --leaf-deep: #188633;
   --emerald: #117b28;
+  --emerald-deep: #0f6c23;
   --forest: #0b3a1a;
   --forest-2: #124626;
   --ink: #0a1d0e;
@@ -190,7 +200,7 @@
   --gradient-mint: linear-gradient(180deg, #f6fbf4 0%, #eff7e6 55%, #e4efd5 100%);
   --gradient-paper: linear-gradient(180deg, #fbf8f1 0%, #f6f0e0 100%);
   --gradient-forest: linear-gradient(135deg, var(--forest), var(--forest-2));
-  --gradient-brand: linear-gradient(135deg, var(--leaf), var(--emerald));
+  --gradient-brand: linear-gradient(135deg, var(--leaf-deep), var(--emerald));
   /* Display-text gradient — Fraunces italic emphasis fragments inside
    * a heading get this fill via background-clip: text. Forest → emerald
    * → leaf, sweeping the green axis from deep to bright. */
