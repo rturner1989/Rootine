@@ -10,8 +10,13 @@ export type SpeciesImageProps = {
 // 404 occasionally). Same box either way — `className` sizes the container so
 // grid cells and the detail hero share one component. Decorative: the species
 // name carries the meaning, so the image is aria-hidden.
+// Dead links (Perenual's expiring storage URLs) fail on every mount, so the
+// failure is remembered for the session: coming back to the grid goes straight
+// to the fallback instead of flashing a broken image first.
+const failedImageUrls = new Set<string>()
+
 export default function SpeciesImage({ imageUrl, className = '' }: SpeciesImageProps) {
-  const [errored, setErrored] = useState(false)
+  const [errored, setErrored] = useState(() => Boolean(imageUrl && failedImageUrls.has(imageUrl)))
 
   if (imageUrl && !errored) {
     return (
@@ -20,7 +25,10 @@ export default function SpeciesImage({ imageUrl, className = '' }: SpeciesImageP
         alt=""
         aria-hidden="true"
         loading="lazy"
-        onError={() => setErrored(true)}
+        onError={() => {
+          failedImageUrls.add(imageUrl)
+          setErrored(true)
+        }}
         className={`object-cover rounded-[10px] ${className}`}
       />
     )
