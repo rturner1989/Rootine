@@ -104,8 +104,8 @@ export function useFormSubmit({ action, successMessage, errorMessage, errorField
     }
   }
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setSubmitting(true)
     setFieldErrors({})
     const failure = await attempt(async () => {

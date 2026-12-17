@@ -88,7 +88,7 @@ export default function ResetPassword() {
             label="New password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             required
             minLength={8}
             hint="At least 8 characters, with a letter and a number."
@@ -103,7 +103,7 @@ export default function ResetPassword() {
             label="Confirm new password"
             type="password"
             value={passwordConfirmation}
-            onChange={(e) => setPasswordConfirmation(e.target.value)}
+            onChange={(event) => setPasswordConfirmation(event.target.value)}
             required
             autoComplete="new-password"
             error={fieldErrors.passwordConfirmation}

@@ -41,7 +41,7 @@ export default function Login() {
           label="Email"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => setEmail(event.target.value)}
           required
           autoComplete="email"
           error={fieldErrors.email}
@@ -51,7 +51,7 @@ export default function Login() {
           label="Password"
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           required
           autoComplete="current-password"
         />

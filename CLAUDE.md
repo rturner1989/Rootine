@@ -805,7 +805,7 @@ keeps coming back in review.
 | Dialog Cancel is `variant="secondary"`, never `ghost` | GritQL `dialog-cancel` |
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
-| Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, **warning** |
+| Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
 | Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
 | No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |

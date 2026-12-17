@@ -62,7 +62,7 @@ export default function ForgotPassword() {
           label="Email"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => setEmail(event.target.value)}
           required
           autoComplete="email"
         />
