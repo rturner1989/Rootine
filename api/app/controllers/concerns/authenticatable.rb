@@ -36,7 +36,7 @@ module Authenticatable
       httponly: true,
       secure: Rails.application.config.force_ssl,
       same_site: :lax,
-      expires: 30.days.from_now,
+      expires: RefreshToken::TTL.from_now,
       path: '/api/v1'
     }
   end

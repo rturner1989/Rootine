@@ -14,7 +14,7 @@ class NotificationsSweeperJob < ApplicationJob
     User.joins(:plants).distinct.find_each do |user|
       user.plants.includes(:space, :species).find_each do |plant|
         sweep_care_due(user, plant) if user.notify_care_reminders?
-        Achievement.check_triggers(event: :daily_sweep, user: user, source: plant)
+        Achievement.check_triggers(event: AchievementCatalogue::DAILY_SWEEP, user: user, source: plant)
       end
     end
   end

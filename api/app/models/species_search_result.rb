@@ -22,7 +22,7 @@ class SpeciesSearchResult
       common_name: common_name,
       scientific_name: scientific_name,
       image_url: image_url,
-      source: 'perenual'
+      source: Species::PERENUAL_SOURCE
     }
   end
 end
