@@ -54,6 +54,17 @@ class AchievementTest < ActiveSupport::TestCase
     assert_equal 2, Achievement.where(user: @user, kind: 'plant_anniversary').count
   end
 
+  test 'unlock! keys a repeatable kind by milestone' do
+    Achievement.where(user: @user).destroy_all
+
+    thirty = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 30)
+    hundred = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 100)
+    again = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 30)
+
+    assert_not_equal thirty.id, hundred.id
+    assert_equal thirty.id, again.id
+  end
+
   test 'label is static for static-label kinds' do
     record = Achievement.new(kind: 'first_plant')
     assert_equal 'First plant added', record.label

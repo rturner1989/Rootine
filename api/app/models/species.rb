@@ -108,6 +108,13 @@ class Species < ApplicationRecord
   validates :watering_frequency_days, presence: true, numericality: { greater_than: 0 }
   validates :personality, presence: true
 
+  # --- Callbacks ---
+
+  # A Perenual refresh can change the base frequencies every plant of this
+  # species is scheduled from. Plant only recalculates when its own species or
+  # space changes, so it has to be told.
+  after_update :reschedule_plants, if: -> { saved_change_to_watering_frequency_days? || saved_change_to_feeding_frequency_days? }
+
   # --- Class methods: catalogue reads ---
 
   def self.popular_payload
@@ -302,6 +309,10 @@ class Species < ApplicationRecord
   end
 
   # --- Private ---
+
+  private def reschedule_plants
+    plants.includes(:space, :species).find_each(&:recalculate_schedule!)
+  end
 
   # The plants + their spaces are loaded once: grower_count and typical_light
   # read from them, and kept_on_schedule_pct needs Plant#water_status (which

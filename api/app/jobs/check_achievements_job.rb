@@ -22,20 +22,21 @@ class CheckAchievementsJob < ApplicationJob
     AchievementCatalogue.with_event(event.to_sym).each do |kind, definition|
       kind_source = definition[:source_for]&.call(source)
       kind_source_type = kind_source ? kind_source.class.base_class.name : nil
-      key = [kind, kind_source_type, kind_source&.id]
-      next if earned.include?(key)
+      milestone = definition[:milestone_for]&.call(source)
+      next if earned.include?([kind, kind_source_type, kind_source&.id, milestone])
       next unless definition[:condition].call(user, source)
 
       Achievement.unlock!(
         user: user,
         kind: kind,
         source: kind_source,
+        milestone: milestone,
         metadata: definition[:metadata_for]&.call(user, source) || {}
       )
     end
   end
 
   private def earned_keys(user)
-    user.achievements.pluck(:kind, :source_type, :source_id).to_set
+    user.achievements.pluck(:kind, :source_type, :source_id, :milestone).to_set
   end
 end

@@ -74,6 +74,16 @@ const BASE_USER_FIELDS = {
   joined_on: '2026-01-15',
 } satisfies Partial<User>
 
+// Pinned so the suite doesn't depend on the machine's zone: a mismatch with
+// a fixture's timezone adds a profile PATCH to every sign-in.
+const realResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
+
+function stubBrowserTimeZone(timeZone: string) {
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+    return { ...realResolvedOptions.call(this), timeZone }
+  })
+}
+
 describe('AuthContext', () => {
   beforeEach(() => {
     // Default: no session hint in localStorage, so the AuthProvider skips the
@@ -82,6 +92,7 @@ describe('AuthContext', () => {
     localStorage.clear()
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }))
+    stubBrowserTimeZone('UTC')
   })
 
   afterEach(() => {
@@ -90,6 +101,7 @@ describe('AuthContext', () => {
     mockedRequest.mockReset()
     mockedSetAccessToken.mockReset()
     mockedRefreshAccessToken.mockReset()
+    vi.restoreAllMocks()
   })
 
   describe('useAuth hook', () => {
@@ -205,6 +217,65 @@ describe('AuthContext', () => {
       })
 
       expect(result.current.user).toBeNull()
+    })
+  })
+
+  describe('timezone sync', () => {
+    it("saves the browser's timezone after sign-in when the profile has another", async () => {
+      stubBrowserTimeZone('Europe/London')
+      const loggedInUser = { ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Test User' }
+      const londonUser = { ...loggedInUser, timezone: 'Europe/London' }
+      mockedRequest
+        .mockResolvedValueOnce({ access_token: 'login-token', user: loggedInUser } satisfies AuthResponse)
+        .mockResolvedValueOnce(londonUser)
+
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await act(async () => {
+        await result.current.login('test@example.com', 'password')
+      })
+
+      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/profile', userSchema, {
+        method: 'PATCH',
+        body: JSON.stringify({ user: { timezone: 'Europe/London' } }),
+      })
+      await waitFor(() => expect(result.current.user?.timezone).toBe('Europe/London'))
+    })
+
+    it('sends nothing when the profile already has the browser timezone', async () => {
+      const loggedInUser = { ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Test User' }
+      mockedRequest.mockResolvedValueOnce({ access_token: 'login-token', user: loggedInUser } satisfies AuthResponse)
+
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await act(async () => {
+        await result.current.login('test@example.com', 'password')
+      })
+
+      expect(mockedRequest).toHaveBeenCalledTimes(1)
+    })
+
+    it('saves it on session restore too, and a failed save still signs the user in', async () => {
+      stubBrowserTimeZone('Asia/Tokyo')
+      localStorage.setItem(SESSION_HINT_KEY, 'true')
+      const restoredUser = { ...BASE_USER_FIELDS, id: 1, email: 'restored@example.com', name: 'Restored User' }
+      mockedRefreshAccessToken.mockImplementation(async () => {
+        mockAccessToken = 'fresh-token'
+        return 'fresh-token'
+      })
+      mockedRequest.mockImplementation(async (path, _schema, options) => {
+        if (path === '/api/v1/profile' && !options) return restoredUser
+        throw new Error('Network down')
+      })
+
+      const { result } = renderHook(() => useAuth(), { wrapper })
+
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/profile', userSchema, {
+        method: 'PATCH',
+        body: JSON.stringify({ user: { timezone: 'Asia/Tokyo' } }),
+      })
+      expect(result.current.user).toEqual(restoredUser)
     })
   })
 

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { queryKeys } from '../api/queryKeys'
 import Highlights from '../components/today/Highlights'
 import PlantsRow from '../components/today/PlantsRow'
 import StartJungleDialog from '../components/today/StartJungleDialog'
@@ -13,11 +15,7 @@ import { useAddPlant } from '../hooks/useAddPlant'
 import { useAuth } from '../hooks/useAuth'
 import { useDashboard } from '../hooks/useDashboard'
 import { usePlants } from '../hooks/usePlants'
-
-function todayIso() {
-  const today = new Date()
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-}
+import { useToday } from '../hooks/useToday'
 
 const HIGHLIGHT_PLACEHOLDERS = [1, 2, 3]
 const TASK_PLACEHOLDERS = [1, 2, 3]
@@ -60,9 +58,29 @@ function renderLoadingBody() {
 export default function Today() {
   const { user } = useAuth()
   const { open: openAddPlant } = useAddPlant()
-  const [selectedDate, setSelectedDate] = useState(todayIso())
+  const queryClient = useQueryClient()
+  const today = useToday()
+  const [selectedDate, setSelectedDate] = useState(today)
+  const [shownToday, setShownToday] = useState(today)
   const [jungleWizardOpen, setJungleWizardOpen] = useState(false)
-  const isToday = selectedDate === todayIso()
+
+  // Past midnight the old day has left the strip, so a selection on it
+  // moves to the new today rather than leaving the page read-only.
+  if (shownToday !== today) {
+    setShownToday(today)
+    if (selectedDate < today) setSelectedDate(today)
+  }
+  const isToday = selectedDate === today
+
+  // The undated dashboard query is "today" for every consumer; once the day
+  // turns over its cached tasks and week dots belong to yesterday.
+  const dayLoaded = useRef(today)
+  useEffect(() => {
+    if (dayLoaded.current === today) return
+
+    dayLoaded.current = today
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
+  }, [today, queryClient])
 
   // Pass undefined for today so we share the cache key with other consumers
   // of useDashboard. Only future-day previews carry the date param.

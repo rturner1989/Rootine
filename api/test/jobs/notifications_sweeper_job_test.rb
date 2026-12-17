@@ -160,6 +160,74 @@ class NotificationsSweeperJobTest < ActiveJob::TestCase
     assert_equal 0, milestones_for(user, plant).count
   end
 
+  test 'each later anniversary unlocks after the first' do
+    plant = plants(:wilty)
+    user = plant.space.user
+    created_on = Date.new(2025, 3, 1)
+    plant.update_columns(created_at: created_on.in_time_zone.change(hour: 9))
+
+    [created_on + 30.days, created_on + 100.days, created_on + 1.year, created_on + 2.years].each do |anniversary_on|
+      travel_to anniversary_on.in_time_zone.change(hour: 7) do
+        NotificationsSweeperJob.perform_now
+      end
+    end
+
+    earned = user.achievements.where(kind: 'plant_anniversary', source: plant).order(:milestone)
+    assert_equal [30, 100, 365, 730], earned.pluck(:milestone)
+    assert_equal ['30 days with Wilty', '100 days with Wilty', '1 year with Wilty', '2 years with Wilty'], earned.map(&:label)
+    assert_equal 4, milestones_for(user, plant).count
+  end
+
+  test 'a missed sweep catches the anniversary up the next time it runs' do
+    plant = plants(:wilty)
+    user = plant.space.user
+
+    travel_to plant.created_at + 32.days do
+      assert_difference -> { milestones_for(user, plant).count }, 1 do
+        NotificationsSweeperJob.perform_now
+      end
+    end
+
+    assert_equal [30], user.achievements.where(kind: 'plant_anniversary', source: plant).pluck(:milestone)
+  end
+
+  test 'catch-up awards only the latest missed milestone' do
+    plant = plants(:wilty)
+    user = plant.space.user
+
+    travel_to plant.created_at + 120.days do
+      NotificationsSweeperJob.perform_now
+    end
+
+    assert_equal [100], user.achievements.where(kind: 'plant_anniversary', source: plant).pluck(:milestone)
+  end
+
+  test 'anniversaries count from acquired_at' do
+    travel_to Time.zone.local(2026, 6, 10, 7) do
+      plant = plants(:wilty)
+      plant.update!(acquired_at: Date.new(2025, 6, 8))
+
+      NotificationsSweeperJob.perform_now
+
+      earned = plant.space.user.achievements.find_by!(kind: 'plant_anniversary', source: plant)
+      assert_equal 365, earned.milestone
+      assert_equal '1 year with Wilty', earned.label
+    end
+  end
+
+  test "anniversaries land on the user's calendar day" do
+    plant = plants(:wilty)
+    user = plant.space.user
+    user.update!(timezone: 'Pacific/Auckland')
+    plant.update_columns(created_at: Time.utc(2026, 5, 11, 9))
+
+    travel_to Time.utc(2026, 6, 9, 13, 0) do
+      NotificationsSweeperJob.perform_now
+    end
+
+    assert_equal [30], user.achievements.where(kind: 'plant_anniversary', source: plant).pluck(:milestone)
+  end
+
   private def milestones_for(user, plant)
     user.notifications
         .where(type: 'AchievementNotifier::Notification')

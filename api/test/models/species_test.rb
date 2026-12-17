@@ -221,6 +221,35 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_in_delta Time.current, result.details_synced_at, 5
   end
 
+  test 'a refresh that changes the base frequencies reschedules the species plants' do
+    existing = Species.create!(common_name: 'Shifty', watering_frequency_days: 7, feeding_frequency_days: 30,
+                               personality: 'chill', source: 'perenual', external_id: 'p5',
+                               details_synced_at: 10.days.ago)
+    plant = spaces(:living_room).plants.create!(nickname: 'Shifted', species: existing)
+    incoming = Species.new(common_name: 'Shifty', watering_frequency_days: 14, feeding_frequency_days: 60,
+                           personality: 'chill', source: 'perenual', external_id: 'p5')
+    stub = StubClient.new(details_response: { 'id' => 'p5' }, species_response: incoming)
+
+    assert_changes -> { plant.reload.calculated_watering_days } do
+      assert_changes -> { plant.reload.calculated_feeding_days } do
+        existing.refresh_if_stale!(client: stub)
+      end
+    end
+  end
+
+  test 'a refresh that leaves the frequencies alone does not touch the plants' do
+    existing = Species.create!(common_name: 'Steady', watering_frequency_days: 7, personality: 'chill',
+                               source: 'perenual', external_id: 'p6', details_synced_at: 10.days.ago)
+    plant = spaces(:living_room).plants.create!(nickname: 'Steady Eddie', species: existing)
+    incoming = Species.new(common_name: 'Steady', watering_frequency_days: 7, personality: 'chill',
+                           source: 'perenual', external_id: 'p6', care_tips: 'new tips')
+    stub = StubClient.new(details_response: { 'id' => 'p6' }, species_response: incoming)
+
+    assert_no_changes -> { plant.reload.updated_at } do
+      existing.refresh_if_stale!(client: stub)
+    end
+  end
+
   test 'refresh_if_stale! preserves the popular flag on refresh' do
     existing = Species.create!(common_name: 'Iconic', watering_frequency_days: 7, personality: 'chill',
                                source: 'perenual', external_id: 'p3',
