@@ -46,11 +46,13 @@ export default function LocationCard({ profile }: LocationCardProps) {
         Today's forecast and your outdoor spaces use this. Nothing else reads it.
       </p>
 
-      <SettingRow
-        icon={<FontAwesomeIcon icon={faLocationDot} className="w-3" />}
-        title={profile?.location_label ?? ''}
-        meta={isDefault ? 'A stand-in until you share yours' : 'Saved from your browser'}
-      />
+      <div>
+        <SettingRow
+          icon={<FontAwesomeIcon icon={faLocationDot} className="w-3" />}
+          title={profile?.location_label ?? ''}
+          meta={isDefault ? 'A stand-in until you share yours' : 'Saved from your browser'}
+        />
+      </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
         <Action ref={useMyLocationRef} type="button" variant="secondary" onClick={saveCurrentLocation} disabled={busy}>
