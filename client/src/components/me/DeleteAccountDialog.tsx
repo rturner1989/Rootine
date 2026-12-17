@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
-import { isStatusError } from '../../errors/StatusError'
+import { ValidationError } from '../../errors/ValidationError'
 import { useAuth } from '../../hooks/useAuth'
 import { useDeleteAccount } from '../../hooks/useProfile'
 import type { User } from '../../types/user'
@@ -42,9 +42,7 @@ export default function DeleteAccountDialog({ open, onClose, profile }: DeleteAc
       toast.success('Your account has been deleted')
     } catch (caught) {
       setError(
-        isStatusError(caught) && caught.status === 422
-          ? 'That password is incorrect'
-          : "Couldn't delete your account — try again",
+        caught instanceof ValidationError ? 'That password is incorrect' : "Couldn't delete your account — try again",
       )
       throw caught
     }

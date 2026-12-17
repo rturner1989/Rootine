@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { NetworkError } from '../errors/NetworkError'
 import { NotFoundError } from '../errors/NotFoundError'
 import { RateLimitError } from '../errors/RateLimitError'
+import { RequestRejectedError } from '../errors/RequestRejectedError'
 import { ResponseShapeError } from '../errors/ResponseShapeError'
 import { ServerError } from '../errors/ServerError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
@@ -98,20 +99,6 @@ export async function refreshAccessToken(): Promise<string> {
   }
 }
 
-// Error classes attach `status`/`body` after construction (their JS
-// constructors don't declare the fields), so callers that read
-// `err.status` / `err.body` need the cast bridged in one place.
-function withHttpMeta<ErrorType extends Error>(
-  error: ErrorType,
-  status: number,
-  body: unknown,
-): ErrorType & { status: number; body: unknown } {
-  const errorWithMeta = error as ErrorType & { status: number; body: unknown }
-  errorWithMeta.status = status
-  errorWithMeta.body = body
-  return errorWithMeta
-}
-
 export async function request<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
@@ -171,7 +158,7 @@ export async function request<Schema extends z.ZodType>(
         const camelField = snakeToCamel(snakeField)
         fields[camelField] = fieldMessage(messages)
       }
-      throw withHttpMeta(new ValidationError(fields), response.status, body)
+      throw new ValidationError(fields)
     }
 
     if (response.status === 401) throw new UnauthorizedError(serverMessage)
@@ -179,7 +166,7 @@ export async function request<Schema extends z.ZodType>(
     if (response.status === 429) throw new RateLimitError(serverMessage)
     if (response.status >= 500) throw new ServerError(serverMessage, response.status)
 
-    throw withHttpMeta(new Error(serverMessage || `Request failed: ${response.status}`), response.status, body)
+    throw new RequestRejectedError(response.status, serverMessage, body)
   }
 
   // Deletes have no body — calling .parse() on undefined would throw.

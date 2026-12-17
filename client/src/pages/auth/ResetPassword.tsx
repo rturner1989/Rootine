@@ -7,7 +7,7 @@ import TextInput from '../../components/form/TextInput'
 import Action from '../../components/ui/Action'
 import Emphasis from '../../components/ui/Emphasis'
 import { useToast } from '../../context/ToastContext'
-import { isStatusError } from '../../errors/StatusError'
+import { RequestRejectedError } from '../../errors/RequestRejectedError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { passwordResetResponseSchema } from '../../types/auth'
 
@@ -34,7 +34,7 @@ export default function ResetPassword() {
         })
         outcomeRef.current = 'success'
       } catch (err) {
-        if (isStatusError(err) && err.status === 410) {
+        if (err instanceof RequestRejectedError && err.status === 410) {
           outcomeRef.current = 'expired'
           setExpired(true)
           return

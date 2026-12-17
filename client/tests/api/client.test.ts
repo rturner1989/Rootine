@@ -7,6 +7,7 @@ import {
   setAccessToken,
   setSessionExpiredHandler,
 } from '../../src/api/client'
+import { RequestRejectedError } from '../../src/errors/RequestRejectedError'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { ValidationError } from '../../src/errors/ValidationError'
 
@@ -101,6 +102,22 @@ describe('request — field validation errors', () => {
         password: "can't be blank and is too short (minimum is 8 characters)",
         email: 'is invalid',
       },
+    })
+  })
+
+  it('names a 4xx with no field-keyed errors, keeping its status and body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(410, { error: 'This link has expired' })),
+    )
+
+    const failure = request('/api/v1/password_resets/abc', z.unknown(), { method: 'PATCH' })
+
+    await expect(failure).rejects.toBeInstanceOf(RequestRejectedError)
+    await expect(failure).rejects.toMatchObject({
+      status: 410,
+      message: 'This link has expired',
+      body: { error: 'This link has expired' },
     })
   })
 
