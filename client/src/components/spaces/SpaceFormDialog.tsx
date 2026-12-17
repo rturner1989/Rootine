@@ -3,6 +3,7 @@ import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useSpacePresets } from '../../hooks/useSpaces'
 import type { Space, SpaceCategory, SpaceIcon, SpacePreset } from '../../types/space'
+import { pluralize } from '../../utils/pluralize'
 import { SPACE_ICON_OPTIONS } from '../../utils/spaceIcons'
 import SegmentedControl from '../form/SegmentedControl'
 import TextInput from '../form/TextInput'
@@ -61,6 +62,13 @@ export default function SpaceFormDialog({
   const [category, setCategory] = useState<SpaceCategory>(space?.category ?? 'indoor')
   const [icon, setIcon] = useState<SpaceIcon | ''>(space?.icon ?? SPACE_ICON_OPTIONS[0].slug)
   const [env, setEnv] = useState<SpaceEnv>(() => initEnv(space))
+
+  const savedEnv = initEnv(space)
+  const envChanged = (Object.keys(savedEnv) as (keyof SpaceEnv)[]).some((key) => env[key] !== savedEnv[key])
+  const rescheduleHint =
+    isEdit && showEnvironment && envChanged && space && space.plants_count > 0
+      ? `Saving re-plans watering and feeding for ${space.plants_count === 1 ? 'the plant' : `the ${pluralize(space.plants_count, 'plant')}`} in this space.`
+      : null
 
   const { data: presets = [] } = useSpacePresets({ enabled: !isEdit })
   const availablePresets = isEdit ? [] : presets.filter((preset) => !existingNames.has(preset.name))
@@ -148,6 +156,12 @@ export default function SpaceFormDialog({
               env={env}
               onChange={(key, value) => setEnv((prev) => ({ ...prev, [key]: value }) as SpaceEnv)}
             />
+          )}
+
+          {isEdit && (
+            <p role="status" className="text-xs text-ink-soft empty:hidden">
+              {rescheduleHint}
+            </p>
           )}
         </Card.Body>
 
