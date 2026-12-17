@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
+import ArchivedSpaces from '../components/spaces/ArchivedSpaces'
 import FilterChip from '../components/spaces/FilterChip'
 import ListView from '../components/spaces/ListView'
 import QueryChip from '../components/spaces/QueryChip'
@@ -292,6 +293,8 @@ export default function House() {
           onDeleteSpace={requestDeleteSpace}
         />
       )}
+
+      <ArchivedSpaces />
 
       <AddSpaceDialog
         key={addState.key}

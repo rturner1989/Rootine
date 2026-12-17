@@ -180,9 +180,9 @@ function StepFirstSpace({ form, onFormChange, createdSpace, onAdded, onCancel }:
           category: chosenPreset.category,
         }
       }
-      // User changed their mind — archive the previous selection so it
-      // doesn't sit as an orphan space. Stays archived (recoverable
-      // via House → Archived), not hard-deleted.
+      // Archived, not deleted, so it can be restored from House's archived
+      // list. The plant is only saved on the last step, so this space is
+      // still empty and the server's archive guard never refuses it.
       if (createdSpace) {
         await archiveSpace.mutateAsync(createdSpace.id)
       }
