@@ -116,6 +116,38 @@ class JournalStreamTest < ActiveSupport::TestCase
     assert_equal paged.entries.last[:occurred_at].iso8601(3), paged.next_cursor
   end
 
+  # An acquisition is a date, so it sits at midnight. A page that ends on a
+  # later event the same day must still leave that midnight for the next page.
+  test 'an acquisition on the same day as a page-ending event lands on the next page' do
+    day = 5.days.ago.to_date
+    @spike.update!(acquired_at: day)
+    @spike.care_logs.create!(care_type: 'watering', performed_at: day.in_time_zone.change(hour: 10))
+    first_page = stream(plant_ids: [@spike.id], kinds: %w[water acquisition], limit: 1)
+
+    assert_equal ['water'], first_page.entries.pluck(:kind)
+
+    next_page = stream(plant_ids: [@spike.id], kinds: %w[water acquisition], limit: 1, before: first_page.next_cursor)
+
+    assert_equal ["acquisition-#{@spike.id}"], next_page.entries.pluck(:id)
+  end
+
+  test 'an acquisition that ends a page is not repeated on the next' do
+    day = 5.days.ago.to_date
+    @spike.update!(acquired_at: day)
+    @spike.care_logs.create!(care_type: 'watering', performed_at: day.in_time_zone.change(hour: 10))
+    ids = []
+    cursor = nil
+    loop do
+      page = stream(plant_ids: [@spike.id], kinds: %w[water acquisition], limit: 2, before: cursor)
+      ids.concat(page.entries.pluck(:id))
+      cursor = page.next_cursor
+      break if cursor.nil?
+    end
+
+    assert_equal ids.uniq, ids
+    assert_includes ids, "acquisition-#{@spike.id}"
+  end
+
   test 'next_cursor is nil when fewer than the limit' do
     assert_nil stream.next_cursor
   end
