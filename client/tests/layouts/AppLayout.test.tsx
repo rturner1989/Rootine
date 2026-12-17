@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppLayout from '../../src/layouts/AppLayout'
@@ -94,6 +94,19 @@ describe('AppLayout page transitions', () => {
 
     expect(routePageOf('Journal page').style.transform).toBe('none')
     expect(routePageOf('Journal page').style.opacity).toBe('0')
+  })
+
+  // A sideways tab switch has nothing to say, so the old page must not linger
+  // and overlap the new one; only a slide gets a visible exit.
+  it('drops the old page at once on a same-depth switch, while a slide keeps its exit', async () => {
+    const sideways = renderAt('/')
+    await sideways.navigate('/journal')
+    await waitFor(() => expect(screen.queryByText('Today page')).not.toBeInTheDocument(), { timeout: 60 })
+    cleanup()
+
+    const deeper = renderAt('/house')
+    await deeper.navigate('/plants/1')
+    expect(screen.getByText('House page')).toBeInTheDocument()
   })
 
   it('keeps the leaving page showing its own content, out of reach while it exits', async () => {

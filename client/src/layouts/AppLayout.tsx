@@ -69,13 +69,26 @@ function slideOffset({ direction, reduceMotion }: PageMotion): number {
   return ENTRY_OFFSET[direction]
 }
 
+// A slide carries meaning (deeper or back up), so it gets the time to read.
+// A sideways tab switch carries none: the old page goes at once and the new
+// one only fades in briefly, or the overlap reads as sluggish.
+function isSlide(pageMotion: PageMotion): boolean {
+  return slideOffset(pageMotion) !== 0
+}
+
 const pageVariants: Variants = {
   enter: (pageMotion: PageMotion) => ({ opacity: 0, x: slideOffset(pageMotion) }),
-  present: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+  present: (pageMotion: PageMotion) => ({
+    opacity: 1,
+    x: 0,
+    transition: { duration: isSlide(pageMotion) ? 0.2 : 0.1, ease: 'easeOut' },
+  }),
   exit: (pageMotion: PageMotion) => ({
     opacity: 0,
     x: -slideOffset(pageMotion),
-    transition: { duration: 0.15, ease: 'easeIn' },
+    // 0.01, not 0: in the browser Motion treats a zero duration as unset and
+    // falls back to its default, so the old tab page lingered ~150ms.
+    transition: { duration: isSlide(pageMotion) ? 0.15 : 0.01, ease: 'easeIn' },
   }),
 }
 
