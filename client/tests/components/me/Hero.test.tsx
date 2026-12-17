@@ -5,18 +5,21 @@ import type { useToast } from '../../../src/context/ToastContext'
 import type { useAuth } from '../../../src/hooks/useAuth'
 import type { User } from '../../../src/types/user'
 
-const logout = vi.fn().mockResolvedValue(undefined)
+const logout = vi.fn().mockResolvedValue(true)
 const success = vi.fn()
 
-// Hero only calls `logout` from useAuth.
+// Hero only reaches `logout` from useAuth, through useSignOut.
 vi.mock('../../../src/hooks/useAuth', (): { useAuth: () => Pick<ReturnType<typeof useAuth>, 'logout'> } => ({
   useAuth: () => ({ logout }),
 }))
 
-// Hero only reads `success` from useToast.
-vi.mock('../../../src/context/ToastContext', (): { useToast: () => Pick<ReturnType<typeof useToast>, 'success'> } => ({
-  useToast: () => ({ success }),
-}))
+// Hero signs out through useSignOut, which reads `success` and `warn`.
+vi.mock(
+  '../../../src/context/ToastContext',
+  (): { useToast: () => Pick<ReturnType<typeof useToast>, 'success' | 'warn'> } => ({
+    useToast: () => ({ success, warn: vi.fn() }),
+  }),
+)
 
 function userFixture(overrides: Partial<User> = {}): User {
   return {

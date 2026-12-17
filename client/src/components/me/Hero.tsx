@@ -1,7 +1,6 @@
 import { faPen, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useToast } from '../../context/ToastContext'
-import { useAuth } from '../../hooks/useAuth'
+import { useSignOut } from '../../hooks/useSignOut'
 import type { User } from '../../types/user'
 import { formatLongDate } from '../../utils/dates'
 import Action from '../ui/Action'
@@ -16,15 +15,13 @@ export type HeroProps = {
 }
 
 export default function Hero({ profile, onEdit }: HeroProps) {
-  const { logout } = useAuth()
-  const toast = useToast()
+  const signOut = useSignOut()
   const initial = profile?.name?.[0]?.toUpperCase() ?? '?'
   const joined = formatLongDate(profile?.joined_on)
   const meta = [profile?.email, joined && `joined ${joined}`].filter(Boolean).join(' · ')
 
   async function handleLogout() {
-    await logout()
-    toast.success('Logged out')
+    await signOut()
   }
 
   return (

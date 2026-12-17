@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { createContext, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { z } from 'zod'
 import { disconnectCable } from '../api/cable'
-import { request, setAccessToken } from '../api/client'
+import { request, setAccessToken, setSessionExpiredHandler } from '../api/client'
 import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
+import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { authResponseSchema, tokenResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
+import { useToast } from './ToastContext'
 
 type ProfileUpdate = Partial<
   Pick<
@@ -29,7 +31,7 @@ type AuthContextValue = {
   loading: boolean
   login: (email: string, password: string) => Promise<User>
   register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<User>
-  logout: () => Promise<void>
+  logout: () => Promise<boolean>
   refreshToken: () => Promise<boolean>
   markOnboarded: () => Promise<void>
   updateUser: (data: ProfileUpdate) => Promise<User>
@@ -92,6 +94,11 @@ function parseBootstrapResponse<Schema extends z.ZodType>(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const queryClient = useQueryClient()
+  const toast = useToast()
+  // Set from the moment a logout or an expiry starts until the next sign-in,
+  // so the two can't both tear the session down, and the burst of failing
+  // queries an expiry produces signs out once.
+  const sessionEndingRef = useRef(false)
 
   // enabled: false — this observer never fetches, it only subscribes to
   // the cache so useAuth().user re-renders whenever the profile changes,
@@ -134,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
       if (profileResponse.ok) {
+        sessionEndingRef.current = false
         seedProfile(parseBootstrapResponse(userSchema, 'userSchema', '/api/v1/profile', await profileResponse.json()))
         return true
       }
@@ -169,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ session: { email, password } }),
     })
+    sessionEndingRef.current = false
     setAccessToken(data.access_token)
     seedProfile(data.user)
     setSessionHint(true)
@@ -182,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: { name, email, password, password_confirmation: passwordConfirmation },
       }),
     })
+    sessionEndingRef.current = false
     setAccessToken(data.access_token)
     seedProfile(data.user)
     setSessionHint(true)
@@ -208,12 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return updatedUser
   }
 
-  const logout = async () => {
-    try {
-      await request('/api/v1/session', z.void(), { method: 'DELETE' })
-    } catch {
-      // Expired tokens 401 here — still safe to clear local state below.
-    }
+  const clearSession = () => {
     setAccessToken(null)
     setSessionHint(false)
     // Null the profile before clearing, not after: clear() detaches
@@ -224,6 +229,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
     disconnectCable()
   }
+
+  const closeServerSession = async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await request('/api/v1/session', z.void(), { method: 'DELETE' })
+        return true
+      } catch (error) {
+        if (error instanceof UnauthorizedError) return true
+      }
+    }
+    return false
+  }
+
+  // Resolves false when the server never confirmed the session closed, so the
+  // caller can say the refresh cookie may still be live.
+  const logout = async () => {
+    sessionEndingRef.current = true
+    const serverSessionClosed = await closeServerSession()
+    clearSession()
+    return serverSessionClosed
+  }
+
+  // ProtectedRoute sends the now-signed-out user to /login.
+  const expireSession = useEffectEvent(() => {
+    if (sessionEndingRef.current) return
+
+    sessionEndingRef.current = true
+    clearSession()
+    toast.warn(new UnauthorizedError().message)
+  })
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => expireSession())
+    return () => setSessionExpiredHandler(null)
+  }, [])
 
   const value = { user: user ?? null, loading, login, register, logout, refreshToken, markOnboarded, updateUser }
 

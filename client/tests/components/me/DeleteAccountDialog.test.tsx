@@ -74,7 +74,7 @@ describe('DeleteAccountDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mutateAsync.mockResolvedValue(null)
-    logout.mockResolvedValue(undefined)
+    logout.mockResolvedValue(true)
   })
 
   it('spells out what is about to be destroyed', () => {

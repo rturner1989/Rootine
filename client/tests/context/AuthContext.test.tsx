@@ -1,10 +1,12 @@
 import { defaultScheduler, notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, renderHook, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { request, setAccessToken } from '../../src/api/client'
+import { request, setAccessToken, type setSessionExpiredHandler } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { AuthProvider } from '../../src/context/AuthContext'
+import { ToastProvider } from '../../src/context/ToastContext'
+import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { useAuth } from '../../src/hooks/useAuth'
 import { useProfile } from '../../src/hooks/useProfile'
 import type { AuthResponse } from '../../src/types/auth'
@@ -14,23 +16,35 @@ import { type User, userSchema } from '../../src/types/user'
 // The token lives in a real variable so getAccessToken reflects login and
 // logout: AuthContext only writes a profile into the cache while signed in.
 let mockAccessToken: string | null = null
+let sessionExpiredHandler: (() => void) | null = null
 vi.mock('../../src/api/client', () => ({
   request: vi.fn<typeof request>(),
   setAccessToken: vi.fn<typeof setAccessToken>((token) => {
     mockAccessToken = token
   }),
   getAccessToken: vi.fn(() => mockAccessToken),
+  setSessionExpiredHandler: vi.fn<typeof setSessionExpiredHandler>((handler) => {
+    sessionExpiredHandler = handler
+  }),
 }))
 
 const mockedRequest = vi.mocked(request)
 const mockedSetAccessToken = vi.mocked(setAccessToken)
+
+function logoutRequestCount() {
+  return mockedRequest.mock.calls.filter(
+    ([path, , options]) => path === '/api/v1/session' && options?.method === 'DELETE',
+  ).length
+}
 
 let queryClient: QueryClient
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <ToastProvider>
+        <AuthProvider>{children}</AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }
@@ -314,20 +328,50 @@ describe('AuthContext', () => {
       expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
     })
 
-    it('still clears client state even when the logout API call fails', async () => {
+    it('retries a failed logout request once', async () => {
       const { result } = renderHook(() => useAuth(), { wrapper })
       await waitFor(() => expect(result.current.loading).toBe(false))
       await loginAsTestUser(result)
 
-      // Simulate the logout endpoint failing (e.g. token already expired
-      // server-side). The finally block should still clear local state.
-      mockedRequest.mockRejectedValueOnce(new Error('Network error'))
+      mockedRequest.mockRejectedValueOnce(new Error('Network error')).mockResolvedValueOnce(undefined)
+      let serverSessionClosed: boolean | undefined
       await act(async () => {
-        await result.current.logout()
+        serverSessionClosed = await result.current.logout()
       })
 
+      expect(serverSessionClosed).toBe(true)
+      expect(logoutRequestCount()).toBe(2)
+    })
+
+    it('still clears client state but reports the server session open when both attempts fail', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await loginAsTestUser(result)
+
+      mockedRequest.mockRejectedValueOnce(new Error('Network error')).mockRejectedValueOnce(new Error('Network error'))
+      let serverSessionClosed: boolean | undefined
+      await act(async () => {
+        serverSessionClosed = await result.current.logout()
+      })
+
+      expect(serverSessionClosed).toBe(false)
       await waitFor(() => expect(result.current.user).toBeNull())
       expect(mockedSetAccessToken).toHaveBeenLastCalledWith(null)
+    })
+
+    it('counts a 401 from logout as a closed session, without retrying', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await loginAsTestUser(result)
+
+      mockedRequest.mockRejectedValueOnce(new UnauthorizedError())
+      let serverSessionClosed: boolean | undefined
+      await act(async () => {
+        serverSessionClosed = await result.current.logout()
+      })
+
+      expect(serverSessionClosed).toBe(true)
+      expect(logoutRequestCount()).toBe(1)
     })
 
     // A profile save in flight at logout must not write the user back: the
@@ -383,6 +427,76 @@ describe('AuthContext', () => {
       await waitFor(() => expect(result.current.profile.isFetching).toBe(false))
       expect(result.current.auth.user).toBeNull()
       expect(queryClient.getQueryData(queryKeys.profile)).not.toEqual(signedInUser)
+    })
+  })
+
+  describe('session expiry', () => {
+    beforeEach(() => {
+      notifyManager.setScheduler((callback) => setTimeout(callback, 25))
+    })
+
+    afterEach(() => {
+      notifyManager.setScheduler(defaultScheduler)
+    })
+
+    async function signIn(result: { current: ReturnType<typeof useAuth> }) {
+      mockedRequest.mockResolvedValueOnce({
+        access_token: 'token',
+        user: { ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Test' },
+      } satisfies AuthResponse)
+      await act(async () => {
+        await result.current.login('test@example.com', 'pw')
+      })
+      await waitFor(() => expect(result.current.user).not.toBeNull())
+    }
+
+    it('signs out and says so once, however many requests hit the expired session', async () => {
+      queryClient.setQueryData(queryKeys.spaces.all, [{ id: 1, name: 'Kitchen' }])
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await signIn(result)
+
+      act(() => {
+        sessionExpiredHandler?.()
+        sessionExpiredHandler?.()
+        sessionExpiredHandler?.()
+      })
+
+      await waitFor(() => expect(result.current.user).toBeNull())
+      expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
+      expect(localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
+      expect(await screen.findAllByText(new UnauthorizedError().message)).toHaveLength(1)
+    })
+
+    it('stays quiet when the expiry lands during a logout', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await signIn(result)
+
+      mockedRequest.mockImplementationOnce(async () => {
+        sessionExpiredHandler?.()
+        return undefined
+      })
+      await act(async () => {
+        await result.current.logout()
+      })
+
+      await waitFor(() => expect(result.current.user).toBeNull())
+      expect(screen.queryByText(new UnauthorizedError().message)).toBeNull()
+    })
+
+    it('warns again after the user signs back in and that session expires too', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      await signIn(result)
+      act(() => sessionExpiredHandler?.())
+      await waitFor(() => expect(result.current.user).toBeNull())
+
+      await signIn(result)
+      act(() => sessionExpiredHandler?.())
+
+      await waitFor(() => expect(result.current.user).toBeNull())
+      expect(await screen.findAllByText(new UnauthorizedError().message)).toHaveLength(2)
     })
   })
 })

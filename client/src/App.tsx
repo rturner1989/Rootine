@@ -58,12 +58,12 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LandscapeLock />
-      <AuthProvider>
-        <NotificationsProvider>
-          <OrganiserProvider>
-            <SearchProvider>
-              <AddPlantProvider>
-                <ToastProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <OrganiserProvider>
+              <SearchProvider>
+                <AddPlantProvider>
                   <BrowserRouter>
                     <Suspense fallback={<RouteFallback />}>
                       <Routes>
@@ -101,12 +101,12 @@ export default function App() {
                       </Routes>
                     </Suspense>
                   </BrowserRouter>
-                </ToastProvider>
-              </AddPlantProvider>
-            </SearchProvider>
-          </OrganiserProvider>
-        </NotificationsProvider>
-      </AuthProvider>
+                </AddPlantProvider>
+              </SearchProvider>
+            </OrganiserProvider>
+          </NotificationsProvider>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }
