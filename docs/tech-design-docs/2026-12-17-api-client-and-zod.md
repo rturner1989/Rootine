@@ -94,7 +94,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 - **Why:**
   - Keys are camelCased because they're matched against React form state, which is camelCase (`client.ts:11`, `d82539f`). Response data is never renamed, per the "validate, never transform" rule.
   - Rails controllers return `errors.messages` rather than `full_messages` so each error can be routed to the field that caused it. Password confirmation is left to the server so one submit returns every error (`d82539f`).
-  - Keeping only the first message per field: Reason not recorded.
+  - Keeping only the first message per field: not a deliberate choice (Rob, 17 Dec). Each field has one error line, so it works, but a second rule broken on the same field is silently hidden (§8).
 
 ### 5.5 Refresh on 401, once, with one shared refresh
 
@@ -134,8 +134,8 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 - **What:** `staleTime` is 2 minutes and `retry` is 1 for every query. Hooks override `staleTime` where their feature needs it; their docs say why. Queries that are prefetched are built once with `queryOptions` (`plantQuery`, `speciesQuery`, `journalCalendarQuery`).
 - **Why:**
-  - Returning to a page within a couple of minutes renders the cached data at once and refetches quietly in the background, so loading states only matter on an empty cache (TICKET-009; TICKET-007 calls it "fine for most things"). The frontend plan set 2 minutes (`docs/plans/2026-04-10-plantcare-frontend.md`), replacing the MVP plan's 30 seconds. Why 2 minutes rather than 30 seconds: Reason not recorded.
-  - `retry: 1`: Reason not recorded. Both plans carry it without a reason.
+  - Returning to a page within a couple of minutes renders the cached data at once and refetches quietly in the background, so loading states only matter on an empty cache (TICKET-009; TICKET-007 calls it "fine for most things"). The frontend plan set 2 minutes (`docs/plans/2026-04-10-plantcare-frontend.md`), replacing the MVP plan's 30 seconds. Why 2 minutes rather than 30 seconds: The move from 30 seconds to 2 minutes keeps revisited pages calm, with cable updates and invalidation keeping what matters fresh (confirmed 2026-12-17).
+  - `retry: 1`: one retry rides out a brief network blip without holding up the error state (confirmed 2026-12-17). Both plans carry it without a reason. The cost is in §8: it also retries failures that can't change, like a 404 or schema drift.
   - Shared `queryOptions`: CLAUDE.md "Prefetch" and the app shell doc §5.8.
 
 ## 6. Impact on other areas
@@ -155,6 +155,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 ## 8. Known gaps
 
+- **Only the first 422 message per field is shown** (`client.ts:148`). A field that breaks two rules shows one; fixing it reveals the next. Not deliberate (Rob, 17 Dec).
 - **An expired session isn't sent to login.** TICKET-002 specified that when a refresh fails "the caller handles redirect to login". Nothing catches `UnauthorizedError` and there's no `QueryCache` `onError`. The token is cleared, but the profile stays cached, so `ProtectedRoute` (keyed on the profile) keeps the user on the page, and every query fails into its error state. The message shown is Rails' "Unauthorized", not the class's "session has expired" copy (`client.ts:153`, `ProtectedRoute.tsx:24`).
 - **The non-field 4xx has no named class.** A non-field 422 or a 410 is a plain `Error` read through the `isStatusError` duck type (`errors/StatusError.ts:7`).
 - **`retry: 1` retries failures that can't change.** A 404 or a `ResponseShapeError` is fetched a second time before the error state shows.
