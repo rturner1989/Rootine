@@ -1,7 +1,12 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppLayout from '../../src/layouts/AppLayout'
+
+// The real preload imports every page module mid-test, which slows the run
+// enough to push motion past the frame these tests assert on.
+vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promise.resolve([])) }))
 
 const motionSettings = vi.hoisted(() => ({ reduceMotion: false }))
 
@@ -26,6 +31,9 @@ vi.mock('../../src/components/AchievementsListener', () => ({ default: () => nul
 vi.mock('../../src/components/AchievementSplash', () => ({ default: () => null }))
 vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
 
+// Stands in for a page whose code chunk hasn't arrived: suspends forever.
+const NeverLoads = lazy(() => new Promise<{ default: () => null }>(() => {}))
+
 function renderAt(path: string) {
   const router = createMemoryRouter(
     [
@@ -36,6 +44,7 @@ function renderAt(path: string) {
           { path: 'house', element: <p>House page</p> },
           { path: 'journal', element: <p>Journal page</p> },
           { path: 'plants/:id', element: <p>Plant page</p> },
+          { path: 'slow', element: <NeverLoads /> },
         ],
       },
     ],
@@ -50,6 +59,17 @@ function renderAt(path: string) {
   }
 
   return { navigate }
+}
+
+// Motion may already have advanced a frame when these run, so read where the
+// entering page started rather than demanding the exact first frame.
+function translateXOf(element: HTMLElement): number {
+  const match = element.style.transform.match(/translateX\((-?[\d.]+)px\)/)
+  return match ? Number(match[1]) : 0
+}
+
+function opacityOf(element: HTMLElement): number {
+  return Number(element.style.opacity)
 }
 
 function routePageOf(text: string): HTMLElement {
@@ -75,8 +95,8 @@ describe('AppLayout page transitions', () => {
 
     await navigate('/plants/1')
 
-    expect(routePageOf('Plant page').style.transform).toBe('translateX(24px)')
-    expect(routePageOf('Plant page').style.opacity).toBe('0')
+    expect(translateXOf(routePageOf('Plant page'))).toBeGreaterThan(20)
+    expect(opacityOf(routePageOf('Plant page'))).toBeLessThan(0.1)
   })
 
   it('slides a shallower page in from the left', async () => {
@@ -84,7 +104,7 @@ describe('AppLayout page transitions', () => {
 
     await navigate('/house')
 
-    expect(routePageOf('House page').style.transform).toBe('translateX(-24px)')
+    expect(translateXOf(routePageOf('House page'))).toBeLessThan(-20)
   })
 
   it('cross-fades between pages at the same depth, without sliding', async () => {
@@ -92,8 +112,8 @@ describe('AppLayout page transitions', () => {
 
     await navigate('/journal')
 
-    expect(routePageOf('Journal page').style.transform).toBe('none')
-    expect(routePageOf('Journal page').style.opacity).toBe('0')
+    expect(translateXOf(routePageOf('Journal page'))).toBe(0)
+    expect(opacityOf(routePageOf('Journal page'))).toBeLessThan(0.1)
   })
 
   // A sideways tab switch has nothing to say, so the old page must not linger
@@ -107,6 +127,13 @@ describe('AppLayout page transitions', () => {
     const deeper = renderAt('/house')
     await deeper.navigate('/plants/1')
     expect(screen.getByText('House page')).toBeInTheDocument()
+  })
+
+  it("shows a page outline, not a spinner, while a page's code is still loading", async () => {
+    renderAt('/slow')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading page…')
+    expect(document.querySelector('main .skeleton-shimmer')).not.toBeNull()
   })
 
   it('keeps the leaving page showing its own content, out of reach while it exits', async () => {
