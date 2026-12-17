@@ -1,7 +1,6 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import {
   faClock,
-  faEllipsisVertical,
   faLocationDot,
   faPenToSquare,
   faSeedling,
@@ -184,7 +183,7 @@ export default function Plant() {
 
   const overflowMenu = (
     <Menu label="Plant actions">
-      <Menu.Trigger icon={faEllipsisVertical} />
+      <Menu.Trigger />
       <Menu.Items>
         {menuActions.map((action) => (
           <Menu.Item

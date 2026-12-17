@@ -225,6 +225,18 @@ class PlantTest < ActiveSupport::TestCase
     end
   end
 
+  test 'destroying a plant destroys its achievement notification' do
+    plant = @space.plants.create!(nickname: 'Milestone Mo', species: @species)
+    Achievement.unlock!(user: current_user, kind: 'plant_anniversary', source: plant, metadata: { day_count: 30 })
+    unlocked = current_user.notifications.joins(:event)
+                           .find_by!(noticed_events: { type: 'AchievementNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(unlocked.event_id)
+    assert_not Noticed::Notification.exists?(unlocked.id)
+  end
+
   test 'destroying a plant leaves user-milestone achievements intact' do
     plant = @space.plants.create!(nickname: 'Solo', species: @species)
     # plant_created event triggers first_plant unlock; the source on the
@@ -305,6 +317,83 @@ class PlantTest < ActiveSupport::TestCase
     plant.update!(nickname: 'Renamed')
 
     assert Noticed::Notification.exists?(water_due.id)
+  end
+
+  test 'a plant watered at 23:00 on a 1-day interval is due today at 08:00 the next morning' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: Time.zone.local(2026, 6, 9, 23, 0), every: 1)
+
+      assert_equal 0, plant.days_until_water
+      assert_equal :due_today, plant.water_status
+      assert_equal ['water'], plant.tasks_on(Date.current).pluck(:kind)
+    end
+  end
+
+  test 'feed status counts calendar days, not elapsed hours' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 7)
+      plant.update_columns(last_fed_at: Time.zone.local(2026, 6, 9, 23, 0), calculated_feeding_days: 1)
+
+      assert_equal 0, plant.days_until_feed
+      assert_equal :due_today, plant.feed_status
+    end
+  end
+
+  test 'due_soon thresholds stay at 2 days for water and 3 for feed' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 2)
+      plant.update_columns(last_fed_at: 1.hour.ago, calculated_feeding_days: 3)
+
+      assert_equal :due_soon, plant.water_status
+      assert_equal :due_soon, plant.feed_status
+
+      plant.update_columns(calculated_watering_days: 3, calculated_feeding_days: 4)
+
+      assert_equal :healthy, plant.water_status
+      assert_equal :healthy, plant.feed_status
+    end
+  end
+
+  test 'a plant whose anchors have aged past 12 months can still be renamed' do
+    plant = scheduled_plant(last_watered_at: 13.months.ago, every: 7)
+    plant.update_columns(last_fed_at: 13.months.ago)
+
+    assert plant.update(nickname: 'Still Here'), plant.errors.full_messages.to_sentence
+  end
+
+  test 'a plant whose anchor has aged past 12 months can still be rescheduled' do
+    plant = scheduled_plant(last_watered_at: 13.months.ago, every: 7)
+
+    assert_nothing_raised { plant.recalculate_schedule! }
+  end
+
+  test 'changing an existing plant\'s anchor still checks the 12-month and future bounds' do
+    plant = scheduled_plant(last_watered_at: 2.days.ago, every: 7)
+
+    assert_not plant.update(last_watered_at: 13.months.ago)
+    assert plant.errors[:last_watered_at].any?
+    assert_not plant.update(last_fed_at: 1.day.from_now)
+    assert plant.errors[:last_fed_at].any?
+  end
+
+  test 'editing the anchor directly can move it backwards' do
+    plant = scheduled_plant(last_watered_at: 1.hour.ago, every: 7)
+
+    plant.update!(last_watered_at: 10.days.ago)
+
+    assert_equal :overdue, plant.water_status
+  end
+
+  test 'destroying a plant destroys its care-due events and their notifications' do
+    plant = scheduled_plant(last_watered_at: 40.days.ago, every: 7)
+    NotificationsSweeperJob.perform_now
+    water_due = current_user.notifications.joins(:event)
+                            .find_by!(noticed_events: { type: 'CareDue::WaterNotifier', record_id: plant.id })
+
+    plant.destroy!
+
+    assert_not Noticed::Event.exists?(record_type: 'Plant', record_id: plant.id)
+    assert_not Noticed::Notification.exists?(water_due.id)
   end
 
   private def scheduled_plant(last_watered_at:, every:)

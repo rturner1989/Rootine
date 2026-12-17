@@ -47,6 +47,60 @@ class CareLogTest < ActiveSupport::TestCase
     assert_in_delta time, @plant.reload.last_fed_at, 2.seconds
   end
 
+  test 'an older watering is recorded but leaves the plant\'s anchor where it was' do
+    anchor = 1.day.ago
+    @plant.update!(last_watered_at: anchor)
+
+    log = @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: 5.days.ago)
+
+    assert log.persisted?
+    assert_in_delta anchor, @plant.reload.last_watered_at, 1.second
+  end
+
+  test 'an older feeding is recorded but leaves the plant\'s anchor where it was' do
+    anchor = 1.day.ago
+    @plant.update!(last_fed_at: anchor)
+
+    log = @plant.care_logs.create!(care_type: CareLog::FEEDING, performed_at: 5.days.ago)
+
+    assert log.persisted?
+    assert_in_delta anchor, @plant.reload.last_fed_at, 1.second
+  end
+
+  test 'a newer backdated watering still moves the anchor forward' do
+    @plant.update!(last_watered_at: 10.days.ago)
+    performed_at = 4.days.ago
+
+    @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: performed_at)
+
+    assert_in_delta performed_at, @plant.reload.last_watered_at, 1.second
+  end
+
+  test 'a log dated exactly at the current anchor saves and keeps the anchor' do
+    anchor = 2.days.ago.change(usec: 0)
+    @plant.update!(last_watered_at: anchor, last_fed_at: anchor)
+
+    @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: anchor)
+    @plant.care_logs.create!(care_type: CareLog::FEEDING, performed_at: anchor)
+
+    assert_equal anchor, @plant.reload.last_watered_at
+    assert_equal anchor, @plant.last_fed_at
+  end
+
+  test 'rejects performed_at in the future' do
+    log = @plant.care_logs.new(care_type: CareLog::WATERING, performed_at: 1.day.from_now)
+
+    assert_not log.valid?
+    assert_includes log.errors[:performed_at], "can't be in the future"
+  end
+
+  test 'rejects performed_at more than 12 months ago' do
+    log = @plant.care_logs.new(care_type: CareLog::WATERING, performed_at: 13.months.ago)
+
+    assert_not log.valid?
+    assert_includes log.errors[:performed_at], "can't be more than 12 months ago"
+  end
+
   test 'chronological scope orders by performed_at descending' do
     logs = @plant.care_logs.chronological
     assert logs.first.performed_at > logs.last.performed_at
@@ -133,5 +187,17 @@ class CareLogTest < ActiveSupport::TestCase
     @plant.care_logs.create!(care_type: CareLog::WATERING)
 
     assert Noticed::Notification.exists?(other_due.id)
+  end
+
+  test 'an older backdated watering leaves an overdue plant\'s notification in place' do
+    user = @plant.space.user
+    @plant.update!(last_watered_at: 20.days.ago, calculated_watering_days: 7)
+    NotificationsSweeperJob.perform_now
+    water_due = user.notifications.find_by!(type: 'CareDue::WaterNotifier::Notification')
+
+    @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: 25.days.ago)
+
+    assert Noticed::Notification.exists?(water_due.id)
+    assert_equal :overdue, @plant.reload.water_status
   end
 end
