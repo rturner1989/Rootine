@@ -11,6 +11,7 @@ export function useToday(): string {
   const today = todayISO(timeZone)
   const [, setCheckedDay] = useState(today)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new day re-arms the timer for the next midnight
   useEffect(() => {
     const recheck = () => setCheckedDay(todayISO(timeZone))
     const timer = setTimeout(recheck, msUntilMidnight(timeZone) + 1000)

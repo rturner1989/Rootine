@@ -62,9 +62,7 @@ const BASE_USER_FIELDS = {
 const realResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
 
 function stubBrowserTimeZone(timeZone: string) {
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
     return { ...realResolvedOptions.call(this), timeZone }
   })
 }

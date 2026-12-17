@@ -17,10 +17,10 @@ vi.mock('../../src/hooks/useToday', () => ({ useToday: () => clock.today }))
 vi.mock('../../src/hooks/useDashboard', async (importOriginal) => {
   const actual = await importOriginal<typeof UseDashboardModule>()
   return {
-    useDashboard: (date?: string | null) =>
-      clock.dashboardLoaded
-        ? { data: dashboardFixture, isLoading: false, error: null, refetch: vi.fn() }
-        : actual.useDashboard(date),
+    useDashboard: (date?: string | null) => {
+      const query = actual.useDashboard(date)
+      return clock.dashboardLoaded ? { data: dashboardFixture, isLoading: false, error: null, refetch: vi.fn() } : query
+    },
   }
 })
 vi.mock('../../src/components/today/week/WeekCard', (): typeof WeekCardModule => ({

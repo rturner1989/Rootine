@@ -49,6 +49,9 @@ function zonedClock(date: Date, timeZone?: string | null): [number, number, numb
   return [Number(parts.hour), Number(parts.minute), Number(parts.second)]
 }
 
+// Building a formatter is the slow part, and Today reads the date every render.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
 // A zone the runtime doesn't know throws a RangeError; callers fall back to
 // the device clock rather than break the page.
 function zonedParts(
@@ -56,8 +59,14 @@ function zonedParts(
   timeZone: string,
   options: Intl.DateTimeFormatOptions,
 ): Partial<Record<Intl.DateTimeFormatPartTypes, string>> | null {
+  const cacheKey = `${timeZone}|${Object.keys(options).join(',')}`
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', { ...options, timeZone }).formatToParts(date)
+    let formatter = formatters.get(cacheKey)
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat('en-GB', { ...options, timeZone })
+      formatters.set(cacheKey, formatter)
+    }
+    const parts = formatter.formatToParts(date)
     return Object.fromEntries(parts.map((part) => [part.type, part.value]))
   } catch {
     return null

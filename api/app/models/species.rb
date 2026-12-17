@@ -311,7 +311,7 @@ class Species < ApplicationRecord
   # --- Private ---
 
   private def reschedule_plants
-    plants.includes(:space).find_each(&:recalculate_schedule!)
+    plants.includes(:space, :species).find_each(&:recalculate_schedule!)
   end
 
   # The plants + their spaces are loaded once: grower_count and typical_light

@@ -158,7 +158,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
       if (profileResponse.ok) {
-        const profile = parseBootstrapResponse(userSchema, 'userSchema', '/api/v1/profile', await profileResponse.json())
+        const profile = parseBootstrapResponse(
+          userSchema,
+          'userSchema',
+          '/api/v1/profile',
+          await profileResponse.json(),
+        )
         seedProfile(profile)
         await syncTimeZone(profile)
         return true

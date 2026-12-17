@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useLogCare } from '../../hooks/usePlants'
@@ -48,13 +48,17 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
   const [performedOn, setPerformedOn] = useState(today)
   const [notes, setNotes] = useState('')
 
+  // Read on open only: the date ticking over at midnight mustn't wipe a
+  // half-filled form.
+  const readToday = useEffectEvent(() => today)
+
   useEffect(() => {
     if (open) {
       setCareType(defaultCareType)
-      setPerformedOn(today)
+      setPerformedOn(readToday())
       setNotes('')
     }
-  }, [open, defaultCareType, today])
+  }, [open, defaultCareType])
 
   const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
     action: async () => {
