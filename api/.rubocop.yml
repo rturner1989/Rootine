@@ -6,7 +6,9 @@ AllCops:
   SuggestExtensions: false
   Exclude:
     - 'db/**/*'
-    - 'config/**/*'
+    - 'config/boot.rb'
+    - 'config/environment.rb'
+    - 'config/puma.rb'
     - 'scripts/**/*'
     - 'vendor/**/*'
     - 'bin/**/*'
@@ -14,6 +16,9 @@ AllCops:
 # Line length — 160 is more practical than the default 120
 Layout/LineLength:
   Max: 160
+
+Layout/ExtraSpacing:
+  AllowForAlignment: false
 
 Layout/HashAlignment:
   Enabled: false

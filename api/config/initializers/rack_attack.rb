@@ -15,7 +15,7 @@ Rack::Attack.enabled = ActiveModel::Type::Boolean.new.cast(
 
 # Reading the body consumes it, so it has to be rewound or the controller
 # downstream parses an empty string.
-read_email = lambda do |req, *path|
+read_email = ->(req, *path) do
   body = req.body.read
   req.body.rewind
   next nil if body.blank?
@@ -73,7 +73,7 @@ end
 # tabs open — and there is nothing to guess: the refresh token is 32 bytes
 # of SecureRandom, not a credential a human chose.
 
-Rack::Attack.throttled_responder = lambda do |request|
+Rack::Attack.throttled_responder = ->(request) do
   retry_after = request.env['rack.attack.match_data']&.dig(:period)
 
   headers = { 'Content-Type' => 'application/json' }
