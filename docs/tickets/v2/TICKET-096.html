@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-096 — Selective prefetch</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.util { background: #6a4a8f; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+.mockup-preview { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.mockup-preview iframe { width: 100%; height: 360px; border: none; background: #fff; }
+.mockup-preview .label { padding: 10px 14px; background: #f5f5f0; font-size: 12px; font-weight: 700; color: #666; display: flex; justify-content: space-between; align-items: center; }
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.plan-link { display: inline-block; padding: 8px 14px; background: #f0f0ea; border-radius: 6px; font-size: 13px; color: #444; text-decoration: none; margin-top: 8px; }
+.plan-link:hover { background: #e6e6de; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header">
+  <div class="id">TICKET-096</div>
+  <h1>Prefetch where a click is likely and the wait is visible</h1>
+  <div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Priority: Low</span></div>
+</div>
+
+<section>
+  <h2>Summary</h2>
+  <p>Nothing is prefetched today: no <code>prefetchQuery</code> or <code>ensureQueryData</code> anywhere. So every navigation to a detail page waits on its request.</p>
+  <p>Prefetching everything would waste requests: there's a 2-minute default staleTime, and the Perenual budget is 100 calls a day. So this ticket prefetches only where three things hold:</p>
+  <ul>
+    <li>the user has shown intent (hover, focus, or being next to the target);</li>
+    <li>the target is a different page with its own load;</li>
+    <li>the request is cheap and can't spend the Perenual budget.</li>
+  </ul>
+  <p>In one sentence: <strong>the likely next page is already in the cache when you get there, and nothing else is fetched speculatively.</strong></p>
+</section>
+
+<section>
+  <h2>Where this fits</h2>
+  <div class="plan-strip">
+    <div class="plan-step"><span class="num">095</span>Skeletons</div>
+    <div class="plan-step current"><span class="num">096</span>Selective prefetch</div>
+  </div>
+  <p><strong>What came before:</strong> the TanStack Query setup with the <code>queryKeys</code> registry (<code>client/src/api/queryKeys.ts</code>). Prefetching reuses those keys, so a prefetched entry is exactly what the page reads.</p>
+  <p><strong>Mental model:</strong> Turbo's link prefetch on hover, but chosen per link rather than turned on globally.</p>
+</section>
+
+<section>
+  <h2>What you're building</h2>
+  <div class="artifact-list">
+    <div class="artifact"><div class="name"><span class="kind hook">hook</span>A small prefetch-on-intent hook</div>
+      <div class="role">Given a query (key and fetcher), it returns handlers for <code>onPointerEnter</code> and <code>onFocus</code> that call <code>queryClient.prefetchQuery</code> once. It does nothing while fresh data is cached, and it skips touch devices, where hover means the tap has already happened. The query definitions should be shared with the read hooks (<code>usePlant</code>, <code>useSpecies</code>), so the key and fetcher live in one place.</div></div>
+    <div class="artifact"><div class="name"><span class="kind extend">extend</span>The chosen surfaces (the whole list)</div>
+      <div class="role">
+        <ul>
+          <li><strong>Plant detail</strong> from a plant Row (Today, House list) and from RoomCard plant links. This loads <code>plants.detail(id)</code>; care logs stay on demand.</li>
+          <li><strong>Species detail</strong> from an Encyclopedia card, <em>only when it can't call Perenual</em>. <code>GET /species/:id</code> runs <code>refresh_if_stale!</code> (<code>species_controller.rb:14</code>), and that spends quota on any stale API-sourced species. Either prefetch only species that won't refresh (seed species never do: species doc §5), or drop this surface. Don't add a "no refresh" query flag just to make prefetch possible.</li>
+          <li><strong>The adjacent journal months</strong> in the calendar view: previous and next <code>useJournalCalendar</code> ranges, after the current month settles.</li>
+        </ul>
+      </div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requirements</h2>
+  <ol>
+    <li><strong>Only the listed surfaces prefetch.</strong> Adding one later means adding to this list on purpose.</li>
+    <li><strong>Nothing that can spend Perenual quota is prefetched.</strong></li>
+    <li><strong>A prefetch is invisible:</strong> no spinners, no errors shown, no retries beyond the default.</li>
+    <li><strong>No duplicate requests.</strong> Hovering the same link twice, or hovering then clicking, makes one request.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Acceptance criteria</h2>
+  <div class="criterion"><div class="box"></div><span>Hover a plant row, wait, then click. The network log shows the detail request on hover and none on click, and the page renders with no skeleton. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Hovering the same row twice makes one request. <span class="tag">(test)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Opening the journal calendar loads the current month, then the adjacent months. Paging to one of them shows it immediately. <span class="tag">(UI)</span></span></div>
+  <div class="criterion"><div class="box"></div><span>Hovering an Encyclopedia card makes no request that reaches Perenual (check the API log). <span class="tag">(data)</span></span></div>
+  <div class="criterion"><div class="box"></div><span><code>/browser-check</code> passes, and the pre-commit gate passes.</span></div>
+</section>
+
+<section>
+  <h2>Design references</h2>
+  <p>No UI change. CLAUDE.md cache-key rules apply: prefetch with the registry keys, never a hand-written array.</p>
+</section>
+
+<section>
+  <h2>React concepts worth looking up</h2>
+  <div class="learn"><strong><code>queryOptions</code>.</strong> TanStack's <code>queryOptions({ queryKey, queryFn })</code> builds one object that both <code>useQuery</code> and <code>prefetchQuery</code> accept. Defining <code>plantQuery(id)</code> once and using it in <code>usePlant</code> and in the prefetch hook is what guarantees the prefetched entry is the one the page reads. A key that differs by one element would prefetch into a cache slot nobody reads, and nothing would error.</div>
+</section>
+
+<section>
+  <h2>Related files</h2>
+  <ul class="file-list">
+    <li>client/src/hooks/usePrefetchOnIntent.ts (or similar) <span class="action">create</span></li>
+    <li>client/src/hooks/usePlants.ts, useSpecies.ts, useJournalCalendar.ts (share query definitions) <span class="action">extend</span></li>
+    <li>client/src/components/plants/Row.tsx, spaces/rooms/RoomCard.tsx, the encyclopedia species card, the journal calendar <span class="action">extend</span></li>
+  </ul>
+  <p style="margin-top:12px">This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section>
+  <h2>Notes &amp; gotchas</h2>
+  <ul>
+    <li><strong>Measure first, if anything is ambiguous.</strong> CLAUDE.md's rule against speculative optimisation applies: if a surface's request is already fast, drop it from the list.</li>
+    <li><strong>Out of scope:</strong> route-level prefetching via loaders, prefetching lists, and prefetching on render.</li>
+    <li>When you're done: run the pre-commit gate from CLAUDE.md, commit on a feature branch, then open a PR.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>
