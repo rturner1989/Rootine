@@ -4,7 +4,10 @@ require 'test_helper'
 
 # rubocop:disable-next Rails/SkipsModelValidations -- update_columns seeds calculated schedule values directly so tests don't have to round-trip through Plant#calculate_schedule
 class CareScheduleTest < ActiveSupport::TestCase
+  # Noon keeps every "N days ago" anchor and Date.current on the same
+  # calendar day for the whole test, however close the run is to midnight.
   setup do
+    travel_to Time.current.noon
     @john = users(:john)
     @jane = users(:jane)
     @spike = plants(:spike) # carries no care fixtures — schedule set per test

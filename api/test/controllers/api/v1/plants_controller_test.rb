@@ -418,4 +418,19 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal species(:monstera), @plant.reload.species
     assert_not_equal 'Renamed', @plant.nickname
   end
+
+  test 'cannot update another users plant' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(users(:jane)), params: { plant: { nickname: 'Stolen' } }, as: :json
+
+    assert_response :not_found
+    assert_equal 'Sir Plantalot', @plant.reload.nickname
+  end
+
+  test 'cannot destroy another users plant' do
+    assert_no_difference('Plant.count') do
+      delete api_v1_plant_path(@plant), headers: auth_headers(users(:jane)), as: :json
+    end
+
+    assert_response :not_found
+  end
 end

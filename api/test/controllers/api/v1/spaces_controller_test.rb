@@ -112,4 +112,23 @@ class Api::V1::SpacesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_not_equal original_days, plant.reload.calculated_watering_days
   end
+
+  test 'cannot update another users space' do
+    other_space = spaces(:janes_kitchen)
+
+    patch api_v1_space_path(other_space), headers: auth_headers(@user), params: { space: { name: 'Mine now' } }, as: :json
+
+    assert_response :not_found
+    assert_equal 'Kitchen', other_space.reload.name
+  end
+
+  test 'cannot destroy another users space' do
+    other_space = spaces(:janes_kitchen)
+
+    assert_no_difference('Space.count') do
+      delete api_v1_space_path(other_space), headers: auth_headers(@user), as: :json
+    end
+
+    assert_response :not_found
+  end
 end
