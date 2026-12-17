@@ -85,3 +85,38 @@ describe('clearing a care-due notification refreshes the bell', () => {
     invalidatesNotifications(useUpdatePlant, [], { id: 1, space_id: 2, last_watered_at: '2026-09-11' }),
   )
 })
+
+// The server destroys a deleted plant's notifications, journal entries and
+// photos with it; without these invalidations the bell, the journal and the
+// photos grid keep rendering rows that point at a plant that no longer exists.
+describe('deleting a plant leaves nothing stale on screen', () => {
+  it.each([
+    ['the notifications drawer', ['notifications']],
+    ['the journal', ['journal']],
+    ['the photos grid', ['photos']],
+  ])('useDeletePlant refreshes %s', async (_surface, queryKey) => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useDeletePlant(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync(1)
+    })
+
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))
+  })
+})
+
+// House's per-room plant counts live under ['spaces'], so a plant moved
+// between rooms leaves both counts stale until that cache is invalidated.
+describe('moving a plant refreshes the room counts', () => {
+  it('useUpdatePlant — invalidates the spaces cache', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdatePlant(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: 1, space_id: 2 })
+    })
+
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['spaces'] })))
+  })
+})

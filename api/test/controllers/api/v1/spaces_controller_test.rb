@@ -2,6 +2,7 @@
 
 require 'test_helper'
 
+# rubocop:disable-next Rails/SkipsModelValidations -- update_columns ages an anchor past the 12-month bound, which a validated save would refuse
 class Api::V1::SpacesControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:john)
@@ -96,5 +97,19 @@ class Api::V1::SpacesControllerTest < ActionDispatch::IntegrationTest
       as: :json
 
     assert_response :not_found
+  end
+
+  test 'update env reschedules a plant whose anchor has aged past 12 months' do
+    plant = plants(:sir_plantalot)
+    plant.update_columns(last_watered_at: 13.months.ago)
+    original_days = plant.calculated_watering_days
+
+    patch api_v1_space_path(@space),
+      headers: auth_headers(@user),
+      params: { space: { light_level: 'bright', temperature_level: 'warm' } },
+      as: :json
+
+    assert_response :ok
+    assert_not_equal original_days, plant.reload.calculated_watering_days
   end
 end
