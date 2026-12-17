@@ -55,7 +55,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
   - PageHeader's slots already matched mockup 24, keeping Me consistent with Today, House and Plant Detail (commit cb0e148).
   - Log out matches the sidebar rail rather than competing with the danger zone, and is the mobile logout (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).
   - Care logs take the mockup's Rescues slot, since rescues don't exist (`StatStrip.tsx:20`).
-  - Showing the care streak rather than the visit streak: Reason not recorded.
+  - Showing the care streak rather than the visit streak is deliberate: Me's stat strip measures how you look after your plants, while Today's ring rewards showing up (confirmed 2026-12-17).
 
 ### 4.3 Intent card is read-only
 
@@ -167,9 +167,9 @@ All authenticated, scoped to `current_user`. Each success returns the profile be
 
 ## 9. Known gaps
 
-- **Bare "Streak" label.** Me shows the care streak as "Streak", the ambiguity PR #96 fixed on Today by renaming its ring "Day streak" (`StatStrip.tsx:29`).
+- **Bare "Streak" label.** Me shows the care streak as "Streak", the ambiguity PR #96 fixed on Today by renaming its ring "Day streak" (`StatStrip.tsx:29`). Decided follow-up (Rob, 2026-12-17): relabel it "Care streak" so the two don't read as the same number.
 - **Half-saved edit.** If the avatar upload fails after the profile PATCH succeeds, the dialog shows "Couldn't save your profile" though name and email did save (`EditProfileDialog.tsx:76`).
-- **Location can't be changed or cleared.** The Today doc records that changing it "lives on Me" (Today doc §4.6, confirmed 2026-12-17), but Me has no location control, and Today's button disappears once one is saved.
+- **Location can't be changed or cleared.** Me has no location control, and Today's button disappears once one is saved. Decided fix (Rob, 2026-12-17): a location row on Me (use my location / clear). Planned, not built.
 - **`timezone` is never written.** It's permitted, but no client sends it; all 3,766 local users are `UTC`. The plan listed it under Profile.
 - **Comment drift:**
   - `user.rb:51` says intent drives Today, notifications and the species filter. Nothing reads it after onboarding (§4.3).
