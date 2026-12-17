@@ -1,5 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
+import { nodeList } from '../../../utils/nodeList'
 import Medallion from '../Medallion'
 
 const MEDALLION_TEXT = { '404': '404', '500': '!' } as const
@@ -41,7 +42,7 @@ export default function ErrorState({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const actionList = Array.isArray(actions) ? actions.filter(Boolean) : actions ? [actions] : []
+  const actionList = nodeList(actions)
 
   return (
     <div

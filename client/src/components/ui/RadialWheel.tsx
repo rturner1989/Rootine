@@ -114,6 +114,12 @@ type SpokeProps = {
   spokeRef: (node: HTMLButtonElement | null) => void
 }
 
+function spokeStateClass({ isDisabled, isTapped }: { isDisabled: boolean; isTapped: boolean }): string {
+  if (isDisabled) return 'bg-paper-deep text-ink-softer border border-paper-edge/50 opacity-50 cursor-not-allowed'
+  if (isTapped) return 'bg-mint text-emerald-deep border-2 border-leaf shadow-warm-md scale-110'
+  return 'bg-paper text-ink shadow-warm-sm border border-paper-edge/50 cursor-pointer hover:bg-mint hover:border-emerald/30 hover:shadow-warm-md'
+}
+
 function Spoke({
   spoke,
   target,
@@ -187,13 +193,7 @@ function Spoke({
                 ease: 'easeOut' as const,
               }
         }
-        className={`pointer-events-auto rounded-full flex flex-col items-center justify-center gap-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40 ${
-          isDisabled
-            ? 'bg-paper-deep text-ink-softer border border-paper-edge/50 opacity-50 cursor-not-allowed'
-            : isTapped
-              ? 'bg-mint text-emerald-deep border-2 border-leaf shadow-warm-md scale-110'
-              : 'bg-paper text-ink shadow-warm-sm border border-paper-edge/50 cursor-pointer hover:bg-mint hover:border-emerald/30 hover:shadow-warm-md'
-        }`}
+        className={`pointer-events-auto rounded-full flex flex-col items-center justify-center gap-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40 ${spokeStateClass({ isDisabled, isTapped })}`}
         style={{
           width: dimensions.spoke,
           height: dimensions.spoke,

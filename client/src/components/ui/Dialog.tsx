@@ -50,6 +50,12 @@ const rightDrawerMotion = {
   transition: { duration: 0.28, ease: [0.33, 1, 0.68, 1] as const },
 }
 
+function cardMotionFor({ isRight, isMobile }: { isRight: boolean; isMobile: boolean }) {
+  if (isRight) return rightDrawerMotion
+  if (isMobile) return mobileCardMotion
+  return desktopCardMotion
+}
+
 function isMobileViewport(): boolean {
   if (typeof window === 'undefined') return false
   return window.matchMedia('(max-width: 1023px)').matches
@@ -105,7 +111,7 @@ export default function Dialog({
   const dragControls = useDragControls()
   const isMobile = isMobileViewport()
   const shouldReduceMotion = useReducedMotion()
-  const baseMotion = isRight ? rightDrawerMotion : isMobile ? mobileCardMotion : desktopCardMotion
+  const baseMotion = cardMotionFor({ isRight, isMobile })
   const cardMotion = shouldReduceMotion ? { ...baseMotion, transition: { duration: 0 } } : baseMotion
   const allowDrag = !isRight && isMobile
 
