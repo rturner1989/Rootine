@@ -35,7 +35,11 @@ export default function Accordion({
   const displayName = formatSpaceName(space.name)
 
   return (
-    <div>
+    <div
+      id={`space-${space.id}`}
+      tabIndex={-1}
+      className="focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald/40"
+    >
       <div className="relative">
         <Action
           variant="unstyled"

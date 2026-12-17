@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
@@ -131,5 +132,31 @@ describe('dialogs', () => {
     } finally {
       consoleError.mockRestore()
     }
+  })
+})
+
+describe('restoring an archived space', () => {
+  afterEach(() => mockedRequest.mockReset())
+
+  it('moves focus to the restored space once it is back in the list', async () => {
+    const study = { ...LIVING_ROOM, id: 2, name: 'Study', archived_at: '2026-02-01T00:00:00Z' }
+    let restored = false
+    mockedRequest.mockImplementation(async (url, _schema, init) => {
+      const path = String(url)
+      if (path === '/api/v1/spaces/2/archive' && init?.method === 'DELETE') {
+        restored = true
+        return { ...study, archived_at: null }
+      }
+      if (path === '/api/v1/spaces') return restored ? [LIVING_ROOM, { ...study, archived_at: null }] : [LIVING_ROOM]
+      if (path === '/api/v1/spaces?scope=archived') return restored ? [] : [study]
+      if (path === '/api/v1/plants') return []
+      return new Promise(() => {})
+    })
+    renderHouse()
+
+    await userEvent.click(await screen.findByRole('button', { name: /1 archived space/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Restore Study' }))
+
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('id', 'space-2'))
   })
 })
