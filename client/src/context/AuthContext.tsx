@@ -7,6 +7,7 @@ import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { authResponseSchema, tokenResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
+import { browserTimeZone } from '../utils/dateInput'
 
 type ProfileUpdate = Partial<
   Pick<
@@ -106,6 +107,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const seedProfile = useCallback((profile: User | null) => writeProfile(queryClient, profile), [queryClient])
 
+  // The server's "today" is the profile's timezone, so it follows the browser
+  // the user is signed in on. Awaited so the first dashboard is already in
+  // the right zone. A failed save keeps the stored zone until the next
+  // sign-in rather than failing the sign-in itself.
+  const syncTimeZone = useCallback(
+    async (profile: User) => {
+      const timeZone = browserTimeZone()
+      if (!timeZone || profile.timezone === timeZone) return
+
+      try {
+        seedProfile(
+          await request('/api/v1/profile', userSchema, {
+            method: 'PATCH',
+            body: JSON.stringify({ user: { timezone: timeZone } }),
+          }),
+        )
+      } catch {
+        // The stored zone stands; see above.
+      }
+    },
+    [seedProfile],
+  )
+
   const refreshToken = useCallback(async () => {
     try {
       const response = await fetch('/api/v1/token', {
@@ -134,7 +158,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
       if (profileResponse.ok) {
-        seedProfile(parseBootstrapResponse(userSchema, 'userSchema', '/api/v1/profile', await profileResponse.json()))
+        const profile = parseBootstrapResponse(userSchema, 'userSchema', '/api/v1/profile', await profileResponse.json())
+        seedProfile(profile)
+        await syncTimeZone(profile)
         return true
       }
 
@@ -152,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionHint(false)
       return false
     }
-  }, [seedProfile])
+  }, [seedProfile, syncTimeZone])
 
   useEffect(() => {
     if (!hasSessionHint()) {
@@ -171,9 +197,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(data.access_token)
       seedProfile(data.user)
       setSessionHint(true)
+      await syncTimeZone(data.user)
       return data.user
     },
-    [seedProfile],
+    [seedProfile, syncTimeZone],
   )
 
   const register = useCallback(
@@ -187,9 +214,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(data.access_token)
       seedProfile(data.user)
       setSessionHint(true)
+      await syncTimeZone(data.user)
       return data.user
     },
-    [seedProfile],
+    [seedProfile, syncTimeZone],
   )
 
   const markOnboarded = useCallback(async () => {
