@@ -36,16 +36,23 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **The server owns the business logic** — schedule maths lives only in the Rails models. The client reads computed fields via `as_json` and never re-derives them, so the two can't silently drift.
 - **Custom JWT auth** — a short-lived access token held in memory plus a refresh token in an httpOnly cookie, with server-side revocation.
 - **Typed to the boundary** — the client is TypeScript under `strict`, with Zod schemas parsing every API response. Field names mirror `as_json` exactly rather than being transformed, so a Rails change that breaks the contract throws at the boundary with the offending value instead of surfacing as an undefined three components away.
-- **Considered React data layer** — TanStack Query with a single source-of-truth query-key registry and deliberate cache-invalidation rules per mutation.
-- **CI gate on every PR** — RuboCop, Brakeman, Bundler Audit, Biome, `tsc`, Minitest, Vitest, and Playwright.
+- **Considered React data layer** — TanStack Query with a single source-of-truth query-key registry and deliberate cache-invalidation rules per mutation. Memoisation is left to the React Compiler; hand-written `useMemo`/`useCallback` need a measured reason.
+- **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
+- **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
+  - eleven GritQL plugins for Biome (registry-only query keys, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, and more);
+  - seven custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards);
+  - a test-layout check (tests mirror `src/`, never colocated);
+  - a React Compiler bail-out check;
+  - a comment check (no comments inside multi-line constructs, no ticket references, banners or unowned TODOs).
+- **CI gate on every PR** — RuboCop, Brakeman, Bundler Audit, Biome, `tsc`, `npm audit`, Minitest, Vitest and Playwright, rolled up into one required `api-ci-passed` and `client-ci-passed` check per workflow, plus a `pr-hygiene` check on the PR itself (required sections, no AI attribution).
 
 ## Stack
 
 - **Backend** — Rails 8 (API-only), PostgreSQL 17, Redis, Sidekiq, custom JWT auth
-- **Frontend** — React 19, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome
+- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24)
 - **Tests** — Minitest + fixtures (API), Vitest + Playwright (client)
 - **External** — Perenual API for species data (cached, 100/day free tier)
-- **Dev** — Docker Compose, host UID/GID volume mounts
+- **Dev** — Docker Compose, host UID/GID volume mounts, lefthook pre-commit hooks
 
 ## Quick start
 
@@ -63,12 +70,22 @@ docker compose up
 
 Web client at `http://localhost:5173`, API at `http://localhost:3000`.
 
+After pulling changes that touch `client/package.json` or its lockfile, reinstall the client's dependencies into the container volume:
+
+```bash
+./scripts/npm_install.sh
+```
+
+A `Gemfile.lock` change needs a rebuild instead, because gems are baked into the image: `docker compose build api sidekiq && docker compose up -d api sidekiq`.
+
+The pre-commit hook (lefthook) runs Biome, the test-layout and comment checks, and RuboCop on staged files. Install it once per clone with `cd client && npx lefthook install`.
+
 ## Scripts
 
 | Script | Purpose |
 |---|---|
 | `./scripts/install.sh` | One-shot setup — generates `.env`, builds, migrates, seeds |
-| `./scripts/lint.sh` | Auto-fix lint (RuboCop, Brakeman, Bundler Audit, Biome) |
+| `./scripts/lint.sh` | Lint and auto-fix (`--write`, the default). `--check` reports without writing and runs exactly what CI runs: RuboCop with the custom cops, Brakeman, Bundler Audit, Biome with the GritQL rules, the test-layout, React Compiler and comment checks, `tsc` and `npm audit` |
 | `./scripts/run_tests.sh [api\|client]` | Run test suite |
 | `./scripts/reset_db.sh` | Drop, create, migrate, seed |
 | `./scripts/console.sh` | Rails console |
@@ -87,9 +104,46 @@ scripts/       Docker dev helpers
 CLAUDE.md      AI collaboration instructions (project + code style)
 ```
 
+## Deploying
+
+There's no production image yet; that's the next infrastructure ticket. Whatever hosts it needs the following.
+
+**Environment variables** (beyond the database, Redis, `JWT_SECRET` and `PERENUAL_API_KEY` in `.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `FORCE_SSL` | `true` behind a TLS-terminating proxy: turns on `force_ssl`/`assume_ssl` and marks the refresh cookie `secure`. Off by default for VPN/Tailscale access. |
+| `CORS_ORIGINS` | Comma-separated origins allowed to call the API (the web client's URL). |
+| `SIDEKIQ_WEB_USERNAME` / `SIDEKIQ_WEB_PASSWORD` | HTTP Basic credentials for `/sidekiq`. Outside development the dashboard is only mounted when both are set. |
+
+**On each deploy:** run migrations (`bin/rails db:migrate`) and ship the API and client together; the client validates every response, so a mismatched pair fails loudly.
+
+**Once, after the migration that adds `species.image_source_url`:** run `bin/rails species:copy_images` to copy existing Perenual images into Active Storage (Perenual's image links expire).
+
+**Sidekiq must run with its cron schedule** (`api/config/schedule.yml`, UTC):
+
+| Job | When | What |
+|---|---|---|
+| `NotificationsSweeperJob` | 07:00 | Care-due notifications and daily achievements (plant anniversaries), judged in each user's zone |
+| `NotificationsPurgeJob` | 03:30 | Deletes notifications read more than 90 days ago |
+| `TokensPurgeJob` | 03:45 | Deletes expired, revoked or used refresh and password-reset tokens after 30 days |
+
+Still open before a public deployment: `trusted_proxies` (rate limiting behind a proxy), the Action Cable allowed origins, and refresh-token rotation.
+
+## Contributing
+
+Conventions live in [`CLAUDE.md`](CLAUDE.md) and are largely enforced by the linters above. PRs use the template in `.github/pull_request_template.md` (Summary, Screenshots, Test plan) and need the three required checks to pass. `main` is protected: merge commits only, no force pushes.
+
 ## Status
 
-Work in progress. Backend is feature-rich and fully tested; the frontend is well underway — onboarding, care scheduling, journal, notifications, achievements, and the species encyclopedia (with space-aware recommendations) all shipped, and the client is now fully TypeScript. A public beta is the next milestone.
+Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript.
+
+A baseline pass has just landed: the bugs and gaps found while documenting every shipped feature are fixed, and the standards above are enforced in CI. Next up:
+- a desktop-only layout with a rail sidebar (the web app targets 1024px and up; mobile will be a separate app);
+- a clickable design prototype;
+- the remaining Phase 1 features.
+
+A public beta follows.
 
 ## License
 
