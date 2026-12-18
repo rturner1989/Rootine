@@ -23,6 +23,14 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, json['stats']['total_spaces']
   end
 
+  test 'total_spaces leaves out archived spaces' do
+    @user.spaces.create!(name: 'Old shed', archived_at: 1.day.ago)
+
+    get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+
+    assert_equal 2, response.parsed_body['stats']['total_spaces']
+  end
+
   test 'returns streak with current + longest fields' do
     get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
 
@@ -113,5 +121,27 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
       assert_includes json['plants_needing_water'].pluck('nickname'), plant.nickname
       assert_includes json['tasks'].pluck('id'), "plant-#{plant.id}-water"
     end
+  end
+
+  test "today is the user's calendar day, not the server's" do
+    @user.update!(timezone: 'Pacific/Auckland')
+
+    travel_to Time.utc(2026, 6, 10, 13, 0) do
+      get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+
+      assert_equal '2026-06-11', response.parsed_body['tasks_by_day'].keys.first
+    end
+  end
+
+  test "the login streak ticks over at the user's midnight" do
+    @user.update!(timezone: 'Pacific/Auckland')
+    @user.update_columns(last_login_on: Date.new(2026, 6, 10), current_login_streak_days: 3)
+
+    travel_to Time.utc(2026, 6, 10, 13, 0) do
+      get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+    end
+
+    assert_equal Date.new(2026, 6, 11), @user.reload.last_login_on
+    assert_equal 4, @user.current_login_streak_days
   end
 end

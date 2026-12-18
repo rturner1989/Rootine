@@ -46,6 +46,7 @@ class Plant < ApplicationRecord
   DUE_TODAY = 'due_today'
   SCHEDULED = 'scheduled'
   ANCHOR_LOOKBACK = 12.months
+  ANNIVERSARY_DAYS = [30, 100].freeze
 
   # --- Scopes ---
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
@@ -173,6 +174,23 @@ class Plant < ApplicationRecord
     upcoming_due_dates(next_on, interval, from, to)
   end
 
+  # The latest milestone reached by `on`: day 30, day 100, then every year,
+  # counted from when the plant was acquired. Latest rather than exact-day,
+  # so a missed sweep catches up the next day; `day_count` is the milestone's
+  # key, so each one is still earned once.
+  def anniversary(on: Date.current)
+    start_on = acquired_at || created_at.to_date
+    years = on.year - start_on.year
+    years -= 1 if start_on + years.years > on
+
+    milestones = ANNIVERSARY_DAYS.map { |days| [start_on + days, nil] }
+    milestones << [start_on + years.years, years] if years.positive?
+    reached_on, year_count = milestones.select { |milestone_on, _| milestone_on <= on }.max_by(&:first)
+    return nil unless reached_on
+
+    { day_count: (reached_on - start_on).to_i, years: year_count }.compact
+  end
+
   def as_json(_options = {})
     {
       id: id,
@@ -195,16 +213,19 @@ class Plant < ApplicationRecord
   end
 
   # --- Private ---
+  # State and label describe the task as it stands today, whichever day is
+  # being previewed: a future day's list holds what is already overdue, what
+  # is due today, and what comes due by then, and only the middle group is
+  # "Due today".
   private def build_task(kind:, due_on:, target_date:)
     today = Date.current
-    days_overdue_today = (today - due_on).to_i
-    state = days_overdue_today.positive? ? OVERDUE : DUE_TODAY
-    label = if days_overdue_today.positive?
-      "#{days_overdue_today} #{'day'.pluralize(days_overdue_today)} overdue"
-    elsif due_on == today
-      'Due today'
+    days_overdue = (today - due_on).to_i
+    state, label = if days_overdue.positive?
+      [OVERDUE, "#{days_overdue} #{'day'.pluralize(days_overdue)} overdue"]
+    elsif days_overdue.zero?
+      [DUE_TODAY, 'Due today']
     else
-      due_on.strftime('Due %a %-d %b')
+      [SCHEDULED, due_on.strftime('Due %a %-d %b')]
     end
 
     {

@@ -127,6 +127,7 @@ class User < ApplicationRecord
   validate :password_composition, if: -> { password.present? }
   validate :password_not_common, if: -> { password.present? }
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }
+  validate :timezone_must_exist, if: :will_save_change_to_timezone?
 
   # --- Callbacks ---
   before_save :downcase_email
@@ -230,6 +231,10 @@ class User < ApplicationRecord
     current_login_streak_days
   end
 
+  def time_zone
+    ActiveSupport::TimeZone[timezone.to_s] || Time.zone_default
+  end
+
   def weather_location
     if latitude.present? && longitude.present?
       { latitude: latitude.to_f, longitude: longitude.to_f, label: location_label.presence || 'Your location' }
@@ -331,6 +336,12 @@ class User < ApplicationRecord
   private def password_composition
     errors.add(:password, :missing_letter) unless password.match?(/[A-Za-z]/)
     errors.add(:password, :missing_digit) unless password.match?(/\d/)
+  end
+
+  # Accepts any IANA name tzinfo knows (what browsers report), plus Rails'
+  # own zone names.
+  private def timezone_must_exist
+    errors.add(:timezone, :invalid) unless ActiveSupport::TimeZone[timezone.to_s]
   end
 
   private def password_not_common
