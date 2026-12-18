@@ -10,6 +10,7 @@
   "latitude": 51.5072,
   "longitude": -0.1276,
   "location_label": "London",
+  "location_is_default": false,
   "notify_care_reminders": false,
   "notify_achievements": true,
   "joined_on": "2026-05-11",
