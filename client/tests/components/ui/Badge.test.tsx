@@ -63,9 +63,10 @@ describe('Badge', () => {
     })
 
     it('falls back to neutral soft for an unknown scheme/variant combo', () => {
+      // 'nonsense' is deliberately outside Badge's scheme union, proving an
+      // unrecognised value falls back to neutral soft.
       render(
-        // @ts-expect-error — 'nonsense' is deliberately outside Badge's scheme
-        // union, proving an unrecognised value falls back to neutral soft.
+        // @ts-expect-error
         <Badge scheme="nonsense" variant="soft">
           X
         </Badge>,

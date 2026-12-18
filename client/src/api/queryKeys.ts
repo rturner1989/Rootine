@@ -11,6 +11,13 @@
 //
 // Keys stay flat array tuples per the project cache-key convention — the
 // nesting here is in the registry, never in the key itself.
+//
+// Prefix choices that matter:
+//   dashboard.forDate   Today reads the undated key; the week calendar passes a date
+//   plants.list         space-scoped list sits under the `plants` prefix, so
+//                       invalidateQueries(plants.all) still cascades to it
+//   plants.careLogs     nested under the plant, so invalidating one plant
+//                       cascades to its logs
 export const queryKeys = {
   profile: ['profile'],
   weather: ['weather'],
@@ -18,17 +25,13 @@ export const queryKeys = {
 
   dashboard: {
     all: ['dashboard'],
-    // Today reads the undated key; the week calendar passes a date.
     forDate: (date?: string | null) => (date ? ['dashboard', date] : ['dashboard']),
   },
 
   plants: {
     all: ['plants'],
-    // Space-scoped list keys off the whole `all` prefix, so a plant
-    // mutation's invalidateQueries(plants.all) still cascades to it.
     list: (spaceId?: number | null) => (spaceId ? ['plants', { spaceId }] : ['plants']),
     detail: (id: number) => ['plants', id],
-    // Nested under the plant so invalidating one cascades to its logs.
     careLogs: (plantId: number, careType?: string) => ['plants', plantId, 'careLogs', careType],
   },
 

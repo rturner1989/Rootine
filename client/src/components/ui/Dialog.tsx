@@ -73,14 +73,14 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
 
 export type DialogPlacement = 'center' | 'right'
 
+// children are Card.Header / Card.Body / Card.Footer directly: Dialog IS a
+// Card, so consumers never wrap them in another one.
 export type DialogProps = {
   open: boolean
   onClose?: () => void
   title?: string
   ariaLabelledBy?: string
   ariaDescribedBy?: string
-  // Card.Header / Card.Body / Card.Footer land here as direct children —
-  // Dialog IS a Card, consumers never wrap them in another one.
   children?: ReactNode
   className?: string
   placement?: DialogPlacement

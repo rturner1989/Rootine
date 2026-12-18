@@ -68,9 +68,10 @@ describe('buildCalendarGrid', () => {
   })
 
   it('attaches deduped logged dots in DOT_KINDS order, not event order', () => {
+    // The second water event is a duplicate and collapses into one dot.
     const events: CalendarEvent[] = [
       { occurred_at: '2025-09-10T09:00:00', kind: 'water' },
-      { occurred_at: '2025-09-10T18:00:00', kind: 'water' }, // duplicate → one dot
+      { occurred_at: '2025-09-10T18:00:00', kind: 'water' },
       { occurred_at: '2025-09-10T12:00:00', kind: 'photo' },
       { occurred_at: '2025-09-10T20:00:00', kind: 'feed' },
     ]
@@ -98,9 +99,10 @@ describe('buildCalendarGrid', () => {
       scheduledItem({ date: '2025-09-08', kind: 'water', state: 'overdue' }),
     ]
     const weeks = buildCalendarGrid(new Date(2025, 8, 1), { scheduled })
+    // due_today reads as planned, so feed shows as scheduled.
     expect(cell(weeks, '2025-09-12').dots).toEqual([
       { kind: 'water', variant: 'scheduled' },
-      { kind: 'feed', variant: 'scheduled' }, // due_today reads as planned
+      { kind: 'feed', variant: 'scheduled' },
     ])
     expect(cell(weeks, '2025-09-08').dots).toEqual([{ kind: 'water', variant: 'overdue' }])
   })
@@ -144,9 +146,10 @@ describe('groupEventsByDay', () => {
 
 describe('groupScheduledByDay', () => {
   it('overdue wins over scheduled for the same kind on a day', () => {
+    // Two plants share the day: one scheduled, one overdue.
     const byDay = groupScheduledByDay([
       scheduledItem({ date: '2025-09-10', kind: 'water', state: 'scheduled' }),
-      scheduledItem({ date: '2025-09-10', kind: 'water', state: 'overdue' }), // a second plant, overdue
+      scheduledItem({ date: '2025-09-10', kind: 'water', state: 'overdue' }),
     ])
     expect(byDay.get('2025-09-10')?.get('water')).toBe('overdue')
   })

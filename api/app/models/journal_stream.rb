@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 # Read-only aggregation of event-shaped data scattered across CareLog,
-# PlantPhoto, Plant#acquired_at, and Achievement. Drives the Journal
-# Timeline page (TICKET-059).
+# PlantPhoto, Plant#acquired_at, and Achievement. Drives the Journal page.
 #
 # Each source query applies filters at the SQL level so the merge step
 # only sorts already-narrow result sets. Cursor pagination keys on

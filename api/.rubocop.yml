@@ -167,3 +167,6 @@ Plantcare/ForeignKeyInParams:
   Enabled: true
   Include:
     - 'app/controllers/**/*.rb'
+
+Plantcare/CommentStandards:
+  Enabled: true

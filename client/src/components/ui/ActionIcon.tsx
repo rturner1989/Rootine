@@ -3,12 +3,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Action, { type ActionProps } from './Action'
 import Tooltip, { type TooltipPlacement } from './Tooltip'
 
+// overlay is opaque in both states, for controls on top of a photo: every
+// other scheme tints with a translucent hover, which reads as smudged over
+// imagery rather than chrome.
 const HOVER_SCHEMES = {
   neutral: 'bg-ink/[0.04] hover:bg-ink/[0.08] hover:text-ink',
   paper: 'bg-paper-deep hover:bg-mint/60 hover:text-ink',
-  // Every other scheme tints with a translucent hover, which reads as
-  // smudged when the button sits on top of imagery rather than chrome.
-  // Opaque in both states — for controls overlaying a photo.
   overlay: 'bg-paper text-ink hover:bg-paper-deep',
   ink: 'bg-ink/[0.08] hover:bg-ink/[0.12] hover:text-ink',
   warning: 'bg-ink/[0.04] hover:bg-sunshine/20 hover:text-sunshine-deep',
@@ -59,15 +59,13 @@ export default function ActionIcon(props: ActionIconProps) {
   const hoverClasses = HOVER_SCHEMES[scheme] ?? HOVER_SCHEMES.neutral
   const sizeRecipe = SIZES[size] ?? SIZES.sm
 
+  // kwargs spread before aria-label so a caller's own aria-label can't
+  // clobber the canonical accessible name. ref/onClick ride through kwargs
+  // rather than being named here: Action's union types them per
+  // to/href/button branch, and naming them would force one (wrong) type.
   return (
     <Action
       variant="unstyled"
-      // kwargs first so explicit aria-label below wins — callers passing
-      // their own aria-label via kwargs would otherwise clobber the
-      // canonical accessible name. ref/onClick ride through kwargs rather
-      // than being pulled out by name here — Action's union types them
-      // per to/href/button branch, so naming them at this level would force
-      // them back into a single (wrong) type.
       {...kwargs}
       aria-label={label}
       className={`relative group ${sizeRecipe.wrapper} rounded-full text-ink-soft ${hoverClasses} transition-colors flex items-center justify-center cursor-pointer ${className}`}

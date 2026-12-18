@@ -10,6 +10,7 @@ import { afterEach, vi } from 'vitest'
 // breakpoint-sensing code (Dialog's mobile vs desktop variant, useReducedMotion)
 // falls through to the desktop / no-match branch in unit tests.
 if (typeof window !== 'undefined' && !window.matchMedia) {
+  // Cast: the mock doesn't structurally satisfy MediaQueryList's DOM event listener types.
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
@@ -19,7 +20,6 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-    // Cast: the mock object doesn't structurally satisfy MediaQueryList's DOM-level event listener types.
   })) as typeof window.matchMedia
 }
 

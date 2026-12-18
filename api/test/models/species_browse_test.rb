@@ -87,8 +87,6 @@ class SpeciesBrowseTest < ActiveSupport::TestCase
     assert facets[:light].key?('medium')
   end
 
-  # --- space matching ---
-
   def space_with(light:, humidity:)
     # A detached Space instance is enough for fits_space? (reads columns only).
     Space.new(light_level: light, humidity_level: humidity)

@@ -9,8 +9,7 @@ const HEADER_ICON = (
   </span>
 )
 
-// Goals shipping is gated on the per-intent UX work in R10-R13 (see
-// memory `project_goals_exploration.md`). Until that lands the widget
+// Goals wait on the per-intent UX work. Until that lands the widget
 // reads as a deliberate placeholder rather than fabricated stats —
 // previous mock data ("8/30 watering streak") looked authoritative on
 // fresh signup and gave the wrong impression.

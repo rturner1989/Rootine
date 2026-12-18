@@ -40,13 +40,9 @@ class Species < ApplicationRecord
   include PgSearch::Model
   include RemoteImage
 
-  # --- Associations ---
-
   # Deleting a species leaves its plants, just unlinked — matches Plant's
   # `belongs_to :species, optional: true`.
   has_many :plants, dependent: :nullify
-
-  # --- Constants ---
 
   # Below this many distinct growers, aggregates would describe one or two
   # identifiable people rather than a community pattern — suppress entirely.
@@ -94,8 +90,6 @@ class Species < ApplicationRecord
   SEARCH_LOCAL_LIMIT = 10
   SEARCH_RESULTS_LIMIT = 20
 
-  # --- Scopes ---
-
   pg_search_scope :search,
     against: [:common_name, :scientific_name],
     using: {
@@ -105,20 +99,14 @@ class Species < ApplicationRecord
 
   scope :popular, -> { where(popular: true) }
 
-  # --- Validations ---
-
   validates :common_name, presence: true
   validates :watering_frequency_days, presence: true, numericality: { greater_than: 0 }
   validates :personality, presence: true
-
-  # --- Callbacks ---
 
   # A Perenual refresh can change the base frequencies every plant of this
   # species is scheduled from. Plant only recalculates when its own species or
   # space changes, so it has to be told.
   after_update :reschedule_plants, if: -> { saved_change_to_watering_frequency_days? || saved_change_to_feeding_frequency_days? }
-
-  # --- Class methods: catalogue reads ---
 
   def self.popular_payload
     Rails.cache.fetch(POPULAR_CACHE_KEY, expires_in: 1.hour) do
@@ -179,8 +167,6 @@ class Species < ApplicationRecord
       (HUMIDITY_RANK[species.suggested_humidity_level] - HUMIDITY_RANK[space.humidity_level]).abs <= 1
   end
 
-  # --- Class methods: Perenual sourcing ---
-
   # Local catalogue matches first (they carry community data + link by id),
   # then Perenual results so a search reaches beyond what's cached — the
   # browse grid is intentionally the local set, but search spans the whole
@@ -235,8 +221,6 @@ class Species < ApplicationRecord
     )
   end
 
-  # --- Instance methods ---
-
   def refresh_if_stale!(client: PerenualClient.new)
     return self unless external_id.present? && stale_details?
 
@@ -277,6 +261,9 @@ class Species < ApplicationRecord
     Rails.cache.fetch("species:#{id}:community:v1", expires_in: 24.hours) { compute_community_stats }
   end
 
+  # suggested_temperature_level is always 'average': temperature_min/max are
+  # hardiness ranges, not ideal-spot temperatures, so they don't map onto
+  # cool/average/warm. The user adjusts it.
   def as_json(options = {})
     payload = {
       id: id,
@@ -298,8 +285,6 @@ class Species < ApplicationRecord
       care_tips: care_tips,
       image_url: display_image_url,
       suggested_light_level: suggested_light_level,
-      # Species.temperature_min/max are hardiness ranges, not ideal-spot
-      # temperatures — no clean map to cool/average/warm. User adjusts.
       suggested_temperature_level: 'average',
       suggested_humidity_level: suggested_humidity_level,
       plant_levels: Space.level_options
@@ -308,8 +293,6 @@ class Species < ApplicationRecord
     payload[:community] = community_stats if options[:community]
     payload
   end
-
-  # --- Private ---
 
   private def reschedule_plants
     plants.includes(:space, :species).find_each(&:recalculate_schedule!)

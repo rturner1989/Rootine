@@ -6,11 +6,11 @@ import Heading from '../ui/Heading'
 
 type Stat = { label: string; value: string }
 
+// media renders at the top of the card: the Encyclopedia species page fills it
+// with the plant photo so picture and reference text read as one card; Plant
+// Detail leaves it empty.
 export type SpeciesViewProps = {
   species?: Species | null
-  // Optional slot rendered at the top of the card — the Encyclopedia species
-  // page fills it with the plant photo so the picture and the reference text
-  // read as one card; Plant Detail leaves it empty.
   media?: ReactNode
 }
 

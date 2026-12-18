@@ -144,6 +144,19 @@ Code speaks for itself. Comments reinforce, never narrate. A comment must carry 
 
 **Delete on sight:** WHAT-narration, identifier-restatement, task narration (`// for TICKET-013`), diff narration (`// now using X`), banners/dividers/changelogs-in-code, unowned TODOs, multi-paragraph essays.
 
+**Never inside a multi-line construct.** A comment doesn't sit between the entries of an object, array, type, JSX prop list, argument list or Ruby hash. One comment goes above the construct and explains it, with a small ASCII diagram or aligned table when several entries need a word:
+
+```ts
+// Field notes (the rest mirror User#as_json):
+//   latitude / longitude  numbers, never strings
+//   location_label        always a string; the server names the default
+export const userSchema = z.object({ … })
+```
+
+Function and JSX bodies nested inside a construct are ordinary code and keep their own comments. Tool pragmas (`biome-ignore`, `@ts-expect-error`, `rubocop:disable`) stay where the tool needs them.
+
+**Enforced:** `client/scripts/check-comments.mjs` (in `npm run lint`, lefthook and CI) and the `Plantcare/CommentStandards` cop check placement, ticket/PR references, banners and unowned TODOs (`TODO(name)` is fine). Whether a comment carries a real *why* stays a review call: run `/comment-audit` over the diff.
+
 Borderline cases bias toward deletion. Audit your diff's comments before substantive commits.
 
 ### Env boolean flags
@@ -640,7 +653,6 @@ components/wizard/                ← cross-wizard shell
 components/onboarding/
 ├── plants/PlantFormDialog.tsx    ← Step 3-owned
 ├── stakes/StakeRing.tsx          ← Step 5-owned
-├── journal/JournalEntry.tsx      ← Step 6-owned
 ├── intentConfig.ts               ← shared logic config
 └── Step0Welcome.tsx … Step7Done.tsx  ← step components only at root
 ```

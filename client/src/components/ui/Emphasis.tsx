@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 
+// brand (forest → emerald → leaf) is for headings on light surfaces;
+// sunshine (cream → sunshine) is for dark backdrops, where the green
+// gradient lacks contrast (e.g. the forest marketing column).
 const VARIANTS = {
-  // Green axis (forest → emerald → leaf). Default — used inside headings
-  // on light surfaces (auth-body card, future page hero).
   brand: 'bg-[image:var(--gradient-display)]',
-  // Cream → sunshine. For headings on dark backdrops where the green
-  // gradient lacks contrast (e.g. forest marketing column).
   sunshine: 'bg-[image:var(--gradient-sunshine)]',
 } as const
 

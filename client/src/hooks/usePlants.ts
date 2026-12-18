@@ -143,7 +143,7 @@ export function useLogCare(plantId: number | undefined) {
       // Care logs move the streak, care-log count and vitality — all on
       // the Me page's stats.
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-      // Logging care marks the plant's care-due notification read server-side,
+      // Logging care deletes the plant's care-due notification server-side,
       // which arrives on no channel — the bell stays stale without a refetch.
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
     },

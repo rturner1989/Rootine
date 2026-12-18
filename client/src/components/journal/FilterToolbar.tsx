@@ -32,6 +32,8 @@ export default function FilterToolbar({
     (id): id is string => typeof id === 'string',
   )
 
+  // The `as JournalFilters` cast is safe: FilterControl's draft is the generic
+  // FilterDraft shape, but JOURNAL_FILTER_SCHEMA fixes this schema's fields.
   return (
     <FilterControl
       schema={JOURNAL_FILTER_SCHEMA}
@@ -45,9 +47,6 @@ export default function FilterToolbar({
           plants={plants}
           hidePlants={hidePlants}
           hideKinds={hideKinds}
-          // FilterControl's draft is the generic FilterDraft shape — this
-          // schema's concrete fields are fixed by JOURNAL_FILTER_SCHEMA, so
-          // narrowing to JournalFilters here is safe.
           draft={form.draft as JournalFilters}
           toggleValue={form.toggleValue}
           setValue={form.setValue}

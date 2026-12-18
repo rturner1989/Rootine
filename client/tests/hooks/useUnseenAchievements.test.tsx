@@ -17,11 +17,10 @@ vi.mock('../../src/api/client', () => ({
 
 const mockedRequest = vi.mocked(request)
 
-// useUnseenAchievements only reads `user` from useAuth() (for the enabled
-// gate) — the mock omits loading/login/register/logout/... which it never touches.
+// useUnseenAchievements only reads `user` from useAuth(), and only its
+// truthiness (for the enabled gate), so a minimal fixture stands in for the
+// full User and the mock omits loading/login/register/logout/...
 const authState: Pick<ReturnType<typeof useAuth>, 'user'> = {
-  // Only `user`'s truthiness matters here — a minimal fixture stands in for
-  // the full User shape useAuth() actually returns.
   user: { id: 1, email: 'rob@test.com' } as unknown as User,
 }
 vi.mock('../../src/hooks/useAuth', () => ({

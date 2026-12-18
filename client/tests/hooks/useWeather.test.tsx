@@ -26,6 +26,8 @@ describe('useWeather', () => {
   })
 
   it('fetches /api/v1/weather and exposes today + week + locationLabel', async () => {
+    // today.advice is one of OpenMeteoClient#plant_care_advice's fixed set:
+    // scheme 'heat' + temperature 22 matches its "bright day" branch.
     mockedRequest.mockResolvedValue({
       today: {
         scheme: 'heat',
@@ -44,8 +46,6 @@ describe('useWeather', () => {
           temperature: 23,
           rain_probability: 0,
         },
-        // One of OpenMeteoClient#plant_care_advice's fixed set (open_meteo_client.rb:130-139) —
-        // scheme 'heat' + temperature 22 matches its "bright day" branch.
         advice: 'Bright day — outdoor plants will need your help.',
       },
       week: [

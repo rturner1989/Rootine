@@ -18,9 +18,10 @@ type MockMotionProps = {
   [key: string]: unknown
 }
 
+// motion.div keeps the transition duration as an attribute so the
+// orbit-vs-quick reveal is observable.
 vi.mock('motion/react', () => ({
   motion: {
-    // The duration survives as an attribute so the orbit-vs-quick reveal is observable.
     div: ({ children, initial, animate, exit, transition, ...kwargs }: MockMotionProps) => (
       <div data-duration={(transition as { duration?: number } | undefined)?.duration} {...kwargs}>
         {children}

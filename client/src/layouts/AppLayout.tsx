@@ -83,11 +83,12 @@ function slideOffset({ direction, reduceMotion }: PageMotion): number {
 // because with the old page gone a fade-in shows the empty background for a
 // frame. A deeper or shallower move slides into place; a tab switch, or any
 // move with reduced motion on, is an instant swap.
+//
+// exit lasts 0.01s, not 0: in the browser Motion treats a zero duration as
+// unset and falls back to its default, which left the old page lingering ~150ms.
 const pageVariants: Variants = {
   enter: (pageMotion: PageMotion) => ({ x: slideOffset(pageMotion) }),
   present: { x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
-  // 0.01, not 0: in the browser Motion treats a zero duration as unset and
-  // falls back to its default, which left the old page lingering ~150ms.
   exit: { opacity: 0, transition: { duration: 0.01 } },
 }
 

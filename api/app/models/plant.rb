@@ -28,7 +28,6 @@
 #  fk_rails_...  (species_id => species.id)
 #
 class Plant < ApplicationRecord
-  # --- Associations ---
   belongs_to :space, counter_cache: true
   belongs_to :species, optional: true
   has_many :care_logs, dependent: :destroy
@@ -38,7 +37,6 @@ class Plant < ApplicationRecord
 
   delegate :user, to: :space
 
-  # --- Constants ---
   DUE_STATUSES = [:overdue, :due_today].freeze
   WATER_DUE_SOON_DAYS = 2
   FEED_DUE_SOON_DAYS = 3
@@ -48,10 +46,8 @@ class Plant < ApplicationRecord
   ANCHOR_LOOKBACK = 12.months
   ANNIVERSARY_DAYS = [30, 100].freeze
 
-  # --- Scopes ---
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
 
-  # --- Validations ---
   validates :nickname, presence: true
   validate :space_must_be_active, if: :will_save_change_to_space_id?
 
@@ -70,7 +66,6 @@ class Plant < ApplicationRecord
             if: :last_fed_at_changed?
   validates :acquired_at, comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future }, allow_nil: true
 
-  # --- Callbacks ---
   before_save :calculate_schedule, if: :should_recalculate?
   before_create :set_initial_watered_at
   after_create_commit :increment_user_plants_count
@@ -78,7 +73,6 @@ class Plant < ApplicationRecord
   after_update_commit :resolve_care_due_notifications
   after_destroy_commit :decrement_user_plants_count
 
-  # --- Instance methods ---
   # Triggered by Space#after_update when env shifts — the space callback
   # iterates its plants and runs this. Bypasses `should_recalculate?`
   # which only watches Plant's own columns.
@@ -212,7 +206,6 @@ class Plant < ApplicationRecord
     }
   end
 
-  # --- Private ---
   # State and label describe the task as it stands today, whichever day is
   # being previewed: a future day's list holds what is already overdue, what
   # is due today, and what comes due by then, and only the middle group is
