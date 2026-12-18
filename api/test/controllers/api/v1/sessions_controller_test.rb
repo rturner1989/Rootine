@@ -83,8 +83,6 @@ class Api::V1::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :no_content
   end
 
-  # === throttling ===
-
   def attempt_login(email:, password: 'wrong')
     post api_v1_session_path, params: { session: { email: email, password: password } }, as: :json
   end

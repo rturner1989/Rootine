@@ -14,13 +14,12 @@ export default function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
 
+  // A 401 isn't tied to one field, but errorField puts it under email so the
+  // user gets the same red-border + focus treatment as a 422 elsewhere.
   const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({
     action: () => login(email, password),
     successMessage: 'Welcome back!',
     errorMessage: 'Login failed',
-    // Auth failures (401) aren't tied to a single field, but UX-wise we
-    // surface the message under email so the user gets the same red-border
-    // + focus treatment they'd see for a 422 validation error elsewhere.
     errorField: 'email',
     onSuccess: () => navigate('/', { replace: true }),
   })

@@ -10,10 +10,8 @@
 # dispatcher matches kinds to the event and unlocks whatever conditions
 # are met.
 #
-# Forward-compatible with Phase 2/3 expansion (login_reward,
-# streak_reward, battle-pass quest unlocks — see
-# project_login_rewards_idea.md / project_battle_pass_avatars_idea.md
-# memos).
+# Forward-compatible with later reward kinds (login rewards, streak
+# rewards, quest unlocks).
 # == Schema Information
 #
 # Table name: achievements
@@ -43,29 +41,24 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Achievement < ApplicationRecord
-  # --- Associations ---
   belongs_to :user
   belongs_to :source, polymorphic: true, optional: true
 
-  # --- Scopes ---
   scope :recent, -> { order(earned_at: :desc, id: :desc) }
   scope :unseen_splash, -> {
     where(seen_at: nil, kind: AchievementCatalogue.with_surface(:splash).keys)
   }
 
-  # --- Validations ---
   validates :kind, presence: true, inclusion: { in: AchievementCatalogue.kinds }
   validates :earned_at, presence: true
   # Uniqueness is enforced at the DB level via the
-  # index_achievements_on_user_kind_source UNIQUE NULLS NOT DISTINCT
+  # index_achievements_on_user_kind_source_milestone UNIQUE NULLS NOT DISTINCT
   # constraint. unlock! handles the race by rescuing RecordNotUnique
   # and re-fetching the existing row.
 
-  # --- Callbacks ---
   after_create_commit :notify_user
   after_create_commit :broadcast_unlock
 
-  # --- Class methods ---
   # Idempotent unlock — repeat calls for the same (user, kind, source,
   # milestone) are no-ops. Returns the Achievement (newly-created or existing).
   # The DB-level unique constraint catches the race when two callsites
@@ -107,7 +100,6 @@ class Achievement < ApplicationRecord
     end
   end
 
-  # --- Instance methods ---
   def surface
     (AchievementCatalogue.find(kind)&.dig(:surface) || :toast).to_sym
   end
@@ -140,7 +132,6 @@ class Achievement < ApplicationRecord
     }
   end
 
-  # --- Private ---
   # Broadcasts the unlock to the user's AchievementsChannel stream for
   # toast-surface kinds. Splash-surface kinds (login_streak_*) skip the
   # broadcast — the cable subscription isn't ready yet at login time, so

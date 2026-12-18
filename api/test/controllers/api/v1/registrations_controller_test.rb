@@ -83,8 +83,6 @@ class Api::V1::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_includes json['errors']['onboarding_intent'], 'is not included in the list'
   end
 
-  # === throttling ===
-
   def register(email)
     post api_v1_registration_path, params: {
       user: { email: email, name: 'Signup', password: 'greenthumb99', password_confirmation: 'greenthumb99' }

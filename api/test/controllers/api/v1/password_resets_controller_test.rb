@@ -8,8 +8,6 @@ class Api::V1::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     ActionMailer::Base.deliveries.clear
   end
 
-  # === create ===
-
   test 'create accepts a known email, creates a token, enqueues the mailer' do
     assert_enqueued_emails 1 do
       assert_difference -> { @user.password_reset_tokens.count }, 1 do
@@ -48,8 +46,6 @@ class Api::V1::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
       as: :json
     assert_response :accepted
   end
-
-  # === update ===
 
   test 'update with a valid token resets the password and consumes the token' do
     raw, record = PasswordResetToken.generate(@user)
@@ -169,8 +165,6 @@ class Api::V1::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     assert session.reload.usable?
     assert other_link.reload.usable?
   end
-
-  # === throttling (Rack::Attack) ===
 
   test 'create throttles to 10 POSTs per hour per IP and responds 429 with a JSON body' do
     with_throttling do

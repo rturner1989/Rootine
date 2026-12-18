@@ -105,13 +105,13 @@ function HighlightTile({
   const { plant } = tile
   const handlePlantTile = plant ? () => onPlantTileClick(plant) : null
 
+  // buildTiles sets exactly one of plant/onClick/to per tile, so `to` is only
+  // ever read when handlePlantTile is null; the `as To` reflects that runtime
+  // guarantee, and Action's own hasTo() check still dispatches on the real
+  // (possibly undefined) value.
   return (
     <Action
       variant="unstyled"
-      // buildTiles sets exactly one of plant/onClick/to per tile, so `to`
-      // is only ever read here when handlePlantTile is null — the `as To`
-      // reflects that runtime guarantee; Action's own hasTo() check still
-      // dispatches on the real (possibly undefined) value.
       to={(handlePlantTile ? undefined : tile.to) as To}
       onClick={handlePlantTile ?? tile.onClick}
       className="w-full flex items-center gap-3 px-3.5 py-3 rounded-md bg-paper shadow-warm-sm hover:shadow-warm-md hover:-translate-y-px transition-all text-left"

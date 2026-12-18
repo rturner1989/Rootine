@@ -16,6 +16,9 @@ function makeWrapper() {
 
 // speciesSchema requires the full Species#as_json field set.
 function speciesFixture(overrides: Partial<Species> = {}): Species {
+  // temperature_min/max: BigDecimal columns render as strings ("15.0"), not
+  // numbers (see Species#as_json). Real values, not null, so this exercises
+  // the z.string() branch rather than skipping it.
   return {
     id: 1,
     common_name: 'Species',
@@ -24,9 +27,6 @@ function speciesFixture(overrides: Partial<Species> = {}): Species {
     feeding_frequency_days: null,
     light_requirement: null,
     humidity_preference: null,
-    // BigDecimal columns render as strings ("15.0"), not numbers — see
-    // Species#as_json. Real values here, not null, so this exercises
-    // the z.string() branch rather than skipping it.
     temperature_min: '15.0',
     temperature_max: '25.0',
     toxicity: null,

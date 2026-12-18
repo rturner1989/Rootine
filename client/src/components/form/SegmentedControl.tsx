@@ -103,12 +103,12 @@ export default function SegmentedControl({
           {label}
         </span>
       )}
+      {/* A visible label may be JSX (an icon beside the text), which String()
+          turns into "[object Object]"; point at its text instead. */}
       <div
         className={trackClass}
         style={trackStyle}
         role="radiogroup"
-        // A visible label may be JSX (an icon beside the text), which String()
-        // turns into "[object Object]"; point at its text instead.
         aria-labelledby={showLabel ? labelId : undefined}
         aria-label={showLabel || typeof label !== 'string' ? undefined : label}
       >

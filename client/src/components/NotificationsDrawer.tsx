@@ -110,16 +110,16 @@ function NotificationGroup({ group, items, count, onViewAll, onClose, capped }: 
     </>
   )
 
+  // initial={{ opacity: 0 }}: sibling groups leave on expand and return on
+  // collapse; without an enter state the return pops in at full opacity while
+  // the exit fades. The wrapping AnimatePresence's initial={false} keeps this
+  // from firing when the drawer first opens.
   return (
     <DialogCard
       icon={icon}
       label={group.label}
       badge={badge}
       expanded={!capped}
-      // Sibling groups leave on expand and return on collapse; without an
-      // enter state the return pops in at full opacity while the exit
-      // fades. The wrapping AnimatePresence's own initial={false} keeps
-      // this from firing when the drawer first opens.
       initial={{ opacity: 0 }}
       viewAll={hasHiddenInCapped ? { count: count.total, onClick: onViewAll } : null}
     >
@@ -127,12 +127,12 @@ function NotificationGroup({ group, items, count, onViewAll, onClose, capped }: 
         <AnimatePresence initial={false}>
           {visibleItems.map((notification, index) => {
             const isNewlyRevealed = index >= MAIN_VIEW_CAP
+            // layout="position" counter-scales against the card's layout
+            // animation; without it the grow transform squashes every row
+            // for the length of the expand.
             return (
               <motion.li
                 key={notification.id}
-                // Counter-scales against the card's layout animation —
-                // without it the card's grow transform squashes every row
-                // for the length of the expand.
                 layout="position"
                 initial={isNewlyRevealed ? { opacity: 0, y: 8 } : false}
                 animate={{

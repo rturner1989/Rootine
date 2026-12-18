@@ -33,9 +33,8 @@ export type EntriesProps = {
 }
 
 // The Journal entries surface — one diary seen three ways off a List / Week
-// / Month toggle (TICKET-064 merged the old Timeline + Calendar tabs). List
-// is the infinite logged feed (Timeline); Week + Month are the calendar
-// views (CalendarBody) overlaying scheduled care. This component owns the
+// / Month toggle. List is the infinite logged feed (Timeline); Week + Month
+// are the calendar views (CalendarBody) overlaying scheduled care. This component owns the
 // orchestration — active view + visible period + selected day (local UI
 // state), the windowed events + schedule (server state), the stats-rail open
 // state — and delegates rendering: the toolbar, the per-view body, the shared

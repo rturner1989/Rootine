@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+// metadata is free-form jsonb: AchievementCatalogue#metadata_for varies per kind.
 export const achievementSchema = z.object({
   id: z.number(),
   kind: z.string(),
@@ -7,7 +8,6 @@ export const achievementSchema = z.object({
   emoji: z.string(),
   earned_at: z.string(),
   seen_at: z.string().nullable(),
-  // jsonb, free-form — AchievementCatalogue metadata_for varies per kind.
   metadata: z.record(z.string(), z.unknown()),
 })
 

@@ -206,6 +206,10 @@ function Spoke({
   )
 }
 
+// firstOpenSeen skips the first-open orbit choreography for the quick
+// reveal, so consumers can persist "already seen the orbit" across portal
+// mount cycles. showOrbit draws a purely decorative dashed guide ring at
+// the spoke orbit radius.
 export type RadialWheelProps = {
   size?: RadialWheelSize
   centreLabel?: string
@@ -216,12 +220,7 @@ export type RadialWheelProps = {
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  // When true, skip the first-open orbit choreography and use the
-  // quick-reveal variant immediately. Lets consumers persist
-  // "already-seen-the-orbit" state across portal mount cycles.
   firstOpenSeen?: boolean
-  // Dashed emerald guide ring at the spoke orbit radius — Mockup 22's
-  // wheel-hero decoration. Pure visual, no interaction.
   showOrbit?: boolean
   className?: string
 }

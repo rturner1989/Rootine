@@ -159,6 +159,8 @@ export default function MonthGrid({
 
     const isSelected = cell.key === selectedKey
     const showOverdueBadge = cell.isToday && overdueTodayCount > 0
+    // The `as number` in onKeyDown is safe: only in-month cells reach this
+    // branch, and indexByKey is built from exactly those cells.
     return (
       <li key={cell.key}>
         <button
@@ -174,8 +176,6 @@ export default function MonthGrid({
           aria-expanded={isSelected}
           onClick={(event) => onOpenDay(cell, event.currentTarget)}
           onFocus={() => setActiveKey(cell.key)}
-          // Only in-month cells reach this branch, and indexByKey is built
-          // from exactly those cells, so the lookup always hits.
           onKeyDown={(event) => handleKeyDown(event, indexByKey.get(cell.key) as number)}
           className={`${cellClasses(cell)} h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald ${
             isSelected ? 'ring-2 ring-inset ring-emerald' : ''

@@ -28,12 +28,12 @@ import type { OnboardingIntent } from '../types/user'
 
 const STEP_TILE_PLACEHOLDERS = [1, 2, 3, 4]
 
-// Rendered inside WizardCard rather than in place of the wizard, so the card
-// frame and progress strip hold still while a resumed step's spaces load.
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback
 }
 
+// Rendered inside WizardCard rather than in place of the wizard, so the card
+// frame and progress strip hold still while a resumed step's spaces load.
 function renderStepLoading() {
   return (
     <Skeleton.Region label="Loading your spaces…" className="flex-1 flex flex-col items-center gap-4 min-h-0">

@@ -44,9 +44,10 @@ describe('Quote', () => {
     })
 
     it('falls back to defaults when scheme/size are unknown', () => {
+      // 'unknown'/'huge' are deliberately outside Quote's scheme/size unions,
+      // proving unrecognised values fall back to defaults.
       const { container } = render(
-        // @ts-expect-error — 'unknown'/'huge' are deliberately outside Quote's
-        // scheme/size unions, proving unrecognised values fall back to defaults.
+        // @ts-expect-error
         <Quote scheme="unknown" size="huge">
           Body
         </Quote>,

@@ -5,9 +5,10 @@ import { useId } from 'react'
 import Action from '../ui/Action'
 import Tooltip from '../ui/Tooltip'
 
+//   default  standalone field (mobile drawer): larger touch target, 16px text
+//            so iOS doesn't auto-zoom on focus
+//   compact  sidebar pill, sized to fit the chrome strip alongside nav
 const VARIANTS = {
-  // Default — standalone search field. Larger touch target, paper bg,
-  // 16px text so iOS doesn't auto-zoom on focus. Used in mobile drawer.
   default: {
     container: 'px-3.5 py-2 bg-paper rounded-full border border-paper-edge shadow-warm-sm focus-within:border-emerald',
     icon: 'w-3 h-3 text-ink-softer',
@@ -15,8 +16,6 @@ const VARIANTS = {
     clearButton: 'w-6 h-6 rounded-full text-ink-softer hover:text-ink hover:bg-paper-deep',
     clearIcon: 'w-3 h-3',
   },
-  // Compact — sidebar pill. Paper-deep bg, smaller text + magnifier,
-  // emerald accent, fits in the chrome strip alongside nav.
   compact: {
     container: 'h-9 px-3 bg-paper-deep rounded-full',
     icon: 'w-3 h-3 text-emerald',

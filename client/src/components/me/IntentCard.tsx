@@ -36,11 +36,11 @@ export default function IntentCard({ profile }: IntentCardProps) {
       <ul className="grid grid-cols-2 gap-2">
         {INTENT_KEY_LIST.map((key) => {
           const isChosen = key === chosen
+          // aria-current marks the choice without implying a control; the
+          // visual highlight alone wouldn't reach a screen reader.
           return (
             <li
               key={key}
-              // aria-current marks the choice without implying a control;
-              // the visual highlight alone wouldn't reach a screen reader.
               aria-current={isChosen ? 'true' : undefined}
               className={`flex flex-col items-center text-center gap-1 px-1.5 py-2.5 rounded-md border ${
                 isChosen

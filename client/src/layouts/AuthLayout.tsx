@@ -11,9 +11,8 @@ const variants: Variants = {
 }
 
 // Cross-route fade is desktop-only. On mobile (PWA), iOS Safari composites
-// the auth surface with paint flicker we couldn't kill — see the feedback
-// memory + project notes. Acceptable trade-off because the production mobile
-// experience will live in the React Native layer (Phase 2+), not the PWA.
+// the auth surface with paint flicker we couldn't kill. Acceptable because
+// mobile will be a separate app, not this PWA.
 export default function AuthLayout() {
   const location = useLocation()
   const shouldReduceMotion = useReducedMotion()
