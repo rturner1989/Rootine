@@ -30,6 +30,7 @@ import Quote from '../components/ui/Quote'
 import RadialWheel from '../components/ui/RadialWheel'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
+import { NotFoundError } from '../errors/NotFoundError'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePhotoPicker } from '../hooks/usePhotoPicker'
 import { usePlant } from '../hooks/usePlants'
@@ -114,7 +115,7 @@ function renderLoading() {
 export default function Plant() {
   const { id } = useParams()
   const toast = useToast()
-  const { data: plant, isLoading, error } = usePlant(id)
+  const { data: plant, isLoading, error, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -135,7 +136,33 @@ export default function Plant() {
 
   if (isLoading) return renderLoading()
 
-  if (error || !plant) {
+  // A failed background refetch keeps showing the cached plant; only a 404
+  // means it's gone.
+  const notFound = error instanceof NotFoundError
+
+  if (!plant && error && !notFound) {
+    return (
+      <ErrorState
+        scheme="500"
+        title={
+          <>
+            Couldn't open <em>this plant</em>
+          </>
+        }
+        description="Something went wrong loading it. Try again, or head back to Today."
+        actions={[
+          <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
+            Try again
+          </Action>,
+          <Action key="today" variant="secondary" to="/">
+            Back to Today
+          </Action>,
+        ]}
+      />
+    )
+  }
+
+  if (!plant || notFound) {
     return (
       <ErrorState
         scheme="404"

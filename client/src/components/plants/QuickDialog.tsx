@@ -2,9 +2,8 @@ import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useToast } from '../../context/ToastContext'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
-import { useLogCare } from '../../hooks/usePlants'
+import { useQuickCare } from '../../hooks/useQuickCare'
 import type { CareType } from '../../types/careLog'
 import type { Plant, WaterStatus } from '../../types/plant'
 import Action from '../ui/Action'
@@ -40,7 +39,6 @@ function primaryCareAction(plant: Plant): 'water' | 'feed' | null {
 
 export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) {
   const navigate = useNavigate()
-  const toast = useToast()
   // Hold the last opened plant so the Dialog's exit animation can run
   // after the parent clears its active-plant state. Without this, the
   // component returns null mid-close and AnimatePresence skips the
@@ -48,16 +46,15 @@ export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) 
   const [lastPlant, setLastPlant] = useState(plant)
   if (plant && plant !== lastPlant) setLastPlant(plant)
   const renderPlant = plant ?? lastPlant
-  const logCare = useLogCare(renderPlant?.id)
+  const logQuickCare = useQuickCare(renderPlant)
   const { openPicker } = usePhotoPicker(renderPlant?.id)
 
   if (!renderPlant) return null
   const display = renderPlant
 
-  function commitCare(careType: CareType, label: string, emoji: string) {
-    logCare.mutate({ care_type: careType })
-    toast.success(`${label} ${display.nickname} ${emoji}`)
+  function commitCare(careType: CareType) {
     onClose?.()
+    logQuickCare(careType)
   }
 
   function goToDetail() {
@@ -73,11 +70,11 @@ export default function QuickDialog({ plant, open, onClose }: QuickDialogProps) 
 
   function handleSpoke(spokeId: string) {
     if (spokeId === 'water') {
-      commitCare('watering', 'Watered', '💧')
+      commitCare('watering')
       return
     }
     if (spokeId === 'feed') {
-      commitCare('feeding', 'Fed', '🌱')
+      commitCare('feeding')
       return
     }
     if (spokeId === 'photo') {

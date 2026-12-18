@@ -136,7 +136,12 @@ export default function RoomsView({
         const isOutdoor = space.category === 'outdoor'
         const displayName = formatSpaceName(space.name)
         return (
-          <li key={space.id} id={`space-${space.id}`} className="relative">
+          <li
+            key={space.id}
+            id={`space-${space.id}`}
+            tabIndex={-1}
+            className="relative rounded-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40"
+          >
             <RoomCard
               spaceId={space.id}
               icon={getSpaceEmoji(space.icon)}

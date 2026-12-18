@@ -2,8 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { act, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
-import { useCreatePlant, useDeletePlant, useLogCare, useUpdatePlant } from '../../src/hooks/usePlants'
+import {
+  useCareLogs,
+  useCreatePlant,
+  useDeletePlant,
+  useLogCare,
+  usePlant,
+  useUpdatePlant,
+} from '../../src/hooks/usePlants'
 
 // These mutation hooks only read `request` — the resolved payload is
 // unused by this suite, which only asserts on invalidateQueries calls.
@@ -106,6 +114,43 @@ describe('deleting a plant leaves nothing stale on screen', () => {
     })
 
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))
+  })
+})
+
+// The detail page is still mounted while its delete settles, and re-renders
+// (the success toast) before it navigates away. Neither invalidating nor
+// removing its queries may refetch the deleted plant or its care logs.
+describe('deleting a plant leaves its own queries alone', () => {
+  it('never refetches the deleted plant or its care logs, even when the page re-renders', async () => {
+    const { result, rerender } = renderHook(
+      () => ({ plant: usePlant(1), careLogs: useCareLogs(1), deletePlant: useDeletePlant() }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.plant.isSuccess).toBe(true))
+    await waitFor(() => expect(result.current.careLogs.isSuccess).toBe(true))
+    vi.mocked(request).mockClear()
+
+    await act(async () => {
+      await result.current.deletePlant.mutateAsync(1)
+    })
+    rerender()
+    await act(async () => {})
+
+    const paths = vi.mocked(request).mock.calls.map(([path]) => path)
+    expect(paths).toEqual(['/api/v1/plants/1'])
+  })
+
+  it('drops the deleted plant from the cache when nothing is watching it', async () => {
+    queryClient.setQueryData(queryKeys.plants.detail(1), {})
+    queryClient.setQueryData(queryKeys.plants.careLogs(1), [])
+    const { result } = renderHook(() => useDeletePlant(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync(1)
+    })
+
+    expect(queryClient.getQueryData(queryKeys.plants.detail(1))).toBeUndefined()
+    expect(queryClient.getQueryData(queryKeys.plants.careLogs(1))).toBeUndefined()
   })
 })
 

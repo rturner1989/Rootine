@@ -4,7 +4,15 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { request } from '../../src/api/client'
-import { useCreateSpace, useDeleteSpace, useSpacePresets, useSpaces } from '../../src/hooks/useSpaces'
+import { queryKeys } from '../../src/api/queryKeys'
+import {
+  useCreateSpace,
+  useDeleteSpace,
+  useSpace,
+  useSpacePresets,
+  useSpaces,
+  useUpdateSpace,
+} from '../../src/hooks/useSpaces'
 import type { Space } from '../../src/types/space'
 import { spacePresetSchema, spaceSchema } from '../../src/types/space'
 
@@ -143,6 +151,51 @@ describe('useSpaces hooks', () => {
 
       await act(async () => {
         await result.current.mutateAsync(1)
+      })
+
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))
+    })
+  })
+
+  it('useDeleteSpace drops the deleted space instead of refetching it into a 404', async () => {
+    mockedRequest.mockResolvedValue(spaceFixture())
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { result } = renderHook(() => ({ space: useSpace(1), deleteSpace: useDeleteSpace() }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    })
+    await waitFor(() => expect(result.current.space.isSuccess).toBe(true))
+    mockedRequest.mockClear()
+    mockedRequest.mockResolvedValueOnce(undefined)
+
+    await act(async () => {
+      await result.current.deleteSpace.mutateAsync(1)
+    })
+
+    expect(mockedRequest.mock.calls.map(([path]) => path)).toEqual(['/api/v1/spaces/1'])
+    expect(queryClient.getQueryData(queryKeys.spaces.detail(1))).toBeUndefined()
+  })
+
+  // Changing a space's environment reschedules every plant in it on the server.
+  describe('editing a space refreshes what rescheduling moves', () => {
+    it.each([
+      ["Today's due dates and vitality", queryKeys.dashboard.all],
+      ["the calendar's scheduled care", queryKeys.journal.all],
+      ["Me's vitality", queryKeys.profile],
+      ['every plant', queryKeys.plants.all],
+    ])('useUpdateSpace refreshes %s', async (_surface, queryKey) => {
+      mockedRequest.mockResolvedValueOnce(spaceFixture({ light_level: 'low' }))
+      const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+      const spy = vi.spyOn(queryClient, 'invalidateQueries')
+      const { result } = renderHook(() => useUpdateSpace(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      })
+
+      await act(async () => {
+        await result.current.mutateAsync({ id: 1, light_level: 'low' })
       })
 
       expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }))

@@ -9,7 +9,11 @@ import { formatSpaceName, getSpaceEmoji } from '../../utils/spaceIcons'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
 
-export default function ArchivedSpaces() {
+export type ArchivedSpacesProps = {
+  onRestored?: (space: Space) => void
+}
+
+export default function ArchivedSpaces({ onRestored }: ArchivedSpacesProps) {
   const { data: archivedSpaces = [] } = useSpaces({ scope: 'archived' })
   const unarchiveSpace = useUnarchiveSpace()
   const toast = useToast()
@@ -21,7 +25,10 @@ export default function ArchivedSpaces() {
   function restore(space: Space) {
     const displayName = formatSpaceName(space.name)
     unarchiveSpace.mutate(space.id, {
-      onSuccess: () => toast.success(`Restored ${displayName}`),
+      onSuccess: () => {
+        toast.success(`Restored ${displayName}`)
+        onRestored?.(space)
+      },
       onError: () => toast.error(`Couldn't restore ${displayName}`),
     })
   }

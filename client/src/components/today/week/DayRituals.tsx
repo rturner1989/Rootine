@@ -1,8 +1,7 @@
 import { animate, motion, type PanInfo, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useState } from 'react'
-import { useToast } from '../../../context/ToastContext'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
-import { useLogCare } from '../../../hooks/usePlants'
+import { useQuickCare } from '../../../hooks/useQuickCare'
 import type { CareType } from '../../../types/careLog'
 import type { DashboardResponse } from '../../../types/dashboard'
 import type { ScheduledCareKind } from '../../../types/journal'
@@ -17,7 +16,6 @@ type DashboardTask = DashboardResponse['tasks'][number]
 
 const KIND_LABEL: Record<ScheduledCareKind, string> = { water: 'Water', feed: 'Feed' }
 const KIND_PAST: Record<ScheduledCareKind, string> = { water: 'Watered', feed: 'Fed' }
-const KIND_EMOJI: Record<ScheduledCareKind, string> = { water: '💧', feed: '🌱' }
 const KIND_CARE_TYPE: Record<ScheduledCareKind, CareType> = { water: 'watering', feed: 'feeding' }
 const FALLBACK_EMOJI = '🌱'
 
@@ -103,25 +101,17 @@ function RitualRow({ task, plant, actionable = true }: RitualRowProps) {
   const [wheelOpen, setWheelOpen] = useState(false)
   const isMobile = useMediaQuery('(max-width: 767px)')
   const shouldReduceMotion = useReducedMotion()
-  const toast = useToast()
-  const logCare = useLogCare(plant?.id)
+  const logQuickCare = useQuickCare(plant)
 
   const x = useMotionValue(0)
   // Backdrop fades from 0 → 1 as the user drags past the threshold.
   // Right-to-left swipe (iOS pattern), so threshold is negative.
   const backdropOpacity = useTransform(x, [0, -SWIPE_THRESHOLD], [0, 1])
 
-  function commitSwipe() {
-    if (!plant) return
-    const careType = KIND_CARE_TYPE[task.kind] ?? 'watering'
-    const label = KIND_PAST[task.kind] ?? 'Cared for'
-    const emoji = KIND_EMOJI[task.kind] ?? '✓'
-    logCare.mutate(
-      { care_type: careType },
-      {
-        onSuccess: () => toast.success(`${label} ${plant.nickname} ${emoji}`),
-      },
-    )
+  async function commitSwipe() {
+    const saved = await logQuickCare(KIND_CARE_TYPE[task.kind] ?? 'watering')
+    // A failed log leaves the task due, so the row comes back.
+    if (!saved) animate(x, 0, { type: 'spring', stiffness: 500, damping: 35 })
   }
 
   function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {

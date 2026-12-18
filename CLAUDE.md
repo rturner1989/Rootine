@@ -210,14 +210,18 @@ in the registry, never in the key.
   `speciesQuery(id)`, `journalCalendarQuery(range, filters)`), and the hook and the prefetch
   share that one object (see Prefetch).
 
-Known literals still in the code, to move into the registry: `useSpaces.ts:95`
-(`['species', 'browse', 'grouped']`) and `useSpecies.ts:61` (`['species', 'perenual', id]`).
+Known literal still in the code, to move into the registry: `useSpecies.ts:61`
+(`['species', 'perenual', id]`).
 
 ### Cache lifetimes and clearing
 
-**Defaults** (`App.tsx:25`): `staleTime` 2 minutes, `retry: 1`. Two minutes means a revisited page
-renders its cached data at once and refetches quietly, while cable updates and invalidation keep
-what matters fresh. One retry rides out a network blip without holding up the error state.
+**Defaults** (`App.tsx:26`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
+Two minutes means a revisited page renders its cached data at once and refetches quietly, while
+cable updates and invalidation keep what matters fresh. Network failures and 5xx get one retry,
+which rides out a blip without holding up the error state. A 4xx (any error carrying a 400–499
+`status`, so `NotFoundError`, `UnauthorizedError`, `RateLimitError` and 422s too) and a Zod
+failure (`ResponseShapeError`) get none: they fail the same way twice, so a 404 shows its
+not-found state at once.
 
 **Override `staleTime` only with a reason, and put the reason in the hook:**
 
@@ -242,12 +246,16 @@ matters: it writes the profile to `null` **before** `clear()` (`AuthContext.tsx:
 token, so a save still in flight at logout can't write the user back over the cleared cache
 (PR #137).
 
-**After a delete, remove before you invalidate.** A delete's `onSuccess` calls
-`removeQueries` on the deleted record's detail key and its children first, then invalidates
-the lists. Invalidating alone refetches the record's own active queries, which now 404.
-Prefix matching does the children: `removeQueries({ queryKey: queryKeys.plants.detail(id) })`
-also drops `plants.careLogs(id, …)`. `useDeletePlant` (`hooks/usePlants.ts:85`) doesn't yet;
-backlog row 097 in `docs/tickets/v2/BACKLOG.md`.
+**After a delete, never refetch the deleted record.** Invalidating the lists also refetches the
+record's own active queries, which now 404. Removing them doesn't help while the page that
+watches them is still mounted: the page re-renders (the success toast) before it navigates away,
+its observer rebuilds the removed query, and that fetch 404s too (seen in backlog row 097's browser
+check). So a delete's `onSuccess` removes the deleted record's queries that nothing watches, and
+leaves the watched ones out of the invalidation with a `partialMatchKey` predicate; they're
+garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:85`). Prefix
+matching covers the children: `plants.detail(id)` also matches `plants.careLogs(id, …)`.
+`useDeleteSpace` only removes `spaces.detail(id)`, which no page watches. Archiving needs
+nothing, because an archived space still loads.
 
 ### Mutation cache pattern (TanStack Query)
 

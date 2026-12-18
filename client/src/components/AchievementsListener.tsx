@@ -1,6 +1,8 @@
 import type { Subscription } from '@rails/actioncable'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cableConsumer } from '../api/cable'
+import { queryKeys } from '../api/queryKeys'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { achievementSchema } from '../types/achievement'
@@ -20,17 +22,18 @@ import { achievementSchema } from '../types/achievement'
 export default function AchievementsListener() {
   const { user } = useAuth()
   const userId = user?.id ?? null
+  const queryClient = useQueryClient()
   const toast = useToast()
   const subscriptionRef = useRef<Subscription | null>(null)
   const subscribedUserRef = useRef<number | null>(null)
   const [connected, setConnected] = useState(false)
 
   // An Effect Event, so the long-lived subscription's callback always
-  // reads a fresh toast without us having to recreate the subscription
-  // on every render.
+  // reads fresh closures (toast / queryClient) without us having to
+  // recreate the subscription on every render.
   //
   // safeParse, not parse: a malformed broadcast must not throw out of the
-  // subscription's received callback.
+  // subscription's received callback and take the journal refresh with it.
   const onAchievement = useEffectEvent((payload: unknown) => {
     const result = achievementSchema.safeParse(payload)
     if (result.success) {
@@ -43,6 +46,8 @@ export default function AchievementsListener() {
     } else {
       console.error('AchievementsListener: malformed AchievementsChannel broadcast', result.error, payload)
     }
+    // Unlocks are journal events too, so the timeline and calendar show them.
+    queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
   })
 
   useEffect(() => {

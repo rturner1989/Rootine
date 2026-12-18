@@ -66,17 +66,18 @@ export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantD
       loading={deletePlant.isPending}
       confirmDisabled={!typedMatches}
       initialFocusRef={requiresTypedConfirm ? typedInputRef : undefined}
+      message={
+        <>
+          This removes <strong className="font-bold text-ink">{plant.nickname}</strong> and all its care history. You
+          can't undo this.
+        </>
+      }
     >
       <div className="flex flex-col items-center gap-2 py-2">
         <Avatar imageUrl={plant.species?.image_url} size="xl" shape="circle" />
         <p className="font-display italic text-lg text-ink">{plant.nickname}</p>
         {plant.species?.common_name && <p className="text-xs text-ink-soft">{plant.species.common_name}</p>}
       </div>
-
-      <p className="text-sm text-ink leading-relaxed">
-        This removes <strong className="font-bold">{plant.nickname}</strong> and all its care history. You can't undo
-        this.
-      </p>
 
       <details className="rounded-md bg-paper-deep/40 border border-paper-edge/40 px-3 py-2">
         <summary className="cursor-pointer text-xs font-bold text-ink-soft">What happens to photos?</summary>

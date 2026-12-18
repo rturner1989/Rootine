@@ -1,5 +1,5 @@
 import { faHouse, faListUl, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import RowSkeleton from '../components/plants/RowSkeleton'
@@ -82,6 +82,17 @@ export default function House() {
   const { today: weatherToday } = useWeather()
   const createSpace = useCreateSpace()
   const updateSpace = useUpdateSpace()
+  const restoredSpaceIdRef = useRef<number | null>(null)
+
+  // Restoring removes the row that held focus, so focus follows the space to
+  // its card once the refetched list renders it.
+  useEffect(() => {
+    const restoredSpaceId = restoredSpaceIdRef.current
+    if (!restoredSpaceId || !spaces?.some((space) => space.id === restoredSpaceId)) return
+
+    restoredSpaceIdRef.current = null
+    document.getElementById(`space-${restoredSpaceId}`)?.focus()
+  }, [spaces])
 
   const isLoading = spacesLoading || plantsLoading
   const error = spacesError || plantsError
@@ -286,7 +297,11 @@ export default function House() {
         />
       )}
 
-      <ArchivedSpaces />
+      <ArchivedSpaces
+        onRestored={(space) => {
+          restoredSpaceIdRef.current = space.id
+        }}
+      />
 
       <AddSpaceDialog
         key={`add-${addState.key}`}
