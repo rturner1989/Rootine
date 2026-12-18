@@ -1,0 +1,20 @@
+# Fast checks on staged files. The full gate is ./scripts/lint.sh and CI.
+# Installed by client's `npm install`; re-run `cd client && npx lefthook install` if missing.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      root: client/
+      glob: '*.{js,jsx,ts,tsx,json,jsonc,css}'
+      run: ./node_modules/.bin/biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+
+    - name: test-layout
+      root: client/
+      glob: 'client/{src,tests}/**/*'
+      run: node scripts/check-test-layout.mjs --errors-only
+
+    # RuboCop lives in the api container, where the gems are.
+    - name: rubocop
+      root: api/
+      glob: '*.{rb,rake,ru}'
+      run: docker compose exec -T api bundle exec rubocop --force-exclusion {staged_files}

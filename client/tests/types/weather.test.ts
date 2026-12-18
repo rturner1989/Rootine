@@ -19,7 +19,7 @@ describe('weatherResponseSchema', () => {
   it('rejects when a week entry is missing icon_name — OpenMeteoClient#forecast always sets it', () => {
     const broken = {
       ...weatherFixture,
-      week: weatherFixture.week.map(({ icon_name: _iconName, ...rest }) => rest),
+      week: weatherFixture.week.map(({ icon_name: _iconName, ...kwargs }) => kwargs),
     }
     expect(weatherResponseSchema.safeParse(broken).success).toBe(false)
   })

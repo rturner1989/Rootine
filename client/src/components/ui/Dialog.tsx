@@ -1,11 +1,12 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+// biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
 import Action from './Action'
+import ActionIcon from './ActionIcon'
 import Card, { type CardVariant } from './Card'
 import Heading from './Heading'
 
@@ -221,16 +222,17 @@ export default function Dialog({
               {/* Close button rendered before children so it lands first
                   in the focus-trap tab order — keyboard users escape
                   with one Tab + Enter, no full content cycle. */}
-              <Action
-                variant="unstyled"
-                onClick={requestClose}
-                aria-label={title ? `Close ${title}` : 'Close'}
-                className={`absolute right-3 w-7 h-7 rounded-full bg-ink/[0.08] text-ink-soft hover:text-ink hover:bg-ink/[0.12] transition-colors flex items-center justify-center z-10 ${
-                  isRight ? 'top-[max(0.75rem,env(safe-area-inset-top))]' : 'top-3'
-                }`}
+              <div
+                className={`absolute right-3 z-10 ${isRight ? 'top-[max(0.75rem,env(safe-area-inset-top))]' : 'top-3'}`}
               >
-                <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
-              </Action>
+                <ActionIcon
+                  icon={faXmark}
+                  label={title ? `Close ${title}` : 'Close'}
+                  onClick={requestClose}
+                  scheme="ink"
+                  tooltip={false}
+                />
+              </div>
               {children}
             </MotionCard>
           </div>

@@ -1,0 +1,62 @@
+name: PR hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The body and commit messages go through env and files, never
+      # ${{ }} inside the script, so a PR can't inject shell.
+      - name: Check PR body, commits and diff
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          failed=0
+          attribution='Generated with Claude|Co-Authored-By: Claude|claude\.ai/'
+
+          for section in '## Summary' '## Screenshots' '## Test plan'; do
+            if ! grep -qxF -- "$section" <<< "$(printf '%s\n' "$PR_BODY" | tr -d '\r')"; then
+              echo "::error::PR body is missing a '$section' section (see .github/pull_request_template.md)"
+              failed=1
+            fi
+          done
+
+          if printf '%s\n' "$PR_BODY" | grep -qiE "$attribution"; then
+            echo "::error::PR body carries Claude attribution or a claude.ai link"
+            failed=1
+          fi
+
+          merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+
+          offending_commits=$(git log --format='%h %s' --regexp-ignore-case -E --grep="$attribution" "$merge_base..$HEAD_SHA")
+          if [ -n "$offending_commits" ]; then
+            echo "::error::Commits carry Claude attribution or a claude.ai link:"
+            echo "$offending_commits"
+            failed=1
+          fi
+
+          added_lines=$(git diff "$merge_base" "$HEAD_SHA" -- . ':(exclude).github/workflows/pr-hygiene.yml' | grep -E '^\+[^+]' | grep -iE "$attribution" || true)
+          if [ -n "$added_lines" ]; then
+            echo "::error::The diff adds Claude attribution or a claude.ai link:"
+            echo "$added_lines"
+            failed=1
+          fi
+
+          exit "$failed"

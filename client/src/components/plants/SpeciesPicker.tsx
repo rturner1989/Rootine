@@ -60,7 +60,7 @@ export default function SpeciesPicker({ onPick, actionLabel = 'pick', autoFocus 
     }
     return (
       <div className="text-left">
-        <p className="text-[10px] font-extrabold tracking-[0.14em] uppercase text-ink-soft mb-2.5">
+        <p className="eyebrow-label text-ink-soft mb-2.5">
           {isSearching ? `Results · tap to ${actionLabel}` : `Popular · tap to ${actionLabel}`}
         </p>
         <div className="grid grid-cols-2 gap-2">

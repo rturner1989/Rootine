@@ -16,6 +16,10 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -143,3 +147,12 @@ jobs:
 
       - name: Run tests
         run: bin/rails test
+
+  api-ci-passed:
+    if: always()
+    needs: [changes, lint, security, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any API job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

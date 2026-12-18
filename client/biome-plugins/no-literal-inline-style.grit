@@ -1,0 +1,6 @@
+language js
+
+JsxAttribute() as $style where {
+  $style <: r"(?s)style=\{\{\s*[A-Za-z]+\s*:\s*(?:'[^']*'|\"[^\"]*\"|-?[0-9.]+)(?:\s*,\s*[A-Za-z]+\s*:\s*(?:'[^']*'|\"[^\"]*\"|-?[0-9.]+))*\s*,?\s*\}\}",
+  register_diagnostic(span=$style, message="Static style: decorative CSS goes in a globals.css @utility, size and position in Tailwind classes", severity="error")
+}

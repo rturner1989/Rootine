@@ -782,16 +782,43 @@ keeps coming back in review.
 | `import type` for type-only imports | TypeScript `verbatimModuleSyntax` (`tsconfig.json:12`) |
 | Responses validated with Zod `.parse` | `request(path, schema)` requires a schema and parses (`api/client.ts:94`, `:169`) |
 | RuboCop + rubocop-rails, incl. `Rails/I18nLocaleTexts` | `rubocop` in CI; `lint.sh` runs `-A` |
-| Brakeman, bundler-audit | CI and `lint.sh` |
-| No nested ternaries (`noNestedTernary`) | Biome (coming in the enforcement PR) |
-| No barrel files (`noBarrelFile`, `noReExportAll`) | Biome (coming in the enforcement PR) |
-| No "Loading…" text in JSX | GritQL plugin (coming in the enforcement PR) |
-| No literal `queryKey` arrays outside `queryKeys.ts` | GritQL plugin (coming in the enforcement PR) |
-| No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL plugin (coming in the enforcement PR) |
-| Tests mirror `src/` under `client/tests/` | `lint.sh` check (coming in the enforcement PR) |
-| No hand-written memoisation | React Compiler (coming in the enforcement PR) |
+| Brakeman, bundler-audit, `npm audit --audit-level=high` | CI `security` jobs and `lint.sh` |
+| No nested ternaries (`noNestedTernary`) | Biome |
+| No barrel files (`noBarrelFile`, `noReExportAll`) | Biome |
+| No `@ts-ignore` (`noTsIgnore`); no `any` without a `biome-ignore lint/suspicious/noExplicitAny: <why>` | Biome, both errors |
+| ui/ imports no domain components, `hooks/`, `api/`, `context/` or `types/` | Biome `noRestrictedImports` override on `src/components/ui/`; the app-agnostic hooks carry a `biome-ignore` with the reason |
+| No "Loading…" text in JSX | GritQL `no-loading-text` |
+| No literal `queryKey` arrays outside `queryKeys.ts` | GritQL `query-keys-registry` |
+| No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
+| Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
+| No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
+| FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |
+| Hand-rolled eyebrow (`text-[10px]` + `font-extrabold` + `uppercase` + `tracking-[0.14em]`) → `eyebrow-label` | GritQL `eyebrow-label` |
+| Dialog Cancel is `variant="secondary"`, never `ghost` | GritQL `dialog-cancel` |
+| Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
+| `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
+| Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, **warning** |
+| Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
+| Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
+| No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |
+| PR body has `## Summary`, `## Screenshots`, `## Test plan`; no Claude attribution footer or trailer, and no Claude artifact links, in the body, the PR's commits or its added lines | `pr-hygiene.yml` in CI |
 
-Review-only: everything else here, including naming, comments, render-branching helpers, the
-component buckets, dialog conventions, the icon paradigm, the Prefetch list, the four card
-states, and the Rails controller rules. The pre-commit gate's review triad is where they're
+GritQL plugins live in `client/biome-plugins/`. Allow-list a single site with a
+`biome-ignore lint/plugin: <why>` comment above it (`{/* … */}` inside JSX); the reason is the
+point, so write one a reviewer would accept.
+
+**Pre-commit hook.** `lefthook.yml` at the repo root runs Biome on staged client files, the
+test-layout check, and RuboCop (in the `api` container) on staged Ruby files, in well under a
+second. `npm install` in `client/` installs it; `cd client && npx lefthook install` if it's
+missing. It is a fast first pass, not the gate: `./scripts/lint.sh` still runs last.
+
+**CI.** `./scripts/lint.sh --check` runs the same checks as the `lint` and `security` jobs.
+Each workflow ends in a rollup job (`api-ci-passed`, `client-ci-passed`) that fails when any
+job it needs failed or was cancelled, and passes when the path filter skipped them;
+`pr-hygiene` is the third. Those three are the checks to require on `main`.
+
+Review-only: everything else here, including naming beyond single letters, comments,
+render-branching helpers, the component buckets beyond ui/'s imports, dialog conventions beyond
+Cancel, the icon paradigm, the Prefetch list, the four card states, and the Rails controller
+rules. The pre-commit gate's review triad is where they're
 caught.

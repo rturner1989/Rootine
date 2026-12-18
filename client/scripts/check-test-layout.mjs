@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Enforces the CLAUDE.md "Tests" layout: tests live in tests/, never beside
 // their source, and each Vitest file mirrors a file under src/ one-for-one.
-import { existsSync, readdirSync } from 'node:fs'
+// Source files with no test are a warning, not a failure: 100+ predate the rule.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,6 +17,18 @@ const FLOW_SPEC = /^(e2e\/.*|pages\/[^/]+)\.spec\.[jt]s$/
 const ALLOWED_UNMIRRORED = {
   'api.client.spec.ts': 'Playwright smoke check that the app boots at all',
 }
+
+// Source files that need no test twin of their own, each with the reason.
+const ALLOWED_UNTESTED = {
+  'src/main.tsx': 'entry point; every Playwright spec boots it',
+  'src/App.tsx': 'route table; Playwright specs drive every route',
+  'src/pages/NotFound.tsx': 'Playwright app.spec + error-states.spec',
+  'src/pages/auth/Login.tsx': 'Playwright app.spec',
+  'src/pages/auth/Register.tsx': 'Playwright registerUser helper, used by every flow spec',
+}
+const DECLARATION_FILE = /\.d\.ts$/
+const RUNTIME_EXPORT = /^export (?!type\b|interface\b)/m
+const ERRORS_ONLY = process.argv.includes('--errors-only')
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -43,6 +56,22 @@ for (const path of walk(join(clientRoot, 'tests'))) {
   if (!mirrored) {
     failures.push(`tests/${testPath}: no src/${sourceStem}.{${SOURCE_EXTENSIONS.join(',')}} to mirror`)
   }
+}
+
+const untested = walk(join(clientRoot, 'src')).filter((path) => {
+  const sourcePath = relative(clientRoot, path)
+  if (!/\.tsx?$/.test(sourcePath) || DECLARATION_FILE.test(sourcePath) || sourcePath in ALLOWED_UNTESTED) return false
+  if (!RUNTIME_EXPORT.test(readFileSync(path, 'utf8'))) return false
+
+  const stem = relative(join(clientRoot, 'src'), path).replace(/\.tsx?$/, '')
+  return !['test.ts', 'test.tsx', 'spec.ts'].some((suffix) =>
+    existsSync(join(clientRoot, 'tests', `${stem}.${suffix}`)),
+  )
+})
+
+if (untested.length > 0 && !ERRORS_ONLY) {
+  console.warn(`Test layout warning: ${untested.length} source files have no test under tests/:`)
+  for (const path of untested) console.warn(`  ${relative(clientRoot, path)}`)
 }
 
 if (failures.length > 0) {

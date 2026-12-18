@@ -30,13 +30,11 @@ export default function OnboardingLayout() {
     <div className="relative min-h-dvh overflow-clip bg-[image:var(--gradient-mint)]">
       <div
         aria-hidden="true"
-        className="onboarding-blob onboarding-blob-mint pointer-events-none absolute"
-        style={{ width: '480px', height: '480px', top: '-180px', right: '-200px' }}
+        className="onboarding-blob onboarding-blob-mint pointer-events-none absolute w-[480px] h-[480px] -top-[180px] -right-[200px]"
       />
       <div
         aria-hidden="true"
-        className="onboarding-blob onboarding-blob-sun pointer-events-none absolute"
-        style={{ width: '380px', height: '380px', bottom: '-140px', left: '-120px' }}
+        className="onboarding-blob onboarding-blob-sun pointer-events-none absolute w-[380px] h-[380px] -bottom-[140px] -left-[120px]"
       />
 
       <div className="relative z-10 min-h-dvh flex flex-col pt-[env(safe-area-inset-top)] sm:pt-0">

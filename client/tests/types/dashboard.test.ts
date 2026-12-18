@@ -18,7 +18,7 @@ describe('dashboardResponseSchema', () => {
   it('rejects when a task is missing due_state — Plant#build_task always sets it', () => {
     const broken = {
       ...dashboardFixture,
-      tasks: dashboardFixture.tasks.map(({ due_state: _dueState, ...rest }) => rest),
+      tasks: dashboardFixture.tasks.map(({ due_state: _dueState, ...kwargs }) => kwargs),
     }
     expect(dashboardResponseSchema.safeParse(broken).success).toBe(false)
   })

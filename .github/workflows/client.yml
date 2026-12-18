@@ -2,21 +2,45 @@ name: Client CI
 
 on:
   pull_request:
-    paths:
-      - 'client/**'
-      - '.github/workflows/client.yml'
   push:
     branches: [main]
     paths:
       - 'client/**'
       - '.github/workflows/client.yml'
 
+# Every PR runs the workflow so client-ci-passed always reports; the
+# changes job skips the real work when nothing under client/ moved.
+# dorny/paths-filter needs `pull-requests: read` to list a PR's files.
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: client
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      client: ${{ steps.filter.outputs.client }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            client:
+              - 'client/**'
+              - '.github/workflows/client.yml'
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -38,7 +62,25 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+  security:
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Scan for known package vulnerabilities
+        run: npm audit --audit-level=high
+
   build:
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -58,6 +100,8 @@ jobs:
         run: npm run build
 
   test:
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
 
     # E2E tests hit a real Rails backend — the onboarding flow's value is
@@ -199,3 +243,13 @@ jobs:
             /tmp/rails.log
             /tmp/sidekiq.log
           retention-days: 7
+
+  client-ci-passed:
+    if: always()
+    needs: [changes, lint, security, build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any client job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        working-directory: .
+        run: exit 1

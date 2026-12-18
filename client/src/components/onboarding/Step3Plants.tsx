@@ -129,6 +129,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
                       · {plant.species.common_name} · {plant.space?.name}
                     </span>
                   )}
+                  {/* biome-ignore lint/plugin: 14px chip dismiss, below ActionIcon xs; resizing it belongs to the tap-target pass */}
                   <Action
                     variant="unstyled"
                     onClick={() => handleRemove(plant.id)}

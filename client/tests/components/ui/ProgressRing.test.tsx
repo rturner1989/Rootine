@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import ProgressRing from '../../src/components/ProgressRing'
+import ProgressRing from '../../../src/components/ui/ProgressRing'
 
 describe('ProgressRing', () => {
   describe('rendering', () => {

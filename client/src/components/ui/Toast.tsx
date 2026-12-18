@@ -154,6 +154,7 @@ function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps)
         ))}
 
       {dismissable && (
+        // biome-ignore lint/plugin: 24px dismiss sits between ActionIcon xs and sm in the toast's compact chrome
         <Action
           variant="unstyled"
           onClick={() => onDismiss(id)}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import ProgressRing from '../../ProgressRing'
+import ProgressRing from '../../ui/ProgressRing'
 
 const RING_COLOR_BY_SCHEME = {
   streak: 'var(--coral)',

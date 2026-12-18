@@ -1,0 +1,10 @@
+language js
+
+JsStaticMemberExpression() as $member where {
+  $member <: r"(?s).*\.safeParse",
+  $filename <: not or {
+    r".*/src/components/AchievementsListener\.tsx",
+    r".*/tests/types/[^/]+\.test\.ts"
+  },
+  register_diagnostic(span=$member, message="Use .parse: a schema mismatch should throw (CLAUDE.md TypeScript)", severity="error")
+}
