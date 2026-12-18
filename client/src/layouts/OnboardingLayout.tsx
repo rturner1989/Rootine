@@ -7,6 +7,7 @@ import {
   STEP_NAMES,
   stepFromSlug,
   TOTAL_STEPS,
+  visibleSteps,
 } from '../components/onboarding/intentConfig'
 import StepProgress from '../components/wizard/StepProgress'
 import { useAuth } from '../hooks/useAuth'
@@ -22,6 +23,8 @@ export default function OnboardingLayout() {
 
   const showProgress = step > 0
   const isLastStep = step === LAST_STEP
+  const stepsShown = visibleSteps(intent)
+  const stepNumber = stepsShown.indexOf(step) + 1
 
   return (
     // overflow-clip, not overflow-hidden: a hidden box can still be scrolled by
@@ -62,7 +65,9 @@ export default function OnboardingLayout() {
                 <StepProgress step={step} total={TOTAL_STEPS - 1} skipSteps={skipSteps} />
               </div>
               <p className="order-1 sm:order-2 mb-2 sm:mt-2 sm:mb-0 text-[10px] font-extrabold text-emerald uppercase tracking-wider">
-                {isLastStep ? STEP_NAMES[LAST_STEP] : `Step ${step} of ${TOTAL_STEPS - 1} · ${STEP_NAMES[step]}`}
+                {isLastStep
+                  ? STEP_NAMES[LAST_STEP]
+                  : `Step ${stepNumber} of ${stepsShown.length} · ${STEP_NAMES[step]}`}
               </p>
             </div>
           </motion.div>

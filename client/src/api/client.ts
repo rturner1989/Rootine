@@ -27,6 +27,12 @@ export function getAccessToken(): string | null {
   return accessToken
 }
 
+let sessionExpiredHandler: (() => void) | null = null
+
+export function setSessionExpiredHandler(handler: (() => void) | null): void {
+  sessionExpiredHandler = handler
+}
+
 let isRefreshing = false
 let refreshQueue: Array<{ resolve: (token: string) => void; reject: (error: unknown) => void }> = []
 
@@ -55,6 +61,10 @@ async function refreshAccessToken(): Promise<string> {
       method: 'POST',
       credentials: 'include',
     })
+
+    if (response.status === 401) {
+      throw new UnauthorizedError()
+    }
 
     if (!response.ok) {
       throw new Error('Refresh failed')
@@ -124,16 +134,19 @@ export async function request<Schema extends z.ZodType>(
     throw new NetworkError()
   }
 
-  // Retry once with a refreshed token. If refresh fails, fall through to the
-  // original 401 so Rails' message ("Invalid email or password") surfaces
-  // instead of a generic "Session expired".
+  // Retry once with a refreshed token. A refresh the server rejects means the
+  // session is over, so the app is told to sign out. Any other refresh failure
+  // (network, 5xx) falls through to the original 401.
   if (response.status === 401 && hadAccessToken) {
     try {
       const newToken = await refreshAccessToken()
       headers.Authorization = `Bearer ${newToken}`
       response = await fetch(path, { ...options, headers, credentials: 'include' })
-    } catch {
-      // Intentionally empty — original 401 response is handled below.
+    } catch (refreshError) {
+      if (refreshError instanceof UnauthorizedError) {
+        sessionExpiredHandler?.()
+        throw refreshError
+      }
     }
   }
 

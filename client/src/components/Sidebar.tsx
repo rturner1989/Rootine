@@ -13,9 +13,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, type Transition, useReducedMotion, type Variants } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
-import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useSearch } from '../hooks/useSearch'
+import { useSignOut } from '../hooks/useSignOut'
 import type { User } from '../types/user'
 import Logo from './Logo'
 import NotificationsTrigger from './notifications/NotificationsTrigger'
@@ -303,8 +303,8 @@ export type SidebarProps = {
 }
 
 export default function Sidebar({ isFirstRun = false, isOpen = false, onClose }: SidebarProps) {
-  const { user, logout } = useAuth()
-  const toast = useToast()
+  const { user } = useAuth()
+  const signOut = useSignOut()
   const shouldReduceMotion = useReducedMotion()
   const shouldAnimateReveal = isFirstRun && !shouldReduceMotion
   const onCloseRef = useRef(onClose)
@@ -350,8 +350,7 @@ export default function Sidebar({ isFirstRun = false, isOpen = false, onClose }:
   }, [isOpen])
 
   async function handleLogout() {
-    await logout()
-    toast.success('Logged out')
+    await signOut()
     onClose?.()
   }
 

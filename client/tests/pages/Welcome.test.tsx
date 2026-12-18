@@ -1,19 +1,48 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { ToastProvider } from '../../src/context/ToastContext'
 import Welcome from '../../src/pages/Welcome'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
+
+import type { OnboardingIntent } from '../../src/types/user'
+
+let mockUser: { onboarded: boolean; onboarding_intent: OnboardingIntent | null; onboarding_step_reached: number } = {
+  onboarded: false,
+  onboarding_intent: null,
+  onboarding_step_reached: 0,
+}
+const updateUser = vi.fn()
+const markOnboarded = vi.fn()
+
 vi.mock('../../src/hooks/useAuth', () => ({
-  useAuth: () => ({
-    user: { onboarded: false, onboarding_intent: null },
-    updateUser: vi.fn(),
-    markOnboarded: vi.fn(),
-  }),
+  useAuth: () => ({ user: mockUser, updateUser, markOnboarded }),
 }))
+
+function renderWizardAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/welcome/:step?" element={<Welcome />} />
+            <Route path="/" element={<p>Today page</p>} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  mockUser = { onboarded: false, onboarding_intent: null, onboarding_step_reached: 0 }
+  updateUser.mockReset().mockResolvedValue({})
+  markOnboarded.mockReset().mockResolvedValue(undefined)
+})
 
 describe('Welcome loading', () => {
   it('keeps the wizard card up and shows step placeholders while a resumed step waits on spaces', () => {
@@ -34,5 +63,55 @@ describe('Welcome loading', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Loading your spaces…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+})
+
+describe('Welcome progress', () => {
+  it('records a step the user reaches for the first time', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'forgetful', onboarding_step_reached: 6 }
+    renderWizardAt('/welcome/journal')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue →' }))
+
+    await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ onboarding_step_reached: 7 }))
+  })
+
+  it('keeps the furthest step when the user walks back through it', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'forgetful', onboarding_step_reached: 7 }
+    renderWizardAt('/welcome/journal')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue →' }))
+
+    expect(await screen.findByText(/all set/)).toBeInTheDocument()
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('keeps the furthest step when the intent is changed', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'forgetful', onboarding_step_reached: 5 }
+    renderWizardAt('/welcome/intent')
+
+    fireEvent.click(screen.getByRole('radio', { name: /browsing/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue →' }))
+
+    await waitFor(() =>
+      expect(updateUser).toHaveBeenCalledWith({ onboarding_intent: 'browsing', onboarding_step_reached: 5 }),
+    )
+  })
+})
+
+describe('Welcome finish', () => {
+  it('lands a sick_plant user on Today with a note that Plant Doctor is coming', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'sick_plant', onboarding_step_reached: 7 }
+    renderWizardAt('/welcome/done')
+
+    fireEvent.click(screen.getByRole('button', { name: /Check on your plant/ }))
+
+    expect(await screen.findByText('Today page')).toBeInTheDocument()
+    expect(markOnboarded).toHaveBeenCalled()
+    expect(screen.getByText(/Plant Doctor is on its way/)).toBeInTheDocument()
   })
 })

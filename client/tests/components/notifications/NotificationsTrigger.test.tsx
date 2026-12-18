@@ -8,12 +8,14 @@ import { request } from '../../../src/api/client'
 import NotificationsTrigger from '../../../src/components/notifications/NotificationsTrigger'
 import { AuthProvider } from '../../../src/context/AuthContext'
 import { NotificationsProvider } from '../../../src/context/NotificationsContext'
+import { ToastProvider } from '../../../src/context/ToastContext'
 import type { NotificationsResponse } from '../../../src/types/notification'
 
 vi.mock('../../../src/api/client', (): typeof ApiClientModule => ({
   request: vi.fn(),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
+  setSessionExpiredHandler: vi.fn(),
 }))
 
 vi.mock('../../../src/api/cable', (): typeof CableModule => ({
@@ -28,11 +30,13 @@ function renderTrigger() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <NotificationsProvider>
-          <NotificationsTrigger />
-        </NotificationsProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <NotificationsTrigger />
+          </NotificationsProvider>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }

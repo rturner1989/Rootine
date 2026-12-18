@@ -1,29 +1,14 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { faDroplet, faSun, faTemperatureHalf } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { usePlants } from '../../hooks/usePlants'
 import { useSpaces, useUpdateSpace } from '../../hooks/useSpaces'
-import type { HumidityLevel, LightLevel, TemperatureLevel } from '../../types/space'
 import { getSpaceEmoji } from '../../utils/spaceIcons'
-import SegmentedControl from '../form/SegmentedControl'
-import type { SpaceEnv } from '../spaces/SpaceEnvFields'
+import SpaceEnvFields, { initEnv, type SpaceEnv } from '../spaces/SpaceEnvFields'
 import Card from '../ui/Card'
 import Emphasis from '../ui/Emphasis'
 import Heading from '../ui/Heading'
 import StepTip from '../wizard/StepTip'
 import WizardActions from '../wizard/WizardActions'
-
-type EnvField =
-  | { key: 'light_level'; label: string; icon: IconProp; options: LightLevel[] }
-  | { key: 'temperature_level'; label: string; icon: IconProp; options: TemperatureLevel[] }
-  | { key: 'humidity_level'; label: string; icon: IconProp; options: HumidityLevel[] }
-
-const FIELDS: EnvField[] = [
-  { key: 'light_level', label: 'Light', icon: faSun, options: ['low', 'medium', 'bright'] },
-  { key: 'temperature_level', label: 'Temperature', icon: faTemperatureHalf, options: ['cool', 'average', 'warm'] },
-  { key: 'humidity_level', label: 'Humidity', icon: faDroplet, options: ['dry', 'average', 'humid'] },
-]
 
 type Step4EnvironmentProps = {
   onBack: () => void
@@ -38,16 +23,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
   // Per-space env state — seeded from each space's current values so the
   // user sees the suggested defaults pre-filled.
   const [envBySpace, setEnvBySpace] = useState<Record<number, SpaceEnv>>(() =>
-    Object.fromEntries(
-      spaces.map((space) => [
-        space.id,
-        {
-          light_level: space.light_level,
-          temperature_level: space.temperature_level,
-          humidity_level: space.humidity_level,
-        },
-      ]),
-    ),
+    Object.fromEntries(spaces.map((space) => [space.id, initEnv(space)])),
   )
 
   function setField(spaceId: number, key: keyof SpaceEnv, value: string) {
@@ -77,11 +53,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
           // spaces query was still loading then, the seed is empty and
           // unchanged segments stay undefined. Fall back to the space's
           // current values so PATCH always sends the right body.
-          const env = envBySpace[space.id] ?? {
-            light_level: space.light_level,
-            temperature_level: space.temperature_level,
-            humidity_level: space.humidity_level,
-          }
+          const env = envBySpace[space.id] ?? initEnv(space)
           return updateSpace.mutateAsync({ id: space.id, ...env })
         }),
       )
@@ -107,11 +79,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
 
       <Card.Body className="flex flex-col gap-4">
         {spaces.map((space) => {
-          const env = envBySpace[space.id] ?? {
-            light_level: space.light_level,
-            temperature_level: space.temperature_level,
-            humidity_level: space.humidity_level,
-          }
+          const env = envBySpace[space.id] ?? initEnv(space)
 
           return (
             <section
@@ -132,16 +100,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
               </header>
 
               <div className="flex flex-col gap-5">
-                {FIELDS.map(({ key, label, icon, options }) => (
-                  <SegmentedControl
-                    key={key}
-                    label={label}
-                    icon={icon}
-                    value={env[key]}
-                    onChange={(next) => setField(space.id, key, next)}
-                    options={options}
-                  />
-                ))}
+                <SpaceEnvFields env={env} onChange={(key, value) => setField(space.id, key, value)} />
               </div>
             </section>
           )

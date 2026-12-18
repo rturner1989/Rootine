@@ -1,5 +1,4 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { request } from '../../api/client'
@@ -10,7 +9,7 @@ import type { Space } from '../../types/space'
 import { type SpeciesIndexResult, speciesSchema } from '../../types/species'
 import { pluralize } from '../../utils/pluralize'
 import SpeciesPicker from '../plants/SpeciesPicker'
-import Action from '../ui/Action'
+import ActionIcon from '../ui/ActionIcon'
 import Card from '../ui/Card'
 import Emphasis from '../ui/Emphasis'
 import Heading from '../ui/Heading'
@@ -129,15 +128,14 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
                       · {plant.species.common_name} · {plant.space?.name}
                     </span>
                   )}
-                  {/* biome-ignore lint/plugin: 14px chip dismiss, below ActionIcon xs; resizing it belongs to the tap-target pass */}
-                  <Action
-                    variant="unstyled"
+                  <ActionIcon
+                    icon={faXmark}
+                    label={`Remove ${plant.nickname}`}
                     onClick={() => handleRemove(plant.id)}
-                    aria-label={`Remove ${plant.nickname}`}
-                    className="w-3.5 h-3.5 rounded-full bg-ink/5 text-ink-soft text-[10px] flex items-center justify-center hover:bg-ink/10"
-                  >
-                    <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
-                  </Action>
+                    scheme="ink"
+                    size="xs"
+                    tooltip={false}
+                  />
                 </li>
               ))}
             </ul>

@@ -10,6 +10,7 @@ import { request } from '../../src/api/client'
 import NotificationsDrawer from '../../src/components/NotificationsDrawer'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { NotificationsProvider } from '../../src/context/NotificationsContext'
+import { ToastProvider } from '../../src/context/ToastContext'
 import { useNotificationsContext } from '../../src/hooks/useNotificationsContext'
 import type { NotificationsResponse } from '../../src/types/notification'
 
@@ -17,6 +18,7 @@ vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
   request: vi.fn(),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
+  setSessionExpiredHandler: vi.fn(),
 }))
 
 vi.mock('../../src/api/cable', (): typeof CableModule => ({
@@ -59,13 +61,15 @@ function renderDrawer() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <NotificationsProvider>
-          <MemoryRouter>
-            <Harness />
-          </MemoryRouter>
-        </NotificationsProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <MemoryRouter>
+              <Harness />
+            </MemoryRouter>
+          </NotificationsProvider>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }

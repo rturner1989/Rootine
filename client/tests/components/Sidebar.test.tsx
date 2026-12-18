@@ -23,6 +23,7 @@ vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
   } satisfies NotificationsResponse),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
+  setSessionExpiredHandler: vi.fn(),
 }))
 
 vi.mock('../../src/api/cable', (): typeof CableModule => ({
@@ -38,17 +39,17 @@ let queryClient: QueryClient
 function wrapper({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <NotificationsProvider>
-          <OrganiserProvider>
-            <SearchProvider>
-              <ToastProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <OrganiserProvider>
+              <SearchProvider>
                 <MemoryRouter>{children}</MemoryRouter>
-              </ToastProvider>
-            </SearchProvider>
-          </OrganiserProvider>
-        </NotificationsProvider>
-      </AuthProvider>
+              </SearchProvider>
+            </OrganiserProvider>
+          </NotificationsProvider>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

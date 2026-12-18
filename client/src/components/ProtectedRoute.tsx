@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { pathForStep, resumeStep } from './onboarding/intentConfig'
 
 export type ProtectedRouteProps = {
   children: ReactNode
@@ -26,7 +27,7 @@ export default function ProtectedRoute({ children, requireOnboarded = true }: Pr
   }
 
   if (requireOnboarded && !user.onboarded) {
-    return <Navigate to="/welcome" replace />
+    return <Navigate to={pathForStep(resumeStep(user.onboarding_step_reached, user.onboarding_intent))} replace />
   }
 
   return children
