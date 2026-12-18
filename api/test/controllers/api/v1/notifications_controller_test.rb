@@ -28,6 +28,39 @@ class Api::V1::NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[achievement achievement], json['notifications'].pluck('kind')
   end
 
+  test 'index counts every visible notification, not just the page it returns' do
+    (Api::V1::NotificationsController::PAGE_SIZE + 5).times { deliver_achievement(@user) }
+    deliver_water_due(@user).mark_as_read!
+    deliver_achievement(@user).update!(created_at: 10.days.ago)
+
+    get api_v1_notifications_path, headers: auth_headers(@user), as: :json
+
+    json = response.parsed_body
+    assert_equal Api::V1::NotificationsController::PAGE_SIZE, json['notifications'].size
+    assert_equal 26, json['unread_count']
+    assert_equal 26, json['week_count']
+    assert_equal({ 'total' => 26, 'unread' => 26 }, json['kind_counts']['achievement'])
+    assert_equal({ 'total' => 1, 'unread' => 0 }, json['kind_counts']['care_due_water'])
+  end
+
+  test 'index counts leave out muted families' do
+    deliver_water_due(@user)
+    deliver_achievement(@user)
+    @user.update!(notify_care_reminders: false)
+
+    get api_v1_notifications_path, headers: auth_headers(@user), as: :json
+
+    assert_equal ['achievement'], response.parsed_body['kind_counts'].keys
+  end
+
+  test 'achievement notifications link to the journal' do
+    deliver_achievement(@user)
+
+    get api_v1_notifications_path, headers: auth_headers(@user), as: :json
+
+    assert_equal AchievementNotifier::URL, response.parsed_body['notifications'].first['url']
+  end
+
   test 'index returns notifications newest first' do
     older = deliver_achievement(@user, title: 'Earned first')
     older.update!(created_at: 2.days.ago)

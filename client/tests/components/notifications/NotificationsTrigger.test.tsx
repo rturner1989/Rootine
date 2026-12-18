@@ -41,7 +41,12 @@ describe('NotificationsTrigger', () => {
   afterEach(() => vi.mocked(request).mockReset())
 
   it('labels the bell with the unread count on success', async () => {
-    vi.mocked(request).mockResolvedValue({ unread_count: 3, notifications: [] } satisfies NotificationsResponse)
+    vi.mocked(request).mockResolvedValue({
+      unread_count: 3,
+      week_count: 0,
+      kind_counts: {},
+      notifications: [],
+    } satisfies NotificationsResponse)
 
     renderTrigger()
     expect(await screen.findByRole('button', { name: 'Notifications (3 unread)' })).toBeInTheDocument()

@@ -156,14 +156,7 @@ class Achievement < ApplicationRecord
       record: source,
       achievement_id: id,
       label: label,
-      emoji: emoji,
-      url: notification_url
+      emoji: emoji
     ).deliver(user)
-  end
-
-  private def notification_url
-    return nil unless source.is_a?(Plant)
-
-    "/plants/#{source.id}"
   end
 end
