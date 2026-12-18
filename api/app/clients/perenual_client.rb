@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class PerenualClient
+class PerenualClient < ApplicationClient
   BASE_URL = 'https://perenual.com/api/v2'
 
   # Seconds. Details and search run inside web requests (species lookup,
@@ -27,16 +27,13 @@ class PerenualClient
 
   def initialize(connection: nil)
     @api_key = ENV.fetch('PERENUAL_API_KEY', nil)
-    @conn = connection || build_connection
     @reachable = connection.present? || @api_key.present?
+    super
   end
 
-  private def build_connection
-    Faraday.new(url: BASE_URL, request: { open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }) do |f|
-      f.params['key'] = @api_key
-      f.response :json
-      f.response :raise_error
-    end
+  private def configure_connection(faraday)
+    faraday.params['key'] = @api_key
+    faraday.response :json
   end
 
   def search(query)
