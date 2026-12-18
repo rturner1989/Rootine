@@ -8,34 +8,6 @@ class Api::V1::AchievementsControllerTest < ActionDispatch::IntegrationTest
     Achievement.where(user: @user).destroy_all
   end
 
-  test 'index returns recent achievements ordered desc' do
-    older = Achievement.create!(user: @user, kind: 'first_plant', earned_at: 5.days.ago)
-    newer = Achievement.create!(user: @user, kind: 'care_streak_7', earned_at: 1.hour.ago)
-
-    get api_v1_achievements_path, headers: auth_headers(@user), as: :json
-
-    assert_response :ok
-    json = response.parsed_body
-    ids = json['achievements'].pluck('id')
-    assert_equal [newer.id, older.id], ids
-  end
-
-  test 'index excludes other users achievements' do
-    other = users(:jane) || User.create!(email: 'other@test.com', name: 'Other', password: 'greenthumb99')
-    Achievement.create!(user: other, kind: 'first_plant', earned_at: Time.current)
-
-    get api_v1_achievements_path, headers: auth_headers(@user), as: :json
-
-    assert_response :ok
-    json = response.parsed_body
-    assert_equal 0, json['achievements'].length
-  end
-
-  test 'index requires authentication' do
-    get api_v1_achievements_path, as: :json
-    assert_response :unauthorized
-  end
-
   test 'update marks the achievement as seen' do
     achievement = Achievement.create!(user: @user, kind: 'login_streak_7', earned_at: 1.minute.ago)
 

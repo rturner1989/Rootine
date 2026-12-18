@@ -1,11 +1,23 @@
 # Sidekiq-cron job schedule. Loaded by config/initializers/sidekiq.rb.
 #
-# Cron expressions are UTC — per-user time zones are a follow-up. For
-# Phase 1 the daily sweeper runs at a quiet UTC window; "due today" is
-# approximate for users in distant time zones.
+# Cron expressions are UTC. The sweeper judges "due" in each user's own
+# zone, but runs once for everyone, so a reminder reaches each user at
+# whatever their local time is at 07:00 UTC.
 
 notifications_sweeper:
   cron: '0 7 * * *'  # daily at 07:00 UTC
   class: 'NotificationsSweeperJob'
   queue: default
   description: 'Fires CareDue water/feed notifiers + daily-sweep achievements (plant anniversaries). Idempotent.'
+
+notifications_purge:
+  cron: '30 3 * * *'  # daily at 03:30 UTC
+  class: 'NotificationsPurgeJob'
+  queue: default
+  description: 'Deletes notifications read more than NotificationsPurgeJob::READ_RETENTION ago, with their events.'
+
+tokens_purge:
+  cron: '45 3 * * *'  # daily at 03:45 UTC
+  class: 'TokensPurgeJob'
+  queue: default
+  description: 'Deletes refresh and password-reset tokens that expired, were revoked or were used more than TokensPurgeJob::RETENTION ago.'

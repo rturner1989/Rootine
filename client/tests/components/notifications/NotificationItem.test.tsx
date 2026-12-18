@@ -23,7 +23,6 @@ const CARE_DUE: AppNotification = {
   url: '/plants/12',
   params: { plant_nickname: 'Monty' },
   read_at: null,
-  seen_at: null,
   created_at: '2026-09-11T09:00:00Z',
 }
 
@@ -34,6 +33,7 @@ const ACHIEVEMENT: AppNotification = {
   title: 'Achievement unlocked',
   meta: '💧 First care logged',
   url: null,
+  params: { achievement_id: 4, label: 'First care logged', emoji: '💧' },
 }
 
 function renderItem(notification: AppNotification, onClose: () => void) {
@@ -80,5 +80,23 @@ describe('NotificationItem', () => {
     await userEvent.click(screen.getByRole('button'))
 
     expect(markRead).not.toHaveBeenCalled()
+  })
+
+  it('shows an achievement as an achievement, not as a plant', () => {
+    renderItem(ACHIEVEMENT, vi.fn())
+
+    expect(screen.getByText('Achievement unlocked')).toBeInTheDocument()
+    expect(screen.getByText('First care logged')).toBeInTheDocument()
+    expect(screen.getByText('💧')).toBeInTheDocument()
+    expect(screen.queryByText('Plant')).not.toBeInTheDocument()
+    expect(screen.queryByText('🌱')).not.toBeInTheDocument()
+  })
+
+  it('shows a care row under its plant', () => {
+    renderItem(CARE_DUE, vi.fn())
+
+    expect(screen.getByText('Monty')).toBeInTheDocument()
+    expect(screen.getByText('Monty needs water')).toBeInTheDocument()
+    expect(screen.getByText('🌱')).toBeInTheDocument()
   })
 })

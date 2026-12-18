@@ -11,6 +11,23 @@ class AchievementTest < ActiveSupport::TestCase
     @plant = @user.plants.first
   end
 
+  test 'check_triggers unlocks a kind whose condition holds' do
+    Achievement.where(user: @user).destroy_all
+
+    Achievement.check_triggers(event: AchievementCatalogue::PLANT_CREATED, user: @user)
+
+    assert @user.achievements.exists?(kind: 'first_plant')
+  end
+
+  test 'check_triggers skips an earned kind before running its condition' do
+    Achievement.where(user: @user).destroy_all
+    Achievement.unlock!(user: @user, kind: 'first_plant')
+
+    assert_no_queries_match(/FROM "plants"/) do
+      Achievement.check_triggers(event: AchievementCatalogue::PLANT_CREATED, user: @user)
+    end
+  end
+
   test 'unlock! creates a new achievement' do
     Achievement.where(user: @user).destroy_all
 
@@ -52,6 +69,17 @@ class AchievementTest < ActiveSupport::TestCase
     Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: other_plant, metadata: { day_count: 30 })
 
     assert_equal 2, Achievement.where(user: @user, kind: 'plant_anniversary').count
+  end
+
+  test 'unlock! keys a repeatable kind by milestone' do
+    Achievement.where(user: @user).destroy_all
+
+    thirty = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 30)
+    hundred = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 100)
+    again = Achievement.unlock!(user: @user, kind: 'plant_anniversary', source: @plant, milestone: 30)
+
+    assert_not_equal thirty.id, hundred.id
+    assert_equal thirty.id, again.id
   end
 
   test 'label is static for static-label kinds' do

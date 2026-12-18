@@ -6,8 +6,6 @@ import Skeleton from '../ui/Skeleton'
 import LocationButton from './LocationButton'
 import WeatherIcon from './WeatherIcon'
 
-const DEFAULT_LOCATION_LABEL = 'Greenwich (default)'
-
 const HEADER_ICON = <WeatherIcon scheme="heat" iconName="sun" size={22} className="!shadow-none" />
 
 const DAY_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
@@ -22,14 +20,14 @@ function parseLocalDate(isoDate: string): Date {
 type StripVariantProps = {
   today: CurrentWeather
   locationLabel: string | null
+  isDefaultLocation: boolean
   week: ForecastDay[]
 }
 
-function StripVariant({ today, locationLabel, week }: StripVariantProps) {
+function StripVariant({ today, locationLabel, isDefaultLocation, week }: StripVariantProps) {
   const tomorrow = week[1]
   const tomorrowLabel = tomorrow ? TOMORROW_FORMATTER.format(parseLocalDate(tomorrow.date)) : null
   const todayLabel = TODAY_FORMATTER.format(new Date())
-  const isDefaultLocation = locationLabel === DEFAULT_LOCATION_LABEL
 
   return (
     <section aria-label="Weather" className="flex items-stretch gap-4 px-5 py-4 rounded-md bg-paper shadow-warm-sm">
@@ -154,7 +152,7 @@ export type WeatherWidgetProps = {
 }
 
 export default function WeatherWidget({ variant = 'card' }: WeatherWidgetProps) {
-  const { today, week, locationLabel, isLoading, error, refetch } = useWeather()
+  const { today, week, locationLabel, isDefaultLocation, isLoading, error, refetch } = useWeather()
 
   if (error) {
     const message = <WidgetError label="Couldn't load the weather." onRetry={() => refetch()} />
@@ -187,7 +185,9 @@ export default function WeatherWidget({ variant = 'card' }: WeatherWidgetProps) 
   }
 
   if (variant === 'strip') {
-    return <StripVariant today={today} locationLabel={locationLabel} week={week} />
+    return (
+      <StripVariant today={today} locationLabel={locationLabel} isDefaultLocation={isDefaultLocation} week={week} />
+    )
   }
   return <CardVariant today={today} week={week} />
 }

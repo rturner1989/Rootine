@@ -23,7 +23,8 @@ const SAVED_PROFILE = {
   avatar_url: null,
   latitude: null,
   longitude: null,
-  location_label: null,
+  location_label: 'Greenwich (default)',
+  location_is_default: true,
   notify_care_reminders: true,
   notify_achievements: true,
   joined_on: '2026-01-15',
@@ -66,5 +67,34 @@ describe('useUpdateProfile writeback', () => {
     })
 
     expect(queryClient.getQueryData(queryKeys.profile)).toBeUndefined()
+  })
+})
+
+describe('useUpdateProfile weather invalidation', () => {
+  beforeEach(() => {
+    vi.mocked(request).mockResolvedValue(SAVED_PROFILE)
+    vi.mocked(getAccessToken).mockReturnValue('token')
+  })
+
+  it('refetches the forecast when the location changes', async () => {
+    const { result, queryClient } = renderUpdateProfile()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    await act(async () => {
+      await result.current.mutateAsync({ latitude: null, longitude: null, location_label: null })
+    })
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.weather })
+  })
+
+  it('leaves the forecast alone for other profile writes', async () => {
+    const { result, queryClient } = renderUpdateProfile()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    await act(async () => {
+      await result.current.mutateAsync({ name: 'Renamed' })
+    })
+
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: queryKeys.weather })
   })
 })

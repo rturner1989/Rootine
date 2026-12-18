@@ -68,6 +68,23 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_includes results.map(&:id), persisted.id
   end
 
+  test 'search_with_api looks up every stored Perenual result in one query' do
+    stored = %w[901 902].map do |external_id|
+      Species.create!(common_name: "Stored #{external_id}", watering_frequency_days: 7, personality: 'chill',
+                      source: 'perenual', external_id: external_id)
+    end
+    hits = [{ 'id' => 901, 'common_name' => 'x' }, { 'id' => 902, 'common_name' => 'y' },
+            { 'id' => 903, 'common_name' => 'Unstored Vine' }]
+
+    results = nil
+    assert_queries_match(/"species"\."external_id" IN/, count: 1) do
+      results = Species.search_with_api('unicorn', client: StubClient.new(search_response: hits))
+    end
+
+    assert_equal ['Stored 901', 'Stored 902', 'Unstored Vine'], results.map(&:common_name)
+    assert_equal stored.map(&:id), results.first(2).map(&:id)
+  end
+
   test 'search_with_api returns just local results when Perenual yields nothing' do
     results = Species.search_with_api('monstera', client: StubClient.new(search_response: []))
 
@@ -219,6 +236,35 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_equal 'Refreshed', result.common_name
     assert_equal 'updated tips', result.care_tips
     assert_in_delta Time.current, result.details_synced_at, 5
+  end
+
+  test 'a refresh that changes the base frequencies reschedules the species plants' do
+    existing = Species.create!(common_name: 'Shifty', watering_frequency_days: 7, feeding_frequency_days: 30,
+                               personality: 'chill', source: 'perenual', external_id: 'p5',
+                               details_synced_at: 10.days.ago)
+    plant = spaces(:living_room).plants.create!(nickname: 'Shifted', species: existing)
+    incoming = Species.new(common_name: 'Shifty', watering_frequency_days: 14, feeding_frequency_days: 60,
+                           personality: 'chill', source: 'perenual', external_id: 'p5')
+    stub = StubClient.new(details_response: { 'id' => 'p5' }, species_response: incoming)
+
+    assert_changes -> { plant.reload.calculated_watering_days } do
+      assert_changes -> { plant.reload.calculated_feeding_days } do
+        existing.refresh_if_stale!(client: stub)
+      end
+    end
+  end
+
+  test 'a refresh that leaves the frequencies alone does not touch the plants' do
+    existing = Species.create!(common_name: 'Steady', watering_frequency_days: 7, personality: 'chill',
+                               source: 'perenual', external_id: 'p6', details_synced_at: 10.days.ago)
+    plant = spaces(:living_room).plants.create!(nickname: 'Steady Eddie', species: existing)
+    incoming = Species.new(common_name: 'Steady', watering_frequency_days: 7, personality: 'chill',
+                           source: 'perenual', external_id: 'p6', care_tips: 'new tips')
+    stub = StubClient.new(details_response: { 'id' => 'p6' }, species_response: incoming)
+
+    assert_no_changes -> { plant.reload.updated_at } do
+      existing.refresh_if_stale!(client: stub)
+    end
   end
 
   test 'refresh_if_stale! preserves the popular flag on refresh' do

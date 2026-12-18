@@ -53,6 +53,7 @@ describe('useWeather', () => {
         { date: '2026-05-03', scheme: 'sky', icon: '☁', icon_name: 'cloud', label: 'Cloudy', temperature: 18 },
       ],
       location_label: 'Greenwich (default)',
+      location_is_default: true,
     } satisfies WeatherResponse)
 
     const { result } = renderHook(() => useWeather(), { wrapper: makeWrapper() })
@@ -62,6 +63,7 @@ describe('useWeather', () => {
     expect(result.current.today?.label).toBe('Clear')
     expect(result.current.week).toHaveLength(2)
     expect(result.current.locationLabel).toBe('Greenwich (default)')
+    expect(result.current.isDefaultLocation).toBe(true)
   })
 
   it('returns null today + empty week before resolution', () => {

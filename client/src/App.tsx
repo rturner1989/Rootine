@@ -37,15 +37,6 @@ function RouteFallback() {
   )
 }
 
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="p-6 lg:p-10">
-      <h1 className="text-3xl font-extrabold text-ink">{title}</h1>
-      <p className="text-ink-soft mt-2">Coming soon.</p>
-    </div>
-  )
-}
-
 function ProtectedAppLayout() {
   return (
     <ProtectedRoute>
@@ -93,7 +84,6 @@ export default function App() {
                           <Route path="journal" element={<Journal />} />
                           <Route path="encyclopedia" element={<Encyclopedia />} />
                           <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
-                          <Route path="notifications" element={<PlaceholderPage title="Notifications" />} />
                           <Route path="me" element={<Me />} />
                         </Route>
 

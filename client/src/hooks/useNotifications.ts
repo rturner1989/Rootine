@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import {
+  notificationsReadAllResponseSchema,
   notificationsResponseSchema,
-  notificationsSeenResponseSchema,
   notificationUpdateResponseSchema,
 } from '../types/notification'
 
@@ -27,12 +27,12 @@ export function useMarkNotificationRead() {
   })
 }
 
-export function useNotificationsSeen() {
+export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () =>
-      request('/api/v1/notifications_seen', notificationsSeenResponseSchema, {
-        method: 'POST',
+      request('/api/v1/notifications/read_all', notificationsReadAllResponseSchema, {
+        method: 'PATCH',
         body: JSON.stringify({}),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),

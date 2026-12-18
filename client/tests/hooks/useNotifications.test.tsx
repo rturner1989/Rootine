@@ -3,16 +3,20 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
-import { useMarkNotificationRead, useNotifications, useNotificationsSeen } from '../../src/hooks/useNotifications'
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotifications,
+} from '../../src/hooks/useNotifications'
 import type {
   AppNotification,
+  NotificationsReadAllResponse,
   NotificationsResponse,
-  NotificationsSeenResponse,
   NotificationUpdateResponse,
 } from '../../src/types/notification'
 import {
+  notificationsReadAllResponseSchema,
   notificationsResponseSchema,
-  notificationsSeenResponseSchema,
   notificationUpdateResponseSchema,
 } from '../../src/types/notification'
 
@@ -45,7 +49,6 @@ const NOTIFICATION_FIXTURE = {
   url: '/plants/83',
   params: { plant_id: 83, days_overdue: 11, plant_nickname: 'Wilty' },
   read_at: null,
-  seen_at: null,
   created_at: '2026-05-01T00:00:00Z',
 } satisfies AppNotification
 
@@ -58,6 +61,8 @@ describe('useNotifications hooks', () => {
     it('fetches /api/v1/notifications and exposes the parsed payload', async () => {
       mockedRequest.mockResolvedValue({
         unread_count: 3,
+        week_count: 1,
+        kind_counts: { care_due_water: { total: 3, unread: 3 } },
         notifications: [NOTIFICATION_FIXTURE],
       } satisfies NotificationsResponse)
       const { result } = renderHook(() => useNotifications(), { wrapper: makeWrapper() })
@@ -87,16 +92,17 @@ describe('useNotifications hooks', () => {
     })
   })
 
-  describe('useNotificationsSeen()', () => {
-    it('POSTs /api/v1/notifications_seen and invalidates the cache', async () => {
-      mockedRequest.mockResolvedValue({ unread_count: 5 } satisfies NotificationsSeenResponse)
-      const { result } = renderHook(() => useNotificationsSeen(), { wrapper: makeWrapper() })
+  describe('useMarkAllNotificationsRead()', () => {
+    it('PATCHes /api/v1/notifications/read_all once', async () => {
+      mockedRequest.mockResolvedValue({ unread_count: 0 } satisfies NotificationsReadAllResponse)
+      const { result } = renderHook(() => useMarkAllNotificationsRead(), { wrapper: makeWrapper() })
 
       result.current.mutate()
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true))
-      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/notifications_seen', notificationsSeenResponseSchema, {
-        method: 'POST',
+      expect(mockedRequest).toHaveBeenCalledTimes(1)
+      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/notifications/read_all', notificationsReadAllResponseSchema, {
+        method: 'PATCH',
         body: JSON.stringify({}),
       })
     })

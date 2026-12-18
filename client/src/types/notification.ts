@@ -17,15 +17,23 @@ export const appNotificationSchema = z.object({
   // practice, but the contract doesn't guarantee it.
   params: z.record(z.string(), z.unknown()).nullable(),
   read_at: z.string().nullable(),
-  seen_at: z.string().nullable(),
   created_at: z.string(),
 })
 
 export type AppNotification = z.infer<typeof appNotificationSchema>
 
-// NotificationsController#index — the drawer feed + bell badge count.
+const kindCountSchema = z.object({
+  total: z.number(),
+  unread: z.number(),
+})
+
+// NotificationsController#index — the drawer feed + bell badge count. The
+// feed is only the newest page; the counts cover every visible notification.
+// kind_counts is keyed by `kind` and omits kinds with nothing visible.
 export const notificationsResponseSchema = z.object({
   unread_count: z.number(),
+  week_count: z.number(),
+  kind_counts: z.record(z.string(), kindCountSchema),
   notifications: z.array(appNotificationSchema),
 })
 
@@ -39,9 +47,9 @@ export const notificationUpdateResponseSchema = z.object({
 
 export type NotificationUpdateResponse = z.infer<typeof notificationUpdateResponseSchema>
 
-// NotificationsSeenController#create — mark-all-seen response.
-export const notificationsSeenResponseSchema = z.object({
+// Notifications::ReadAllController#update — mark-all-read response.
+export const notificationsReadAllResponseSchema = z.object({
   unread_count: z.number(),
 })
 
-export type NotificationsSeenResponse = z.infer<typeof notificationsSeenResponseSchema>
+export type NotificationsReadAllResponse = z.infer<typeof notificationsReadAllResponseSchema>

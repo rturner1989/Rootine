@@ -6,8 +6,9 @@
 # The catalogue of every achievement kind lives in AchievementCatalogue.
 # Adding a new achievement = ONE entry in that module. Plant.rb,
 # CareLog.rb, and the sweeper just call Achievement.check_triggers
-# with an event name; the dispatcher matches kinds to the event and
-# unlocks whatever conditions are met.
+# (directly or via CheckAchievementsJob) with an event name; the
+# dispatcher matches kinds to the event and unlocks whatever conditions
+# are met.
 #
 # Forward-compatible with Phase 2/3 expansion (login_reward,
 # streak_reward, battle-pass quest unlocks — see
@@ -21,6 +22,7 @@
 #  earned_at   :datetime         not null
 #  kind        :string           not null
 #  metadata    :jsonb            not null
+#  milestone   :integer
 #  seen_at     :datetime
 #  source_type :string
 #  created_at  :datetime         not null
@@ -30,11 +32,11 @@
 #
 # Indexes
 #
-#  index_achievements_on_earned_at                  (earned_at)
-#  index_achievements_on_source_type_and_source_id  (source_type,source_id)
-#  index_achievements_on_user_id                    (user_id)
-#  index_achievements_on_user_id_and_seen_at        (user_id,seen_at)
-#  index_achievements_on_user_kind_source           (user_id,kind,source_type,source_id) UNIQUE NULLS NOT DISTINCT
+#  index_achievements_on_earned_at                   (earned_at)
+#  index_achievements_on_source_type_and_source_id   (source_type,source_id)
+#  index_achievements_on_user_id                     (user_id)
+#  index_achievements_on_user_id_and_seen_at         (user_id,seen_at)
+#  index_achievements_on_user_kind_source_milestone  (user_id,kind,source_type,source_id,milestone) UNIQUE NULLS NOT DISTINCT
 #
 # Foreign Keys
 #
@@ -64,13 +66,13 @@ class Achievement < ApplicationRecord
   after_create_commit :broadcast_unlock
 
   # --- Class methods ---
-  # Idempotent unlock — repeat calls for the same (user, kind, source)
-  # are no-ops. Returns the Achievement (newly-created or existing).
+  # Idempotent unlock — repeat calls for the same (user, kind, source,
+  # milestone) are no-ops. Returns the Achievement (newly-created or existing).
   # The DB-level unique constraint catches the race when two callsites
   # try to unlock the same kind concurrently.
-  def self.unlock!(user:, kind:, source: nil, metadata: {})
+  def self.unlock!(user:, kind:, source: nil, milestone: nil, metadata: {})
     source_type = source ? source.class.base_class.name : nil
-    attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id }
+    attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id, milestone: milestone }
     record = find_or_initialize_by(attrs)
     return record if record.persisted?
 
@@ -82,16 +84,26 @@ class Achievement < ApplicationRecord
     find_by(attrs)
   end
 
-  # Single dispatcher — callsites pass an event name + user (+ optional
-  # source) and the dispatcher fires every catalogue kind whose
-  # trigger_event matches AND whose condition returns true.
+  # The one dispatcher. Callsites pass an event name + user (+ optional
+  # source), inline or through CheckAchievementsJob, and every catalogue
+  # kind whose trigger_event matches is evaluated. Already-earned keys are
+  # loaded once and skipped before their condition runs, so a repeat event
+  # costs one pluck rather than a condition query per kind.
   def self.check_triggers(event:, user:, source: nil)
-    AchievementCatalogue.with_event(event).each do |kind, definition|
+    definitions = AchievementCatalogue.with_event(event.to_sym)
+    return if definitions.empty?
+
+    earned = user.achievements.pluck(:kind, :source_type, :source_id, :milestone).to_set
+
+    definitions.each do |kind, definition|
+      kind_source = definition[:source_for]&.call(source)
+      milestone = definition[:milestone_for]&.call(source)
+      kind_source_type = kind_source ? kind_source.class.base_class.name : nil
+      next if earned.include?([kind, kind_source_type, kind_source&.id, milestone])
       next unless definition[:condition].call(user, source)
 
-      kind_source = definition[:source_for]&.call(source)
       metadata = definition[:metadata_for]&.call(user, source) || {}
-      unlock!(user: user, kind: kind, source: kind_source, metadata: metadata)
+      unlock!(user: user, kind: kind, source: kind_source, milestone: milestone, metadata: metadata)
     end
   end
 
@@ -154,14 +166,7 @@ class Achievement < ApplicationRecord
       record: source,
       achievement_id: id,
       label: label,
-      emoji: emoji,
-      url: notification_url
+      emoji: emoji
     ).deliver(user)
-  end
-
-  private def notification_url
-    return nil unless source.is_a?(Plant)
-
-    "/plants/#{source.id}"
   end
 end
