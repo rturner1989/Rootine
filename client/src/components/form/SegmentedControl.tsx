@@ -8,7 +8,7 @@ import Spinner from '../ui/Spinner'
 // Hidden radios inside labels — native arrow-key navigation + form semantics
 // for free. The active pill slides between positions via a shared layoutId.
 
-const TRACK_BASE = 'gap-[3px] bg-paper-deep border border-control-edge p-[3px] rounded-md'
+const TRACK_BASE = 'gap-[3px] bg-paper-deep border border-paper-edge p-[3px] rounded-md'
 const LABEL = 'flex items-center gap-1.5 eyebrow-label text-ink-soft'
 const OPTION_BASE =
   'relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs capitalize transition-colors duration-200'
