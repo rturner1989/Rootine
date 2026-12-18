@@ -40,9 +40,10 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
 - **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
   - eleven GritQL plugins for Biome (registry-only query keys, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, and more);
-  - six custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file);
+  - seven custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards);
   - a test-layout check (tests mirror `src/`, never colocated);
-  - a React Compiler bail-out check.
+  - a React Compiler bail-out check;
+  - a comment check (no comments inside multi-line constructs, no ticket references, banners or unowned TODOs).
 - **CI gate on every PR** — RuboCop, Brakeman, Bundler Audit, Biome, `tsc`, `npm audit`, Minitest, Vitest and Playwright, rolled up into one required `api-ci-passed` and `client-ci-passed` check per workflow, plus a `pr-hygiene` check on the PR itself (required sections, no AI attribution).
 
 ## Stack
@@ -77,14 +78,14 @@ After pulling changes that touch `client/package.json` or its lockfile, reinstal
 
 A `Gemfile.lock` change needs a rebuild instead, because gems are baked into the image: `docker compose build api sidekiq && docker compose up -d api sidekiq`.
 
-The pre-commit hook (lefthook) runs Biome, the test-layout check and RuboCop on staged files. Install it once per clone with `cd client && npx lefthook install`.
+The pre-commit hook (lefthook) runs Biome, the test-layout and comment checks, and RuboCop on staged files. Install it once per clone with `cd client && npx lefthook install`.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
 | `./scripts/install.sh` | One-shot setup — generates `.env`, builds, migrates, seeds |
-| `./scripts/lint.sh` | Lint and auto-fix (`--write`, the default). `--check` reports without writing and runs exactly what CI runs: RuboCop with the custom cops, Brakeman, Bundler Audit, Biome with the GritQL rules, the test-layout and React Compiler checks, `tsc` and `npm audit` |
+| `./scripts/lint.sh` | Lint and auto-fix (`--write`, the default). `--check` reports without writing and runs exactly what CI runs: RuboCop with the custom cops, Brakeman, Bundler Audit, Biome with the GritQL rules, the test-layout, React Compiler and comment checks, `tsc` and `npm audit` |
 | `./scripts/run_tests.sh [api\|client]` | Run test suite |
 | `./scripts/reset_db.sh` | Drop, create, migrate, seed |
 | `./scripts/console.sh` | Rails console |
