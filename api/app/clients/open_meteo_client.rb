@@ -13,7 +13,7 @@
 #
 # WMO weather codes → human label + scheme + emoji icon mapping.
 # https://open-meteo.com/en/docs#weather_code-table
-class OpenMeteoClient
+class OpenMeteoClient < ApplicationClient
   BASE_URL = 'https://api.open-meteo.com/v1'
 
   # Seconds. The forecast is fetched inside a web request, so a hung
@@ -57,10 +57,6 @@ class OpenMeteoClient
     new.forecast(latitude: latitude, longitude: longitude)
   end
 
-  def initialize(connection: nil)
-    @conn = connection || build_connection
-  end
-
   def forecast(latitude:, longitude:)
     response = @conn.get('forecast', forecast_params(latitude, longitude))
     body = response.body
@@ -73,11 +69,8 @@ class OpenMeteoClient
     nil
   end
 
-  private def build_connection
-    Faraday.new(url: BASE_URL, request: { open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }) do |f|
-      f.response :json
-      f.response :raise_error
-    end
+  private def configure_connection(faraday)
+    faraday.response :json
   end
 
   private def forecast_params(latitude, longitude)
