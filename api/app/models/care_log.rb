@@ -22,19 +22,15 @@
 #  fk_rails_...  (plant_id => plants.id)
 #
 class CareLog < ApplicationRecord
-  # --- Associations ---
   belongs_to :plant
 
-  # --- Constants ---
   WATERING = 'watering'
   FEEDING = 'feeding'
   CARE_TYPES = [WATERING, FEEDING].freeze
   PLANT_ANCHORS = { WATERING => :last_watered_at, FEEDING => :last_fed_at }.freeze
 
-  # --- Scopes ---
   scope :chronological, -> { order(performed_at: :desc) }
 
-  # --- Validations ---
   validates :care_type, presence: true, inclusion: { in: CARE_TYPES }
   validates :performed_at, presence: true
   validates :performed_at, comparison: { less_than_or_equal_to: -> { Time.current }, message: :in_future }, allow_nil: true
@@ -42,13 +38,11 @@ class CareLog < ApplicationRecord
             comparison: { greater_than_or_equal_to: -> { Plant::ANCHOR_LOOKBACK.ago }, message: :older_than_lookback },
             allow_nil: true
 
-  # --- Callbacks ---
   before_validation :set_performed_at, on: :create
   after_create :advance_plant_anchor
   after_create_commit :update_user_aggregates
   after_create_commit :check_care_logged_achievements
 
-  # --- Instance methods ---
   def as_json(_options = {})
     {
       id: id,
@@ -59,7 +53,6 @@ class CareLog < ApplicationRecord
     }
   end
 
-  # --- Private ---
   private def set_performed_at
     self.performed_at ||= Time.current
   end

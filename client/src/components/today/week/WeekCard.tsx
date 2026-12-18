@@ -21,13 +21,13 @@ function parseLocalDate(isoDate: string): Date {
   return new Date(year, month - 1, day)
 }
 
+// selectedDate is required (unlike WeekStrip/DayRituals' optional one): the
+// non-today heading branch always formats it, and the only real caller
+// (Today) always supplies a string.
 export type WeekCardProps = {
   tasks?: DashboardResponse['tasks']
   plants?: Plant[]
   tasksByDay?: DashboardResponse['tasks_by_day']
-  // Required (unlike WeekStrip/DayRituals' own optional selectedDate):
-  // the non-today heading branch below always formats it, and the only
-  // real caller (Today.jsx) always supplies a string.
   selectedDate: string
   onSelectDate?: (date: string) => void
   isLoading?: boolean

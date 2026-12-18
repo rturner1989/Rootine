@@ -54,11 +54,10 @@ describe('groupEntriesByDay', () => {
   })
 
   it('skips entries with no occurred_at', () => {
+    // occurred_at: null exercises the runtime guard for malformed/legacy data;
+    // the schema-derived type requires a string, hence the unknown-mediated cast.
     const groups = groupEntriesByDay([
       waterEntry('valid', isoAt(0, 10)),
-      // occurred_at: null exercises the runtime guard for malformed/legacy
-      // data — the schema-derived type requires a string, so this needs an
-      // unknown-mediated cast to construct.
       { kind: 'water', id: 'missing', occurred_at: null, plant: null, notes: null } as unknown as JournalEntry,
     ])
 

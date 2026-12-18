@@ -31,7 +31,7 @@
 #                     the unseen-splash queue (login achievements,
 #                     where the cable subscription isn't ready yet).
 #
-# See docs/achievements.md for the human-readable catalogue + how-to.
+# The human-readable catalogue lives in docs/tech-design-docs/2026-12-17-achievements.md.
 module AchievementCatalogue
   PLANT_CREATED = :plant_created
   CARE_LOGGED = :care_logged

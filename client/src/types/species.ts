@@ -24,23 +24,24 @@ const speciesPlantLevelsSchema = z.object({
   humidity: z.array(humidityLevelSchema),
 })
 
+// Field notes:
+//   light_requirement         Perenual's own vocabulary ('bright_indirect',
+//                             'low_to_bright', ...), not Space's light_level enum
+//   temperature_min / _max    BigDecimal columns: Rails' as_json renders them as
+//                             strings ("18.0") to avoid float precision loss
+//   pet_safe                  tri-state: true safe, false toxic, null unknown;
+//                             never a safety claim when null (Species#pet_safe)
 export const speciesSchema = z.object({
   id: z.number(),
   common_name: z.string(),
   scientific_name: z.string().nullable(),
   watering_frequency_days: z.number(),
   feeding_frequency_days: z.number().nullable(),
-  // Perenual's own vocabulary ('bright_indirect', 'low_to_bright', ...) —
-  // distinct from Space's light_level enum, not a fixed member set.
   light_requirement: z.string().nullable(),
   humidity_preference: z.string().nullable(),
-  // BigDecimal columns: Rails' default as_json renders them as strings
-  // ("18.0"), not numbers, to avoid float precision loss.
   temperature_min: z.string().nullable(),
   temperature_max: z.string().nullable(),
   toxicity: z.string().nullable(),
-  // Tri-state: true (safe), false (toxic), null (unknown) — never a safety
-  // claim when null. See Species#pet_safe.
   pet_safe: z.boolean().nullable(),
   difficulty: z.string().nullable(),
   growth_rate: z.string().nullable(),

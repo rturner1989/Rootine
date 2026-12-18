@@ -60,8 +60,6 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  # === browse + community ===
-
   test 'bare index still returns the popular payload for the onboarding picker' do
     get api_v1_species_index_path, headers: auth_headers(@user), as: :json
 

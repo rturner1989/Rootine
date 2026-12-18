@@ -33,7 +33,6 @@
 #  index_users_on_email  (email) UNIQUE
 #
 class User < ApplicationRecord
-  # --- Associations ---
   has_secure_password
 
   has_many :spaces, dependent: :destroy
@@ -47,7 +46,6 @@ class User < ApplicationRecord
 
   has_one_attached :avatar
 
-  # --- Constants ---
   # Onboarding intent — picks the wizard's branch (mockup 19) and where it
   # ends. After onboarding nothing reads it; Me only displays it. Symbol keys
   # are the canonical DB values; the strings are the intent picker's labels.
@@ -112,14 +110,12 @@ class User < ApplicationRecord
     notify_achievements: ['AchievementNotifier::Notification']
   }.freeze
 
-  # --- Enums ---
   # validate: { allow_nil: true } turns an invalid assignment into a 422 validation
   # error instead of the default ArgumentError that would surface as a 500. allow_nil
   # because nil is the meaningful "user hasn't picked yet" state — only out-of-list
   # strings (e.g. "garbage") should fail validation.
   enum :onboarding_intent, USER_INTENT_LABELS.keys.index_with(&:to_s), validate: { allow_nil: true }
 
-  # --- Validations ---
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
   validates :onboarding_step_reached, numericality: { greater_than_or_equal_to: 0, only_integer: true }
@@ -129,13 +125,11 @@ class User < ApplicationRecord
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }
   validate :timezone_must_exist, if: :will_save_change_to_timezone?
 
-  # --- Callbacks ---
   before_save :downcase_email
   # Prepended so it runs before `notifications` is destroyed, while the
   # event ids can still be found through them.
   before_destroy :destroy_notification_events, prepend: true
 
-  # --- Class methods ---
   # Mirror of the downcase_email callback's normalization so lookups hit
   # rows that were saved through the normal path. Callers pass whatever
   # the user typed; we handle the stripping/case-folding.
@@ -143,7 +137,6 @@ class User < ApplicationRecord
     find_by(email: email.to_s.downcase.strip)
   end
 
-  # --- Instance methods ---
   def onboarded?
     onboarding_completed_at.present?
   end
@@ -350,7 +343,6 @@ class User < ApplicationRecord
     }
   end
 
-  # --- Private ---
   # A user-level achievement's event has no plant to cascade through, so
   # without this it outlives the account. Every event has one recipient,
   # and destroying it deletes its notifications.

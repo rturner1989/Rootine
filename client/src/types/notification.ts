@@ -4,17 +4,16 @@ import { z } from 'zod'
 // block) — kind is derived from the notifier class name at runtime
 // ('care_due_water', 'care_due_feed', 'achievement', ...), not a fixed
 // Rails enum, so it stays a free string rather than z.enum.
+//
+// params is jsonb whose shape varies per notifier (plant_id/days_overdue for
+// CareDue::*, achievement_id/title/label/emoji/url for Achievement). Every
+// notifier uses required_param, but the column has no NOT NULL, so nullable.
 export const appNotificationSchema = z.object({
   id: z.number(),
   kind: z.string(),
   title: z.string(),
   meta: z.string().nullable(),
   url: z.string().nullable(),
-  // jsonb, shape varies per notifier subclass (plant_id/days_overdue for
-  // CareDue::*, achievement_id/title/label/emoji/url for Achievement).
-  // Column has no NOT NULL / default (noticed_events.params) — every
-  // current notifier uses required_param so it's always populated in
-  // practice, but the contract doesn't guarantee it.
   params: z.record(z.string(), z.unknown()).nullable(),
   read_at: z.string().nullable(),
   created_at: z.string(),

@@ -29,6 +29,10 @@ Rob's standard — *code should speak for itself*. Comments exist to **reinforce
 - **Changelog-in-code** (`// v2: now supports …`).
 - **Explains defensive code that shouldn't exist** — if the comment is explaining a check that "shouldn't happen," delete both the check and the comment, or prove it can happen and fix properly.
 
+### Move a comment when it sits inside a multi-line construct
+
+A comment between the entries of an object, array, type, JSX prop list, argument list or Ruby hash breaks the shape apart. Merge the real *why*s into one comment above the construct, with a small ASCII diagram or aligned table when several entries need a word; delete the rest. Function and JSX bodies inside a construct are ordinary code. `check-comments.mjs` and `Plantcare/CommentStandards` flag the placement (plus ticket references, banners and unowned TODOs); this skill decides what the moved comment should say.
+
 ### Borderline cases — bias toward deletion
 
 - **WHY comments that could be a better variable name.** `// Only fetch when window is focused, otherwise browsers throttle` above a flag called `shouldFetch` → rename the flag to `onlyWhenFocused` or `respectsTabThrottle` and drop the comment.

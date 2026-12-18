@@ -182,6 +182,7 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
   test 'create accepts nil last_fed_at for non-feeding species' do
     air_plant = species(:air_plant)
 
+    # No last_fed_at: an air plant has no feeding cycle.
     post api_v1_plants_path, headers: auth_headers(@user),
       params: {
         plant: {
@@ -189,7 +190,6 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
           species_id: air_plant.id,
           nickname: 'Tilly',
           last_watered_at: 1.day.ago.iso8601
-          # no last_fed_at — air_plant has no feeding cycle
         }
       }, as: :json
 

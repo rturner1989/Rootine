@@ -25,6 +25,8 @@ const SIZES = {
 
 export type BadgeSize = keyof typeof SIZES
 
+// glass is translucent paper for badges over dark backdrops (the auth
+// marketing peek pills).
 const SCHEMES = {
   neutral: {
     softBg: 'bg-mint',
@@ -80,8 +82,6 @@ const SCHEMES = {
     iconBg: 'bg-coral',
     iconText: 'text-on-coral',
   },
-  // Glassmorphic — translucent paper over dark backdrops (auth marketing
-  // peek pills, future hero overlays).
   glass: {
     softBg: 'bg-paper/12 backdrop-blur-light',
     solidBg: 'bg-paper/15 backdrop-blur-light',

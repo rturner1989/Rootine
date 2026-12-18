@@ -32,6 +32,12 @@ const VIEW_ALL_EXIT = { opacity: 0, x: -120, transition: { duration: 0.18, ease:
 
 type ViewAll = { count: number; onClick: () => void }
 
+// Prop notes:
+//   initial   typed from MotionCard's own `initial` rather than restated, so
+//             it stays correct if Motion's accepted shapes change
+//   loading   the header is known before the data is, so it renders for
+//             real and only the body shimmers
+//   skeleton  swaps the default shimmer lines for a shape matching the body
 export type DialogCardProps = {
   icon?: ReactNode
   label: ReactNode
@@ -39,15 +45,9 @@ export type DialogCardProps = {
   badge?: ReactNode
   viewAll?: ViewAll | null
   expanded?: boolean
-  // Forwarded straight to MotionCard's own `initial` — inherited via
-  // ComponentProps rather than restated so it stays correct if Motion's
-  // accepted initial shapes change.
   initial?: ComponentProps<typeof MotionCard>['initial']
   bodyClassName?: string
   className?: string
-  // The header is known before the data is, so it renders for real and
-  // only the body shimmers. `skeleton` swaps the default lines for a
-  // shape that matches the loaded body.
   loading?: boolean
   loadingLabel?: string
   skeleton?: ReactNode

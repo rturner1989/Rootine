@@ -2,10 +2,10 @@ import { useId } from 'react'
 import type { SpaceIcon } from '../../types/space'
 import { SPACE_ICON_OPTIONS } from '../../utils/spaceIcons'
 
+// value: Space.icon carries '' alongside the enum (allow_blank column), so an
+// edited space with a blank icon renders with nothing checked, same as any
+// other unrecognised value.
 type IconPickerProps = {
-  // Space.icon carries '' alongside the enum (allow_blank column) — an
-  // edited space with a blank icon renders with nothing checked, same as
-  // any other unrecognised value.
   value: SpaceIcon | ''
   onChange: (icon: SpaceIcon) => void
 }

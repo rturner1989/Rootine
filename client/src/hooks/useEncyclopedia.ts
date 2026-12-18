@@ -24,12 +24,11 @@ function browseQuery(filters: EncyclopediaFilters): string {
 }
 
 export function useEncyclopediaBrowse(filters: EncyclopediaFilters, { enabled = true } = {}) {
+  // keepPreviousData holds the current grid while a filter change refetches;
+  // the new queryKey is uncached, so otherwise every Apply flashes a spinner.
   return useQuery({
     queryKey: queryKeys.species.browse(filters),
     queryFn: () => request(`/api/v1/species?${browseQuery(filters)}`, speciesBrowsePayloadSchema),
-    // Keep the current grid on screen while a filter change refetches —
-    // otherwise every Apply flashes the whole grid to a spinner (the
-    // queryKey changes to an uncached one). Matches useSpeciesSearch.
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
     enabled,

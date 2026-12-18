@@ -30,14 +30,12 @@ export const spaceIconSchema = z.enum([
 ])
 export type SpaceIcon = z.infer<typeof spaceIconSchema>
 
+// icon is nil, '' or a known icon: space.rb validates it with
+// `inclusion: { in: ICONS }, allow_blank: true` on purpose, and nothing
+// normalizes '' to nil on write, so both blanks are real values.
 export const spaceSchema = z.object({
   id: z.number(),
   name: z.string(),
-  // space.rb: `validates :icon, inclusion: { in: ICONS }, allow_blank: true`
-  // — a deliberate contract, not an oversight (reads like the column
-  // predates icons being mandatory). allow_blank accepts both nil and ''
-  // for validation, and nothing normalizes '' to nil on write, so both are
-  // real possible values regardless of what today's rows hold.
   icon: z.union([spaceIconSchema, z.literal('')]).nullable(),
   category: spaceCategorySchema,
   light_level: lightLevelSchema,

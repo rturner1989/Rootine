@@ -16,15 +16,15 @@ export function isSearchQuery(query: unknown): query is string {
 
 export function useSpeciesSearch(query: string) {
   const isSearching = isSearchQuery(query)
+  // placeholderData reuses previous results only within the same mode:
+  // showing the popular list while a search fetch is in flight (or vice
+  // versa) flashes unrelated data onto the screen mid-transition.
   return useQuery({
     queryKey: isSearching ? queryKeys.species.search(query) : queryKeys.species.popular,
     queryFn: () =>
       isSearching
         ? request(`/api/v1/species?q=${encodeURIComponent(query)}`, z.array(speciesIndexResultSchema))
         : request('/api/v1/species', z.array(speciesSchema)),
-    // Reuse previous results only within the same mode — showing the
-    // popular list while a search fetch is in flight (or vice-versa)
-    // flashes unrelated data onto the screen mid-transition.
     placeholderData: (previousData, previousQuery) => {
       const previousWasSearching = previousQuery?.queryKey?.[1] === 'search'
       return previousWasSearching === isSearching ? previousData : undefined

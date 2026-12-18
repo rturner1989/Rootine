@@ -116,14 +116,13 @@ function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps)
   const dismissable = kind !== 'loading'
   const isUndo = kind === 'undo'
 
+  // CSSProperties doesn't model custom properties; the cast on `style` only
+  // satisfies the type, it doesn't bypass any check on the value.
   return (
     <div
       role={styles.role}
       aria-live={styles.ariaLive}
       className="glass-card flex items-center gap-3 pl-2.5 pr-3.5 py-2.5 rounded-md w-full sm:w-[360px] text-[13px] text-ink"
-      // CSSProperties doesn't model custom properties — this only reaches
-      // the DOM as a style attribute, so the cast is purely to satisfy the
-      // type, not to bypass any check on the value itself.
       style={{ '--toast-em-color': styles.emColor } as CSSProperties}
     >
       <Chip kind={kind} styles={styles} />

@@ -27,10 +27,10 @@ describe('Medallion', () => {
   })
 
   it('falls back to defaults for an unknown size or scheme', () => {
+    // 'enormous'/'chartreuse' are deliberately outside Medallion's size/scheme
+    // unions, proving unrecognised values fall back to defaults.
     const { container } = render(
-      // @ts-expect-error — 'enormous'/'chartreuse' are deliberately outside
-      // Medallion's size/scheme unions, proving unrecognised values fall
-      // back to defaults.
+      // @ts-expect-error
       <Medallion size="enormous" scheme="chartreuse">
         R
       </Medallion>,
