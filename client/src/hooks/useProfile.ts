@@ -5,6 +5,8 @@ import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { passwordUpdateResponseSchema, type User, userSchema } from '../types/user'
 
+// location_label reads back resolved (never null) but is written raw: null
+// lets the server name the location itself.
 type ProfileUpdate = Partial<
   Pick<
     User,
@@ -15,10 +17,9 @@ type ProfileUpdate = Partial<
     | 'onboarding_step_reached'
     | 'latitude'
     | 'longitude'
-    | 'location_label'
     | 'notify_care_reminders'
     | 'notify_achievements'
-  >
+  > & { location_label: string | null }
 >
 
 export function useProfile() {
@@ -41,6 +42,7 @@ function useProfileWriteback() {
 // Notification preferences gate what the notifications endpoint returns,
 // so a profile write can change the drawer and the bell badge underneath
 // us — invalidate those rather than let a muted family linger on screen.
+// A location write moves the forecast, which is cached by coordinates.
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   const writeback = useProfileWriteback()
@@ -48,9 +50,10 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (data: ProfileUpdate) =>
       request('/api/v1/profile', userSchema, { method: 'PATCH', body: JSON.stringify({ user: data }) }),
-    onSuccess: (profile) => {
+    onSuccess: (profile, update) => {
       writeback(profile)
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+      if ('latitude' in update) queryClient.invalidateQueries({ queryKey: queryKeys.weather })
     },
   })
 }

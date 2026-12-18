@@ -5,6 +5,7 @@ import { usePrefetchOnIntent } from '../../../hooks/usePrefetchOnIntent'
 import type { Species } from '../../../types/species'
 import PlantAvatar from '../../plants/Avatar'
 import Card from '../../ui/Card'
+import WeatherPill from '../WeatherPill'
 
 const PEEK_LIMIT = 3
 
@@ -132,19 +133,6 @@ function PeekPlantLink({ plant }: { plant: RoomCardPeekPlant }) {
   )
 }
 
-// weatherPill.scheme is a bare `z.string()` server field (weather.rb's
-// scheme names aren't an enumerated contract client-side), so these stay
-// indexable by any string rather than the narrow literal keys the object
-// happens to define today.
-const WEATHER_SCHEME: Record<string, string> = {
-  frost: 'bg-frost text-frost-deep ring-frost-deep/20',
-  default: 'bg-sky text-sky-deep ring-sky-deep/20',
-}
-const WEATHER_ICON_SCHEME: Record<string, string> = {
-  frost: 'bg-frost-deep text-paper',
-  default: 'bg-sky-deep text-paper',
-}
-
 function renderEnvLine({
   weatherPill,
   envHint,
@@ -153,28 +141,17 @@ function renderEnvLine({
   envHint?: string | null
 }): ReactNode {
   if (weatherPill) {
-    return <WeatherPillRow icon={weatherPill.icon} label={weatherPill.label} scheme={weatherPill.scheme} />
+    return (
+      <WeatherPill
+        icon={weatherPill.icon}
+        label={weatherPill.label}
+        scheme={weatherPill.scheme}
+        className="self-start max-w-full"
+      />
+    )
   }
   if (envHint) return <SummaryRow icon="☀" text={envHint} />
   return null
-}
-
-function WeatherPillRow({ icon, label, scheme }: { icon: string; label: string; scheme: string }) {
-  const pillScheme = WEATHER_SCHEME[scheme] ?? WEATHER_SCHEME.default
-  const iconScheme = WEATHER_ICON_SCHEME[scheme] ?? WEATHER_ICON_SCHEME.default
-  return (
-    <p
-      className={`self-start max-w-full truncate flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full ring-1 ring-inset font-bold text-[11px] min-h-[20px] ${pillScheme}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`shrink-0 w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] shadow-[0_2px_6px_rgba(44,106,148,0.3)] ${iconScheme}`}
-      >
-        {icon}
-      </span>
-      <span className="truncate">{label}</span>
-    </p>
-  )
 }
 
 function SummaryRow({ icon, text, overdue = false }: { icon: string; text: string; overdue?: boolean }) {

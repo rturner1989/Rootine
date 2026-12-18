@@ -160,10 +160,10 @@ class JournalStream
 
   private def top_plants(limit = 5)
     ranked = plant_tally.sort_by { |_, count| -count }.first(limit)
-    plants = @user.plants.where(id: ranked.map(&:first)).includes(:species).index_by(&:id)
+    plants = @user.plants.where(id: ranked.map(&:first)).includes(species: { image_attachment: :blob }).index_by(&:id)
     ranked.filter_map do |id, count|
       plant = plants[id]
-      plant && { id: id, nickname: plant.nickname, image_url: plant.species&.image_url, count: count }
+      plant && { id: id, nickname: plant.nickname, image_url: plant.species&.display_image_url, count: count }
     end
   end
 
