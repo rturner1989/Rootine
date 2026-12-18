@@ -3,9 +3,8 @@ import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { weatherResponseSchema } from '../types/weather'
 
-// Forecast from the Rails proxy of Open-Meteo. The server caches it 30 min
-// per coordinate pair (rounded to 2 decimals); staleTime here skips
-// refetches while the user moves around the app.
+// Server caches the forecast 30 min per rounded coordinate pair; the
+// staleTime skips refetches while the user moves around the app.
 export function useWeather() {
   const query = useQuery({
     queryKey: queryKeys.weather,
@@ -17,6 +16,7 @@ export function useWeather() {
     today: query.data?.today ?? null,
     week: query.data?.week ?? [],
     locationLabel: query.data?.location_label ?? null,
+    isDefaultLocation: query.data?.location_is_default ?? false,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

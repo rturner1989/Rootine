@@ -25,7 +25,6 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 - **Trigger:** `organiser/OrganiserTrigger.tsx`, a layer-group icon button in the full sidebar (`Sidebar.tsx:204`) and the mobile top bar (`MobileTopBar.tsx:77`). §3.1
 - **Drawer:** `OrganiserDrawer.tsx`, mounted once in `AppLayout.tsx:246`, built on the shared `ui/Drawer`. §3.2
 - **Cards:** `today/WeatherWidget` (card variant), a "Visit streak" card wrapping `today/StreakStat`, and `organiser/GoalsWidget`. §3.2
-- **Unmounted:** `organiser/AchievementsWidget.tsx` (§4.4, §7).
 - **No API, schema or query keys of its own.** Weather and the dashboard are documented elsewhere (§6).
 
 ## 3. Front-end behaviour
@@ -77,7 +76,7 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 
 ### 4.4 No achievements card
 
-- **What:** `AchievementsWidget` ("Recently earned", mockup 17's ★ card) was built in TICKET-038 but never mounted.
+- **What:** `AchievementsWidget` ("Recently earned", mockup 17's ★ card) was built in TICKET-038 but never mounted, and was deleted with `GET /achievements` in #171.
 - **Why:** Achievements are events, so they belong to Notifications, not the state view (`OrganiserDrawer.tsx:16`). A trophy room on Me is a parked Phase 2/3 idea (achievements doc §4.3).
 
 ### 4.5 Goals is an honest placeholder
@@ -99,7 +98,6 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 - **Today:** the drawer's contents depend on what Today's body shows. Adding or removing weather or the streak there means revisiting §4.3 (`2026-12-17-today-and-dashboard.md` §4.6).
 - **Dashboard load:** opening the Organiser off Today fetches the full dashboard payload just for the streak number (Today doc §6).
 - **Notifications:** shares the `Drawer`, the trigger styling and the chrome slot.
-- **Achievements:** `AchievementsWidget` is the only consumer of `GET /achievements` (`2026-12-17-achievements.md` §9).
 
 ## 6. Where the data is documented
 
@@ -112,7 +110,7 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 ## 7. Known gaps
 
 - **No way to open it between 768 and 1199px.** The top bar is `md:hidden` (`MobileTopBar.tsx:39`) and the icon rail's `RailBody` (`Sidebar.tsx:243`) has no Organiser or Notifications trigger. Only the full sidebar (≥1200px) and the top bar (<768px) carry them. Applies to the bell too.
-- **Dead code kept alive by its test.** `AchievementsWidget.tsx` and its test (`2026-12-17-achievements.md` §9; memory: project_dead_code_with_tests).
+- ~~**Dead code kept alive by its test.** `AchievementsWidget.tsx` and its test (`2026-12-17-achievements.md` §9; memory: project_dead_code_with_tests).~~ Fixed in #171.
 - **The trigger is hand-rolled.** `OrganiserTrigger` builds `Action` + `rounded-full` + FontAwesome by hand, which CLAUDE.md "Icon-only buttons" reserves for buttons ActionIcon can't express. It has no badge (the bell's exemption). Its 26px small size is also off ActionIcon's 28px `sm`.
 - **Two names for one number.** The card says "Visit streak", Today's ring says "Day streak" (PR #96; Today doc §9).
 - **Comment drift.** `OrganiserDrawer.tsx:11` still calls it the "✎ trigger" (layer-group since ad27938). `Drawer.tsx:17` and `globals.css:776` still mention a "future Today desktop organiser column" that §4.2 rules out.

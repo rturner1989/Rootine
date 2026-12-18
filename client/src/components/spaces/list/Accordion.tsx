@@ -8,6 +8,7 @@ import { pluralize } from '../../../utils/pluralize'
 import { formatSpaceName, getSpaceEmoji } from '../../../utils/spaceIcons'
 import Action from '../../ui/Action'
 import Menu from '../../ui/Menu'
+import WeatherPill from '../WeatherPill'
 
 type AccordionProps = {
   space: Space
@@ -60,7 +61,9 @@ export default function Accordion({
             {getSpaceEmoji(space.icon)}
           </span>
           <span className="truncate">{displayName}</span>
-          {isOutdoor && weatherToday && <WeatherBadge weather={weatherToday} />}
+          {isOutdoor && weatherToday && (
+            <WeatherPill icon={weatherToday.icon} label={weatherToday.label} scheme={weatherToday.scheme} size="sm" />
+          )}
           <span className="ml-auto text-[10px] font-bold uppercase tracking-[0.08em] text-ink-softer not-italic font-sans">
             {pluralize(space.plants_count ?? 0, 'plant')} · {space.category}
           </span>
@@ -103,19 +106,5 @@ export default function Accordion({
         <div className="overflow-hidden">{children}</div>
       </div>
     </div>
-  )
-}
-
-function WeatherBadge({ weather }: { weather: CurrentWeather }) {
-  return (
-    <span className="inline-flex items-center gap-1 pl-0.5 pr-2.5 py-0.5 rounded-full text-[10px] font-bold not-italic font-sans bg-sky text-sky-deep ring-1 ring-inset ring-sky-deep/20">
-      <span
-        aria-hidden="true"
-        className="w-4 h-4 rounded-full bg-sky-deep text-paper flex items-center justify-center text-[9px]"
-      >
-        {weather.icon ?? '☀'}
-      </span>
-      <span className="truncate max-w-[120px]">{weather.label}</span>
-    </span>
   )
 }

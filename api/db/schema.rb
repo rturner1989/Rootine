@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -89,7 +89,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.datetime "read_at", precision: nil
     t.bigint "recipient_id", null: false
     t.string "recipient_type", null: false
-    t.datetime "seen_at", precision: nil
     t.string "type"
     t.datetime "updated_at", null: false
     t.index ["event_id"], name: "index_noticed_notifications_on_event_id"
@@ -172,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.integer "feeding_frequency_days"
     t.string "growth_rate"
     t.string "humidity_preference"
+    t.string "image_source_url"
     t.string "image_url"
     t.string "light_requirement"
     t.string "personality", default: "chill", null: false

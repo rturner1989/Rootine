@@ -175,4 +175,26 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_in_delta(-2.2426, json['longitude'], 0.0001)
     assert_equal 'Manchester', json['location_label']
   end
+
+  test 'a location saved without a label reads back as the saved-location label' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { latitude: 53.4808, longitude: -2.2426, location_label: nil } }, as: :json
+
+    assert_response :ok
+    assert_equal User::SAVED_LOCATION_LABEL, response.parsed_body['location_label']
+    assert_equal false, response.parsed_body['location_is_default']
+  end
+
+  test 'clearing the coordinates falls back to the default location' do
+    @user.update!(latitude: 53.4808, longitude: -2.2426, location_label: 'Manchester')
+
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { latitude: nil, longitude: nil, location_label: nil } }, as: :json
+
+    assert_response :ok
+    json = response.parsed_body
+    assert_nil json['latitude']
+    assert_equal User::GREENWICH_FALLBACK[:label], json['location_label']
+    assert_equal true, json['location_is_default']
+  end
 end

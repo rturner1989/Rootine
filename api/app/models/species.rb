@@ -13,6 +13,7 @@
 #  feeding_frequency_days  :integer
 #  growth_rate             :string
 #  humidity_preference     :string
+#  image_source_url        :string
 #  image_url               :string
 #  light_requirement       :string
 #  personality             :string           default("chill"), not null
@@ -37,6 +38,7 @@
 #
 class Species < ApplicationRecord
   include PgSearch::Model
+  include RemoteImage
 
   # --- Associations ---
 
@@ -86,6 +88,7 @@ class Species < ApplicationRecord
   HUMIDITY_RANK = { 'dry' => 0, 'average' => 1, 'humid' => 2 }.freeze
 
   STALE_AFTER = 7.days
+  POPULAR_CACHE_KEY = 'species:popular:v2'
   PERENUAL_SOURCE = 'perenual'
   POPULAR_LIMIT = 10
   SEARCH_LOCAL_LIMIT = 10
@@ -118,8 +121,8 @@ class Species < ApplicationRecord
   # --- Class methods: catalogue reads ---
 
   def self.popular_payload
-    Rails.cache.fetch('species:popular:v1', expires_in: 1.hour) do
-      popular.order(:common_name).limit(POPULAR_LIMIT).as_json
+    Rails.cache.fetch(POPULAR_CACHE_KEY, expires_in: 1.hour) do
+      popular.with_attached_image.order(:common_name).limit(POPULAR_LIMIT).as_json
     end
   end
 
@@ -136,7 +139,7 @@ class Species < ApplicationRecord
   # so it filters in Ruby after load (the catalogue is small — revisit with
   # pagination when it isn't).
   def self.browse(pet_safe: false, difficulty: nil, light: nil)
-    scope = all
+    scope = with_attached_image
     scope = scope.where(poisonous_to_pets: false) if pet_safe
     scope = scope.where(difficulty: difficulty) if difficulty.present?
 
@@ -187,15 +190,13 @@ class Species < ApplicationRecord
   def self.search_with_api(query, client: PerenualClient.new)
     return [] if query.blank?
 
-    local_results = search(query).limit(SEARCH_LOCAL_LIMIT).to_a
+    local_results = search(query).with_attached_image.limit(SEARCH_LOCAL_LIMIT).to_a
     seen_external_ids = local_results.filter_map(&:external_id).to_set
 
-    perenual_results = client.search(query).filter_map do |result|
-      external_id = result['id'].to_s
-      next if seen_external_ids.include?(external_id)
-
-      find_by(source: PERENUAL_SOURCE, external_id: external_id) || SpeciesSearchResult.new(result)
-    end
+    remote_results = client.search(query).reject { |result| seen_external_ids.include?(result['id'].to_s) }
+    stored = where(source: PERENUAL_SOURCE, external_id: remote_results.map { |result| result['id'].to_s })
+             .with_attached_image.index_by(&:external_id)
+    perenual_results = remote_results.map { |result| stored[result['id'].to_s] || SpeciesSearchResult.new(result) }
 
     (local_results + perenual_results).first(SEARCH_RESULTS_LIMIT)
   end
@@ -243,7 +244,7 @@ class Species < ApplicationRecord
     return self unless details
 
     fresh = client.build_species(details)
-    assign_attributes(fresh.attributes.except('id', 'created_at', 'updated_at', 'popular'))
+    assign_attributes(fresh.attributes.except('id', 'created_at', 'updated_at', 'popular', 'image_source_url'))
     self.details_synced_at = Time.current
     save ? self : tap { reload }
   end
@@ -295,7 +296,7 @@ class Species < ApplicationRecord
       popular: popular,
       description: description,
       care_tips: care_tips,
-      image_url: image_url,
+      image_url: display_image_url,
       suggested_light_level: suggested_light_level,
       # Species.temperature_min/max are hardiness ranges, not ideal-spot
       # temperatures — no clean map to cool/average/warm. User adjusts.

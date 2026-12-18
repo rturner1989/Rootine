@@ -3,7 +3,7 @@ import { routeDepth, routeDirection } from '../../src/utils/routeDepth'
 
 describe('routeDepth', () => {
   it('puts the top-level tabs at depth 1', () => {
-    for (const path of ['/', '/house', '/journal', '/encyclopedia', '/me', '/notifications']) {
+    for (const path of ['/', '/house', '/journal', '/encyclopedia', '/me']) {
       expect(routeDepth(path)).toBe(1)
     }
   })

@@ -48,10 +48,9 @@ class User < ApplicationRecord
   has_one_attached :avatar
 
   # --- Constants ---
-  # Onboarding intent — drives the R9 wizard branch (mockup 19) and downstream
-  # behaviour (Today landing variant, notifications defaults, species filter,
-  # streak prominence). Symbol keys are the canonical DB values; the strings
-  # are user-facing labels rendered by the wizard's intent picker.
+  # Onboarding intent — picks the wizard's branch (mockup 19) and where it
+  # ends. After onboarding nothing reads it; Me only displays it. Symbol keys
+  # are the canonical DB values; the strings are the intent picker's labels.
   USER_INTENT_LABELS = {
     forgetful: 'I keep forgetting',
     just_starting: "I'm just starting",
@@ -95,8 +94,9 @@ class User < ApplicationRecord
   # Coordinates the weather backend should query for this user. Falls
   # back to Greenwich (51.4779, -0.0015) when the user hasn't set a
   # location — gives weather widgets something to render rather than a
-  # null state. Onboarding can collect a real location later.
-  GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)' }.freeze
+  # null state until the user sets one on Me.
+  GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)', default: true }.freeze
+  SAVED_LOCATION_LABEL = 'Your location'
 
   # How long a notification lingers after the user has read it. Measured from
   # read_at, not created_at, so the week starts when it was actually seen —
@@ -131,6 +131,9 @@ class User < ApplicationRecord
 
   # --- Callbacks ---
   before_save :downcase_email
+  # Prepended so it runs before `notifications` is destroyed, while the
+  # event ids can still be found through them.
+  before_destroy :destroy_notification_events, prepend: true
 
   # --- Class methods ---
   # Mirror of the downcase_email callback's normalization so lookups hit
@@ -173,15 +176,22 @@ class User < ApplicationRecord
   # inserts, fixture loads, etc.), call recompute_aggregates! to rebuild
   # from raw data. Login streak has no raw source — it's tracked solely
   # through the touch path, so recompute leaves it alone.
+  #
+  # Days are the user's calendar days, as in the live bump path (which runs
+  # inside the request's user zone): a log at 23:30 in Sydney is that day,
+  # not the UTC day before it.
   def recompute_aggregates!
-    # rubocop:disable-next Rails/SkipsModelValidations -- cached aggregate columns
-    update_columns(
-      plants_count: plants.count,
-      care_logs_count: care_logs.count,
-      current_care_streak_days: recompute_current_care_streak,
-      longest_care_streak_days: recompute_longest_care_streak,
-      last_care_logged_on: distinct_care_log_dates.last
-    )
+    Time.use_zone(time_zone) do
+      dates = distinct_care_log_dates
+      # rubocop:disable-next Rails/SkipsModelValidations -- cached aggregate columns
+      update_columns(
+        plants_count: plants.count,
+        care_logs_count: care_logs.count,
+        current_care_streak_days: recompute_current_care_streak(dates),
+        longest_care_streak_days: recompute_longest_care_streak(dates),
+        last_care_logged_on: dates.last
+      )
+    end
   end
 
   # Bumps care streak based on `last_care_logged_on` vs today.
@@ -237,7 +247,7 @@ class User < ApplicationRecord
 
   def weather_location
     if latitude.present? && longitude.present?
-      { latitude: latitude.to_f, longitude: longitude.to_f, label: location_label.presence || 'Your location' }
+      { latitude: latitude.to_f, longitude: longitude.to_f, label: location_label.presence || SAVED_LOCATION_LABEL, default: false }
     else
       GREENWICH_FALLBACK
     end
@@ -249,7 +259,7 @@ class User < ApplicationRecord
   # still carries anything the window has rolled off.
   #
   # Every notification read path goes through here: the drawer, the bell
-  # count and the seen-sweep must agree, or the badge counts rows the
+  # count and mark-all-read must agree, or the badge counts rows the
   # drawer won't show.
   def visible_notifications
     recent = notifications.where(read_at: NOTIFICATION_WINDOW.ago..).or(notifications.unread)
@@ -261,6 +271,19 @@ class User < ApplicationRecord
 
   def unread_notifications_count
     visible_notifications.unread.count
+  end
+
+  # The drawer loads only the newest rows, so the counts it shows come from
+  # here rather than from what it loaded.
+  def notification_counts
+    totals = visible_notifications.group(:type).count
+    unread = visible_notifications.unread.group(:type).count
+
+    {
+      unread_count: unread.values.sum,
+      week_count: visible_notifications.where(created_at: NOTIFICATION_WINDOW.ago..).count,
+      kind_counts: totals.to_h { |type, total| [ApplicationNotifier.kind_for(type), { total: total, unread: unread.fetch(type, 0) }] }
+    }
   end
 
   def vitality_percent
@@ -295,6 +318,7 @@ class User < ApplicationRecord
   # that only need the record (onboarding completion, auth payloads)
   # shouldn't pay for a scan they never read.
   def as_json(options = {})
+    location = weather_location
     payload = {
       id: id,
       email: email,
@@ -306,7 +330,8 @@ class User < ApplicationRecord
       avatar_url: avatar_url,
       latitude: latitude&.to_f,
       longitude: longitude&.to_f,
-      location_label: location_label,
+      location_label: location[:label],
+      location_is_default: location[:default],
       notify_care_reminders: notify_care_reminders,
       notify_achievements: notify_achievements,
       joined_on: created_at.to_date
@@ -326,6 +351,13 @@ class User < ApplicationRecord
   end
 
   # --- Private ---
+  # A user-level achievement's event has no plant to cascade through, so
+  # without this it outlives the account. Every event has one recipient,
+  # and destroying it deletes its notifications.
+  private def destroy_notification_events
+    Noticed::Event.where(id: notifications.select(:event_id)).destroy_all
+  end
+
   private def downcase_email
     self.email = email.downcase.strip
   end
@@ -348,13 +380,13 @@ class User < ApplicationRecord
     errors.add(:password, :too_common) if COMMON_PASSWORDS.include?(password.downcase)
   end
 
-  # Sorted (asc) array of distinct dates this user has care-logged on.
-  # Used by recompute_aggregates! to rebuild cached columns from raw data.
+  # Sorted (asc) distinct dates this user has care-logged on, in their zone.
+  # performed_at is stored as UTC without a zone, hence the double AT TIME ZONE.
   private def distinct_care_log_dates
-    care_logs
-      .where.not(performed_at: nil)
-      .pluck(Arel.sql('DISTINCT DATE(performed_at)'))
-      .sort
+    local_date = self.class.sanitize_sql_array(
+      ["DISTINCT DATE(performed_at AT TIME ZONE 'UTC' AT TIME ZONE ?)", time_zone.tzinfo.identifier]
+    )
+    care_logs.where.not(performed_at: nil).pluck(Arel.sql(local_date)).sort
   end
 
   # Shared bump logic for any streak (care or login). Returns the new
@@ -367,8 +399,7 @@ class User < ApplicationRecord
     1 # gap → reset
   end
 
-  private def recompute_current_care_streak
-    dates = distinct_care_log_dates
+  private def recompute_current_care_streak(dates)
     return 0 if dates.empty?
 
     today = Date.current
@@ -389,8 +420,7 @@ class User < ApplicationRecord
     streak
   end
 
-  private def recompute_longest_care_streak
-    dates = distinct_care_log_dates
+  private def recompute_longest_care_streak(dates)
     return 0 if dates.empty?
 
     longest = 1

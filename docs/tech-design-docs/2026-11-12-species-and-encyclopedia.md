@@ -180,8 +180,8 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 
 ## 9. Known gaps
 
-Recorded during the backfill; not fixed or ticketed yet.
+Recorded during the backfill.
 
-- **A refresh can change a species' base frequency without rescheduling its plants.** `refresh_if_stale!` rewrites `watering_frequency_days` and `feeding_frequency_days`, but `Plant` only recalculates when its own species or space changes (`plant.rb:245`). Plants should be rescheduled (confirmed 2026-11-12).
-- **Search makes one query per Perenual result** to find already-persisted rows (`species.rb:186`), up to about 20 per search. A single `where(external_id: …)` would do.
+- ~~**A refresh can change a species' base frequency without rescheduling its plants.** `refresh_if_stale!` rewrites `watering_frequency_days` and `feeding_frequency_days`, but `Plant` only recalculates when its own species or space changes (`plant.rb:245`). Plants should be rescheduled (confirmed 2026-11-12).~~ Fixed in #165.
+- ~~**Search makes one query per Perenual result** to find already-persisted rows (`species.rb:186`), up to about 20 per search. A single `where(external_id: …)` would do.~~ Fixed in #171.
 - **The Encyclopedia's identity is undecided:** a comprehensive catalogue or a curated shelf (§4.1). Pagination waits on that.

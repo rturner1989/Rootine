@@ -11,6 +11,23 @@ class AchievementTest < ActiveSupport::TestCase
     @plant = @user.plants.first
   end
 
+  test 'check_triggers unlocks a kind whose condition holds' do
+    Achievement.where(user: @user).destroy_all
+
+    Achievement.check_triggers(event: AchievementCatalogue::PLANT_CREATED, user: @user)
+
+    assert @user.achievements.exists?(kind: 'first_plant')
+  end
+
+  test 'check_triggers skips an earned kind before running its condition' do
+    Achievement.where(user: @user).destroy_all
+    Achievement.unlock!(user: @user, kind: 'first_plant')
+
+    assert_no_queries_match(/FROM "plants"/) do
+      Achievement.check_triggers(event: AchievementCatalogue::PLANT_CREATED, user: @user)
+    end
+  end
+
   test 'unlock! creates a new achievement' do
     Achievement.where(user: @user).destroy_all
 

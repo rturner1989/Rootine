@@ -31,13 +31,14 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, response.parsed_body['stats']['total_spaces']
   end
 
-  test 'returns streak with current + longest fields' do
+  test 'returns only the fields Today reads' do
     get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
 
     assert_response :ok
     json = response.parsed_body
-    assert_kind_of Integer, json['streak']['current']
-    assert_kind_of Integer, json['streak']['longest']
+    assert_equal %w[plants_needing_feeding plants_needing_water stats streak tasks tasks_by_day], json.keys.sort
+    assert_equal %w[care_current current], json['streak'].keys.sort
+    assert_equal %w[total_plants total_spaces], json['stats'].keys.sort
   end
 
   test 'returns overdue plants in plants_needing_water' do

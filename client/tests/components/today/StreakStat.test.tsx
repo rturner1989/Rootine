@@ -19,11 +19,10 @@ function dashboardFixture(overrides: Partial<DashboardResponse> = {}): Dashboard
   return {
     plants_needing_water: [],
     plants_needing_feeding: [],
-    upcoming_care: [],
     tasks: [],
     tasks_by_day: {},
-    streak: { current: 0, longest: 0, care_current: 0, care_longest: 0 },
-    stats: { total_plants: 0, total_spaces: 0, vitality_percent: 0 },
+    streak: { current: 0, care_current: 0 },
+    stats: { total_plants: 0, total_spaces: 0 },
     ...overrides,
   }
 }
@@ -50,9 +49,7 @@ describe('StreakStat', () => {
   })
 
   it('renders the current streak from the dashboard response', async () => {
-    vi.mocked(request).mockResolvedValue(
-      dashboardFixture({ streak: { current: 5, longest: 5, care_current: 5, care_longest: 5 } }),
-    )
+    vi.mocked(request).mockResolvedValue(dashboardFixture({ streak: { current: 5, care_current: 5 } }))
 
     renderWidget()
     expect(await screen.findByText('5')).toBeInTheDocument()
@@ -75,9 +72,7 @@ describe('StreakStat', () => {
 
     renderWidget()
     await screen.findByRole('alert')
-    vi.mocked(request).mockResolvedValue(
-      dashboardFixture({ streak: { current: 3, longest: 5, care_current: 3, care_longest: 5 } }),
-    )
+    vi.mocked(request).mockResolvedValue(dashboardFixture({ streak: { current: 3, care_current: 3 } }))
 
     await user.click(screen.getByRole('button', { name: /retry/i }))
     expect(await screen.findByText('3')).toBeInTheDocument()

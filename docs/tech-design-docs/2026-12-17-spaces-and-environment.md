@@ -190,9 +190,9 @@ space edit blocked by one stale plant.
 
 - **Edit doesn't say plants will be rescheduled.** No copy tells the user that changing the environment moves every plant's schedule.
 - **Cache gaps:**
-  - A space edit doesn't refresh Today or Me's stats, although rescheduling moves vitality.
-  - The grouped-species key is a literal rather than `queryKeys.species.grouped`.
+  - ~~A space edit doesn't refresh Today or Me's stats, although rescheduling moves vitality.~~ Fixed in #168.
+  - ~~The grouped-species key is a literal rather than `queryKeys.species.grouped`.~~ Fixed in #161 (confirmed in #168).
 - **Duplicate and dead code:**
   - Onboarding Step 4 keeps its own copy of the environment axes instead of `SpaceEnvFields`' list.
   - `SpaceCard` and `useSpace` / `spaces.detail` have no callers.
-- **Focus after a restore.** Restoring a space removes its row and drops keyboard focus to the body; only the toast announces it. Backlogged as 099 (`docs/tickets/v2/BACKLOG.md`).
+- ~~**Focus after a restore.** Restoring a space removes its row and drops keyboard focus to the body; only the toast announces it. Backlogged as 099 (`docs/tickets/v2/BACKLOG.md`).~~ Fixed in #168.

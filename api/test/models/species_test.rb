@@ -68,6 +68,23 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_includes results.map(&:id), persisted.id
   end
 
+  test 'search_with_api looks up every stored Perenual result in one query' do
+    stored = %w[901 902].map do |external_id|
+      Species.create!(common_name: "Stored #{external_id}", watering_frequency_days: 7, personality: 'chill',
+                      source: 'perenual', external_id: external_id)
+    end
+    hits = [{ 'id' => 901, 'common_name' => 'x' }, { 'id' => 902, 'common_name' => 'y' },
+            { 'id' => 903, 'common_name' => 'Unstored Vine' }]
+
+    results = nil
+    assert_queries_match(/"species"\."external_id" IN/, count: 1) do
+      results = Species.search_with_api('unicorn', client: StubClient.new(search_response: hits))
+    end
+
+    assert_equal ['Stored 901', 'Stored 902', 'Unstored Vine'], results.map(&:common_name)
+    assert_equal stored.map(&:id), results.first(2).map(&:id)
+  end
+
   test 'search_with_api returns just local results when Perenual yields nothing' do
     results = Species.search_with_api('monstera', client: StubClient.new(search_response: []))
 
