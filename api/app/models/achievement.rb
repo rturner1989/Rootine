@@ -6,8 +6,9 @@
 # The catalogue of every achievement kind lives in AchievementCatalogue.
 # Adding a new achievement = ONE entry in that module. Plant.rb,
 # CareLog.rb, and the sweeper just call Achievement.check_triggers
-# with an event name; the dispatcher matches kinds to the event and
-# unlocks whatever conditions are met.
+# (directly or via CheckAchievementsJob) with an event name; the
+# dispatcher matches kinds to the event and unlocks whatever conditions
+# are met.
 #
 # Forward-compatible with Phase 2/3 expansion (login_reward,
 # streak_reward, battle-pass quest unlocks — see
@@ -83,15 +84,24 @@ class Achievement < ApplicationRecord
     find_by(attrs)
   end
 
-  # Single dispatcher — callsites pass an event name + user (+ optional
-  # source) and the dispatcher fires every catalogue kind whose
-  # trigger_event matches AND whose condition returns true.
+  # The one dispatcher. Callsites pass an event name + user (+ optional
+  # source), inline or through CheckAchievementsJob, and every catalogue
+  # kind whose trigger_event matches is evaluated. Already-earned keys are
+  # loaded once and skipped before their condition runs, so a repeat event
+  # costs one pluck rather than a condition query per kind.
   def self.check_triggers(event:, user:, source: nil)
-    AchievementCatalogue.with_event(event).each do |kind, definition|
-      next unless definition[:condition].call(user, source)
+    definitions = AchievementCatalogue.with_event(event.to_sym)
+    return if definitions.empty?
 
+    earned = user.achievements.pluck(:kind, :source_type, :source_id, :milestone).to_set
+
+    definitions.each do |kind, definition|
       kind_source = definition[:source_for]&.call(source)
       milestone = definition[:milestone_for]&.call(source)
+      kind_source_type = kind_source ? kind_source.class.base_class.name : nil
+      next if earned.include?([kind, kind_source_type, kind_source&.id, milestone])
+      next unless definition[:condition].call(user, source)
+
       metadata = definition[:metadata_for]&.call(user, source) || {}
       unlock!(user: user, kind: kind, source: kind_source, milestone: milestone, metadata: metadata)
     end

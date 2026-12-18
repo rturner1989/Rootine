@@ -190,4 +190,4 @@ space move.
 - **Today's log uses the device clock.** For today's date `LogCareDialog` sends the device's own "now"
   (`LogCareDialog.tsx:28`), so a device clock ahead of the server gets "can't be in the future".
   Backlogged as 098 (`docs/tickets/v2/BACKLOG.md`).
-- **Contradictory comments in `dashboard_controller.rb`.** Line 41 says future-day dots count only the exact due date; line 58 and the code say they're cumulative.
+- ~~**Contradictory comments in `dashboard_controller.rb`.** Line 41 says future-day dots count only the exact due date; line 58 and the code say they're cumulative.~~ Fixed in #171.

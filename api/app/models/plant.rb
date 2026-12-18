@@ -286,10 +286,11 @@ class Plant < ApplicationRecord
     self.last_watered_at ||= Time.current
   end
 
-  # NotificationsSweeperJob writes a care-due notification once and never
-  # revisits it. The care anchors are the trigger rather than CareLog because
-  # Edit Plant moves them without logging any care, and each branch re-checks
-  # status because backdated care can leave the plant still due.
+  # NotificationsSweeperJob keeps one care-due notification per plant while
+  # it stays due; this clears it once care lands. The care anchors are the
+  # trigger rather than CareLog because Edit Plant moves them without logging
+  # any care, and each branch re-checks status because backdated care can
+  # leave the plant still due.
   #
   # Destroyed rather than marked read: a care-due row is a task, and a
   # finished task left sitting in the drawer reads as a bug. The Journal

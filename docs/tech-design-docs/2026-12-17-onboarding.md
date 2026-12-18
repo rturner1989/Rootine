@@ -196,7 +196,7 @@ Other gaps:
 
 - **CLAUDE.md "Onboarding wizard structure" is out of date.** It shows `onboarding/shared/` and `onboarding/spaces/`. The shared pieces are now in `components/wizard/` and there's no `spaces/` folder.
 - **The step label ignores skips.** A `sick_plant` user sees "Step 6 of 7" over five bars (`OnboardingLayout.tsx:67`).
-- **Only archived spaces still counts as having spaces.** Today's check uses `current_user.spaces.count` (`dashboard_controller.rb:25`), so that account gets "Add a plant" rather than Start your jungle.
+- ~~**Only archived spaces still counts as having spaces.** Today's check uses `current_user.spaces.count` (`dashboard_controller.rb:25`), so that account gets "Add a plant" rather than Start your jungle.~~ Fixed in #165.
 - **Step 4 duplicates the environment axes** instead of using `SpaceEnvFields` (backlog 092).
 - **Step 3's chip remove button is hand-rolled and 14px,** under the 24px target (memory: project_chip_remove_tap_target).
 - **Nothing reads the intent after onboarding.** The tour (`driver.js` is in `package.json` but unused), per-intent Today and notification defaults aren't built.

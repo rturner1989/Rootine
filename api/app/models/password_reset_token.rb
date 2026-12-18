@@ -26,6 +26,7 @@ class PasswordResetToken < ApplicationRecord
 
   belongs_to :user
 
+  scope :spent_before, ->(time) { where(expires_at: ...time).or(where(used_at: ...time)) }
   scope :active, -> { where(used_at: nil).where('expires_at > ?', Time.current) }
 
   def self.generate(user, expires_in: DEFAULT_EXPIRY)

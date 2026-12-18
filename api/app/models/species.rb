@@ -193,12 +193,10 @@ class Species < ApplicationRecord
     local_results = search(query).with_attached_image.limit(SEARCH_LOCAL_LIMIT).to_a
     seen_external_ids = local_results.filter_map(&:external_id).to_set
 
-    perenual_results = client.search(query).filter_map do |result|
-      external_id = result['id'].to_s
-      next if seen_external_ids.include?(external_id)
-
-      find_by(source: PERENUAL_SOURCE, external_id: external_id) || SpeciesSearchResult.new(result)
-    end
+    remote_results = client.search(query).reject { |result| seen_external_ids.include?(result['id'].to_s) }
+    stored = where(source: PERENUAL_SOURCE, external_id: remote_results.map { |result| result['id'].to_s })
+             .with_attached_image.index_by(&:external_id)
+    perenual_results = remote_results.map { |result| stored[result['id'].to_s] || SpeciesSearchResult.new(result) }
 
     (local_results + perenual_results).first(SEARCH_RESULTS_LIMIT)
   end

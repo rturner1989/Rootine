@@ -48,10 +48,9 @@ class User < ApplicationRecord
   has_one_attached :avatar
 
   # --- Constants ---
-  # Onboarding intent — drives the R9 wizard branch (mockup 19) and downstream
-  # behaviour (Today landing variant, notifications defaults, species filter,
-  # streak prominence). Symbol keys are the canonical DB values; the strings
-  # are user-facing labels rendered by the wizard's intent picker.
+  # Onboarding intent — picks the wizard's branch (mockup 19) and where it
+  # ends. After onboarding nothing reads it; Me only displays it. Symbol keys
+  # are the canonical DB values; the strings are the intent picker's labels.
   USER_INTENT_LABELS = {
     forgetful: 'I keep forgetting',
     just_starting: "I'm just starting",
@@ -95,7 +94,7 @@ class User < ApplicationRecord
   # Coordinates the weather backend should query for this user. Falls
   # back to Greenwich (51.4779, -0.0015) when the user hasn't set a
   # location — gives weather widgets something to render rather than a
-  # null state. Onboarding can collect a real location later.
+  # null state until the user sets one on Me.
   GREENWICH_FALLBACK = { latitude: 51.4779, longitude: -0.0015, label: 'Greenwich (default)', default: true }.freeze
   SAVED_LOCATION_LABEL = 'Your location'
 
@@ -177,15 +176,22 @@ class User < ApplicationRecord
   # inserts, fixture loads, etc.), call recompute_aggregates! to rebuild
   # from raw data. Login streak has no raw source — it's tracked solely
   # through the touch path, so recompute leaves it alone.
+  #
+  # Days are the user's calendar days, as in the live bump path (which runs
+  # inside the request's user zone): a log at 23:30 in Sydney is that day,
+  # not the UTC day before it.
   def recompute_aggregates!
-    # rubocop:disable-next Rails/SkipsModelValidations -- cached aggregate columns
-    update_columns(
-      plants_count: plants.count,
-      care_logs_count: care_logs.count,
-      current_care_streak_days: recompute_current_care_streak,
-      longest_care_streak_days: recompute_longest_care_streak,
-      last_care_logged_on: distinct_care_log_dates.last
-    )
+    Time.use_zone(time_zone) do
+      dates = distinct_care_log_dates
+      # rubocop:disable-next Rails/SkipsModelValidations -- cached aggregate columns
+      update_columns(
+        plants_count: plants.count,
+        care_logs_count: care_logs.count,
+        current_care_streak_days: recompute_current_care_streak(dates),
+        longest_care_streak_days: recompute_longest_care_streak(dates),
+        last_care_logged_on: dates.last
+      )
+    end
   end
 
   # Bumps care streak based on `last_care_logged_on` vs today.
@@ -374,13 +380,13 @@ class User < ApplicationRecord
     errors.add(:password, :too_common) if COMMON_PASSWORDS.include?(password.downcase)
   end
 
-  # Sorted (asc) array of distinct dates this user has care-logged on.
-  # Used by recompute_aggregates! to rebuild cached columns from raw data.
+  # Sorted (asc) distinct dates this user has care-logged on, in their zone.
+  # performed_at is stored as UTC without a zone, hence the double AT TIME ZONE.
   private def distinct_care_log_dates
-    care_logs
-      .where.not(performed_at: nil)
-      .pluck(Arel.sql('DISTINCT DATE(performed_at)'))
-      .sort
+    local_date = self.class.sanitize_sql_array(
+      ["DISTINCT DATE(performed_at AT TIME ZONE 'UTC' AT TIME ZONE ?)", time_zone.tzinfo.identifier]
+    )
+    care_logs.where.not(performed_at: nil).pluck(Arel.sql(local_date)).sort
   end
 
   # Shared bump logic for any streak (care or login). Returns the new
@@ -393,8 +399,7 @@ class User < ApplicationRecord
     1 # gap → reset
   end
 
-  private def recompute_current_care_streak
-    dates = distinct_care_log_dates
+  private def recompute_current_care_streak(dates)
     return 0 if dates.empty?
 
     today = Date.current
@@ -415,8 +420,7 @@ class User < ApplicationRecord
     streak
   end
 
-  private def recompute_longest_care_streak
-    dates = distinct_care_log_dates
+  private def recompute_longest_care_streak(dates)
     return 0 if dates.empty?
 
     longest = 1

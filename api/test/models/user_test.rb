@@ -230,6 +230,25 @@ class UserTest < ActiveSupport::TestCase
     assert_equal 2, user.current_care_streak_days
   end
 
+  test "recompute_aggregates! counts care days in the user's time zone" do
+    user = users(:john)
+    user.update!(timezone: 'Australia/Sydney')
+    plant = user.plants.first
+    CareLog.where(plant: user.plants).destroy_all
+
+    travel_to Time.utc(2026, 6, 12, 2) do # 12:00 on 12 June in Sydney
+      # 23:30 on 10 June and 09:00 on 11 June in Sydney: both are 10 June in UTC.
+      plant.care_logs.create!(care_type: 'watering', performed_at: Time.utc(2026, 6, 10, 13, 30))
+      plant.care_logs.create!(care_type: 'watering', performed_at: Time.utc(2026, 6, 10, 23))
+
+      user.recompute_aggregates!
+    end
+
+    assert_equal Date.new(2026, 6, 11), user.last_care_logged_on
+    assert_equal 2, user.current_care_streak_days
+    assert_equal 2, user.longest_care_streak_days
+  end
+
   test 'bump_care_streak_for_today! increments when last_care_logged_on was yesterday' do
     user = users(:john)
     user.update_columns(current_care_streak_days: 5, longest_care_streak_days: 5, last_care_logged_on: Date.current - 1)

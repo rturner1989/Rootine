@@ -22,15 +22,12 @@ const dashboardTaskSchema = z.object({
 
 const dashboardStreakSchema = z.object({
   current: z.number(),
-  longest: z.number(),
   care_current: z.number(),
-  care_longest: z.number(),
 })
 
 const dashboardStatsSchema = z.object({
   total_plants: z.number(),
   total_spaces: z.number(),
-  vitality_percent: z.number(),
 })
 
 // DashboardController#tasks_by_day_for_week — one entry per day of the
@@ -41,7 +38,6 @@ const dashboardTasksByDaySchema = z.record(z.string(), z.object({ water: z.numbe
 export const dashboardResponseSchema = z.object({
   plants_needing_water: z.array(plantSchema),
   plants_needing_feeding: z.array(plantSchema),
-  upcoming_care: z.array(plantSchema),
   tasks: z.array(dashboardTaskSchema),
   tasks_by_day: dashboardTasksByDaySchema,
   streak: dashboardStreakSchema,

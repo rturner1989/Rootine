@@ -27,7 +27,6 @@ export function useUnseenAchievements() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.achievements.unseen })
-      queryClient.invalidateQueries({ queryKey: queryKeys.achievements.all })
     },
   })
 

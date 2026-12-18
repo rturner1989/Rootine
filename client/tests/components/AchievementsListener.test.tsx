@@ -1,10 +1,7 @@
 import type { Consumer } from '@rails/actioncable'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as CableModule from '../../src/api/cable'
-import { queryKeys } from '../../src/api/queryKeys'
 import AchievementsListener from '../../src/components/AchievementsListener'
 import type { useToast } from '../../src/context/ToastContext'
 import type { Achievement } from '../../src/types/achievement'
@@ -54,24 +51,14 @@ function achievementFixture(overrides: Partial<Achievement> = {}): Achievement {
   }
 }
 
-function makeWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
-}
-
 describe('<AchievementsListener />', () => {
-  let queryClient: QueryClient
-
   beforeEach(() => {
     toastSuccessMock.mockClear()
     receivedHandler = undefined
-    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   })
 
-  it('toasts from the validated payload and invalidates the achievements cache', () => {
-    render(<AchievementsListener />, { wrapper: makeWrapper(queryClient) })
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+  it('toasts from the validated payload', () => {
+    render(<AchievementsListener />)
 
     // The mocked cable `create()` above assigns this synchronously during
     // the effect that render() flushes, so it is always set by here — the
@@ -84,25 +71,17 @@ describe('<AchievementsListener />', () => {
       meta: '⭐ 7-day visit streak',
       duration: 6000,
     })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.achievements.all })
   })
 
-  // Proves the safeParse fix: a malformed broadcast must not throw out of
-  // the subscription's received callback (that would kill invalidateQueries
-  // along with the toast — strictly worse than the unvalidated read it
-  // replaces), must skip the toast, but still invalidates so the bell and
-  // achievements list refresh through the already-validated REST path.
-  it('does not throw on a malformed broadcast, skips the toast, but still invalidates', () => {
+  it('does not throw on a malformed broadcast and skips the toast', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    render(<AchievementsListener />, { wrapper: makeWrapper(queryClient) })
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    render(<AchievementsListener />)
 
     if (!receivedHandler) throw new Error('expected cable subscription handler to be registered')
     const handler = receivedHandler
     expect(() => handler({ id: 7, kind: 'login_streak_7' })).not.toThrow()
 
     expect(toastSuccessMock).not.toHaveBeenCalled()
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.achievements.all })
     expect(consoleErrorSpy).toHaveBeenCalled()
 
     consoleErrorSpy.mockRestore()
