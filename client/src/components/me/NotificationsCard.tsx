@@ -6,7 +6,7 @@ import Heading from '../ui/Heading'
 import Toggle from '../ui/Toggle'
 import SettingRow from './SettingRow'
 
-type NotificationPreferenceField = 'notify_care_reminders' | 'notify_achievements'
+export type NotificationPreferenceField = 'notify_care_reminders' | 'notify_achievements'
 
 type PreferenceRow = {
   field: NotificationPreferenceField

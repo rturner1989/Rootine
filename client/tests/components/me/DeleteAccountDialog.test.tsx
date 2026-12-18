@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccountDialog from '../../../src/components/me/DeleteAccountDialog'
 import type { useToast } from '../../../src/context/ToastContext'
-import type { StatusError } from '../../../src/errors/StatusError'
+import { ValidationError } from '../../../src/errors/ValidationError'
 import type { useAuth } from '../../../src/hooks/useAuth'
 import type { useDeleteAccount } from '../../../src/hooks/useProfile'
 import type { User, UserStats } from '../../../src/types/user'
@@ -112,7 +112,7 @@ describe('DeleteAccountDialog', () => {
   })
 
   it('reports a rejected password on the field and keeps the session', async () => {
-    const rejection: Error & StatusError = Object.assign(new Error('rejected'), { status: 422 })
+    const rejection = new ValidationError({ currentPassword: 'is incorrect' })
     mutateAsync.mockRejectedValue(rejection)
 
     render(<DeleteAccountDialog open onClose={() => {}} profile={PROFILE} />)

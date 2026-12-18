@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 const STORAGE_KEY = 'plantcare_tour_pending'
 

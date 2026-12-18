@@ -9,12 +9,12 @@ import type { Space } from '../types/space'
 
 export function spaceMatchesQuery(space: Space, plants: Plant[], query?: string | null): boolean {
   if (!query) return true
-  const q = query.trim().toLowerCase()
-  if (!q) return true
-  if (space.name?.toLowerCase().includes(q)) return true
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  if (space.name?.toLowerCase().includes(needle)) return true
   return plants.some(
     (plant) =>
       plant.space?.id === space.id &&
-      (plant.nickname?.toLowerCase().includes(q) || plant.species?.common_name?.toLowerCase().includes(q)),
+      (plant.nickname?.toLowerCase().includes(needle) || plant.species?.common_name?.toLowerCase().includes(needle)),
   )
 }

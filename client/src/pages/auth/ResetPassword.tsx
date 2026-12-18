@@ -7,7 +7,7 @@ import TextInput from '../../components/form/TextInput'
 import Action from '../../components/ui/Action'
 import Emphasis from '../../components/ui/Emphasis'
 import { useToast } from '../../context/ToastContext'
-import { isStatusError } from '../../errors/StatusError'
+import { RequestRejectedError } from '../../errors/RequestRejectedError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { passwordResetResponseSchema } from '../../types/auth'
 
@@ -34,7 +34,7 @@ export default function ResetPassword() {
         })
         outcomeRef.current = 'success'
       } catch (err) {
-        if (isStatusError(err) && err.status === 410) {
+        if (err instanceof RequestRejectedError && err.status === 410) {
           outcomeRef.current = 'expired'
           setExpired(true)
           return
@@ -88,7 +88,7 @@ export default function ResetPassword() {
             label="New password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             required
             minLength={8}
             hint="At least 8 characters, with a letter and a number."
@@ -103,7 +103,7 @@ export default function ResetPassword() {
             label="Confirm new password"
             type="password"
             value={passwordConfirmation}
-            onChange={(e) => setPasswordConfirmation(e.target.value)}
+            onChange={(event) => setPasswordConfirmation(event.target.value)}
             required
             autoComplete="new-password"
             error={fieldErrors.passwordConfirmation}

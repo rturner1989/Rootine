@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { test } from '../helpers/test'
 
 async function registerAndOnboard(page: Page): Promise<void> {
   await registerUser(page, 'Encyclopedia Tester')
@@ -39,12 +40,13 @@ test.describe('Encyclopedia', () => {
     // The sidebar search is enabled on this page (scope registered) — its
     // placeholder proves it, and typing swaps the browse grid for results.
     const search = page.getByPlaceholder(/Search all species/i)
-    await search.fill('monstera')
+    await search.fill('fern')
 
-    // Results appear (local + Perenual merged — "monstera" returns the local
-    // Monstera plus Perenual variants) and the browse filter is hidden by the
-    // search swap.
-    await expect(page.getByText('Monstera Deliciosa').first()).toBeVisible()
+    // The search is stubbed with a captured "fern" response (helpers/test.ts):
+    // a local Boston Fern plus Perenual-only maidenhairs. Results replace the
+    // grid, and the browse filter goes with it.
+    await expect(page.getByText('Boston Fern').first()).toBeVisible()
+    await expect(page.getByText(/maidenhair fern/i).first()).toBeVisible()
     await expect(page.locator('a[href*="/encyclopedia/species/"]').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(0)
   })

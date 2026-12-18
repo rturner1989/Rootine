@@ -1,0 +1,27 @@
+{
+  "access_token": "fixture-access-token",
+  "user": {
+    "id": 1,
+    "email": "fixture@example.com",
+    "name": "Fixture User",
+    "timezone": "UTC",
+    "onboarded": true,
+    "onboarding_intent": "forgetful",
+    "onboarding_step_reached": 7,
+    "avatar_url": null,
+    "latitude": 51.5072,
+    "longitude": -0.1276,
+    "location_label": "London",
+    "location_is_default": false,
+    "notify_care_reminders": false,
+    "notify_achievements": true,
+    "joined_on": "2026-05-11",
+    "stats": {
+      "care_streak_days": 1,
+      "login_streak_days": 1,
+      "plants_count": 7,
+      "care_logs_count": 102,
+      "vitality_percent": 100
+    }
+  }
+}

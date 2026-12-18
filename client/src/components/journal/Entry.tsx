@@ -1,11 +1,6 @@
 import type { JournalEntry, JournalKind } from '../../types/journal'
 import PlantAvatar from '../plants/Avatar'
-
-const KIND_EMOJI: Record<'water' | 'feed' | 'photo', string> = {
-  water: '💧',
-  feed: '🌱',
-  photo: '📸',
-}
+import { KIND_EMOJI } from './filter/config'
 
 const KIND_SCHEME: Record<JournalKind, string> = {
   water: 'bg-sky text-frost-deep',

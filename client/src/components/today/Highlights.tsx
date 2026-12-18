@@ -23,10 +23,9 @@ export type HighlightsProps = {
   data?: DashboardResponse
 }
 
-// Contextual signals the rituals card doesn't surface. Tiles derive
-// from dashboard state — sick plant nudge, streak-at-risk, fallback
-// discover prompt. Hidden entirely when no tile fires. Same visual
-// chrome as the original "What can I help with?" mockup.
+// Contextual signals the rituals card doesn't surface, derived from
+// dashboard state: a sick-plant nudge, streak-at-risk, and a discover
+// prompt when neither fires.
 export default function Highlights({ data }: HighlightsProps) {
   const tiles = buildTiles(data)
   const [activePlant, setActivePlant] = useState<Plant | null>(null)

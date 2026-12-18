@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { NetworkError } from '../errors/NetworkError'
 import { NotFoundError } from '../errors/NotFoundError'
 import { RateLimitError } from '../errors/RateLimitError'
+import { RequestRejectedError } from '../errors/RequestRejectedError'
 import { ResponseShapeError } from '../errors/ResponseShapeError'
 import { ServerError } from '../errors/ServerError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
@@ -15,6 +16,15 @@ function snakeToCamel(snake: string): string {
 
 function isFieldKeyedErrorsObject(errors: unknown): errors is Record<string, unknown> {
   return errors !== null && typeof errors === 'object' && !Array.isArray(errors) && Object.keys(errors).length > 0
+}
+
+// Rails sends each failed rule as a fragment that reads after the field's
+// label ("is too short", "can't be blank"), so several join into one clause.
+const FIELD_MESSAGE_LIST = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
+
+function fieldMessage(messages: unknown): string {
+  if (Array.isArray(messages)) return FIELD_MESSAGE_LIST.format(messages.map(String))
+  return String(messages)
 }
 
 let accessToken: string | null = null
@@ -47,7 +57,9 @@ function processRefreshQueue(error: unknown, token: string | null): void {
   refreshQueue = []
 }
 
-async function refreshAccessToken(): Promise<string> {
+// The one path to POST /token: the 401 retry below and the session restore
+// on page load both come through here, so concurrent callers share a refresh.
+export async function refreshAccessToken(): Promise<string> {
   if (isRefreshing) {
     return new Promise<string>((resolve, reject) => {
       refreshQueue.push({ resolve, reject })
@@ -85,20 +97,6 @@ async function refreshAccessToken(): Promise<string> {
   } finally {
     isRefreshing = false
   }
-}
-
-// Error classes attach `status`/`body` after construction (their JS
-// constructors don't declare the fields), so callers that read
-// `err.status` / `err.body` need the cast bridged in one place.
-function withHttpMeta<ErrorType extends Error>(
-  error: ErrorType,
-  status: number,
-  body: unknown,
-): ErrorType & { status: number; body: unknown } {
-  const errorWithMeta = error as ErrorType & { status: number; body: unknown }
-  errorWithMeta.status = status
-  errorWithMeta.body = body
-  return errorWithMeta
 }
 
 export async function request<Schema extends z.ZodType>(
@@ -158,9 +156,9 @@ export async function request<Schema extends z.ZodType>(
       const fields: Record<string, string> = {}
       for (const [snakeField, messages] of Object.entries(body.errors)) {
         const camelField = snakeToCamel(snakeField)
-        fields[camelField] = Array.isArray(messages) ? messages[0] : String(messages)
+        fields[camelField] = fieldMessage(messages)
       }
-      throw withHttpMeta(new ValidationError(fields), response.status, body)
+      throw new ValidationError(fields)
     }
 
     if (response.status === 401) throw new UnauthorizedError(serverMessage)
@@ -168,7 +166,7 @@ export async function request<Schema extends z.ZodType>(
     if (response.status === 429) throw new RateLimitError(serverMessage)
     if (response.status >= 500) throw new ServerError(serverMessage, response.status)
 
-    throw withHttpMeta(new Error(serverMessage || `Request failed: ${response.status}`), response.status, body)
+    throw new RequestRejectedError(response.status, serverMessage, body)
   }
 
   // Deletes have no body — calling .parse() on undefined would throw.

@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: './tests',
   // Only match .spec files — Vitest owns .test.* for component tests.
   testMatch: '**/*.spec.ts',
+  globalTeardown: './tests/helpers/globalTeardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

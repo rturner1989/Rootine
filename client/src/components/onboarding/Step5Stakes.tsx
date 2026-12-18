@@ -66,7 +66,7 @@ export default function Step5Stakes({ onBack, onContinue }: Step5StakesProps) {
         <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-mint/40 text-[13px] text-ink-soft text-left">
           <span
             aria-hidden="true"
-            className="w-5 h-5 rounded-full bg-leaf text-paper text-[10px] flex items-center justify-center shrink-0"
+            className="w-5 h-5 rounded-full bg-leaf-deep text-white text-[10px] flex items-center justify-center shrink-0"
           >
             ✓
           </span>

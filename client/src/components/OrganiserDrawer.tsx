@@ -7,16 +7,11 @@ import DialogCard from './ui/DialogCard'
 import Drawer from './ui/Drawer'
 import Heading from './ui/Heading'
 
-// Organiser is the global "snapshot" drawer — opens from any page via
-// the ✎ trigger in the chrome (Sidebar / MobileTopBar). Content is
-// route-aware: on Today, weather/calendar/streak live in the page body
-// so the drawer holds only Goals (no duplication). On every other
-// route, the drawer carries the full snapshot suite so users get
-// quick-look context from House, Plant Detail, Encyclopedia, Me,
-// Journal, etc. Achievements live in Notifications (events surface,
-// not state). Trophy room is a future Phase 2/3 feature on /me.
-// Notifications stays a separate drawer (events vs state — see memory
-// project_organiser_vs_notifications_scope).
+// Organiser is the global "snapshot" drawer, opened from the layers
+// trigger in the chrome (Sidebar / MobileTopBar). On Today the weather
+// and streak are in the page body, so the drawer holds only Goals; on
+// every other route it carries all three. Achievements are events, so
+// they live in Notifications rather than here.
 
 const STREAK_HEADER_ICON = (
   <span

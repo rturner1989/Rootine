@@ -3,17 +3,8 @@ import type { JournalCalendarSummary, JournalKind } from '../../types/journal'
 import Action from '../ui/Action'
 import Heading from '../ui/Heading'
 import Skeleton from '../ui/Skeleton'
-import { KIND_LABEL } from './filter/config'
+import { JOURNAL_KINDS, KIND_DOT, KIND_LABEL } from './filter/config'
 import PlantThumb from './filter/PlantThumb'
-
-const KIND_DOT: Record<JournalKind, string> = {
-  water: 'bg-sky-deep',
-  feed: 'bg-leaf',
-  photo: 'bg-coral',
-  achievement: 'bg-sunshine',
-  acquisition: 'bg-emerald',
-}
-const KIND_ORDER: JournalKind[] = ['water', 'feed', 'photo', 'achievement', 'acquisition']
 
 function RailBlock({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -79,7 +70,7 @@ function SummaryBlocks({ summary }: { summary: JournalCalendarSummary }) {
   const kindCounts: Partial<Record<JournalKind, number>> = summary.kind_counts ?? {}
   const topPlants = summary.top_plants ?? []
   const streakDays = summary.streak?.days ?? 0
-  const activeKinds = KIND_ORDER.filter((kind) => (kindCounts[kind] ?? 0) > 0)
+  const activeKinds = JOURNAL_KINDS.filter((kind) => (kindCounts[kind] ?? 0) > 0)
 
   return (
     <>

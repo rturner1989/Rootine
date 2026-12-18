@@ -26,7 +26,7 @@ function statsFrom(stats: UserStats): Stat[] {
     {
       key: 'streak',
       icon: '🔥',
-      label: 'Streak',
+      label: 'Care streak',
       value: stats.care_streak_days,
       unit: unitFor(stats.care_streak_days, 'day'),
       tint: 'bg-sunshine/20 text-sunshine-deep',

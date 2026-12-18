@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useToday } from '../../../hooks/useToday'
 import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
 import { DOT_FILL } from '../../../utils/careDots'
@@ -13,12 +14,6 @@ const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, { day: 'numeric' })
 function parseLocalDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number)
   return new Date(year, month - 1, day)
-}
-
-function startOfTodayMs(): number {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return today.getTime()
 }
 
 const STRIP_CLASSES =
@@ -55,7 +50,7 @@ export type WeekStripProps = {
 // day is real.
 export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate }: WeekStripProps) {
   const { week, isLoading } = useWeather()
-  const todayMs = startOfTodayMs()
+  const today = useToday()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
 
@@ -79,7 +74,7 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
       {week.map((day) => {
         const date = parseLocalDate(day.date)
         const isSelected = selectedDate === day.date
-        const isToday = date.getTime() === todayMs
+        const isToday = day.date === today
         const counts = tasksByDay[day.date] ?? { water: 0, feed: 0 }
 
         const accessibleParts = [

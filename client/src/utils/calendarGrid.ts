@@ -135,10 +135,8 @@ function cellDots(loggedKinds: DotKind[], scheduledKinds: Map<DotKind, Scheduled
   return dots
 }
 
-// The visible grid is always 6×7. Each cell is interaction-ready — it
-// carries its own date + flags + dots — so a future day-click, week-view
-// slice, or schedule overlay reads cell data instead of recomputing it.
-// `new Date(year, month, 1 - leading + offset)` leans on JS Date's overflow
+// The visible grid is always 6×7, each cell carrying its own date, flags
+// and dots. `new Date(year, month, 1 - leading + offset)` leans on JS Date's overflow
 // normalisation to roll cleanly across month/year boundaries (the day
 // component can go negative or past month-end).
 export function buildCalendarGrid(

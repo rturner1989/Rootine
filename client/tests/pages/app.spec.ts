@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from '../helpers/test'
 
 test('app loads and shows login or content', async ({ page }) => {
   await page.goto('/')

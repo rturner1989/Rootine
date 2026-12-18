@@ -14,8 +14,7 @@ export type DrawerProps = {
 // Dialog with the floating-glass vessel styling baked in so consumers
 // don't override Card internals via `!bg-transparent !border-0` leaks.
 //
-// Used by the notifications drawer + future Today desktop organiser
-// column. Same visual vocabulary across both per mockup 17 + 30.
+// Used by the Notifications and Organiser drawers (mockups 17 + 30).
 //
 // Scrim defaults to false (Mac-notification-centre style) — main content
 // stays fully visible behind. Click-outside-to-close still works via a

@@ -1,6 +1,15 @@
 import type { SetURLSearchParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
-import { applyFilters, EMPTY_DRAFT, readJournalFilters } from '../../../../src/components/journal/filter/config'
+import {
+  applyFilters,
+  EMPTY_DRAFT,
+  JOURNAL_KINDS,
+  KIND_DOT,
+  KIND_EMOJI,
+  KIND_LABEL,
+  readJournalFilters,
+} from '../../../../src/components/journal/filter/config'
+import { DOT_FILL } from '../../../../src/utils/careDots'
 import type { FilterDraft } from '../../../../src/utils/filterSchema'
 
 // Characterisation tests: these pin the behaviour of the journal filter
@@ -83,5 +92,22 @@ describe('applyFilters', () => {
   it('pushes a history entry rather than replacing', () => {
     const { options } = commit(EMPTY_DRAFT)
     expect(options).toEqual({ replace: false })
+  })
+})
+
+describe('journal kind vocabulary', () => {
+  it('colours each kind the way the month grid does', () => {
+    expect(KIND_DOT.water).toBe(DOT_FILL.water)
+    expect(KIND_DOT.feed).toBe(DOT_FILL.feed)
+    expect(KIND_DOT.photo).toBe(DOT_FILL.photo)
+    expect(KIND_DOT.achievement).toBe(DOT_FILL.milestone)
+  })
+
+  it('has an emoji, a label and a dot for every kind', () => {
+    for (const kind of JOURNAL_KINDS) {
+      expect(KIND_EMOJI[kind]).toBeTruthy()
+      expect(KIND_LABEL[kind]).toBeTruthy()
+      expect(KIND_DOT[kind]).toMatch(/^bg-/)
+    }
   })
 })

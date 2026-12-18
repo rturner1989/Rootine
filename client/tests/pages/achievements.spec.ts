@@ -1,6 +1,7 @@
-import { execSync } from 'node:child_process'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { runRails } from '../helpers/rails'
+import { test } from '../helpers/test'
 
 // Seeds the user state needed to trigger a login_streak_7 unlock on
 // the next authenticated request: streak=6, last_login=yesterday, and
@@ -27,15 +28,6 @@ user = User.find_by(email: '${email}')
 user.achievements.where(kind: 'first_care_log').destroy_all
 `
   runRails(script)
-}
-
-function runRails(script: string): void {
-  const command = process.env.CI ? 'cd ../api && bin/rails runner -' : 'docker compose exec -T api bin/rails runner -'
-  execSync(command, {
-    input: script,
-    stdio: ['pipe', 'pipe', 'pipe'],
-    shell: '/bin/bash',
-  })
 }
 
 test.describe('Login streak achievement splash', () => {

@@ -118,11 +118,10 @@ export function useCareLogs(plantId?: number | null, careType?: string) {
   })
 }
 
-// `plantId` arrives as `plant?.id` at every real call site (ActionWheel,
-// QuickDialog, LogCareDialog, DayRituals) — the wheel/dialog renders
-// unconditionally even while its plant prop is transiently null, so the
-// hook has to accept `undefined` the same way usePlant/useCareLogs do.
-// mutate() is only ever invoked once a plant exists.
+// `plantId` arrives as `plant?.id` (LogCareDialog, useQuickCare): the
+// dialog or wheel renders while its plant is still null, so the hook takes
+// `undefined` the way usePlant/useCareLogs do. mutate() only runs once a
+// plant exists.
 export function useLogCare(plantId: number | undefined) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -132,10 +131,7 @@ export function useLogCare(plantId: number | undefined) {
         body: JSON.stringify({ care_log: data }),
       }),
     onSuccess: () => {
-      // Guards the same "always real by the time mutate() succeeds"
-      // invariant the doc comment above describes, without asserting past
-      // the type system — every consumer gates mutate() on a real plant,
-      // but nothing stops a future one from skipping that.
+      // Narrows plantId without a non-null assertion; see above.
       if (plantId == null) return
 
       // Prefix-cascades to ['plants', plantId, 'careLogs', ...] too.

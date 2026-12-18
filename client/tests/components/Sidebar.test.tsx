@@ -21,6 +21,7 @@ vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
     kind_counts: {},
     notifications: [],
   } satisfies NotificationsResponse),
+  refreshAccessToken: vi.fn(),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
   setSessionExpiredHandler: vi.fn(),

@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   getIntentConfig,
   nextVisibleStep,
   pathForStep,
   previousVisibleStep,
+  resumeStep,
   stepFromSlug,
 } from '../components/onboarding/intentConfig'
 import Step0Welcome from '../components/onboarding/Step0Welcome'
@@ -51,9 +52,12 @@ function renderStepLoading() {
   )
 }
 
+const WIZARD_NAVIGATION = { fromWizard: true }
+
 export default function Welcome() {
   const { step: slug } = useParams()
   const step = stepFromSlug(slug)
+  const location = useLocation()
 
   const navigate = useNavigate()
   const { user, updateUser, markOnboarded } = useAuth()
@@ -76,8 +80,10 @@ export default function Welcome() {
   const { data: existingSpaces } = useSpaces({ enabled: !user?.onboarded })
   useSpeciesSearch('')
 
+  // Marks moves made inside the wizard, so Back to Step 0 isn't mistaken
+  // for someone opening /welcome fresh.
   function goToStep(target: number) {
-    navigate(pathForStep(target))
+    navigate(pathForStep(target), { state: WIZARD_NAVIGATION })
   }
 
   // Only ever moves forward, so stepping back to change an answer doesn't
@@ -143,6 +149,12 @@ export default function Welcome() {
     if (step === 7) return <Step7Done createdPlants={createdPlants} onFinish={handleFinish} finishing={finishing} />
 
     return null
+  }
+
+  const stepReached = user?.onboarding_step_reached ?? 0
+  const openedFresh = slug === undefined && location.state?.fromWizard !== true
+  if (openedFresh && stepReached > 0 && !user?.onboarded) {
+    return <Navigate to={pathForStep(resumeStep(stepReached, intent))} replace />
   }
 
   const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' as const }

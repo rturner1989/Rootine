@@ -94,7 +94,7 @@ const pageVariants: Variants = {
 type RoutePageProps = { pageMotion: PageMotion; children: ReactNode; ref?: Ref<HTMLDivElement> }
 
 // `inert` because popLayout lifts the leaving page out of flow and on top of
-// the arriving one; without it the fading copy would swallow clicks and focus.
+// the arriving one; without it the leaving copy would swallow clicks and focus.
 // The min-h-0 variant passes a page root's own bounding (Journal's internal
 // scroll) through this wrapper, as if the root were still main's direct child.
 function RoutePage({ pageMotion, children, ref }: RoutePageProps) {

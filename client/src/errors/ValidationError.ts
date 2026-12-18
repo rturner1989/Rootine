@@ -3,7 +3,8 @@
  * either on the server (Rails returns 422 with a field-keyed errors object) or
  * on the client (e.g. a password-confirmation mismatch check before submit).
  *
- * Carries a `fields` object shaped as `{ fieldName: 'first error message' }`.
+ * Carries a `fields` object shaped as `{ fieldName: 'message' }`, where a field that
+ * failed several rules has them joined into one clause by request().
  * Field names are camelCase to match the React form state (the api/client.ts
  * layer translates Rails' snake_case attribute names on the way in).
  *

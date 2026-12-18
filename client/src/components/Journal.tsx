@@ -3,9 +3,7 @@ import Entries from './journal/Entries'
 import Photos from './journal/Photos'
 import FileTabs, { type FileTab } from './ui/FileTabs'
 
-// Two tabs: the entries surface (List / Week / Month off one toggle — the
-// old Timeline + Calendar tabs merged in TICKET-064) and Photos. Milestones
-// still lands in its own ticket once it has real content — no empty shells.
+// Two tabs: the entries surface (List / Week / Month off one toggle) and Photos.
 const TABS: FileTab[] = [
   { id: 'entries', label: 'Journal entries' },
   { id: 'photos', label: 'Photos' },
@@ -21,10 +19,9 @@ export type JournalProps = {
 // scoped to one plant (plantId set). Single source of truth for both
 // surfaces. Uses FileTabs for the folder chrome.
 //
-// `fill` = occupy the parent's height and scroll the panel internally
-// (the standalone /journal page, where the parent is viewport-bounded).
-// Without it the panel sizes to content and the page scrolls — used for
-// the Plant Detail embed, whose parent isn't height-bounded.
+// `fill` = occupy the parent's height and scroll the panel internally, which
+// needs a height-bounded parent (both /journal and Plant Detail pass it).
+// Without it the panel sizes to content and the page scrolls.
 export default function Journal({ plantId = null, fill = false }: JournalProps) {
   const [tab, setTab] = useState('entries')
   const label = plantId ? 'Plant journal' : 'Journal'

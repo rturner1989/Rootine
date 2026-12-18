@@ -115,3 +115,30 @@ describe('Welcome finish', () => {
     expect(screen.getByText(/Plant Doctor is on its way/)).toBeInTheDocument()
   })
 })
+
+describe('Welcome resume', () => {
+  it('sends a returning user who opens /welcome to the step they reached', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'forgetful', onboarding_step_reached: 5 }
+    renderWizardAt('/welcome')
+
+    expect(await screen.findByRole('heading', { level: 1, name: /This is your streak/i })).toBeInTheDocument()
+  })
+
+  it('shows Step 0 to someone who has not started', () => {
+    vi.mocked(request).mockResolvedValue([])
+    renderWizardAt('/welcome')
+
+    expect(screen.getByRole('button', { name: /Let's meet them/i })).toBeInTheDocument()
+  })
+
+  it('lets a returning user walk Back to Step 0 without bouncing forward', async () => {
+    vi.mocked(request).mockResolvedValue([])
+    mockUser = { ...mockUser, onboarding_intent: 'forgetful', onboarding_step_reached: 5 }
+    renderWizardAt('/welcome/intent')
+
+    fireEvent.click(screen.getByRole('button', { name: /Back/i }))
+
+    expect(await screen.findByRole('button', { name: /Let's meet them/i })).toBeInTheDocument()
+  })
+})

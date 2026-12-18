@@ -1,10 +1,10 @@
-import { execSync } from 'node:child_process'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { runRails } from '../helpers/rails'
+import { test } from '../helpers/test'
 
 // Triggers Noticed events server-side via rails runner so the drawer
-// has real data to show. CI runs Rails natively (no docker compose);
-// local dev runs via the `api` compose service.
+// has real data to show.
 //
 // Sidekiq::Testing.inline! makes plant creation + achievement triggers
 // + notifier delivery run synchronously inside the runner — without it,
@@ -34,12 +34,7 @@ Sidekiq::Testing.inline! do
   end
 end
 `
-  const command = process.env.CI ? 'cd ../api && bin/rails runner -' : 'docker compose exec -T api bin/rails runner -'
-  execSync(command, {
-    input: script,
-    stdio: ['pipe', 'pipe', 'pipe'],
-    shell: '/bin/bash',
-  })
+  runRails(script)
 }
 
 test.describe('Notifications drawer', () => {

@@ -16,6 +16,7 @@ import type { NotificationsResponse } from '../../src/types/notification'
 
 vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
   request: vi.fn(),
+  refreshAccessToken: vi.fn(),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
   setSessionExpiredHandler: vi.fn(),

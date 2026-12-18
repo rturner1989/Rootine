@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { request, setAccessToken, setSessionExpiredHandler } from '../../src/api/client'
+import {
+  getAccessToken,
+  refreshAccessToken,
+  request,
+  setAccessToken,
+  setSessionExpiredHandler,
+} from '../../src/api/client'
+import { RequestRejectedError } from '../../src/errors/RequestRejectedError'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
+import { ValidationError } from '../../src/errors/ValidationError'
 
 function jsonResponse(status: number, body: unknown = {}) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
@@ -68,5 +76,77 @@ describe('request — session expiry', () => {
 
     await expect(request('/api/v1/plants', z.object({ ok: z.boolean() }))).resolves.toEqual({ ok: true })
     expect(onSessionExpired).not.toHaveBeenCalled()
+  })
+})
+
+describe('request — field validation errors', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps every message a field failed on, not just the first', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(422, {
+          errors: { password: ["can't be blank", 'is too short (minimum is 8 characters)'], email: ['is invalid'] },
+        }),
+      ),
+    )
+
+    const failure = request('/api/v1/registration', z.unknown(), { method: 'POST' })
+
+    await expect(failure).rejects.toBeInstanceOf(ValidationError)
+    await expect(failure).rejects.toMatchObject({
+      fields: {
+        password: "can't be blank and is too short (minimum is 8 characters)",
+        email: 'is invalid',
+      },
+    })
+  })
+
+  it('names a 4xx with no field-keyed errors, keeping its status and body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(410, { error: 'This link has expired' })),
+    )
+
+    const failure = request('/api/v1/password_resets/abc', z.unknown(), { method: 'PATCH' })
+
+    await expect(failure).rejects.toBeInstanceOf(RequestRejectedError)
+    await expect(failure).rejects.toMatchObject({
+      status: 410,
+      message: 'This link has expired',
+      body: { error: 'This link has expired' },
+    })
+  })
+
+  it('lists three or more messages as one clause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(422, { errors: { nickname: ['is taken', 'is too long', 'has spaces'] } })),
+    )
+
+    await expect(request('/api/v1/plants', z.unknown(), { method: 'POST' })).rejects.toMatchObject({
+      fields: { nickname: 'is taken, is too long, and has spaces' },
+    })
+  })
+})
+
+describe('refreshAccessToken', () => {
+  afterEach(() => {
+    setAccessToken(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('shares one POST /token between concurrent callers', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { access_token: 'fresh-token' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const tokens = await Promise.all([refreshAccessToken(), refreshAccessToken()])
+
+    expect(tokens).toEqual(['fresh-token', 'fresh-token'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(getAccessToken()).toBe('fresh-token')
   })
 })
