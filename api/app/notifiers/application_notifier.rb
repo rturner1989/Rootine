@@ -1,12 +1,17 @@
 # frozen_string_literal: true
 
 class ApplicationNotifier < Noticed::Event
+  # Stable string the client switches on. `CareDue::WaterNotifier` (or its
+  # `::Notification` type) → `'care_due_water'`, `AchievementNotifier` →
+  # `'achievement'`. Keeps client templates decoupled from Ruby class names
+  # + namespaces.
+  def self.kind_for(type)
+    type.delete_suffix('::Notification').delete_suffix('Notifier').underscore.tr('/', '_')
+  end
+
   notification_methods do
-    # Stable string the client switches on. `CareDue::WaterNotifier` →
-    # `'care_due_water'`, `AchievementNotifier` → `'achievement'`. Keeps
-    # client templates decoupled from Ruby class names + namespaces.
     def kind
-      event.type.delete_suffix('Notifier').underscore.tr('/', '_')
+      ApplicationNotifier.kind_for(event.type)
     end
 
     # Subclasses override these. Defaults so `as_json` doesn't have to
@@ -27,7 +32,6 @@ class ApplicationNotifier < Noticed::Event
         url: url,
         params: params,
         read_at: read_at,
-        seen_at: seen_at,
         created_at: created_at
       }
     end

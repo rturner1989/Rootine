@@ -32,11 +32,8 @@ export default function AchievementsListener() {
   // reads fresh closures (toast / queryClient) without us having to
   // recreate the subscription on every render.
   //
-  // The broadcast is treated as a signal, not a trusted payload — a
-  // schema mismatch here must never take out invalidateQueries with it,
-  // or the bell/achievements list stop refreshing along with the toast.
-  // The REST-backed unseen/achievements fetches (already schema-checked)
-  // stay the source of truth either way.
+  // safeParse, not parse: a malformed broadcast must not throw out of the
+  // subscription's received callback and take the journal refresh with it.
   const onAchievement = useEffectEvent((payload: unknown) => {
     const result = achievementSchema.safeParse(payload)
     if (result.success) {
@@ -49,7 +46,6 @@ export default function AchievementsListener() {
     } else {
       console.error('AchievementsListener: malformed AchievementsChannel broadcast', result.error, payload)
     }
-    queryClient.invalidateQueries({ queryKey: queryKeys.achievements.all })
     // Unlocks are journal events too, so the timeline and calendar show them.
     queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
   })

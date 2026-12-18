@@ -37,14 +37,13 @@ export const currentWeatherSchema = z.object({
 
 export type CurrentWeather = z.infer<typeof currentWeatherSchema>
 
-// GET /api/v1/weather — WeatherController#show merges location_label onto
-// OpenMeteoClient#forecast's { today, week } payload. location_label always
-// comes from User#weather_location, which falls back to 'Your location' or
-// the Greenwich default label — never nil.
+// GET /api/v1/weather — WeatherController#show merges User#weather_location's
+// label and default flag onto OpenMeteoClient#forecast's { today, week }.
 export const weatherResponseSchema = z.object({
   today: currentWeatherSchema,
   week: z.array(forecastDaySchema),
   location_label: z.string(),
+  location_is_default: z.boolean(),
 })
 
 export type WeatherResponse = z.infer<typeof weatherResponseSchema>

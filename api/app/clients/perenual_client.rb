@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
-class PerenualClient
+class PerenualClient < ApplicationClient
   BASE_URL = 'https://perenual.com/api/v2'
+
+  # Seconds. Details and search run inside web requests (species lookup,
+  # the search box), so a hung Perenual must fail into the same degraded
+  # path as an error rather than hold the request open.
+  OPEN_TIMEOUT = 3
+  READ_TIMEOUT = 8
 
   HARDINESS_ZONE_TEMPS = {
     '1' => { min: -51.1, max: -45.6 },
@@ -21,16 +27,13 @@ class PerenualClient
 
   def initialize(connection: nil)
     @api_key = ENV.fetch('PERENUAL_API_KEY', nil)
-    @conn = connection || build_connection
     @reachable = connection.present? || @api_key.present?
+    super
   end
 
-  private def build_connection
-    Faraday.new(url: BASE_URL) do |f|
-      f.params['key'] = @api_key
-      f.response :json
-      f.response :raise_error
-    end
+  private def configure_connection(faraday)
+    faraday.params['key'] = @api_key
+    faraday.response :json
   end
 
   def search(query)

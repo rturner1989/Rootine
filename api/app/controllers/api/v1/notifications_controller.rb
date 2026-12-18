@@ -8,10 +8,7 @@ module Api
       def index
         notifications = current_user.visible_notifications.includes(:event).newest_first.limit(PAGE_SIZE)
 
-        render json: {
-          unread_count: current_user.unread_notifications_count,
-          notifications: notifications.map(&:as_json)
-        }
+        render json: current_user.notification_counts.merge(notifications: notifications.map(&:as_json))
       end
 
       def update

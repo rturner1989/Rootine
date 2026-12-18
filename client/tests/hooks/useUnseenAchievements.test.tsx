@@ -90,10 +90,8 @@ describe('useUnseenAchievements()', () => {
   })
 
   it('markSeen PATCHes /api/v1/achievements/:id with empty body', async () => {
-    // markSeen invalidates both the unseen and all-achievements keys, and
-    // the unseen query is still mounted — each invalidateQueries call
-    // triggers its own refetch, so a trailing default covers however many
-    // land after the ordered initial fetch + PATCH.
+    // markSeen invalidates the still-mounted unseen query, so a trailing
+    // default covers the refetch after the ordered initial fetch + PATCH.
     mockedRequest
       .mockResolvedValueOnce({ achievements: [achievementFixture()] } satisfies AchievementsResponse)
       .mockResolvedValueOnce({

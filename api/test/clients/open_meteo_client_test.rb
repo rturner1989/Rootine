@@ -104,6 +104,23 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
     assert_nil client.forecast(latitude: 0, longitude: 0)
   end
 
+  test 'forecast returns nil when the provider times out' do
+    hanging = Faraday.new do |f|
+      f.adapter :test do |stub|
+        stub.get('forecast') { raise Faraday::TimeoutError, 'read timeout' }
+      end
+    end
+
+    assert_nil OpenMeteoClient.new(connection: hanging).forecast(latitude: 0, longitude: 0)
+  end
+
+  test 'the real connection carries open and read timeouts' do
+    options = OpenMeteoClient.new.instance_variable_get(:@conn).options
+
+    assert_equal OpenMeteoClient::OPEN_TIMEOUT, options.open_timeout
+    assert_equal OpenMeteoClient::READ_TIMEOUT, options.read_timeout
+  end
+
   test 'unknown weather_code falls back to UNKNOWN_CODE label' do
     body = {
       'current' => { 'temperature_2m' => 18.0, 'weather_code' => 999 },

@@ -22,6 +22,9 @@
 #   :metadata_for   — optional lambda(user, source) → Hash. Extra data
 #                     baked into the Achievement row (e.g. day_count,
 #                     plant_nickname snapshots).
+#   :milestone_for  — optional lambda(source) → Integer. For kinds a source
+#                     earns more than once; the milestone joins the unique
+#                     key, so each one unlocks (and notifies) separately.
 #   :surface        — :toast (default) cable-broadcasts on unlock for
 #                     live in-app feedback. :splash skips the broadcast
 #                     and is rendered by the client on next mount via
@@ -34,8 +37,6 @@ module AchievementCatalogue
   CARE_LOGGED = :care_logged
   USER_LOGGED_IN = :user_logged_in
   DAILY_SWEEP = :daily_sweep
-
-  PLANT_ANNIVERSARY_DAYS = [30, 100, 365].freeze
 
   KINDS = {
     'first_plant' => {
@@ -50,22 +51,17 @@ module AchievementCatalogue
       emoji: '🏆',
       label: ->(metadata) {
         days = metadata['day_count'] || metadata[:day_count]
+        years = metadata['years'] || metadata[:years]
         nickname = metadata['plant_nickname'] || metadata[:plant_nickname]
-        "#{days} days with #{nickname}"
+        span = years ? "#{years} #{'year'.pluralize(years)}" : "#{days} days"
+        "#{span} with #{nickname}"
       },
       notifier: :achievement,
       trigger_event: DAILY_SWEEP,
-      condition: ->(_user, plant) {
-        next false unless plant
-
-        days_old = (Date.current - plant.created_at.to_date).to_i
-        PLANT_ANNIVERSARY_DAYS.include?(days_old)
-      },
+      condition: ->(_user, plant) { plant&.anniversary.present? },
       source_for: ->(plant) { plant },
-      metadata_for: ->(_user, plant) {
-        days_old = (Date.current - plant.created_at.to_date).to_i
-        { day_count: days_old, plant_nickname: plant.nickname }
-      }
+      milestone_for: ->(plant) { plant&.anniversary&.dig(:day_count) },
+      metadata_for: ->(_user, plant) { plant.anniversary.merge(plant_nickname: plant.nickname) }
     },
 
     'first_care_log' => {

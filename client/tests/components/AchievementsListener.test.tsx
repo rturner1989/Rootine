@@ -69,9 +69,8 @@ describe('<AchievementsListener />', () => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   })
 
-  it('toasts from the validated payload and invalidates the achievements cache', () => {
+  it('toasts from the validated payload', () => {
     render(<AchievementsListener />, { wrapper: makeWrapper(queryClient) })
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
 
     // The mocked cable `create()` above assigns this synchronously during
     // the effect that render() flushes, so it is always set by here — the
@@ -84,7 +83,6 @@ describe('<AchievementsListener />', () => {
       meta: '⭐ 7-day visit streak',
       duration: 6000,
     })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.achievements.all })
   })
 
   // The journal timeline and calendar list unlocks alongside care.
@@ -99,12 +97,7 @@ describe('<AchievementsListener />', () => {
     expect(queryKeys.journal.calendar('2026-12-01', '2026-12-31', {}).slice(0, 1)).toEqual(queryKeys.journal.all)
   })
 
-  // Proves the safeParse fix: a malformed broadcast must not throw out of
-  // the subscription's received callback (that would kill invalidateQueries
-  // along with the toast — strictly worse than the unvalidated read it
-  // replaces), must skip the toast, but still invalidates so the bell and
-  // achievements list refresh through the already-validated REST path.
-  it('does not throw on a malformed broadcast, skips the toast, but still invalidates', () => {
+  it('does not throw on a malformed broadcast, skips the toast, but still refreshes the journal', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<AchievementsListener />, { wrapper: makeWrapper(queryClient) })
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -114,7 +107,7 @@ describe('<AchievementsListener />', () => {
     expect(() => handler({ id: 7, kind: 'login_streak_7' })).not.toThrow()
 
     expect(toastSuccessMock).not.toHaveBeenCalled()
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.achievements.all })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.journal.all })
     expect(consoleErrorSpy).toHaveBeenCalled()
 
     consoleErrorSpy.mockRestore()

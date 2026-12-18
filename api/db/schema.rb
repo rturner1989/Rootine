@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_22_140509) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -25,9 +25,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_22_140509) do
     t.string "source_type"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.integer "milestone"
     t.index ["earned_at"], name: "index_achievements_on_earned_at"
     t.index ["source_type", "source_id"], name: "index_achievements_on_source_type_and_source_id"
-    t.index ["user_id", "kind", "source_type", "source_id"], name: "index_achievements_on_user_kind_source", unique: true, nulls_not_distinct: true
+    t.index ["user_id", "kind", "source_type", "source_id", "milestone"], name: "index_achievements_on_user_kind_source_milestone", unique: true, nulls_not_distinct: true
     t.index ["user_id", "seen_at"], name: "index_achievements_on_user_id_and_seen_at"
     t.index ["user_id"], name: "index_achievements_on_user_id"
   end
@@ -88,7 +89,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_22_140509) do
     t.datetime "read_at", precision: nil
     t.bigint "recipient_id", null: false
     t.string "recipient_type", null: false
-    t.datetime "seen_at", precision: nil
     t.string "type"
     t.datetime "updated_at", null: false
     t.index ["event_id"], name: "index_noticed_notifications_on_event_id"
@@ -171,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_22_140509) do
     t.integer "feeding_frequency_days"
     t.string "growth_rate"
     t.string "humidity_preference"
+    t.string "image_source_url"
     t.string "image_url"
     t.string "light_requirement"
     t.string "personality", default: "chill", null: false

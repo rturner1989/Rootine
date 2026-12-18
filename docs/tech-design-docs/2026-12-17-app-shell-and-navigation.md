@@ -167,5 +167,5 @@ species, on press).
 ## 7. Known gaps
 
 - **Unlisted routes default to depth 1.** A new detail page that isn't added to `DETAIL_PATTERNS` silently gets the tab swap instead of a slide.
-- **Expired Perenual image links** (backlog 104). Perenual's storage URLs are time-limited and we keep them on `Species#image_url`. `SpeciesImage` remembers a failed URL for the session, so coming back to the grid goes straight to the 🌿 fallback instead of flashing a broken image on every visit (`SpeciesImage.tsx:16`, PR #140); the link itself stays dead until 104 lands.
+- ~~**Expired Perenual image links** (backlog 104). Perenual's storage URLs are time-limited and we keep them on `Species#image_url`. `SpeciesImage` remembers a failed URL for the session, so coming back to the grid goes straight to the 🌿 fallback instead of flashing a broken image on every visit (`SpeciesImage.tsx:16`, PR #140); the link itself stays dead until 104 lands.~~ Fixed in #167: species images are copied into Active Storage.
 - **Leftover spinners** in `Timeline.tsx:105` and `Photos.tsx:157` are the "load more" indicators, kept on purpose (PR #130).

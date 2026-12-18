@@ -26,6 +26,8 @@ class RefreshToken < ApplicationRecord
 
   belongs_to :user
 
+  scope :spent_before, ->(time) { where(expires_at: ...time).or(where(revoked_at: ...time)) }
+
   def self.generate(user, expires_in: TTL)
     raw_token = SecureRandom.urlsafe_base64(32)
     refresh_token = user.refresh_tokens.create!(

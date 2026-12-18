@@ -5,6 +5,7 @@ import DeleteAccountDialog from '../components/me/DeleteAccountDialog'
 import EditProfileDialog from '../components/me/EditProfileDialog'
 import Hero from '../components/me/Hero'
 import IntentCard from '../components/me/IntentCard'
+import LocationCard from '../components/me/LocationCard'
 import NotificationsCard from '../components/me/NotificationsCard'
 import StatStrip from '../components/me/StatStrip'
 import Action from '../components/ui/Action'
@@ -42,10 +43,16 @@ function renderLoading() {
           <Skeleton variant="line" className="h-4 w-24" />
           <Skeleton.Text lines={2} />
         </Skeleton.Card>
-        <Skeleton.Card className="px-6 py-5 gap-3">
-          <Skeleton variant="line" className="h-4 w-32" />
-          <Skeleton.Text lines={3} />
-        </Skeleton.Card>
+        <div className="flex flex-col gap-4">
+          <Skeleton.Card className="px-6 py-5 gap-3">
+            <Skeleton variant="line" className="h-4 w-32" />
+            <Skeleton.Text lines={3} />
+          </Skeleton.Card>
+          <Skeleton.Card className="px-6 py-5 gap-3">
+            <Skeleton variant="line" className="h-4 w-24" />
+            <Skeleton.Text lines={2} />
+          </Skeleton.Card>
+        </div>
       </div>
     </Skeleton.Region>
   )
@@ -98,7 +105,10 @@ export default function Me() {
 
       <div className="grid lg:grid-cols-2 gap-4 items-start">
         <IntentCard profile={profile} />
-        <NotificationsCard profile={profile} onChange={handlePreferenceChange} />
+        <div className="flex flex-col gap-4">
+          <NotificationsCard profile={profile} onChange={handlePreferenceChange} />
+          <LocationCard profile={profile} />
+        </div>
       </div>
 
       <DangerZone onChangePassword={() => setOpenDialog('password')} onDeleteAccount={() => setOpenDialog('delete')} />

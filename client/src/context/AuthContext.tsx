@@ -8,6 +8,7 @@ import { queryKeys } from '../api/queryKeys'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { authResponseSchema, tokenResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
+import { browserTimeZone } from '../utils/dateInput'
 import { useToast } from './ToastContext'
 
 type ProfileUpdate = Partial<
@@ -113,6 +114,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const seedProfile = (profile: User | null) => writeProfile(queryClient, profile)
 
+  // The server's "today" is the profile's timezone, so it follows the browser
+  // the user is signed in on. Awaited so the first dashboard is already in
+  // the right zone. A failed save keeps the stored zone until the next
+  // sign-in rather than failing the sign-in itself.
+  const syncTimeZone = async (profile: User) => {
+    const timeZone = browserTimeZone()
+    if (!timeZone || profile.timezone === timeZone) return
+
+    try {
+      seedProfile(
+        await request('/api/v1/profile', userSchema, {
+          method: 'PATCH',
+          body: JSON.stringify({ user: { timezone: timeZone } }),
+        }),
+      )
+    } catch {
+      // The stored zone stands; see above.
+    }
+  }
+
   const refreshToken = async () => {
     try {
       const response = await fetch('/api/v1/token', {
@@ -142,7 +163,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (profileResponse.ok) {
         sessionEndingRef.current = false
-        seedProfile(parseBootstrapResponse(userSchema, 'userSchema', '/api/v1/profile', await profileResponse.json()))
+        const profile = parseBootstrapResponse(
+          userSchema,
+          'userSchema',
+          '/api/v1/profile',
+          await profileResponse.json(),
+        )
+        seedProfile(profile)
+        await syncTimeZone(profile)
         return true
       }
 
@@ -181,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(data.access_token)
     seedProfile(data.user)
     setSessionHint(true)
+    await syncTimeZone(data.user)
     return data.user
   }
 
@@ -195,6 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(data.access_token)
     seedProfile(data.user)
     setSessionHint(true)
+    await syncTimeZone(data.user)
     return data.user
   }
 

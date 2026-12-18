@@ -214,7 +214,7 @@ Recorded during the backfill. TICKET-086 (#120) closed the export Delete Plant p
 journal and photos after plant and space deletes. TICKET-088 (#126) closed the 30-entry cap on week view
 and day details, and TICKET-089 (#127) made acquisitions appear by capturing `acquired_at` (plants doc §4.2).
 
-- **Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.
+- ~~**Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.~~ Fixed in #168.
 - **Comment and code drift:**
   - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
   - `calendarGrid.ts:138` describes features that now exist;

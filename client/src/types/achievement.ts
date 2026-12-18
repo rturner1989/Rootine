@@ -13,8 +13,7 @@ export const achievementSchema = z.object({
 
 export type Achievement = z.infer<typeof achievementSchema>
 
-// AchievementsController#index / Achievements::UnseenController#show —
-// both wrap the list in the same { achievements } envelope.
+// Achievements::UnseenController#show — the splash queue.
 export const achievementsResponseSchema = z.object({
   achievements: z.array(achievementSchema),
 })

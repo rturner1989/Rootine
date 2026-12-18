@@ -9,6 +9,12 @@ import type { Plant } from '../../../src/types/plant'
 import type { Space } from '../../../src/types/space'
 import type { Species } from '../../../src/types/species'
 
+const auth = vi.hoisted(() => ({ timezone: 'UTC' }))
+
+vi.mock('../../../src/hooks/useAuth', () => ({
+  useAuth: () => ({ user: { timezone: auth.timezone } }),
+}))
+
 function spaceFixture(overrides: Partial<Space> = {}): Space {
   return {
     id: 1,
@@ -118,6 +124,20 @@ describe('LogCareDialog', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.useRealTimers()
+    auth.timezone = 'UTC'
+  })
+
+  it("defaults When to today in the user's timezone, not the device's", () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-05-01T12:00:00Z'))
+    auth.timezone = 'Pacific/Kiritimati'
+
+    renderWithProviders(<LogCareDialog plant={PLANT} open onClose={() => {}} />)
+
+    const whenField = screen.getByLabelText(/When/)
+    expect(whenField).toHaveValue('2026-05-02')
+    expect(whenField).toHaveAttribute('max', '2026-05-02')
   })
 
   it('renders Water + Feed care-type options and defaults to Water', () => {
