@@ -137,7 +137,7 @@ All authenticated, scoped to `current_user`. Each success returns the profile be
 
 - **`GET /api/v1/profile`**
 - **`PATCH /api/v1/profile`:** `user: { name, email, timezone, onboarding_intent, onboarding_step_reached, latitude, longitude, location_label, notify_care_reminders, notify_achievements }`, any subset. 422 `{ errors: { field: [...] } }`.
-- **`DELETE /api/v1/profile`:** body `{ current_password }`. 204, or 422 `{ error: 'Current password is incorrect' }`.
+- **`DELETE /api/v1/profile`:** body `{ current_password }`. 204, or 422 `{ errors: { current_password: ['is incorrect'] } }`.
 - **`PATCH /api/v1/profile/avatar`:** multipart `avatar`. 422 `{ errors: { avatar: [...] } }`.
 - **`DELETE /api/v1/profile/avatar`:** purges; returns the profile.
 
