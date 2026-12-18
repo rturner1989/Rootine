@@ -8,7 +8,7 @@ module Api
       before_action :set_species, only: [:create, :update], if: :species_given?
 
       def index
-        plants = current_user.plants.includes(:species, :space).in_space(params[:space_id])
+        plants = current_user.plants.includes(:space, species: { image_attachment: :blob }).in_space(params[:space_id])
 
         render json: plants
       end
@@ -69,7 +69,7 @@ module Api
       end
 
       private def set_plant
-        @plant = current_user.plants.includes(:species, :space).find_by(id: params[:id])
+        @plant = current_user.plants.includes(:space, species: { image_attachment: :blob }).find_by(id: params[:id])
         render json: { error: 'Not found' }, status: :not_found unless @plant
       end
 

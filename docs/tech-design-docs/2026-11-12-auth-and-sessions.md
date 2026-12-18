@@ -207,8 +207,8 @@ Logout seeds a null profile, then `queryClient.clear()` destroys every query, wh
 | Table | Columns that matter | Constraints, indexes, notes |
 | ----- | ------------------- | --------------------------- |
 | `users` | `email`, `password_digest`, `last_login_on` | Unique index on `email`; email downcased on save |
-| `refresh_tokens` | `token_digest`, `expires_at`, `revoked_at`, `user_id` | Unique `token_digest`; rows are never purged |
-| `password_reset_tokens` | `token_digest`, `expires_at`, `used_at`, `user_id` | Unique `token_digest`; rows are never purged |
+| `refresh_tokens` | `token_digest`, `expires_at`, `revoked_at`, `user_id` | Unique `token_digest`; purged by `TokensPurgeJob` 30 days after expiry or revocation |
+| `password_reset_tokens` | `token_digest`, `expires_at`, `used_at`, `user_id` | Unique `token_digest`; purged by `TokensPurgeJob` 30 days after expiry or use |
 
 ## 9. Known gaps
 
@@ -221,4 +221,4 @@ Logout seeds a null profile, then `queryClient.clear()` destroys every query, wh
   - CORS allows only `http://localhost:5173`.
 
   All four are on the pre-production list.
-- **Token tables grow forever.** Expired, revoked and used rows are never purged.
+- ~~**Token tables grow forever.** Expired, revoked and used rows are never purged.~~ Fixed in #171. `TokensPurgeJob` runs daily at 03:45 UTC and deletes rows dead for longer than `RETENTION` (30 days).

@@ -54,7 +54,7 @@ Rails.application.routes.draw do
 
       resource :dashboard, only: [:show], controller: 'dashboard'
       resource :weather, only: [:show], controller: 'weather'
-      resources :achievements, only: [:index, :update]
+      resources :achievements, only: [:update]
       namespace :achievements do
         resource :unseen, only: [:show], controller: 'unseen'
       end
@@ -70,8 +70,12 @@ Rails.application.routes.draw do
         resource :completion, only: :create
       end
 
+      # Before `resources :notifications`, or PATCH /notifications/read_all
+      # would route to update with id "read_all".
+      namespace :notifications do
+        resource :read_all, only: [:update], controller: 'read_all'
+      end
       resources :notifications, only: [:index, :update]
-      resource :notifications_seen, only: [:create], controller: 'notifications_seen'
 
       get 'journal', to: 'journal#index'
       namespace :journal do

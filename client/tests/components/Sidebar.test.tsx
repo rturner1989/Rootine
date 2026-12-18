@@ -15,7 +15,12 @@ import { ToastProvider } from '../../src/context/ToastContext'
 import type { NotificationsResponse } from '../../src/types/notification'
 
 vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
-  request: vi.fn().mockResolvedValue({ unread_count: 0, notifications: [] } satisfies NotificationsResponse),
+  request: vi.fn().mockResolvedValue({
+    unread_count: 0,
+    week_count: 0,
+    kind_counts: {},
+    notifications: [],
+  } satisfies NotificationsResponse),
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(() => null),
 }))

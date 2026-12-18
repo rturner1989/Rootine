@@ -11,6 +11,7 @@
 #  feeding_frequency_days  :integer
 #  growth_rate             :string
 #  humidity_preference     :string
+#  image_source_url        :string
 #  image_url               :string
 #  light_requirement       :string
 #  personality             :string           default("chill"), not null

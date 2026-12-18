@@ -155,10 +155,10 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 ## 8. Known gaps
 
-- **Only the first 422 message per field is shown** (`client.ts:148`). A field that breaks two rules shows one; fixing it reveals the next. Not deliberate (Rob, 17 Dec).
+- **Only the first 422 message per field is shown** (`client.ts:148`). A field that breaks two rules shows one; fixing it reveals the next. Not deliberate (Rob, 17 Dec). The API sends every message per field (pinned by a test in #171), so the fix is client-only.
 - **An expired session isn't sent to login.** TICKET-002 specified that when a refresh fails "the caller handles redirect to login". Nothing catches `UnauthorizedError` and there's no `QueryCache` `onError`. The token is cleared, but the profile stays cached, so `ProtectedRoute` (keyed on the profile) keeps the user on the page, and every query fails into its error state. The message shown is Rails' "Unauthorized", not the class's "session has expired" copy (`client.ts:153`, `ProtectedRoute.tsx:24`).
 - **The non-field 4xx has no named class.** A non-field 422 or a 410 is a plain `Error` read through the `isStatusError` duck type (`errors/StatusError.ts:7`).
-- **`retry: 1` retries failures that can't change.** A 404 or a `ResponseShapeError` is fetched a second time before the error state shows.
+- ~~**`retry: 1` retries failures that can't change.** A 404 or a `ResponseShapeError` is fetched a second time before the error state shows.~~ Fixed in #168.
 - **Only the first message per field reaches the form** (`client.ts:148`).
 - **Two refresh paths.** Session restore calls `POST /token` itself (`AuthContext.tsx:111`) rather than through the shared refresh in `client.ts:44`. Both have to stay in step.
 - **No parse test** for the `plant`, `user`, `auth` and `careLog` schemas. Hook tests check only which schema is passed, so a field-level mistake in these ships green (PR #98 listed the gap; `tests/types/` still lacks them).

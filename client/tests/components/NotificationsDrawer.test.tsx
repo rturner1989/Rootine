@@ -2,6 +2,7 @@ import type { Consumer } from '@rails/actioncable'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as CableModule from '../../src/api/cable'
 import type * as ApiClientModule from '../../src/api/client'
@@ -26,6 +27,22 @@ vi.mock('../../src/api/cable', (): typeof CableModule => ({
   disconnectCable: () => {},
 }))
 
+const PAGE_OF_MANY: NotificationsResponse = {
+  unread_count: 31,
+  week_count: 33,
+  kind_counts: { care_due_water: { total: 31, unread: 31 }, achievement: { total: 2, unread: 0 } },
+  notifications: Array.from({ length: 20 }, (_, index) => ({
+    id: index + 1,
+    kind: 'care_due_water',
+    title: `Plant ${index + 1} needs water`,
+    meta: 'due today',
+    url: `/plants/${index + 1}`,
+    params: { plant_nickname: `Plant ${index + 1}` },
+    read_at: null,
+    created_at: new Date().toISOString(),
+  })),
+}
+
 function Harness() {
   const { openDrawer } = useNotificationsContext()
   return (
@@ -44,7 +61,9 @@ function renderDrawer() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <NotificationsProvider>
-          <Harness />
+          <MemoryRouter>
+            <Harness />
+          </MemoryRouter>
         </NotificationsProvider>
       </AuthProvider>
     </QueryClientProvider>,
@@ -62,10 +81,38 @@ describe('NotificationsDrawer', () => {
     await user.click(screen.getByText('open'))
     expect(await screen.findByRole('status')).toHaveTextContent('Loading notifications…')
     expect(screen.queryByText(/caught up/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/unread ·/)).not.toBeInTheDocument()
+  })
+
+  it('counts every notification the server has, not just the loaded page', async () => {
+    vi.mocked(request).mockResolvedValue(PAGE_OF_MANY)
+
+    const user = userEvent.setup()
+    renderDrawer()
+    await user.click(screen.getByText('open'))
+    expect(await screen.findByText('31 unread · 33 this week')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /view all.*31/i })).toBeInTheDocument()
+  })
+
+  it('marks everything read with one request', async () => {
+    vi.mocked(request).mockResolvedValue(PAGE_OF_MANY)
+
+    const user = userEvent.setup()
+    renderDrawer()
+    await user.click(screen.getByText('open'))
+    await user.click(await screen.findByRole('button', { name: 'Mark all as read' }))
+
+    const patches = vi.mocked(request).mock.calls.filter(([, , options]) => options?.method === 'PATCH')
+    expect(patches.map(([path]) => path)).toEqual(['/api/v1/notifications/read_all'])
   })
 
   it('shows the caught-up empty state when there are no notifications', async () => {
-    vi.mocked(request).mockResolvedValue({ unread_count: 0, notifications: [] } satisfies NotificationsResponse)
+    vi.mocked(request).mockResolvedValue({
+      unread_count: 0,
+      week_count: 0,
+      kind_counts: {},
+      notifications: [],
+    } satisfies NotificationsResponse)
 
     const user = userEvent.setup()
     renderDrawer()

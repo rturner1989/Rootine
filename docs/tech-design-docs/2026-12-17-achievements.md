@@ -40,7 +40,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` commit callbacks. §5.3–5.5
 - **Triggers:** `Plant` and `CareLog` enqueue `CheckAchievementsJob`. `NotificationsSweeperJob` (daily, 07:00 UTC) and `BaseController#touch_user_login` call `check_triggers` inline. §5.6–5.7
 - **Delivery:** `AchievementNotifier` (bell and drawer) and `AchievementsChannel` (toast). §5.5, §5.8
-- **API:** `GET /achievements`, `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
+- **API:** `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
 - **Client:** `AchievementsListener` and `AchievementSplash`, both mounted in `AppLayout`. Journal entries and the Me page switch belong to other docs. §4
 
 ## 4. Front-end behaviour
@@ -105,10 +105,10 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.6 In-request events are checked in a job, against cached aggregates
 
-- **What:** `Plant` and `CareLog` enqueue `CheckAchievementsJob` after commit. The job loads the user's earned `(kind, source_type, source_id)` keys once and skips those kinds before evaluating any condition. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans.
+- **What:** `Plant` and `CareLog` enqueue `CheckAchievementsJob` after commit, which calls `Achievement.check_triggers`. The dispatcher loads the user's earned `(kind, source_type, source_id, milestone)` keys once and skips those kinds before evaluating any condition; the inline callers in §5.7 get the same skip. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans.
 - **Why:**
   - Care logging should return in milliseconds (`check_achievements_job.rb:3`).
-  - The cached aggregates avoid table scans (`check_achievements_job.rb:8`).
+  - The cached aggregates avoid table scans.
   - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:215`).
 
 ### 5.7 Login and daily-sweep events are checked inline
@@ -158,9 +158,9 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ## 7. APIs
 
-All three endpoints are scoped through `current_user`. Another user's id returns 404.
+Both endpoints are scoped through `current_user`. Another user's id returns 404.
 
-- **`GET /api/v1/achievements`:** `{ achievements: [Achievement] }`, newest first, at most 20 (`RECENT_LIMIT`).
+- **`GET /api/v1/achievements`:** removed in #171; it had no consumer once `AchievementsWidget` went.
 - **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:106`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
@@ -184,8 +184,8 @@ All three endpoints are scoped through `current_user`. Another user's id returns
 
 ## 9. Known gaps
 
-- **Only the first anniversary a plant reaches can ever unlock.** The unique key has no day in it, so once a plant has a `plant_anniversary` row, the 100- and 365-day checks find that row and return it. Nothing new unlocks, and nothing is notified (`achievement.rb:74`, `achievement_catalogue.rb:34`). No test covers a second anniversary. All 10 dev rows are day 100, from plants that missed day 30.
-- **A missed sweep skips an anniversary for good.** The condition is an exact day match, so if the 07:00 UTC sweep doesn't run that day, the plant never earns it (`achievement_catalogue.rb:58`).
-- **The index endpoint and `AchievementsWidget` have no consumer.** `organiser/AchievementsWidget.tsx` and `useAchievements` have been unmounted since TICKET-038 and are kept alive only by their test. `GET /achievements` exists only for them. (Same dead-with-tests pattern as memory: project_dead_code_with_tests.)
-- **Two dispatch loops.** `Achievement.check_triggers` and `CheckAchievementsJob#perform` each walk the catalogue; only the job skips kinds already earned. A change to one can miss the other.
-- **Pointers:** the journal isn't refreshed by an unlock broadcast (journal doc §9). Achievement rows in the drawer look like plant rows (notifications doc §9).
+- ~~**Only the first anniversary a plant reaches can ever unlock.** The unique key has no day in it, so once a plant has a `plant_anniversary` row, the 100- and 365-day checks find that row and return it. Nothing new unlocks, and nothing is notified (`achievement.rb:74`, `achievement_catalogue.rb:34`). No test covers a second anniversary. All 10 dev rows are day 100, from plants that missed day 30.~~ Fixed in #165.
+- ~~**A missed sweep skips an anniversary for good.** The condition is an exact day match, so if the 07:00 UTC sweep doesn't run that day, the plant never earns it (`achievement_catalogue.rb:58`).~~ Fixed in #165.
+- ~~**The index endpoint and `AchievementsWidget` have no consumer.** `organiser/AchievementsWidget.tsx` and `useAchievements` have been unmounted since TICKET-038 and are kept alive only by their test. `GET /achievements` exists only for them. (Same dead-with-tests pattern as memory: project_dead_code_with_tests.)~~ Fixed in #171. All three are deleted.
+- ~~**Two dispatch loops.** `Achievement.check_triggers` and `CheckAchievementsJob#perform` each walk the catalogue; only the job skips kinds already earned. A change to one can miss the other.~~ Fixed in #171.
+- ~~**Pointers:** the journal isn't refreshed by an unlock broadcast (journal doc §9). Achievement rows in the drawer look like plant rows (notifications doc §9).~~ Fixed in #168 and #169.

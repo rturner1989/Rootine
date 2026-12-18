@@ -26,6 +26,18 @@ class Api::V1::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert json['errors'].present?
   end
 
+  test 'a 422 carries every message for a field, not just the first' do
+    post api_v1_registration_path, params: {
+      user: { email: 'new@example.com', name: 'New', password: '!!!' }
+    }, as: :json
+
+    assert_response :unprocessable_content
+    password_errors = response.parsed_body['errors']['password']
+    assert_includes password_errors, 'is too short (minimum is 8 characters)'
+    assert_includes password_errors, 'must contain at least one letter'
+    assert_includes password_errors, 'must contain at least one number'
+  end
+
   test 'register with duplicate email returns error' do
     post api_v1_registration_path, params: {
       user: { email: 'john@doe.com', name: 'New', password: 'greenthumb99', password_confirmation: 'greenthumb99' }

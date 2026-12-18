@@ -76,5 +76,6 @@
       "temperature": 16
     }
   ],
-  "location_label": "Your location"
+  "location_label": "Your location",
+  "location_is_default": false
 }

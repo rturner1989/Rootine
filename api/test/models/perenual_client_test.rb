@@ -132,4 +132,19 @@ class PerenualClientTest < ActiveSupport::TestCase
       'hardiness' => { 'min' => '8', 'max' => '10' }
     }
   end
+
+  test 'details returns nil when Perenual times out' do
+    client, = stubbed_client do |stub|
+      stub.get('species/details/1') { raise Faraday::TimeoutError, 'read timeout' }
+    end
+
+    assert_nil client.details(1)
+  end
+
+  test 'the real connection carries open and read timeouts' do
+    options = PerenualClient.new.instance_variable_get(:@conn).options
+
+    assert_equal PerenualClient::OPEN_TIMEOUT, options.open_timeout
+    assert_equal PerenualClient::READ_TIMEOUT, options.read_timeout
+  end
 end
