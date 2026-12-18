@@ -1,7 +1,7 @@
 # API client and Zod boundary
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-002 fetch wrapper, field errors (`d82539f`), named error classes (`35683b4`), TypeScript wave 2 (#98), query key registry (#83, #85, #94), `writeProfile` (#137). Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Built in:** TICKET-002 fetch wrapper, field errors (`d82539f`), named error classes (`35683b4`), TypeScript wave 2 (#98), query key registry (#83, #85, #94), `writeProfile` (#137), retry policy (#168), session expiry (#170), shared refresh, `RequestRejectedError` and multi-message fields (#172). Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -29,12 +29,12 @@ Session details (cookie, token lifetimes, restore, logout) live in the auth doc,
 
 ## 3. What exists
 
-- **Fetch wrapper:** `client/src/api/client.ts`: `request`, `getAccessToken` / `setAccessToken`, the refresh queue. §5.1, §5.5–5.7
-- **Schemas:** `client/src/types/*.ts`, one per domain noun. Fixture-backed parse tests in `client/tests/types/`, from captured payloads in `client/tests/fixtures/api/`. §5.2
-- **Errors:** `client/src/errors/`: `ValidationError`, `NetworkError`, `UnauthorizedError`, `NotFoundError`, `RateLimitError`, `ServerError`, `ResponseShapeError`, and the `isStatusError` guard. §5.3
+- **Fetch wrapper:** `client/src/api/client.ts`: `request`, `getAccessToken` / `setAccessToken`, `refreshAccessToken` and its queue, `setSessionExpiredHandler`. §5.1, §5.5–5.7
+- **Schemas:** `client/src/types/*.ts`, one per domain noun. Fixture-backed parse tests in `client/tests/types/`, from payloads recorded off the real `as_json` in `client/tests/fixtures/api/`, personal fields replaced. §5.2
+- **Errors:** `client/src/errors/`: `ValidationError`, `NetworkError`, `UnauthorizedError`, `NotFoundError`, `RateLimitError`, `ServerError`, `RequestRejectedError`, `ResponseShapeError`. §5.3
 - **Form error routing:** `client/src/hooks/useFormSubmit.ts`. §4.1
-- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:25`. §5.8–5.10
-- **Auth bootstrap parsing:** `parseBootstrapResponse` in `client/src/context/AuthContext.tsx:76`. §5.7
+- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:26` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
+- **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:119`. §5.7
 - **Cable consumer:** `client/src/api/cable.ts`. See the notifications doc.
 
 ## 4. Front-end behaviour
@@ -49,7 +49,7 @@ Session details (cookie, token lifetimes, restore, logout) live in the auth doc,
   - Inline errors already tell the user what's wrong, so a toast would repeat them (`d82539f`).
   - `errorField` gives a login failure ("Invalid email or password") the same red border and focus as a 422 (`9c1caeb`).
   - A 429 clears itself after a short cooldown, so a red error overstated it (`84d26dd`).
-  - A dialog reopened after a rejected save still showed the old error (`4ece0ea`, `useFormSubmit.ts:118`).
+  - A dialog reopened after a rejected save still showed the old error (`4ece0ea`, `useFormSubmit.ts:124`).
 
 ## 5. Decisions and justifications
 
@@ -65,8 +65,8 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 - **What:** Schemas are written by hand against each model's `as_json` and checked against captured real payloads.
   - **Free string where Rails has no fixed list:** a notification's `kind` comes from the notifier class name, so it's `z.string()`, not an enum (`types/notification.ts:3`).
   - **The awkward truths are modelled, not smoothed:** `Species#temperature_min/max` are strings (BigDecimal), and `Space#icon` can be `null` or `""` (PR #98, `types/space.ts:36`).
-  - **Parse tests use fixtures**, because every hook test mocks `request()` and so never runs `.parse()` (PR #98).
-  - **The one `safeParse`** is the achievement cable payload (`AchievementsListener.tsx:42`).
+  - **Parse tests use fixtures**, because every hook test mocks `request()` and so never runs `.parse()` (PR #98). Every schema that parses a response has one, `plant`, `user`, `auth` and `careLog` included (#172).
+  - **The one `safeParse`** is the achievement cable payload (`AchievementsListener.tsx:38`).
   - Full `zod`, not `zod/mini`.
 - **Why:**
   - Parsing live data found four mismatches that hand-written types would have got silently wrong (PR #98).
@@ -80,28 +80,29 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
   - `fetch` rejects: `NetworkError`.
   - Field-keyed 422: `ValidationError` (§5.4).
   - 401: `UnauthorizedError`; 404: `NotFoundError`; 429: `RateLimitError`; 5xx: `ServerError`. Each takes Rails' `error` string as its message, or a readable default.
-  - Any other non-OK status, including a non-field 422 and the reset flow's 410: a plain `Error` carrying `status` and `body`. Callers read it through `isStatusError` (`errors/StatusError.ts`).
+  - Any other non-OK status, including a non-field 422 and the reset flow's 410: `RequestRejectedError`, carrying `status` and `body` (#172).
   - Valid JSON that fails its schema: `ResponseShapeError`, with fixed copy, the `ZodError` on `cause`, and the endpoint on `path`.
 - **Why:**
   - You preferred named classes caught with `instanceof` over a plain `Error` with a type field, one file each in `errors/` (memory `feedback_specific_error_classes.md`; `35683b4`).
   - `NetworkError` is separate from `ServerError` so the UI can tell "you're offline" from "the server is broken" (`errors/NetworkError.ts:6`).
   - Zod 4's `ZodError.message` is a pretty-printed JSON array. `useFormSubmit` shows `err.message` in a toast and on a field, so a renamed `as_json` field would have put a JSON blob on the login form (`c59fd70`, PR #98).
-  - `isStatusError` is a duck-typed guard because the non-field 4xx has no class yet. Adding one means changing `client.ts`, which was left as a deliberate follow-up (`errors/StatusError.ts:7`, `069f982`). See §9.
+  - `RequestRejectedError` replaced a plain `Error` read through the duck-typed `isStatusError`, so the last failure mode is caught with `instanceof` like the rest. It means "the server refused this and will refuse it again", which is also why it's never retried (§5.10; `errors/RequestRejectedError.ts:6`, #172).
 
 ### 5.4 Field errors are the only camelCased keys
 
-- **What:** A field-keyed 422 becomes `ValidationError({ fieldName: message })`. Keys go from snake_case to camelCase and only the first message per field is kept. Everything else from the server stays snake_case.
+- **What:** A field-keyed 422 becomes `ValidationError({ fieldName: message })`. Keys go from snake_case to camelCase, and a field's messages are joined into one clause with `Intl.ListFormat` ("must contain at least one letter and must contain at least one number"). Everything else from the server stays snake_case.
 - **Why:**
-  - Keys are camelCased because they're matched against React form state, which is camelCase (`client.ts:11`, `d82539f`). Response data is never renamed, per the "validate, never transform" rule.
+  - Keys are camelCased because they're matched against React form state, which is camelCase (`client.ts:12`, `d82539f`). Response data is never renamed, per the "validate, never transform" rule.
   - Rails controllers return `errors.messages` rather than `full_messages` so each error can be routed to the field that caused it. Password confirmation is left to the server so one submit returns every error (`d82539f`).
-  - Keeping only the first message per field: not a deliberate choice (Rob, 17 Dec). Each field has one error line, so it works, but a second rule broken on the same field is silently hidden (§8).
+  - Every message, joined: Rails' messages are fragments that read after the field's label, so they join into one clause on the field's single error line. Keeping only the first hid a second broken rule until the first was fixed (`client.ts:21`, #172).
 
 ### 5.5 Refresh on 401, once, with one shared refresh
 
-- **What:** The access token is a module variable. A request that sent a token and gets a 401 calls `POST /api/v1/token`, then retries once. Refreshes that overlap share one call; the others wait in a queue. A 401 on a request without a token is final. If the refresh fails, the token is cleared and the original 401 is thrown. The refresh response is parsed with `tokenResponseSchema`.
+- **What:** The access token is a module variable. A request that sent a token and gets a 401 calls `refreshAccessToken()` (`POST /api/v1/token`), then retries once. Refreshes that overlap share one call; the others wait in a queue. Session restore goes through the same function, so there is one path to `/token` (#172). A 401 on a request without a token is final. If the refresh fails, the token is cleared. When `/token` itself answers 401, the session is over: the registered session-expired handler runs and the `UnauthorizedError` is thrown (#170). Any other refresh failure (network, 5xx, a bad payload) throws the original 401. The refresh response is parsed with `tokenResponseSchema`.
 - **Why:**
-  - Memory only, never storage, and no duplicate refresh calls (TICKET-002). The security reasons and the restore flow are in the auth doc §4.1 and §5.1.
-  - Falling through to the original 401 keeps Rails' message (auth doc §4.1).
+  - Memory only, never storage, and no duplicate refresh calls (TICKET-002). The security reasons and the restore flow are in the auth doc §5.1 and §4.3.
+  - Falling through to the original 401 keeps Rails' message (auth doc §4.1). A rejected refresh can't recover, so it signs the app out instead of leaving every query failing on a page the user can't leave (auth doc §4.2).
+  - One refresh path: restore used to call `/token` itself and had to be kept in step with the queue by hand.
   - An unparsed refresh response with no `access_token` would set the token to `undefined`. The client then sent `Bearer undefined` forever and never reached a clean signed-out state (PR #98).
 
 ### 5.6 FormData and 204 are special-cased
@@ -109,10 +110,10 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 - **What:** With a `FormData` body the `Content-Type` header is dropped. A 204 returns `undefined` before parsing, and those callers pass `z.void()`.
 - **Why:** The browser has to set the multipart boundary itself (TICKET-002; used by photo and avatar uploads). A delete has no body, so `.parse()` would have nothing to check (`b3e28cb`).
 
-### 5.7 Auth bootstrap logs shape drift, then signs out locally
+### 5.7 Session restore logs shape drift, then signs out locally
 
-- **What:** Session restore uses raw `fetch` for `/token` and `/profile`, and parses both through `parseBootstrapResponse`. That logs which schema and endpoint failed, then rethrows into the restore's catch, which signs the UI out.
-- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.2). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:71`).
+- **What:** Session restore calls `refreshAccessToken()` and then `request('/api/v1/profile', userSchema)`. If either fails its schema (a `ZodError` from the token parse, a `ResponseShapeError` from the profile), the catch logs it to the console before signing the UI out; other failures sign out silently.
+- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.3). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:127`).
 
 ### 5.8 One registry for every query key
 
@@ -132,15 +133,15 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 ### 5.10 QueryClient defaults and shared query definitions
 
-- **What:** `staleTime` is 2 minutes and `retry` is 1 for every query. Hooks override `staleTime` where their feature needs it; their docs say why. Queries that are prefetched are built once with `queryOptions` (`plantQuery`, `speciesQuery`, `journalCalendarQuery`).
+- **What:** `staleTime` is 2 minutes for every query, and `retry` is `shouldRetryQuery`: one retry for a network error or a 5xx, none for a 4xx class or a schema failure (#168). Hooks override `staleTime` where their feature needs it; their docs say why. Queries that are prefetched are built once with `queryOptions` (`plantQuery`, `speciesQuery`, `journalCalendarQuery`).
 - **Why:**
   - Returning to a page within a couple of minutes renders the cached data at once and refetches quietly in the background, so loading states only matter on an empty cache (TICKET-009; TICKET-007 calls it "fine for most things"). The frontend plan set 2 minutes (`docs/plans/2026-04-10-plantcare-frontend.md`), replacing the MVP plan's 30 seconds. Why 2 minutes rather than 30 seconds: The move from 30 seconds to 2 minutes keeps revisited pages calm, with cable updates and invalidation keeping what matters fresh (confirmed 2026-12-17).
-  - `retry: 1`: one retry rides out a brief network blip without holding up the error state (confirmed 2026-12-17). Both plans carry it without a reason. The cost is in §8: it also retries failures that can't change, like a 404 or schema drift.
+  - One retry rides out a brief network blip without holding up the error state (confirmed 2026-12-17). A 4xx or a payload that fails its schema comes back the same the second time, so retrying it only delayed the error state; the plain `retry: 1` did that until #168 (`queryRetry.ts:11`).
   - Shared `queryOptions`: CLAUDE.md "Prefetch" and the app shell doc §5.8.
 
 ## 6. Impact on other areas
 
-- **Every data hook and context:** 19 files import `request`, and 17 import `queryKeys`. A change to error mapping changes what every page's error state and every form's toast shows.
+- **Every data hook and context:** 17 files import `request`, and 17 import `queryKeys`. A change to error mapping changes what every page's error state and every form's toast shows.
 - **Forms:** 14 components use `useFormSubmit`. They rely on `ValidationError.fields` keys being camelCase.
 - **Rails `as_json`:** a removed or retyped field now throws `ResponseShapeError` and the page shows its error state. Server caches that hold `as_json` need their key bumped when the shape changes (CLAUDE.md "Server-side caches hold serialised `as_json`").
 - **Rails error shape:** field routing depends on 422 bodies using `errors.messages`. A controller that returns `full_messages` or `{ error }` drops to a toast.
@@ -151,14 +152,4 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 - **Signature:** `request(path, schema, options?: RequestInit)`. Always sends `credentials: 'include'`.
 - **Returns:** `z.infer<typeof schema>`, or `undefined` on 204.
-- **Throws:** the classes in §5.3. `ValidationError.fields` is `{ camelField: firstMessage }`; it and the plain `Error` also carry `status` and `body`. A 422 of `{ errors: { password_confirmation: ["doesn't match Password"] } }` becomes `fields: { passwordConfirmation: "doesn't match Password" }`.
-
-## 8. Known gaps
-
-- **Only the first 422 message per field is shown** (`client.ts:148`). A field that breaks two rules shows one; fixing it reveals the next. Not deliberate (Rob, 17 Dec). The API sends every message per field (pinned by a test in #171), so the fix is client-only.
-- **An expired session isn't sent to login.** TICKET-002 specified that when a refresh fails "the caller handles redirect to login". Nothing catches `UnauthorizedError` and there's no `QueryCache` `onError`. The token is cleared, but the profile stays cached, so `ProtectedRoute` (keyed on the profile) keeps the user on the page, and every query fails into its error state. The message shown is Rails' "Unauthorized", not the class's "session has expired" copy (`client.ts:153`, `ProtectedRoute.tsx:24`).
-- **The non-field 4xx has no named class.** A non-field 422 or a 410 is a plain `Error` read through the `isStatusError` duck type (`errors/StatusError.ts:7`).
-- ~~**`retry: 1` retries failures that can't change.** A 404 or a `ResponseShapeError` is fetched a second time before the error state shows.~~ Fixed in #168.
-- **Only the first message per field reaches the form** (`client.ts:148`).
-- **Two refresh paths.** Session restore calls `POST /token` itself (`AuthContext.tsx:111`) rather than through the shared refresh in `client.ts:44`. Both have to stay in step.
-- **No parse test** for the `plant`, `user`, `auth` and `careLog` schemas. Hook tests check only which schema is passed, so a field-level mistake in these ships green (PR #98 listed the gap; `tests/types/` still lacks them).
+- **Throws:** the classes in §5.3. `ValidationError.fields` is `{ camelField: joinedMessages }`; `RequestRejectedError` carries `status` and `body`. A 422 of `{ errors: { password: ["must contain at least one letter", "must contain at least one number"] } }` becomes `fields: { password: "must contain at least one letter and must contain at least one number" }`.

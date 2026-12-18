@@ -640,7 +640,6 @@ components/wizard/                ← cross-wizard shell
 components/onboarding/
 ├── plants/PlantFormDialog.tsx    ← Step 3-owned
 ├── stakes/StakeRing.tsx          ← Step 5-owned
-├── journal/JournalEntry.tsx      ← Step 6-owned
 ├── intentConfig.ts               ← shared logic config
 └── Step0Welcome.tsx … Step7Done.tsx  ← step components only at root
 ```
