@@ -146,11 +146,21 @@ class Plant < ApplicationRecord
   def tasks_on(date)
     tasks = []
 
-    tasks << build_task(kind: CareSchedule::WATER, due_on: next_water_on, target_date: date) if next_water_on && next_water_on <= date
+    tasks << build_task(kind: CareSchedule::WATER, due_on: next_water_on, target_date: date) if water_due_on?(date)
 
-    tasks << build_task(kind: CareSchedule::FEED, due_on: next_feed_on, target_date: date) if next_feed_on && next_feed_on <= date
+    tasks << build_task(kind: CareSchedule::FEED, due_on: next_feed_on, target_date: date) if feed_due_on?(date)
 
     tasks
+  end
+
+  # Cumulative: once a care date passes, the task stays due on every later
+  # day until it's logged.
+  def water_due_on?(date)
+    next_water_on.present? && next_water_on <= date
+  end
+
+  def feed_due_on?(date)
+    next_feed_on.present? && next_feed_on <= date
   end
 
   # Care due-dates for `kind` (one of CareSchedule::CARE_KINDS) falling within [from, to],

@@ -34,28 +34,19 @@ module Api
         Date.current
       end
 
-      # Per-day water/feed counts for the week strip's dots. Cumulative — once
-      # a task is past its next_*_on date, it stays in the dot count for every
-      # later day until completed. Same logic as Plant#tasks_on so the dots
-      # match the ritual list count for that day exactly.
+      # Per-day water/feed counts for the week strip's dots. They read the same
+      # Plant#*_due_on? predicates as Plant#tasks_on, so a day's dots match its
+      # ritual list count exactly.
       private def tasks_by_day_for_week(plants)
         WEEK_DAYS.times.with_object({}) do |offset, hash|
           date = Date.current + offset.days
           counts = { water: 0, feed: 0 }
           plants.each do |plant|
-            counts[:water] += 1 if water_falls_on?(plant, date)
-            counts[:feed] += 1 if feed_falls_on?(plant, date)
+            counts[:water] += 1 if plant.water_due_on?(date)
+            counts[:feed] += 1 if plant.feed_due_on?(date)
           end
           hash[date.to_s] = counts
         end
-      end
-
-      private def water_falls_on?(plant, date)
-        plant.next_water_on && plant.next_water_on <= date
-      end
-
-      private def feed_falls_on?(plant, date)
-        plant.next_feed_on && plant.next_feed_on <= date
       end
     end
   end
