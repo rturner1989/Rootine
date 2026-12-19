@@ -31,7 +31,6 @@ import RadialWheel from '../components/ui/RadialWheel'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { NotFoundError } from '../errors/NotFoundError'
-import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePhotoPicker } from '../hooks/usePhotoPicker'
 import { usePlant } from '../hooks/usePlants'
 import { useSpecies } from '../hooks/useSpecies'
@@ -74,8 +73,6 @@ function primaryActionFor(plant: PlantRecord): 'water' | 'feed' | null {
 
 const CARE_RING_PLACEHOLDERS = [1, 2, 3, 4]
 
-// The radial wheel is 320px below the md breakpoint and 440px above it,
-// matching the page's compact media query.
 function renderLoading() {
   return (
     <Skeleton.Region
@@ -84,8 +81,8 @@ function renderLoading() {
     >
       <Skeleton variant="line" className="h-2.5 w-40" />
       <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-10 gap-4">
-        <div className="shrink-0 w-[320px] h-[320px] md:w-[440px] md:h-[440px] rounded-full border-2 border-dashed border-paper-edge flex items-center justify-center">
-          <Skeleton variant="round" className="w-[100px] h-[100px] md:w-[150px] md:h-[150px]" />
+        <div className="shrink-0 w-[440px] h-[440px] rounded-full border-2 border-dashed border-paper-edge flex items-center justify-center">
+          <Skeleton variant="round" className="w-[150px] h-[150px]" />
         </div>
         <div className="flex flex-col items-center lg:items-start gap-3 w-full max-w-md">
           <Skeleton variant="line" className="h-8 w-3/5" />
@@ -118,10 +115,6 @@ export default function Plant() {
   })
   const species = liveSpecies ?? plant?.species
   const { openPicker } = usePhotoPicker(plant?.id)
-  // The lg wheel (440px) overflows a phone viewport — drop to md (320px)
-  // and scale the portrait/avatar to match below the tablet breakpoint.
-  const compact = useMediaQuery('(max-width: 767px)')
-
   function handleViewChange(next: string): void {
     startViewTransition(() => setView(next))
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -263,7 +256,7 @@ export default function Plant() {
       <header className="flex flex-col items-center lg:flex-row lg:items-center lg:justify-center lg:gap-10 gap-4">
         <div className="shrink-0">
           <RadialWheel
-            size={compact ? 'md' : 'lg'}
+            size="lg"
             showOrbit
             urgent={isUrgent}
             spokes={spokes}
@@ -278,7 +271,7 @@ export default function Plant() {
                 } flex items-center justify-center`}
               >
                 <span className="relative z-[2]">
-                  <PlantAvatar imageUrl={plant.species?.image_url} size={compact ? '2xl' : '3xl'} shape="circle" />
+                  <PlantAvatar imageUrl={plant.species?.image_url} size="3xl" shape="circle" />
                 </span>
               </span>
             }

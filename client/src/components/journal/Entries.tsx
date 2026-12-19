@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import { useJournal } from '../../hooks/useJournal'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../hooks/useJournalCalendar'
 import { useLocalStorageState } from '../../hooks/useLocalStorageState'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { CalendarCell } from '../../utils/calendarGrid'
 import { addDays, addMonths, gridRange, startOfWeek, weekRange } from '../../utils/calendarGrid'
 import { isoDateKey } from '../../utils/dateKey'
@@ -57,10 +56,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   const [selected, setSelected] = useState<DaySelection | null>(null)
   const anchorRef = useRef<HTMLElement | null>(null)
   const [railOpen, setRailOpen] = useLocalStorageState('journal:stats-rail:v1', true)
-  // Day detail is an anchored popover on desktop, a bottom-sheet dialog on
-  // mobile — same Popover↔Dialog split the filter control uses.
-  const isMobile = useMediaQuery('(max-width: 767px)')
-
   const isList = view === 'list'
   const isWeek = view === 'week'
   const range = isWeek ? weekRange(cursor) : gridRange(cursor)
@@ -193,7 +188,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         anchorRef={anchorRef}
         filters={calendarFilters}
         scheduled={scheduledForSelected}
-        isMobile={isMobile}
       />
     </div>
   )
