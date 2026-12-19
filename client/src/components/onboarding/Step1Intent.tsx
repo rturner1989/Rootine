@@ -16,7 +16,7 @@ type Step1IntentProps = {
 }
 
 const CARD_FOCUS =
-  'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-emerald'
+  'has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-inset has-[input:focus-visible]:ring-emerald'
 
 export default function Step1Intent({
   initialIntent = null,

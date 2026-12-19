@@ -6,8 +6,8 @@ import Action from '../ui/Action'
 import Avatar from './Avatar'
 
 const MOOD_VARIANT = {
-  thriving: 'ring-leaf text-leaf mood-breathe',
-  thirsty: 'ring-sunshine text-sunshine-deep mood-breathe',
+  thriving: 'ring-leaf-deep text-leaf mood-breathe',
+  thirsty: 'ring-sunshine-deep text-sunshine-deep mood-breathe',
   wilting: 'ring-coral-edge text-coral-deep mood-pulse',
 } as const
 

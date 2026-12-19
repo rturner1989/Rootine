@@ -147,13 +147,13 @@ describe('Row', () => {
 
   it('applies the thirsty mood class when due today', () => {
     const { container } = renderRow(plantFixture({ water_status: 'due_today', days_until_water: 0 }))
-    const moodDot = container.querySelector('.ring-sunshine')
+    const moodDot = container.querySelector('.ring-sunshine-deep')
     expect(moodDot).toBeInTheDocument()
   })
 
   it('applies the thriving mood class when nothing is due', () => {
     const { container } = renderRow(baseHealthy)
-    const moodDot = container.querySelector('.ring-leaf')
+    const moodDot = container.querySelector('.ring-leaf-deep')
     expect(moodDot).toBeInTheDocument()
   })
 

@@ -51,7 +51,7 @@ const SCHEMES = {
   leaf: {
     softBg: 'bg-leaf/10',
     solidBg: 'bg-leaf-deep',
-    outlineBorder: 'border-leaf',
+    outlineBorder: 'border-leaf-deep',
     quietText: 'text-forest',
     solidText: 'text-white',
     iconBg: 'bg-leaf-deep',
@@ -69,7 +69,7 @@ const SCHEMES = {
   sunshine: {
     softBg: 'bg-sunshine/15',
     solidBg: 'bg-sunshine',
-    outlineBorder: 'border-sunshine',
+    outlineBorder: 'border-sunshine-deep',
     quietText: 'text-ink',
     solidText: 'text-ink',
     iconBg: 'bg-sunshine',
