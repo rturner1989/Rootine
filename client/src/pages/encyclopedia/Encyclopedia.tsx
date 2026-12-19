@@ -168,7 +168,7 @@ export default function Encyclopedia() {
   // PageHeader takes `eyebrow` + the heading as children (matches House/Today),
   // NOT preheading/heading props.
   return (
-    <div className="flex flex-col gap-6 lg:gap-8 px-3 lg:px-6 py-4 lg:py-6">
+    <div className="flex flex-col gap-8 px-6 py-6">
       <PageHeader
         eyebrow="Your greenhouse library"
         meta="A curated shelf of well-loved plants — search to explore the full library"

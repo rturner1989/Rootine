@@ -20,21 +20,21 @@ const STAT_PLACEHOLDERS = [1, 2, 3, 4]
 
 function renderLoading() {
   return (
-    <Skeleton.Region label="Loading your settings…" className="flex flex-col gap-4 px-3 lg:px-6 py-4 lg:py-6">
-      <Skeleton.Card className="flex-col sm:flex-row items-center gap-5 sm:gap-6 p-5 sm:px-6">
+    <Skeleton.Region label="Loading your settings…" className="flex flex-col gap-4 px-6 py-6">
+      <Skeleton.Card className="flex-row items-center gap-6 py-5 px-6">
         <Skeleton variant="round" className="shrink-0 w-[120px] h-[120px]" />
-        <div className="flex-1 w-full flex flex-col items-center sm:items-start gap-2.5">
+        <div className="flex-1 w-full flex flex-col items-start gap-2.5">
           <Skeleton variant="line" className="h-2.5 w-24" />
           <Skeleton variant="line" className="h-7 w-1/2" />
           <Skeleton variant="line" className="w-1/3" />
         </div>
       </Skeleton.Card>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-4 gap-3">
         {STAT_PLACEHOLDERS.map((placeholder) => (
           <Skeleton key={placeholder} className="h-[68px]" />
         ))}
       </div>
-      <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-2 gap-4 items-start">
         <Skeleton.Card className="px-6 py-5 gap-3">
           <Skeleton variant="line" className="h-4 w-24" />
           <Skeleton.Text lines={2} />
@@ -95,11 +95,11 @@ export default function Me() {
   }
 
   return (
-    <div className="flex flex-col gap-4 px-3 lg:px-6 py-4 lg:py-6">
+    <div className="flex flex-col gap-4 px-6 py-6">
       <Hero profile={profile} onEdit={() => setOpenDialog('profile')} />
       <StatStrip stats={profile?.stats} />
 
-      <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-2 gap-4 items-start">
         <IntentCard profile={profile} />
         <div className="flex flex-col gap-4">
           <NotificationsCard profile={profile} onChange={handlePreferenceChange} />

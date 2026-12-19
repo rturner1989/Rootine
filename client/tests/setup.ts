@@ -6,9 +6,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
-// jsdom doesn't implement matchMedia. Polyfill with a no-match stub so any
-// breakpoint-sensing code (Dialog's mobile vs desktop variant, useReducedMotion)
-// falls through to the desktop / no-match branch in unit tests.
+// jsdom doesn't implement matchMedia. Polyfill with a no-match stub so
+// media-sensing code (Motion's useReducedMotion) takes the no-match branch.
 if (typeof window !== 'undefined' && !window.matchMedia) {
   // Cast: the mock doesn't structurally satisfy MediaQueryList's DOM event listener types.
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({

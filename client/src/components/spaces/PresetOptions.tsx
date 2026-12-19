@@ -15,7 +15,7 @@ export default function PresetOptions({ presets, activeName, onPick }: PresetOpt
   return (
     <div>
       <span className="block eyebrow-label text-ink-soft mb-2">Quick add</span>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {presets.map((preset) => (
           <Tile key={preset.name} size="chip" selected={preset.name === activeName} onClick={() => onPick(preset)}>
             {preset.name}

@@ -66,7 +66,7 @@ export default function StatStrip({ stats }: StatStripProps) {
   if (!stats) return null
 
   return (
-    <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <ul className="grid grid-cols-4 gap-3">
       {statsFrom(stats).map((stat) => (
         <li key={stat.key}>
           <Card variant="paper-warm" className="flex-row items-center gap-3 px-4 py-3.5 h-full">

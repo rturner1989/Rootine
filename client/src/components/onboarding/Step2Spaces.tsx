@@ -49,7 +49,7 @@ function CategoryFieldset({ emoji, label, children }: CategoryFieldsetProps) {
         <span aria-hidden="true">{emoji}</span>
         {label}
       </legend>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{children}</div>
+      <div className="grid grid-cols-4 gap-2">{children}</div>
     </fieldset>
   )
 }

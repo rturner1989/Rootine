@@ -40,28 +40,22 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
   return (
     <section
       aria-labelledby="welcome-heading"
-      className="flex-1 grid grid-cols-1 lg:grid-cols-2 items-center gap-10 lg:gap-16 max-w-[1100px] w-full mx-auto py-6 lg:py-12"
+      className="flex-1 grid grid-cols-2 items-center gap-16 max-w-[1100px] w-full mx-auto py-12"
     >
-      <motion.div
-        variants={textVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
-        className="text-center lg:text-left"
-      >
+      <motion.div variants={textVariants} initial="initial" animate="animate" exit="exit">
         <Preheading className="mb-4">Begin here</Preheading>
 
         <Heading id="welcome-heading" variant="display-xl" className="text-ink mb-5">
           Say hello to <Emphasis className="block">your greenhouse.</Emphasis>
         </Heading>
 
-        <p className="text-sm leading-relaxed text-ink-soft max-w-[400px] mx-auto lg:mx-0 mb-5">
+        <p className="text-sm leading-relaxed text-ink-soft max-w-[400px] mb-5">
           <span className="step0-dropcap">A</span>
           place for every plant you've met. Water, feed, notice. Watch them grow. Write a little. Forget sometimes —
           it's allowed.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 mt-4">
+        <div className="flex items-center gap-4 mt-4">
           <Action variant="primary" onClick={onNext}>
             Let's meet them →
           </Action>
@@ -69,7 +63,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
         </div>
       </motion.div>
 
-      <figure className="relative w-[260px] h-[340px] lg:w-[360px] lg:h-[460px] mx-auto m-0">
+      <figure className="relative w-[360px] h-[460px] mx-auto m-0">
         <MotionCard
           layoutId="wizard-frame"
           transition={MORPH_TRANSITION}
@@ -93,7 +87,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
           initial="initial"
           animate="animate"
           exit="exit"
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-paper px-6 py-2 lg:px-4 rounded-full shadow-warm-sm flex items-center gap-2 z-10 whitespace-nowrap"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-paper px-4 py-2 rounded-full shadow-warm-sm flex items-center gap-2 z-10 whitespace-nowrap"
         >
           <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-leaf" />
           <em className="font-display italic font-normal text-xs text-ink">Monstera deliciosa</em>

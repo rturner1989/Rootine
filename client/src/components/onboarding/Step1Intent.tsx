@@ -57,7 +57,7 @@ export default function Step1Intent({
             return (
               <label
                 key={intent}
-                className={`relative flex flex-col items-center sm:items-start text-center sm:text-left gap-2 p-4 rounded-md border-[1.5px] cursor-pointer transition-colors ${
+                className={`relative flex flex-col items-start text-left gap-2 p-4 rounded-md border-[1.5px] cursor-pointer transition-colors ${
                   isSelected
                     ? 'bg-mint border-leaf'
                     : 'bg-paper-deep border-paper-edge hover:bg-mint/40 hover:border-leaf'
@@ -71,7 +71,7 @@ export default function Step1Intent({
                   onChange={() => setSelectedIntent(intent as OnboardingIntent)}
                   className="sr-only"
                 />
-                <span className="hidden sm:inline text-3xl leading-none" aria-hidden="true">
+                <span className="text-3xl leading-none" aria-hidden="true">
                   {config.emoji}
                 </span>
                 <Heading as="h3" variant="compact">

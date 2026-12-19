@@ -187,7 +187,6 @@ function FullBody({ user, onLogout, onCollapse, collapseRef, inputRef }: FullBod
       </div>
 
       <SearchInput
-        variant="compact"
         value={search.isActive ? search.query : ''}
         onChange={search.setQuery}
         onClear={search.clearAll}
@@ -286,7 +285,6 @@ function RailSearch({ open, onOpen, onClose, anchorRef, inputRef }: RailSearchPr
         className="w-72"
       >
         <SearchInput
-          variant="compact"
           value={search.query}
           onChange={search.setQuery}
           onClear={search.clearAll}

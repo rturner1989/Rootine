@@ -53,7 +53,7 @@ export default function SpeciesView({ species, media = null }: SpeciesViewProps)
           </div>
         )}
         {stats.length > 0 && (
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <dl className="grid grid-cols-3 gap-2.5">
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col gap-0.5 px-3 py-2 rounded-md bg-paper-deep/40">
                 <dt className="eyebrow-label text-ink-softer">{stat.label}</dt>

@@ -73,7 +73,7 @@ export default function WeekCard({
 
       {remaining > 0 && isToday ? (
         <Card.Footer divider={false} className="text-center">
-          <p className="text-xs italic text-ink-softer">tap a row to log care</p>
+          <p className="text-xs italic text-ink-softer">click a row to log care</p>
         </Card.Footer>
       ) : null}
     </Card>

@@ -10,7 +10,7 @@ export default function RowSkeleton({ count = 1 }: RowSkeletonProps) {
     <div
       key={row}
       aria-hidden="true"
-      className="grid grid-cols-[40px_1fr_140px_24px] sm:grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-4 sm:px-[18px] py-2.5 border-t border-paper-edge first:border-t-0"
+      className="grid grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-[18px] py-2.5 border-t border-paper-edge first:border-t-0"
     >
       <Skeleton variant="round" className="w-10 h-10" />
       <div className="flex flex-col gap-1.5 min-w-0">

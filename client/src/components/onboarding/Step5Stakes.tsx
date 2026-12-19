@@ -38,7 +38,7 @@ export default function Step5Stakes({ onBack, onContinue }: Step5StakesProps) {
       </Card.Header>
 
       <Card.Body className="flex flex-col gap-4">
-        <div className="flex gap-3 sm:gap-4">
+        <div className="flex gap-4">
           <StakeRing
             scheme="streak"
             label="Streak"

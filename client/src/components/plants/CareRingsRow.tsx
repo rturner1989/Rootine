@@ -43,7 +43,7 @@ export default function CareRingsRow({ plant }: CareRingsRowProps) {
   const mood = moodFor(plant)
 
   return (
-    <section aria-label="Care state" className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3">
+    <section aria-label="Care state" className="grid grid-cols-4 gap-3">
       <CareRing
         label="Water"
         value={careAxisValue(plant.days_until_water)}

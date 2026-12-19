@@ -214,19 +214,16 @@ export function weekRange(
   return { from: isoDateKey(start), to: isoDateKey(addDays(start, DAYS_IN_WEEK - 1)) }
 }
 
-// Weekday header labels in column order. `format` maps to Intl weekday
-// styles — 'short' (Mon) for desktop, 'narrow' (M) for mobile. Built from
-// a known Sunday so the rotation is locale-correct, not hardcoded English.
+// Short weekday header labels (Mon) in column order. Built from a known
+// Sunday so the rotation is locale-correct, not hardcoded English.
 export function weekdayLabels({
   weekStartsOn = WEEK_STARTS_ON,
-  format = 'short',
   locale,
 }: {
   weekStartsOn?: number
-  format?: Intl.DateTimeFormatOptions['weekday']
   locale?: string
 } = {}): string[] {
-  const formatter = new Intl.DateTimeFormat(locale, { weekday: format })
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   const labels: string[] = []
   for (let i = 0; i < DAYS_IN_WEEK; i++) {
     const weekday = (weekStartsOn + i) % DAYS_IN_WEEK

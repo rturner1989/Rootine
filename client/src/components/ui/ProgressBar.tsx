@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react'
 
 // Thin loading indicator tied to TanStack Query's global isFetching count.
 // Debounces the SHOW by 120ms so fast requests (<120ms) don't flash a bar —
-// otherwise the mobile view would see it near-constantly from background
-// refetches. Lingers 260ms after the count returns to zero so the "finished"
-// flash is visible.
+// otherwise background refetches would show it near-constantly. Lingers
+// 260ms after the count returns to zero so the "finished" flash is visible.
 export default function ProgressBar() {
   const fetching = useIsFetching()
   const [visible, setVisible] = useState(false)

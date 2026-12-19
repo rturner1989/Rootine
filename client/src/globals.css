@@ -103,13 +103,8 @@
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
 
-  /* Custom breakpoints — match mockup 26's nav state boundaries:
-   *   xs       (480px) → phone↔drawer split
-   *   desktop (1200px) → rail↔full split
-   * Tailwind defaults (sm 640 / md 768 / lg 1024 / xl 1280) don't hit
-   * these exactly, and the 80px slip on the desktop boundary is too
-   * loose for the v2 nav matrix. */
-  --breakpoint-xs: 30rem;
+  /* `desktop` (1200px) is the sidebar's rail↔full split, from mockup 26.
+   * Tailwind's xl (1280) would leave the rail on 80px too many laptops. */
   --breakpoint-desktop: 75rem;
 
   /* Radius — v2 canon from spec §5. Banned tokens documented below;
@@ -245,14 +240,8 @@
 }
 
 html {
-  /* Paint the gradient on <html> so iOS PWA standalone mode extends it
-   * into the safe-area insets (notch, home indicator). If it lives on
-   * <body>, the insets render as the default white behind the body. */
   background: var(--gradient-mint);
-  /* Kills iOS rubber-band on the page root so users can't pull past
-   * the gradient and see white chrome beyond its end. Inner scrollers
-   * (Today's canvas) still bounce inside their own bounds because
-   * that's scoped by the `contain` option. */
+  /* No rubber-band past the gradient's end into white browser chrome. */
   overscroll-behavior: none;
 }
 
@@ -260,8 +249,6 @@ body {
   margin: 0;
   background: var(--gradient-mint);
   min-height: 100dvh;
-  /* Lock horizontal scroll — iOS sometimes overflows by a pixel or two
-   * after zooming, and no layout in the app should scroll horizontally. */
   overflow-x: hidden;
   overscroll-behavior: none;
 }
@@ -401,7 +388,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 /* Drop-cap on the body paragraph — Fraunces italic, emerald, floats so
- * the surrounding lines wrap around it on desktop. Mobile inlines it. */
+ * the surrounding lines wrap around it. */
 @utility step0-dropcap {
   font-family: "Fraunces", Georgia, serif;
   font-style: italic;
@@ -411,16 +398,6 @@ input[type="search"]::-webkit-search-cancel-button {
   float: left;
   margin: 4px 8px -6px 0;
   color: var(--emerald);
-}
-
-@media (max-width: 639px) {
-  .step0-dropcap {
-    float: none;
-    display: inline;
-    font-size: 32px;
-    margin: 0 4px 0 0;
-    vertical-align: -6px;
-  }
 }
 
 /* Position + size are set inline at the consumer site. */
@@ -708,11 +685,9 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* ---------------------------------------------------------------------- *
- * Dialog primitive — controlled via React (conditional mount), responsive
- * modal on desktop + bottom sheet on mobile. Patterned after the EmuVault
- * look with Rootine palette tokens.
- * ---------------------------------------------------------------------- */
+/* Dialog primitive — controlled via React (conditional mount): a centred
+ * modal or a right-hand drawer. Patterned after the EmuVault look with
+ * Rootine palette tokens. */
 
 /* Layout only — entry/exit animations live on the Framer motion elements
  * in Dialog.jsx so open AND close both animate (CSS @keyframes can't
@@ -852,8 +827,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 /* Hovered avatar scales up, siblings shift outward to make room. No
- * vertical motion, no neighbour scaling. Pointer-only via (hover: hover)
- * so it doesn't fire on touch taps. */
+ * vertical motion, no neighbour scaling. */
 @utility peek-row {
   display: flex;
 
@@ -862,20 +836,16 @@ input[type="search"]::-webkit-search-cancel-button {
     transform-origin: center;
   }
 
-  @media (hover: hover) {
-    & > li:hover {
-      transform: scale(1.3);
-      z-index: 10;
-    }
+  & > li:hover {
+    transform: scale(1.3);
+    z-index: 10;
+  }
 
-    /* All preceding siblings shift left */
-    & > li:has(~ li:hover) {
-      transform: translateX(-6px);
-    }
+  & > li:has(~ li:hover) {
+    transform: translateX(-6px);
+  }
 
-    /* All following siblings shift right */
-    & > li:hover ~ li {
-      transform: translateX(6px);
-    }
+  & > li:hover ~ li {
+    transform: translateX(6px);
   }
 }

@@ -4,9 +4,9 @@ import Preheading, { type PreheadingVariant } from './Preheading'
 // eyebrow delegates to the eyebrow-label utility so the canonical
 // 10px / extrabold / 0.14em tracking stays in one place (globals.css).
 const VARIANTS = {
-  display: 'font-display italic font-normal text-[34px] sm:text-[40px] leading-[1.15] tracking-tight',
-  'display-lg': 'font-display italic font-normal text-[44px] lg:text-[54px] leading-[1.02] tracking-tight',
-  'display-xl': 'font-display italic font-light text-[40px] lg:text-[64px] leading-[1.15] tracking-tight',
+  display: 'font-display italic font-normal text-[40px] leading-[1.15] tracking-tight',
+  'display-lg': 'font-display italic font-normal text-[54px] leading-[1.02] tracking-tight',
+  'display-xl': 'font-display italic font-light text-[64px] leading-[1.15] tracking-tight',
   panel: 'font-display italic font-semibold text-[22px] leading-none tracking-[-0.02em]',
   card: 'font-display italic font-normal text-base leading-tight tracking-[-0.01em]',
   compact: 'font-sans font-extrabold text-base text-ink leading-tight',
