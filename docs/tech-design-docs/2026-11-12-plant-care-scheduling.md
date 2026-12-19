@@ -49,7 +49,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 4.2 Two ways to log care
 
-- **What:** Today logs care with one tap, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated.
+- **What:** Today logs care with one click, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated.
 - **Why:** Today is the fast triage path; Plant Detail is where a user is deliberately working on one plant (decided 2026-05-10, TICKET-049).
 - **Bad dates:** a date the server rejects (§7.2) shows inline on the dialog's "When" field, with no toast. `useFormSubmit`'s `clearFieldErrors` runs when the dialog opens, so the error doesn't survive closing and reopening (PR #123).
 
