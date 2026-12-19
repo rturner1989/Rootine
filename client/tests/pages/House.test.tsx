@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
@@ -37,8 +37,14 @@ function serveHouse() {
   })
 }
 
-function renderHouse(entry = '/house') {
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search}</output>
+}
+
+function renderHouse(entry = '/house', { storedView }: { storedView?: string } = {}) {
   sessionStorage.clear()
+  if (storedView) sessionStorage.setItem('house.view', storedView)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
     <QueryClientProvider client={client}>
@@ -47,6 +53,8 @@ function renderHouse(entry = '/house') {
           <SearchProvider>
             <AddPlantProvider>
               <House />
+              <LocationProbe />
+              <Link to="/">Go to Today</Link>
             </AddPlantProvider>
           </SearchProvider>
         </ToastProvider>
@@ -115,6 +123,87 @@ describe('arriving from a plant breadcrumb', () => {
     expect(screen.getByRole('radio', { name: /Rooms/ })).toBeChecked()
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
     expect(scrollIntoView.mock.contexts[0]).toHaveAttribute('id', 'space-1')
+  })
+})
+
+describe('view toggle', () => {
+  afterEach(() => mockedRequest.mockReset())
+
+  const radio = (name: RegExp) => screen.getByRole('radio', { name })
+  const currentLocation = () => screen.getByTestId('location').textContent
+
+  it('applies a stored List preference on arrival, then switches to Rooms on click', async () => {
+    serveHouse()
+    renderHouse('/house', { storedView: 'list' })
+
+    await waitFor(() => expect(currentLocation()).toBe('/house?view=list'))
+    expect(radio(/List/)).toBeChecked()
+
+    await userEvent.click(radio(/Rooms/))
+
+    expect(radio(/Rooms/)).toBeChecked()
+    expect(currentLocation()).toBe('/house')
+    expect(sessionStorage.getItem('house.view')).toBe('rooms')
+  })
+
+  it('switches List to Rooms and back to List', async () => {
+    serveHouse()
+    renderHouse()
+
+    await userEvent.click(radio(/List/))
+    expect(radio(/List/)).toBeChecked()
+    expect(currentLocation()).toBe('/house?view=list')
+
+    await userEvent.click(radio(/Rooms/))
+    expect(radio(/Rooms/)).toBeChecked()
+    expect(currentLocation()).toBe('/house')
+
+    await userEvent.click(radio(/List/))
+    expect(radio(/List/)).toBeChecked()
+    expect(currentLocation()).toBe('/house?view=list')
+  })
+
+  it('opens a direct ?view=list link in the list view, whatever the stored preference', async () => {
+    serveHouse()
+    renderHouse('/house?view=list', { storedView: 'rooms' })
+
+    expect(radio(/List/)).toBeChecked()
+    expect(currentLocation()).toBe('/house?view=list')
+  })
+
+  it('keeps the stored view and the space when a breadcrumb names only the space', async () => {
+    serveHouse()
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    renderHouse('/house?space_id=1', { storedView: 'list' })
+
+    expect(radio(/List/)).toBeChecked()
+    await waitFor(() => expect(currentLocation()).toBe('/house?space_id=1&view=list'))
+    await screen.findAllByText('Living Room')
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  // House stays mounted through its exit animation and sees the next route's
+  // location; it must not write its view into that URL.
+  it('leaves the next page’s URL alone when navigating away with List stored', async () => {
+    serveHouse()
+    renderHouse('/house', { storedView: 'list' })
+    await waitFor(() => expect(currentLocation()).toBe('/house?view=list'))
+
+    await userEvent.click(screen.getByRole('link', { name: 'Go to Today' }))
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(currentLocation()).toBe('/')
+  })
+
+  it('clears the space filter when switching to Rooms', async () => {
+    serveHouse()
+    renderHouse('/house?view=list&space_id=1')
+
+    await userEvent.click(radio(/Rooms/))
+
+    expect(radio(/Rooms/)).toBeChecked()
+    expect(currentLocation()).toBe('/house')
   })
 })
 

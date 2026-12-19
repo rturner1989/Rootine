@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'client/**'
+      - '.nvmrc'
       - '.github/workflows/client.yml'
 
 # Every PR runs the workflow so client-ci-passed always reports; the
@@ -36,6 +37,7 @@ jobs:
           filters: |
             client:
               - 'client/**'
+              - '.nvmrc'
               - '.github/workflows/client.yml'
 
   lint:
@@ -49,7 +51,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: client/package-lock.json
 
@@ -73,7 +75,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       - name: Scan for known package vulnerabilities
         run: npm audit --audit-level=high
@@ -89,7 +91,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: client/package-lock.json
 
@@ -158,7 +160,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: client/package-lock.json
 

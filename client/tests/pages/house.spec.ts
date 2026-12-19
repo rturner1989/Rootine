@@ -63,6 +63,24 @@ test.describe('House screen', () => {
     await expect(page.getByRole('button', { name: /Living Room.*plants?/i })).toBeVisible()
   })
 
+  test('a stored List choice opens the list, and the toggle still switches back to Rooms', async ({ page }) => {
+    await registerAndOnboard(page)
+    await page.evaluate(() => sessionStorage.setItem('house.view', 'list'))
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'House' }).click()
+
+    await expect(page).toHaveURL(/\/house\?view=list$/)
+    const viewGroup = page.getByRole('radiogroup', { name: 'View as' })
+    await expect(viewGroup.getByRole('radio', { name: /List/ })).toBeChecked()
+
+    await viewGroup.getByText('Rooms', { exact: true }).click()
+    await expect(viewGroup.getByRole('radio', { name: /Rooms/ })).toBeChecked()
+    await expect(page).toHaveURL(/\/house$/)
+
+    await viewGroup.getByText('List', { exact: true }).click()
+    await expect(viewGroup.getByRole('radio', { name: /List/ })).toBeChecked()
+    await expect(page).toHaveURL(/\/house\?view=list$/)
+  })
+
   test('unauthenticated visit redirects to login', async ({ page }) => {
     await page.goto('/house')
     await expect(page).toHaveURL(/\/login$/)

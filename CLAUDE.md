@@ -148,6 +148,7 @@ Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's ca
 
 - **Run `bundle update --conservative <gems>` inside the `api` container**, so the lockfile's PLATFORMS and Bundler version match what CI and the image use.
 - **Gems are baked into the image.** After any `Gemfile.lock` change, `docker compose build api sidekiq && docker compose up -d api sidekiq` — the running containers otherwise keep the old gems.
+- **Node is pinned to an exact patch in `.nvmrc` and `client/Dockerfile`.** CI reads `.nvmrc` through `node-version-file`, and `client/package.json` `engines` holds the major. Bump `.nvmrc` and the Dockerfile tag together, in one PR, when a Node security release lands, then rebuild the client image.
 - **Security fixes that only exist in a new major version** go in the same PR as the rest of the bump. Read the changelog, list the behaviour changes in the PR, and land on the latest patch of that major, not the minimum.
 - **Read the changelog for dependencies that became optional.** image_processing 2.0 stopped pulling in ruby-vips; without naming it in the Gemfile it silently left the bundle.
 - **Native-library gems that Rails loads on demand get `require: false`.** Naming a gem makes `Bundler.require` load it at boot, which needs the native library on every host. CI's runner has no libvips; Active Storage requires `ruby-vips` itself when it first analyzes an image.
@@ -380,6 +381,14 @@ dependency. Decided 2026-12-17.
 - **If identity breaks, check the file compiled.** The compiler skips, silently, a component that
   breaks the Rules of React (mutating props, reading refs in render), and then its identities
   are new every render. Fix the violation; don't paper over it with `useMemo`.
+- **Render reads only props, state, context and hook results.** No module-level `let`, cache or
+  storage (`sessionStorage`, `localStorage`) read during render. The compiler memoises each
+  expression on the props and state it can see and can't detect the impurity, so it keeps
+  returning the old value after the hidden source changes. House once read its view from a
+  sessionStorage cache in render; with List stored, the Rooms toggle did nothing until a
+  refresh, because the read was memoised on `?view=` alone. Read storage once in a lazy
+  `useState` initialiser or an effect, or put the value in the URL or state and let that drive
+  the render.
 - **Splitting a context is design, not memoisation.** `SearchContext` serves actions and state
   as two contexts (`context/SearchContext.tsx:80`, `:93`) so action-only consumers skip query
   changes. Keep that.

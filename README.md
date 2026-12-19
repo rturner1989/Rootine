@@ -49,7 +49,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 ## Stack
 
 - **Backend** — Rails 8 (API-only), PostgreSQL 17, Redis, Sidekiq, custom JWT auth
-- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24)
+- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`)
 - **Tests** — Minitest + fixtures (API), Vitest + Playwright (client)
 - **External** — Perenual API for species data (cached, 100/day free tier)
 - **Dev** — Docker Compose, host UID/GID volume mounts, lefthook pre-commit hooks
