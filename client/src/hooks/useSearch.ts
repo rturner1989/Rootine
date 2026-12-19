@@ -1,9 +1,8 @@
 import { useContext } from 'react'
 import { SearchActionsContext, SearchStateContext } from '../context/SearchContext'
 
-// Re-renders only when actions/scope change (page register, drawer
-// toggle handlers, scope props). Use for chrome that doesn't read the
-// live query.
+// Re-renders only when the scope changes (page register, scope props).
+// Use for chrome that doesn't read the live query.
 export function useSearchActions() {
   const value = useContext(SearchActionsContext)
   if (!value) {
@@ -12,8 +11,8 @@ export function useSearchActions() {
   return value
 }
 
-// Re-renders on every keystroke. Use only where the query value or
-// drawer-open flag is read for filtering / rendering.
+// Re-renders on every keystroke. Use only where the query is read for
+// filtering / rendering.
 export function useSearchState() {
   const value = useContext(SearchStateContext)
   if (!value) {

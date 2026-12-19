@@ -1,5 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import {
+  faAnglesLeft,
+  faAnglesRight,
   faArrowRightFromBracket,
   faBook,
   faHouse,
@@ -7,14 +9,13 @@ import {
   faPenToSquare,
   faSun,
   faUser,
-  faXmark,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { AnimatePresence, motion, type Transition, useReducedMotion, type Variants } from 'motion/react'
-import { useEffect, useRef } from 'react'
-import { NavLink } from 'react-router-dom'
+import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useSearch } from '../hooks/useSearch'
+import { useSearch, useSearchActions } from '../hooks/useSearch'
 import { useSignOut } from '../hooks/useSignOut'
 import type { User } from '../types/user'
 import Logo from './Logo'
@@ -24,6 +25,7 @@ import SearchInput from './search/SearchInput'
 import Action from './ui/Action'
 import ActionIcon from './ui/ActionIcon'
 import Avatar from './ui/Avatar'
+import Popover from './ui/Popover'
 import Tooltip from './ui/Tooltip'
 
 type NavItem = {
@@ -54,36 +56,19 @@ const itemVariants: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
 }
 
-type SlideMotionPreset = {
-  initial: { x: number }
-  animate: { x: number }
-  exit: { x: number }
-  transition: Transition
-}
-
-const drawerMotion: SlideMotionPreset = {
-  initial: { x: -260 },
-  animate: { x: 0 },
-  exit: { x: -260 },
-  transition: { duration: 0.28, ease: [0.33, 1, 0.68, 1] },
-}
-
-type FadeMotionPreset = {
-  initial: { opacity: number }
-  animate: { opacity: number }
-  exit: { opacity: number }
-  transition: Transition
-}
-
-const backdropMotion: FadeMotionPreset = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.18, ease: 'easeOut' },
-}
-
 const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
 const SHORTCUT_LABEL = isMac ? '⌘K' : 'Ctrl+K'
+
+// Which body shows is CSS, so the rail can take over below 1200px without
+// a resize listener. A collapsed sidebar is the rail at every width; the
+// full body only exists when the user hasn't collapsed it.
+//   aside  width of the column
+//   full   the labelled sidebar, from 1200px
+//   rail   the 64px icon column, below 1200px
+const LAYOUT = {
+  expanded: { aside: 'w-16 desktop:w-[260px]', full: 'hidden desktop:flex', rail: 'flex desktop:hidden' },
+  collapsed: { aside: 'w-16', full: 'hidden', rail: 'flex' },
+} as const
 
 function UserAvatar({ user }: { user: User }) {
   return (
@@ -96,14 +81,11 @@ function UserAvatar({ user }: { user: User }) {
   )
 }
 
-type NavLinkFullProps = NavItem & { onNavigate?: () => void }
-
-function NavLinkFull({ to, label, icon, end = false, onNavigate }: NavLinkFullProps) {
+function NavLinkFull({ to, label, icon, end = false }: NavItem) {
   return (
     <NavLink
       to={to}
       end={end}
-      onClick={onNavigate}
       className={({ isActive }) =>
         `flex items-center gap-3 py-[7px] px-[10px] rounded-md text-sm font-semibold mx-3 transition-colors ${
           isActive ? 'bg-mint text-forest font-bold' : 'text-ink-soft hover:bg-mint/50'
@@ -157,11 +139,11 @@ function NavLinkRail({ to, label, icon, end = false }: NavItem) {
 type UserCardProps = {
   user: User | null
   onLogout: () => void
-  onNavigate?: () => void
 }
 
-function UserCard({ user, onLogout, onNavigate }: UserCardProps) {
+function UserCard({ user, onLogout }: UserCardProps) {
   if (!user) return null
+
   return (
     <div className="px-3 pb-4 pt-3 border-t border-paper-edge">
       <div className="flex items-center gap-2">
@@ -169,7 +151,6 @@ function UserCard({ user, onLogout, onNavigate }: UserCardProps) {
           to="/me"
           variant="unstyled"
           aria-label="View profile"
-          onClick={onNavigate}
           className="flex items-center gap-2 flex-1 min-w-0 p-1 rounded-md hover:bg-mint/50 transition-colors"
         >
           <UserAvatar user={user} />
@@ -184,27 +165,25 @@ function UserCard({ user, onLogout, onNavigate }: UserCardProps) {
   )
 }
 
-type BodyProps = {
+type FullBodyProps = {
   user: User | null
   onLogout: () => void
-  onClose?: () => void
+  onCollapse: () => void
+  collapseRef: RefObject<HTMLButtonElement | null>
+  inputRef: RefObject<HTMLInputElement | null>
 }
 
-function Body({ user, onLogout, onClose }: BodyProps) {
+function FullBody({ user, onLogout, onCollapse, collapseRef, inputRef }: FullBodyProps) {
   const search = useSearch()
 
   return (
     <>
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-4">
         <Logo to="/" size="sm" />
-        {onClose ? (
-          <ActionIcon icon={faXmark} label="Close menu" onClick={onClose} scheme="paper" className="shrink-0" />
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <OrganiserTrigger />
-            <NotificationsTrigger />
-          </div>
-        )}
+        <div className="flex items-center gap-1.5">
+          <OrganiserTrigger />
+          <NotificationsTrigger />
+        </div>
       </div>
 
       <SearchInput
@@ -216,21 +195,94 @@ function Body({ user, onLogout, onClose }: BodyProps) {
         placeholder={search.isActive ? search.placeholder : 'Search… (coming soon)'}
         disabled={!search.isActive}
         shortcutHint={SHORTCUT_LABEL}
-        inputRef={search.sidebarInputRef}
+        inputRef={inputRef}
         className="mx-3"
       />
 
       <nav aria-label="Primary" className="flex flex-col gap-0.5 mt-3">
         {navItems.map((item) => (
           <motion.div key={item.to} variants={itemVariants}>
-            <NavLinkFull {...item} onNavigate={onClose} />
+            <NavLinkFull {...item} />
           </motion.div>
         ))}
       </nav>
 
       <div className="flex-1" />
 
-      <UserCard user={user} onLogout={onLogout} onNavigate={onClose} />
+      <div className="flex justify-end px-3 pb-2">
+        <ActionIcon
+          ref={collapseRef}
+          icon={faAnglesLeft}
+          label="Collapse sidebar"
+          onClick={onCollapse}
+          scheme="ghost"
+          tooltipPlacement="right"
+        />
+      </div>
+
+      <UserCard user={user} onLogout={onLogout} />
+    </>
+  )
+}
+
+type RailSearchProps = {
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
+  inputRef: RefObject<HTMLInputElement | null>
+}
+
+// The ring that marks a live query is colour, so the name says it too.
+function railSearchLabel(isActive: boolean, query: string): string {
+  if (!isActive) return 'Search (coming soon)'
+  if (query) return `Search (${SHORTCUT_LABEL}), filtering by “${query}”`
+  return `Search (${SHORTCUT_LABEL})`
+}
+
+// The rail has no room for a field, so its magnifier opens one in a popover.
+// The page still filters in place, as it does under the full sidebar's input.
+function RailSearch({ open, onOpen, onClose, inputRef }: RailSearchProps) {
+  const search = useSearch()
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  const hasQuery = search.isActive && search.query.length > 0
+  const label = railSearchLabel(search.isActive, search.query)
+
+  return (
+    <>
+      <ActionIcon
+        ref={anchorRef}
+        icon={faMagnifyingGlass}
+        label={label}
+        onClick={onOpen}
+        disabled={!search.isActive}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        scheme="paper"
+        size="md"
+        tooltipPlacement="right"
+        className={hasQuery ? 'ring-2 ring-inset ring-emerald/40' : ''}
+      />
+      <Popover
+        open={open}
+        onClose={onClose}
+        anchorRef={anchorRef}
+        modal
+        portal
+        autoFocus
+        label="Search"
+        placement="bottom-left"
+        className="w-72"
+      >
+        <SearchInput
+          variant="compact"
+          value={search.query}
+          onChange={search.setQuery}
+          onClear={search.clearAll}
+          hasFilterToClear={search.hasFilterToClear}
+          placeholder={search.placeholder}
+          inputRef={inputRef}
+        />
+      </Popover>
     </>
   )
 }
@@ -238,28 +290,39 @@ function Body({ user, onLogout, onClose }: BodyProps) {
 type RailBodyProps = {
   user: User | null
   onLogout: () => void
+  onExpand: () => void
+  expandRef: RefObject<HTMLButtonElement | null>
+  searchOpen: boolean
+  onSearchOpen: () => void
+  onSearchClose: () => void
+  searchInputRef: RefObject<HTMLInputElement | null>
 }
 
-function RailBody({ user, onLogout }: RailBodyProps) {
+// Expand only shows from 1200px: below that the rail is the only layout
+// that fits, so there is nothing to expand into.
+function RailBody({
+  user,
+  onLogout,
+  onExpand,
+  expandRef,
+  searchOpen,
+  onSearchOpen,
+  onSearchClose,
+  searchInputRef,
+}: RailBodyProps) {
   return (
     <>
       <div className="pt-4 pb-2 flex justify-center">
         <Logo to="/" size="sm" markOnly />
       </div>
 
-      <div className="flex justify-center pb-2">
-        {/* biome-ignore lint/plugin: disabled 40px placeholder in rail chrome, a size and colour no ActionIcon scheme has */}
-        <Action
-          variant="unstyled"
-          disabled
-          aria-label="Search (coming soon)"
-          className="w-10 h-10 rounded-full bg-paper-deep flex items-center justify-center text-emerald"
-        >
-          <FontAwesomeIcon icon={faMagnifyingGlass} className="w-3 h-3" />
-        </Action>
+      <div className="flex flex-col items-center gap-2 pb-3">
+        <RailSearch open={searchOpen} onOpen={onSearchOpen} onClose={onSearchClose} inputRef={searchInputRef} />
+        <OrganiserTrigger size="lg" tooltipPlacement="right" />
+        <NotificationsTrigger size="lg" tooltipPlacement="right" />
       </div>
 
-      <nav aria-label="Primary" className="flex flex-col items-center gap-1 w-full">
+      <nav aria-label="Primary" className="flex flex-col items-center gap-1 w-full border-t border-paper-edge pt-3">
         {navItems.map((item) => (
           <motion.div key={item.to} variants={itemVariants}>
             <NavLinkRail {...item} />
@@ -269,13 +332,24 @@ function RailBody({ user, onLogout }: RailBodyProps) {
 
       <div className="flex-1" />
 
+      <div className="hidden desktop:flex justify-center pb-2">
+        <ActionIcon
+          ref={expandRef}
+          icon={faAnglesRight}
+          label="Expand sidebar"
+          onClick={onExpand}
+          scheme="ghost"
+          tooltipPlacement="right"
+        />
+      </div>
+
       {user && (
-        <div className="pb-4 flex justify-center border-t border-paper-edge pt-3">
+        <div className="pb-4 flex flex-col items-center gap-1 border-t border-paper-edge pt-3">
           <Action
             to="/me"
             variant="unstyled"
             aria-label="View profile"
-            className="relative group w-11 h-11 rounded-full overflow-hidden flex items-center justify-center hover:ring-2 hover:ring-mint transition-shadow"
+            className="relative group w-11 h-11 rounded-full flex items-center justify-center hover:ring-2 hover:ring-mint transition-shadow"
           >
             <UserAvatar user={user} />
             <Tooltip placement="right">Profile</Tooltip>
@@ -286,7 +360,6 @@ function RailBody({ user, onLogout }: RailBodyProps) {
             onClick={onLogout}
             scheme="ghost-danger"
             tooltipPlacement="right"
-            className="ml-1"
           />
         </div>
       )}
@@ -294,111 +367,93 @@ function RailBody({ user, onLogout }: RailBodyProps) {
   )
 }
 
-const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
 export type SidebarProps = {
   isFirstRun?: boolean
-  isOpen?: boolean
-  onClose?: () => void
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
 }
 
-export default function Sidebar({ isFirstRun = false, isOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ isFirstRun = false, collapsed = false, onCollapsedChange }: SidebarProps) {
   const { user } = useAuth()
   const signOut = useSignOut()
+  const { isActive: searchActive, focusSearchRef } = useSearchActions()
   const shouldReduceMotion = useReducedMotion()
   const shouldAnimateReveal = isFirstRun && !shouldReduceMotion
-  const onCloseRef = useRef(onClose)
-  const drawerRef = useRef<HTMLElement>(null)
+  const fullInputRef = useRef<HTMLInputElement>(null)
+  const railInputRef = useRef<HTMLInputElement>(null)
+  const { pathname } = useLocation()
+  // Keyed to the page it was opened on, so navigating closes it without an
+  // effect, and a page with no search scope never shows it.
+  const [railSearchPath, setRailSearchPath] = useState<string | null>(null)
+  const railSearchOpen = railSearchPath === pathname && searchActive
+  const layout = collapsed ? LAYOUT.collapsed : LAYOUT.expanded
+  const collapseRef = useRef<HTMLButtonElement>(null)
+  const expandRef = useRef<HTMLButtonElement>(null)
+  const toggledByUserRef = useRef(false)
 
-  useEffect(() => {
-    onCloseRef.current = onClose
-  })
-
-  useEffect(() => {
-    if (!isOpen) return
-
-    const previouslyFocused = document.activeElement
-    const drawer = drawerRef.current
-    const closeButton = drawer?.querySelector<HTMLElement>('[aria-label="Close menu"]')
-    const initialFocus = closeButton ?? drawer?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
-    initialFocus?.focus()
-
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onCloseRef.current?.()
-        return
-      }
-      if (event.key !== 'Tab' || !drawer) return
-      const focusables = drawer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      if (focusables.length === 0) return
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus()
-    }
-  }, [isOpen])
-
-  async function handleLogout() {
-    await signOut()
-    onClose?.()
+  function changeCollapsed(next: boolean) {
+    toggledByUserRef.current = true
+    onCollapsedChange?.(next)
   }
 
+  // The toggle that was pressed unmounts or hides with the body it lived
+  // in, so focus follows to its counterpart instead of falling to <body>.
+  useEffect(() => {
+    if (!toggledByUserRef.current) return
+
+    toggledByUserRef.current = false
+    const counterpart = collapsed ? expandRef.current : collapseRef.current
+    counterpart?.focus()
+  }, [collapsed])
+
+  // ⌘K lands on whichever search field is on screen. Below 1200px CSS
+  // hides the full sidebar, and focusing a display:none input is a silent
+  // no-op, so a focus that didn't take means the rail is showing.
+  useEffect(() => {
+    focusSearchRef.current = () => {
+      const fullInput = fullInputRef.current
+      fullInput?.focus()
+      if (fullInput && document.activeElement === fullInput) return
+
+      railInputRef.current?.focus()
+      setRailSearchPath(pathname)
+    }
+    return () => {
+      focusSearchRef.current = null
+    }
+  }, [focusSearchRef, pathname])
+
   return (
-    <>
-      <motion.aside
-        aria-label="Sidebar"
-        className="hidden desktop:flex flex-col w-[260px] h-dvh bg-paper shadow-warm-md border-r border-paper-edge/50 fixed left-0 top-0 z-40"
-        variants={revealVariants}
-        initial={shouldAnimateReveal ? 'hidden' : false}
-        animate={shouldAnimateReveal ? 'visible' : false}
-      >
-        <Body user={user} onLogout={handleLogout} />
-      </motion.aside>
-
-      <motion.aside
-        aria-label="Sidebar"
-        className="hidden md:flex desktop:hidden flex-col w-[64px] h-dvh bg-paper shadow-warm-md border-r border-paper-edge/50 fixed left-0 top-0 z-40"
-        variants={revealVariants}
-        initial={shouldAnimateReveal ? 'hidden' : false}
-        animate={shouldAnimateReveal ? 'visible' : false}
-      >
-        <RailBody user={user} onLogout={handleLogout} />
-      </motion.aside>
-
-      <AnimatePresence>
-        {isOpen && (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close menu"
-              onClick={onClose}
-              className="hidden xs:block md:hidden fixed inset-0 z-40 bg-black/50 border-0 cursor-pointer"
-              {...backdropMotion}
-            />
-            <motion.aside
-              ref={drawerRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Navigation menu"
-              className="hidden xs:flex md:hidden flex-col w-[260px] h-dvh bg-paper shadow-warm-md border-r border-paper-edge/50 fixed left-0 top-0 z-50"
-              {...drawerMotion}
-            >
-              <Body user={user} onLogout={handleLogout} onClose={onClose} />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-    </>
+    <motion.aside
+      aria-label="Sidebar"
+      className={`${layout.aside} relative z-40 shrink-0 flex flex-col h-dvh bg-paper shadow-warm-md border-r border-paper-edge/50`}
+      variants={revealVariants}
+      initial={shouldAnimateReveal ? 'hidden' : false}
+      animate={shouldAnimateReveal ? 'visible' : false}
+    >
+      {!collapsed && (
+        <div className={`${layout.full} flex-col flex-1 min-h-0`}>
+          <FullBody
+            user={user}
+            onLogout={signOut}
+            onCollapse={() => changeCollapsed(true)}
+            collapseRef={collapseRef}
+            inputRef={fullInputRef}
+          />
+        </div>
+      )}
+      <div className={`${layout.rail} flex-col flex-1 min-h-0 items-center`}>
+        <RailBody
+          user={user}
+          onLogout={signOut}
+          onExpand={() => changeCollapsed(false)}
+          expandRef={expandRef}
+          searchOpen={railSearchOpen}
+          onSearchOpen={() => setRailSearchPath(pathname)}
+          onSearchClose={() => setRailSearchPath(null)}
+          searchInputRef={railInputRef}
+        />
+      </div>
+    </motion.aside>
   )
 }

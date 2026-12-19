@@ -1,7 +1,7 @@
 import type { Consumer } from '@rails/actioncable'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { type ReactNode, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as CableModule from '../../src/api/cable'
@@ -12,6 +12,7 @@ import { NotificationsProvider } from '../../src/context/NotificationsContext'
 import { OrganiserProvider } from '../../src/context/OrganiserContext'
 import { SearchProvider } from '../../src/context/SearchContext'
 import { ToastProvider } from '../../src/context/ToastContext'
+import { useRegisterSearchScope } from '../../src/hooks/useRegisterSearchScope'
 import type { NotificationsResponse } from '../../src/types/notification'
 
 vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
@@ -55,6 +56,16 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
+// Pages register a search scope; without one the sidebar's search is a stub.
+function SearchablePage() {
+  useRegisterSearchScope({ placeholder: 'Search spaces…', hasFilterToClear: false, onClearAll: () => {} })
+  return null
+}
+
+function pressSearchShortcut() {
+  fireEvent.keyDown(document, { key: 'k', metaKey: true, ctrlKey: true })
+}
+
 describe('Sidebar', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -66,59 +77,75 @@ describe('Sidebar', () => {
     vi.unstubAllGlobals()
   })
 
-  describe('viewport branches', () => {
-    it('renders three <aside> elements — one per viewport state', () => {
-      // All three are in the DOM at all times; Tailwind responsive classes
-      // gate visibility per width. Assert the markup, not the visibility.
-      const { container } = render(<Sidebar />, { wrapper })
-      const asides = container.querySelectorAll('aside')
-      expect(asides.length).toBe(2) // Drawer aside is conditional (only when isOpen)
+  describe('layout by width (CSS picks the body; jsdom sees both)', () => {
+    it('renders one sidebar landmark', () => {
+      render(<Sidebar />, { wrapper })
+      expect(screen.getAllByRole('complementary', { name: 'Sidebar' })).toHaveLength(1)
     })
 
-    it('renders the Full sidebar with hidden desktop:flex classes (visible at 1200px+)', () => {
-      const { container } = render(<Sidebar />, { wrapper })
-      const full = Array.from(container.querySelectorAll('aside')).find((aside) =>
-        aside.className.includes('desktop:flex'),
-      )
-      expect(full).toBeInTheDocument()
-      expect(full).toHaveClass('hidden', 'desktop:flex')
+    it('shows the full body from 1200px and the rail below it when expanded', () => {
+      render(<Sidebar />, { wrapper })
+      const [fullNav, railNav] = screen.getAllByRole('navigation', { name: 'Primary' })
+      expect(fullNav.parentElement).toHaveClass('hidden', 'desktop:flex')
+      expect(railNav.parentElement).toHaveClass('flex', 'desktop:hidden')
     })
 
-    it('renders the Rail sidebar with md+ desktop-hidden classes (visible 768–1199px)', () => {
-      const { container } = render(<Sidebar />, { wrapper })
-      const rail = Array.from(container.querySelectorAll('aside')).find((aside) =>
-        aside.className.includes('desktop:hidden'),
-      )
-      expect(rail).toBeInTheDocument()
-      expect(rail).toHaveClass('hidden', 'md:flex', 'desktop:hidden')
-    })
-
-    it('does not mount a drawer dialog when isOpen is false', () => {
-      const { container } = render(<Sidebar />, { wrapper })
-      expect(container.querySelector('aside[role="dialog"]')).toBeNull()
-    })
-
-    it('mounts a drawer dialog when isOpen is true', () => {
-      const { container } = render(<Sidebar isOpen={true} onClose={() => {}} />, { wrapper })
-      expect(container.querySelector('aside[role="dialog"]')).toBeInTheDocument()
+    it('drops the full body and keeps the rail at every width when collapsed', () => {
+      render(<Sidebar collapsed />, { wrapper })
+      const navs = screen.getAllByRole('navigation', { name: 'Primary' })
+      expect(navs).toHaveLength(1)
+      expect(navs[0].parentElement).not.toHaveClass('desktop:hidden')
+      expect(screen.getByRole('complementary', { name: 'Sidebar' })).toHaveClass('w-16')
+      expect(screen.getByRole('complementary', { name: 'Sidebar' })).not.toHaveClass('desktop:w-[260px]')
     })
   })
 
+  describe('collapse toggle', () => {
+    it('asks to collapse from the full body', () => {
+      const onCollapsedChange = vi.fn()
+      render(<Sidebar onCollapsedChange={onCollapsedChange} />, { wrapper })
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+      expect(onCollapsedChange).toHaveBeenCalledWith(true)
+    })
+
+    it('asks to expand from the rail, a control that only shows from 1200px', () => {
+      const onCollapsedChange = vi.fn()
+      render(<Sidebar collapsed onCollapsedChange={onCollapsedChange} />, { wrapper })
+      const expand = screen.getByRole('button', { name: 'Expand sidebar' })
+      expect(expand.parentElement).toHaveClass('hidden', 'desktop:flex')
+      fireEvent.click(expand)
+      expect(onCollapsedChange).toHaveBeenCalledWith(false)
+    })
+  })
+
+  it('moves focus to the expand toggle after collapsing, and back after expanding', () => {
+    function Harness() {
+      const [collapsed, setCollapsed] = useState(false)
+      return <Sidebar collapsed={collapsed} onCollapsedChange={setCollapsed} />
+    }
+    render(<Harness />, { wrapper })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus()
+  })
+
   describe('nav vocabulary (v2)', () => {
-    it('renders all five v2 nav items in the Full body', () => {
+    it('renders all five v2 nav items in both bodies', () => {
       render(<Sidebar />, { wrapper })
-      const navs = screen.getAllByRole('navigation', { name: 'Primary' })
-      const fullNav = navs[0]
-      const labels = within(fullNav)
-        .getAllByRole('link')
-        .map((link) => link.textContent.trim())
-      expect(labels).toEqual(['Today', 'House', 'Journal', 'Encyclopedia', 'Me'])
+      for (const nav of screen.getAllByRole('navigation', { name: 'Primary' })) {
+        const labels = within(nav)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('aria-label') ?? link.textContent.trim())
+        expect(labels).toEqual(['Today', 'House', 'Journal', 'Encyclopedia', 'Me'])
+      }
     })
 
     it('points each nav item at the v2 route', () => {
       render(<Sidebar />, { wrapper })
-      const navs = screen.getAllByRole('navigation', { name: 'Primary' })
-      const fullNav = navs[0]
+      const fullNav = screen.getAllByRole('navigation', { name: 'Primary' })[0]
       expect(within(fullNav).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
       expect(within(fullNav).getByRole('link', { name: 'House' })).toHaveAttribute('href', '/house')
       expect(within(fullNav).getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal')
@@ -127,73 +154,67 @@ describe('Sidebar', () => {
     })
   })
 
-  describe('header stubs', () => {
-    it('renders an enabled notifications bell button (live since R8 wired the drawer)', () => {
+  describe('chrome triggers', () => {
+    it('puts the Organiser and the bell on the rail as well as the full body', () => {
       render(<Sidebar />, { wrapper })
-      const bells = screen.getAllByRole('button', { name: /^Notifications/ })
-      expect(bells.length).toBeGreaterThan(0)
-      for (const bell of bells) expect(bell).not.toBeDisabled()
+      expect(screen.getAllByRole('button', { name: 'Open organiser' })).toHaveLength(2)
+      expect(screen.getAllByRole('button', { name: /^Notifications/ })).toHaveLength(2)
     })
 
-    it('renders a disabled search pill stub with the cmd-K shortcut hint', () => {
-      render(<Sidebar />, { wrapper })
-      const search = screen.getAllByRole('button', { name: 'Search (coming soon)' })
-      expect(search.length).toBeGreaterThan(0)
-      for (const pill of search) expect(pill).toBeDisabled()
+    it('keeps both on a collapsed rail', () => {
+      render(<Sidebar collapsed />, { wrapper })
+      expect(screen.getByRole('button', { name: 'Open organiser' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: /^Notifications/ })).toBeEnabled()
     })
   })
 
-  describe('drawer dialog semantics', () => {
-    function renderDrawerOpen(onClose = vi.fn()) {
-      const result = render(<Sidebar isOpen={true} onClose={onClose} />, { wrapper })
-      return { ...result, onClose }
-    }
-
-    it('marks the drawer aside with role="dialog" + aria-modal="true"', () => {
-      renderDrawerOpen()
-      const dialog = screen.getByRole('dialog', { name: 'Navigation menu' })
-      expect(dialog).toHaveAttribute('aria-modal', 'true')
+  describe('search', () => {
+    it('stubs both search controls while no page has registered a scope', () => {
+      render(<Sidebar />, { wrapper })
+      expect(screen.getByPlaceholderText('Search… (coming soon)')).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Search (coming soon)' })).toBeDisabled()
     })
 
-    it('renders a close button (✕) inside the drawer head, replacing the bell', () => {
-      renderDrawerOpen()
-      const dialog = screen.getByRole('dialog', { name: 'Navigation menu' })
-      expect(within(dialog).getByRole('button', { name: 'Close menu' })).toBeInTheDocument()
+    it('focuses the full sidebar input on ⌘K / Ctrl+K', () => {
+      render(
+        <>
+          <SearchablePage />
+          <Sidebar />
+        </>,
+        { wrapper },
+      )
+      pressSearchShortcut()
+      expect(screen.getByPlaceholderText('Search spaces…')).toHaveFocus()
     })
 
-    it('fires onClose when the close button is clicked', () => {
-      const { onClose } = renderDrawerOpen()
-      const dialog = screen.getByRole('dialog', { name: 'Navigation menu' })
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Close menu' }))
-      expect(onClose).toHaveBeenCalledTimes(1)
+    it('opens the rail search with its input focused on ⌘K / Ctrl+K when collapsed', async () => {
+      render(
+        <>
+          <SearchablePage />
+          <Sidebar collapsed />
+        </>,
+        { wrapper },
+      )
+      pressSearchShortcut()
+      const dialog = await screen.findByRole('dialog', { name: 'Search' })
+      await waitFor(() => expect(within(dialog).getByRole('searchbox')).toHaveFocus())
     })
 
-    it('fires onClose when Escape is pressed', () => {
-      const { onClose } = renderDrawerOpen()
+    it('opens the rail search from its magnifier and closes it on Escape', async () => {
+      render(
+        <>
+          <SearchablePage />
+          <Sidebar collapsed />
+        </>,
+        { wrapper },
+      )
+      const magnifier = screen.getByRole('button', { name: /^Search \(/ })
+      fireEvent.click(magnifier)
+      expect(magnifier).toHaveAttribute('aria-expanded', 'true')
+      expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+
       fireEvent.keyDown(document, { key: 'Escape' })
-      expect(onClose).toHaveBeenCalledTimes(1)
-    })
-
-    it('fires onClose when the scrim button is clicked', () => {
-      const { onClose } = renderDrawerOpen()
-      // Two buttons share aria-label="Close menu": the scrim (rendered first
-      // in DOM order, has bg-black/50 backdrop styling) and the ✕ inside the
-      // drawer. Pick the scrim.
-      const scrimButton = screen
-        .getAllByRole('button', { name: 'Close menu' })
-        .find((btn) => btn.className.includes('bg-black/50'))
-      if (!scrimButton) throw new Error('expected a scrim close button with bg-black/50 styling')
-      fireEvent.click(scrimButton)
-      expect(onClose).toHaveBeenCalled()
-    })
-  })
-
-  describe('drawer focus management', () => {
-    it('moves focus to the close button inside the drawer when it opens', () => {
-      render(<Sidebar isOpen={true} onClose={vi.fn()} />, { wrapper })
-      const dialog = screen.getByRole('dialog', { name: 'Navigation menu' })
-      const closeButton = within(dialog).getByRole('button', { name: 'Close menu' })
-      expect(document.activeElement).toBe(closeButton)
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument())
     })
   })
 })

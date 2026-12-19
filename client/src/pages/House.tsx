@@ -12,7 +12,6 @@ import QueryChip from '../components/spaces/QueryChip'
 import RoomsView from '../components/spaces/RoomsView'
 import RoomCardSkeleton from '../components/spaces/rooms/RoomCardSkeleton'
 import SpaceFormDialog, { type SpaceFormPayload } from '../components/spaces/SpaceFormDialog'
-import SpaceSearchResults from '../components/spaces/SpaceSearchResults'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
 import PageHeader from '../components/ui/PageHeader'
@@ -133,20 +132,12 @@ export default function House() {
     )
   }
 
-  const onSelectResult = (space: Space) => {
-    writeStoredView('list')
-    setSearchParams({ view: 'list', space_id: String(space.id) })
-  }
-
-  const renderResults = ({ query }: { query: string }) => <SpaceSearchResults query={query} onSelect={onSelectResult} />
-
   const searchPlaceholder = filteredSpace ? `Search ${formatSpaceName(filteredSpace.name)}…` : 'Search spaces…'
 
   useRegisterSearchScope({
     placeholder: searchPlaceholder,
     hasFilterToClear: Boolean(filteredSpace),
     onClearAll: clearSpaceFilter,
-    renderResults,
   })
 
   async function handleAddSpace(payload: SpaceFormPayload): Promise<Space> {

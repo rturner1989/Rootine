@@ -6,31 +6,26 @@ type SearchScope = {
   placeholder?: string
   hasFilterToClear?: boolean
   onClearAll?: () => void
-  renderResults?: (args: { query: string }) => ReactNode
 }
 
 type SearchActionsContextValue = {
   isActive: boolean
   placeholder: string
   hasFilterToClear: boolean
-  renderResults: SearchScope['renderResults'] | null
   setQuery: (query: string) => void
   clearAll: () => void
   registerScope: (scope: SearchScope) => () => void
-  openMobileDrawer: () => void
-  closeMobileDrawer: () => void
-  sidebarInputRef: RefObject<HTMLInputElement | null>
+  focusSearchRef: RefObject<(() => void) | null>
 }
 
 type SearchStateContextValue = {
   query: string
-  isMobileDrawerOpen: boolean
 }
 
 // Two contexts to avoid fan-out: actions/scope rarely change (page
-// register/unregister, drawer toggle handlers), state changes per
-// keystroke. Consumers subscribe only to what they read so a sidebar
-// chrome re-render isn't paid for every drawer keystroke.
+// register/unregister), state changes per keystroke. Consumers subscribe
+// only to what they read so chrome that ignores the query isn't
+// re-rendered on every keystroke.
 const SearchActionsContext = createContext<SearchActionsContextValue | null>(null)
 const SearchStateContext = createContext<SearchStateContextValue | null>(null)
 
@@ -41,8 +36,9 @@ export { SearchActionsContext, SearchStateContext }
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [scope, setScope] = useState<SearchScope | null>(null)
   const [query, setQuery] = useState('')
-  const [isMobileDrawerOpen, setMobileDrawerOpen] = useState(false)
-  const sidebarInputRef = useRef<HTMLInputElement>(null)
+  // The sidebar fills this in: it knows which of its search fields is on
+  // screen (the full sidebar's input, or the rail's popover).
+  const focusSearchRef = useRef<(() => void) | null>(null)
   const isActive = scope !== null
 
   useEffect(() => {
@@ -51,7 +47,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       const cmdK = (isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k'
       if (!cmdK) return
       event.preventDefault()
-      sidebarInputRef.current?.focus()
+      focusSearchRef.current?.()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
@@ -62,7 +58,6 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     return () => {
       setScope((current) => (current === nextScope ? null : current))
       setQuery('')
-      setMobileDrawerOpen(false)
     }
   }
 
@@ -71,26 +66,17 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     scope?.onClearAll?.()
   }
 
-  const openMobileDrawer = () => setMobileDrawerOpen(true)
-  const closeMobileDrawer = () => {
-    setMobileDrawerOpen(false)
-    setQuery('')
-  }
-
   const actionsValue = {
     isActive,
     placeholder: scope?.placeholder ?? DEFAULT_PLACEHOLDER,
     hasFilterToClear: Boolean(scope?.hasFilterToClear),
-    renderResults: scope?.renderResults ?? null,
     setQuery,
     clearAll,
     registerScope,
-    openMobileDrawer,
-    closeMobileDrawer,
-    sidebarInputRef,
+    focusSearchRef,
   }
 
-  const stateValue = { query, isMobileDrawerOpen }
+  const stateValue = { query }
 
   return (
     <SearchActionsContext.Provider value={actionsValue}>

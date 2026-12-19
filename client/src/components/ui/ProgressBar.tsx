@@ -25,7 +25,7 @@ export default function ProgressBar() {
     <div
       role="progressbar"
       aria-label="Loading"
-      className="fixed top-[calc(env(safe-area-inset-top)+62px)] lg:top-0 left-0 right-0 h-[3px] z-[55] bg-mint overflow-hidden pointer-events-none"
+      className="fixed top-0 left-0 right-0 h-[3px] z-[55] bg-mint overflow-hidden pointer-events-none"
     >
       <div className="h-full w-1/4 bg-leaf progress-bar-sweep" />
     </div>

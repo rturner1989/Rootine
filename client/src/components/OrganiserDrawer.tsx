@@ -8,7 +8,7 @@ import Drawer from './ui/Drawer'
 import Heading from './ui/Heading'
 
 // Organiser is the global "snapshot" drawer, opened from the layers
-// trigger in the chrome (Sidebar / MobileTopBar). On Today the weather
+// trigger in the Sidebar. On Today the weather
 // and streak are in the page body, so the drawer holds only Goals; on
 // every other route it carries all three. Achievements are events, so
 // they live in Notifications rather than here.

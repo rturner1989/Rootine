@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,16 +17,20 @@ vi.mock('motion/react', async (importOriginal) => ({
 
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => ({ isFirstRun: false }) }))
-vi.mock('../../src/hooks/useSearch', () => ({ useSearchActions: () => ({ closeMobileDrawer: () => {} }) }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: () => {} }) }))
 
-vi.mock('../../src/components/Sidebar', () => ({ default: () => null }))
-vi.mock('../../src/components/MobileTopBar', () => ({ default: () => null }))
-vi.mock('../../src/components/Dock', () => ({ default: () => null }))
+// Stands in for the sidebar's collapse toggle, so the layout's persistence
+// is tested without the sidebar's providers.
+vi.mock('../../src/components/Sidebar', () => ({
+  default: ({ collapsed, onCollapsedChange }: { collapsed: boolean; onCollapsedChange: (next: boolean) => void }) => (
+    <button type="button" onClick={() => onCollapsedChange(!collapsed)}>
+      {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+    </button>
+  ),
+}))
 vi.mock('../../src/components/NotificationsDrawer', () => ({ default: () => null }))
 vi.mock('../../src/components/OrganiserDrawer', () => ({ default: () => null }))
 vi.mock('../../src/components/plants/AddPlantDialog', () => ({ default: () => null }))
-vi.mock('../../src/components/search/MobileSearchDrawer', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementsListener', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementSplash', () => ({ default: () => null }))
 vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
@@ -178,5 +182,22 @@ describe('AppLayout page transitions', () => {
 
     expect(main).toHaveFocus()
     expect(main.scrollTop).toBe(0)
+  })
+})
+
+describe('AppLayout sidebar preference', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('starts expanded and remembers a collapse across remounts', () => {
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
+
+    cleanup()
+    renderAt('/')
+
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
   })
 })
