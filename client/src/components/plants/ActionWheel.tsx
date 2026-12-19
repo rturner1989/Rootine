@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
 import { useQuickCare } from '../../hooks/useQuickCare'
 import type { Plant } from '../../types/plant'
@@ -56,10 +55,6 @@ export default function ActionWheel({
   const navigate = useNavigate()
   const logQuickCare = useQuickCare(plant)
   const { openPicker } = usePhotoPicker(plant?.id)
-  // Mobile: viewport-centred dialog (mockup 18). Desktop: anchored to
-  // clicked element. Breakpoint matches Tailwind `md` so the wheel
-  // switches at the same point the layout shifts to two-column.
-  const isMobile = useMediaQuery('(max-width: 767px)')
   const [position, setPosition] = useState<Position | null>(null)
   // Persists across portal mount cycles — RadialWheel re-mounts every
   // time the wheel opens, so its internal first-open detection resets
@@ -78,11 +73,11 @@ export default function ActionWheel({
       setPosition(null)
       return
     }
-    if (centered || isMobile) {
+    if (centered) {
       // Centre on the viewport — dialog-style. No anchor tracking, no
-      // close-on-scroll (a centred dialog stays put). `centered` is the
-      // explicit opt-in (e.g. ritual rows where anchoring to a row feels
-      // off-balance); mobile gets it implicitly.
+      // close-on-scroll (a centred dialog stays put). The opt-in for
+      // surfaces like ritual rows, where anchoring to a row feels
+      // off-balance.
       setPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
       return
     }
@@ -102,7 +97,7 @@ export default function ActionWheel({
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
     }
-  }, [open, anchor, onOpenChange, isMobile, centered])
+  }, [open, anchor, onOpenChange, centered])
 
   const spokes = PLANT_ACTION_SPOKES.map((spoke) => ({ ...spoke, primary: spoke.id === primaryAction }))
 
@@ -153,7 +148,7 @@ export default function ActionWheel({
               className="pointer-events-auto"
             >
               <RadialWheel
-                size={isMobile ? 'sm' : size}
+                size={size}
                 centreLabel={plant ? `Actions for ${plant.nickname}` : 'Actions'}
                 centreSlot={centreSlot}
                 spokes={spokes}

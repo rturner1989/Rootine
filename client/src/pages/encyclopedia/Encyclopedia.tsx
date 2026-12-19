@@ -172,7 +172,6 @@ export default function Encyclopedia() {
       <PageHeader
         eyebrow="Your greenhouse library"
         meta="A curated shelf of well-loved plants — search to explore the full library"
-        compactMobile
         actions={
           searching ? null : (
             <SegmentedControl label="View" labelHidden value={view} onChange={setView} options={VIEW_OPTIONS} />

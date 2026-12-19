@@ -1,8 +1,4 @@
-import { animate, motion, type PanInfo, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useState } from 'react'
-import { useMediaQuery } from '../../../hooks/useMediaQuery'
-import { useQuickCare } from '../../../hooks/useQuickCare'
-import type { CareType } from '../../../types/careLog'
 import type { DashboardResponse } from '../../../types/dashboard'
 import type { ScheduledCareKind } from '../../../types/journal'
 import type { Plant } from '../../../types/plant'
@@ -15,9 +11,6 @@ import Skeleton from '../../ui/Skeleton'
 type DashboardTask = DashboardResponse['tasks'][number]
 
 const KIND_LABEL: Record<ScheduledCareKind, string> = { water: 'Water', feed: 'Feed' }
-const KIND_PAST: Record<ScheduledCareKind, string> = { water: 'Watered', feed: 'Fed' }
-const KIND_CARE_TYPE: Record<ScheduledCareKind, CareType> = { water: 'watering', feed: 'feeding' }
-const FALLBACK_EMOJI = '🌱'
 
 const STATE_PILL_CLASS: Record<DashboardTask['due_state'], string> = {
   overdue: 'bg-coral/15 text-coral-deep',
@@ -33,10 +26,6 @@ const STATE_LABEL: Record<DashboardTask['due_state'], string> = {
 
 const STATE_PRIORITY: Record<DashboardTask['due_state'], number> = { overdue: 0, due_today: 1, scheduled: 2 }
 
-// Mobile drag past this commits the primary action (water for water
-// rows, feed for feed rows). Below it, the row snaps back.
-const SWIPE_THRESHOLD = 96
-
 export type DayRitualsProps = {
   tasks?: DashboardTask[]
   plants?: Plant[]
@@ -45,10 +34,8 @@ export type DayRitualsProps = {
   isToday?: boolean
 }
 
-// Renders the ritual rows for whichever day the strip selects.
-// Mobile: swipe right-to-left commits the row's primary action; tap
-// opens the multi-action wheel. Future-day rituals are read-only —
-// previewing what's coming, not acting on it.
+// Future-day rituals are read-only — previewing what's coming, not
+// acting on it.
 export default function DayRituals({
   tasks = [],
   plants = [],
@@ -73,9 +60,6 @@ export default function DayRituals({
   return (
     <ul className="flex flex-col -mx-2">
       {sorted.map((task) => (
-        // Including selectedDate in the key forces a fresh RitualRow
-        // on day change — drops any stale `x` motion value that would
-        // otherwise carry across days as the same task id reappears.
         <li key={`${task.id}-${selectedDate}`} className="border-b border-paper-edge/40 last:border-b-0">
           <RitualRow
             task={task}
@@ -99,82 +83,27 @@ function RitualRow({ task, plant, actionable = true }: RitualRowProps) {
   const stateLabel = STATE_LABEL[task.due_state] ?? 'Due'
   const verb = KIND_LABEL[task.kind] ?? 'Care for'
   const [wheelOpen, setWheelOpen] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 767px)')
-  const shouldReduceMotion = useReducedMotion()
-  const logQuickCare = useQuickCare(plant)
-
-  const x = useMotionValue(0)
-  // Backdrop fades from 0 → 1 as the user drags past the threshold.
-  // Right-to-left swipe (iOS pattern), so threshold is negative.
-  const backdropOpacity = useTransform(x, [0, -SWIPE_THRESHOLD], [0, 1])
-
-  async function commitSwipe() {
-    const saved = await logQuickCare(KIND_CARE_TYPE[task.kind] ?? 'watering')
-    // A failed log leaves the task due, so the row comes back.
-    if (!saved) animate(x, 0, { type: 'spring', stiffness: 500, damping: 35 })
-  }
-
-  function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
-    // iOS-style right-to-left swipe: commit on threshold OR fast flick
-    // (negative velocity = leftward). Either gets the row off-screen;
-    // anything else springs back to rest.
-    const passedThreshold = info.offset.x <= -SWIPE_THRESHOLD
-    const fastFlick = info.velocity.x < -600 && info.offset.x < -30
-
-    if (passedThreshold || fastFlick) {
-      commitSwipe()
-      // Dashboard refetch will remove the row; slide off-screen left in
-      // the meantime so the row doesn't snap back visibly.
-      animate(x, -window.innerWidth, { type: 'spring', stiffness: 400, damping: 40 })
-      return
-    }
-    animate(x, 0, { type: 'spring', stiffness: 500, damping: 35 })
-  }
-
-  const dragEnabled = actionable && isMobile && !shouldReduceMotion && plant != null
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-md">
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: backdropOpacity }}
-          className="absolute inset-0 bg-emerald rounded-md flex items-center justify-end pr-4 text-paper text-xs font-extrabold uppercase tracking-[0.08em]"
+      {actionable ? (
+        <Action
+          variant="unstyled"
+          onClick={() => setWheelOpen(true)}
+          aria-haspopup="menu"
+          aria-expanded={wheelOpen}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-md cursor-pointer hover:bg-paper-deep/30"
         >
-          ✓ {KIND_PAST[task.kind] ?? 'Done'}
-        </motion.div>
-
-        <motion.div
-          drag={dragEnabled ? 'x' : false}
-          dragDirectionLock
-          dragConstraints={{ left: -window.innerWidth, right: 0 }}
-          dragElastic={0}
-          dragMomentum={false}
-          dragTransition={{ bounceStiffness: 600, bounceDamping: 30 }}
-          style={{ x, touchAction: dragEnabled ? 'pan-y' : undefined }}
-          onDragEnd={handleDragEnd}
-          className="relative bg-paper"
-        >
-          {actionable ? (
-            <Action
-              variant="unstyled"
-              onClick={() => setWheelOpen(true)}
-              aria-haspopup="menu"
-              aria-expanded={wheelOpen}
-              className="w-full flex items-center gap-3 px-3 py-3 rounded-md cursor-pointer hover:bg-paper-deep/30"
-            >
-              <RowContent task={task} plant={plant} verb={verb} stateClass={stateClass} stateLabel={stateLabel} />
-            </Action>
-          ) : (
-            // Future-day preview: read-only data row, not a button.
-            // SR users hear the row's content as a list item, not
-            // "button, unavailable, Water Spike".
-            <div className="w-full flex items-center gap-3 px-3 py-3 rounded-md">
-              <RowContent task={task} plant={plant} verb={verb} stateClass={stateClass} stateLabel={stateLabel} />
-            </div>
-          )}
-        </motion.div>
-      </div>
+          <RowContent task={task} plant={plant} verb={verb} stateClass={stateClass} stateLabel={stateLabel} />
+        </Action>
+      ) : (
+        // Future-day preview: read-only data row, not a button.
+        // SR users hear the row's content as a list item, not
+        // "button, unavailable, Water Spike".
+        <div className="w-full flex items-center gap-3 px-3 py-3 rounded-md">
+          <RowContent task={task} plant={plant} verb={verb} stateClass={stateClass} stateLabel={stateLabel} />
+        </div>
+      )}
 
       <PlantActionWheel
         plant={plant}

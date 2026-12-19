@@ -13,29 +13,23 @@ import ScheduledRow from './ScheduledRow'
 // days nothing was logged. Logged bounds are the exact local-day instants so
 // they match the local day the dots were bucketed into, regardless of the
 // server's timezone. Reuses the Timeline Entry row for logged events.
-//
-// `bare` returns just the list body (no header / sizing / self-focus) for the
-// mobile Dialog, which supplies its own title chrome + focus trap. The
-// default mode is the desktop Popover: a sized, self-focusing panel with its
-// own date header.
 const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
 
 export type DayDetailProps = {
   date: Date
   filters: CalendarFilters
   scheduled?: ScheduledCareItem[]
-  bare?: boolean
 }
 
-export default function DayDetail({ date, filters, scheduled = [], bare = false }: DayDetailProps) {
+export default function DayDetail({ date, filters, scheduled = [] }: DayDetailProps) {
   const dateLabel = date.toLocaleDateString(undefined, LONG_DATE)
   // The popover content is read-only (no focusable children), so the
   // Popover's autoFocus finds nothing — move focus into the dialog here so
   // keyboard + SR users land inside it, not stranded on the day button.
   const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!bare) rootRef.current?.focus()
-  }, [bare])
+    rootRef.current?.focus()
+  }, [])
 
   const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
   const { entries, isLoading, error } = useJournalWindow({
@@ -73,8 +67,6 @@ export default function DayDetail({ date, filters, scheduled = [], bare = false 
       </ul>
     )
   }
-
-  if (bare) return renderBody()
 
   return (
     <div

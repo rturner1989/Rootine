@@ -10,9 +10,9 @@ import { useOrganiserContext } from '../../src/hooks/useOrganiserContext'
 
 // motion/react's `motion` export can't be reimplemented structurally for a
 // Proxy mock (see AchievementSplash.test.tsx for the same rationale) — this
-// narrows to any-tag-renders-a-div, discarding animation-only props. Drawer
-// composes Dialog under the hood, which is why useDragControls is mocked
-// too even though OrganiserDrawer never imports motion/react directly.
+// narrows to any-tag-renders-a-div, discarding animation-only props. The
+// drawer composes Dialog, which is why motion/react is mocked even though
+// OrganiserDrawer never imports it directly.
 vi.mock('motion/react', () => {
   const motion = new Proxy(
     { create: (Component: ComponentType) => Component },
@@ -29,7 +29,6 @@ vi.mock('motion/react', () => {
     motion,
     AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
     useReducedMotion: () => false,
-    useDragControls: () => ({ start: () => {} }),
   }
 })
 
