@@ -1,6 +1,6 @@
 import { faHouse, faListUl, faTableCellsLarge } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import RowSkeleton from '../components/plants/RowSkeleton'
 import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
@@ -34,40 +34,26 @@ const VIEW_OPTIONS: SegmentedControlOption[] = [
 
 const VIEW_STORAGE_KEY = 'house.view'
 
-// Module-level cache so House doesn't hit sessionStorage on every render.
-// Lazy-loaded on first read, kept in sync by writeStoredView.
-let cachedStoredView: string | null = null
-let cachedStoredViewLoaded = false
-
 function isOverdue(plant: Plant): boolean {
   return plant.water_status === 'overdue' || plant.feed_status === 'overdue'
 }
 
-function readStoredView(): string | null {
-  if (cachedStoredViewLoaded) return cachedStoredView
-  cachedStoredViewLoaded = true
-  if (typeof window === 'undefined') return null
-  cachedStoredView = window.sessionStorage.getItem(VIEW_STORAGE_KEY)
-  return cachedStoredView
-}
-
-function resolveView(urlView: string | null): 'list' | 'rooms' {
+function resolveView(urlView: string | null, storedView: string | null): 'list' | 'rooms' {
   if (urlView === 'list' || urlView === 'rooms') return urlView
-  if (readStoredView() === 'list') return 'list'
+  if (storedView === 'list') return 'list'
   return 'rooms'
-}
-
-function writeStoredView(value: string): void {
-  cachedStoredView = value
-  cachedStoredViewLoaded = true
-  if (typeof window === 'undefined') return
-  window.sessionStorage.setItem(VIEW_STORAGE_KEY, value)
 }
 
 export default function House() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { pathname } = useLocation()
   const urlView = searchParams.get('view')
-  const view = resolveView(urlView)
+  // The last choice lives in state, read from sessionStorage once per visit, so
+  // the first render already shows it and a toggle re-renders. Reading storage
+  // (or a module cache of it) in render goes stale: the compiler memoises the
+  // read on `urlView` alone.
+  const [storedView, setStoredView] = useState(() => sessionStorage.getItem(VIEW_STORAGE_KEY))
+  const view = resolveView(urlView, storedView)
   const filteredSpaceId = searchParams.get('space_id') ? Number(searchParams.get('space_id')) : null
   const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null })
   const [addState, setAddState] = useState({ open: false, key: 0 })
@@ -104,8 +90,26 @@ export default function House() {
   const filteredSpace = filteredSpaceId ? spaces?.find((space) => space.id === filteredSpaceId) : null
   const { query: searchQuery, setQuery: setSearchQuery } = useSearch()
 
+  // A bare /house gets the remembered choice written into its URL. The page
+  // stays mounted through its exit animation and re-renders with the next
+  // route's location, hence the pathname check: without it, leaving House
+  // would add ?view=list to the page you land on.
+  useEffect(() => {
+    if (pathname !== '/house' || urlView || storedView !== 'list') return
+
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        params.set('view', 'list')
+        return params
+      },
+      { replace: true },
+    )
+  }, [pathname, urlView, storedView, setSearchParams])
+
   function setView(next: string): void {
-    writeStoredView(next)
+    sessionStorage.setItem(VIEW_STORAGE_KEY, next)
+    setStoredView(next)
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev)

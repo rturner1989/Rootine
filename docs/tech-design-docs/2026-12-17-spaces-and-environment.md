@@ -47,11 +47,11 @@ How the environment turns into a schedule is in the scheduling doc
 ### 4.1 House
 
 - **What:**
-  - **Views:** Rooms (grid) or List (accordion). The choice is kept in the URL (`?view=`) and in sessionStorage. `?space_id=` points at one space without forcing a view: the list filters to it and the rooms view scrolls that room into view. Plant Detail's breadcrumb uses it, so returning from a plant keeps the view you were in (PR #134). Room cards' "see all" links still pass `view=list` on purpose.
+  - **Views:** Rooms (grid) or List (accordion). A `?view=` in the URL wins. Otherwise House shows the last choice, kept in sessionStorage (`house.view`), and writes it into the URL on arrival (replace, so no extra history entry; Rooms stays param-less). `?space_id=` points at one space without forcing a view: the list filters to it and the rooms view scrolls that room into view. Plant Detail's breadcrumb uses it, so returning from a plant keeps the view you were in (PR #134). Room cards' "see all" links still pass `view=list` on purpose.
   - **Search:** finds spaces by their own name or by a plant's nickname or species.
   - **The header** counts plants needing attention.
   - **Archived spaces:** when any exist, a collapsed "N archived spaces" toggle below the views expands to a list, each with Restore. The section goes once none are left (PR #124).
-- **Why:** There's no plants page yet, so a matching plant surfaces its space (`client/src/utils/spaceSearch.ts:1`). The view sits in sessionStorage behind a module cache so House doesn't read storage on every render (`House.tsx:34`).
+- **Why:** There's no plants page yet, so a matching plant surfaces its space (`client/src/utils/spaceSearch.ts:1`). The view used to be read from a module-level cache of sessionStorage during render; the React Compiler memoised that read on `?view=` alone, so with List stored, clicking Rooms on a bare `/house` changed nothing until a refresh. Now House reads storage once per visit into state (`House.tsx:55`), the toggle updates that state, storage and the URL together, and the URL write on arrival runs only while House is the current route, since the page stays mounted through its exit animation.
 
 ### 4.2 Four ways a space gets created
 
