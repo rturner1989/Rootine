@@ -53,7 +53,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 - **What:** The hero is `Card` + `Medallion` + `PageHeader`, with a `ghost-danger` Log out. Stats: Streak, Greenhouse, Care logged, Vitality.
 - **Why:**
   - PageHeader's slots already matched mockup 24, keeping Me consistent with Today, House and Plant Detail (commit cb0e148).
-  - Log out matches the sidebar rail rather than competing with the danger zone, and is the mobile logout (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).
+  - Log out matches the sidebar rail rather than competing with the danger zone (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).
   - Care logs take the mockup's Rescues slot, since rescues don't exist (`StatStrip.tsx:20`).
   - Showing the care streak rather than the visit streak is deliberate: Me's stat strip measures how you look after your plants, while Today's ring rewards showing up (confirmed 2026-12-17).
 
@@ -125,7 +125,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 ## 6. Impact on other areas
 
-- **App chrome:** the sidebar, top bar and onboarding read `useAuth().user`, which is this cache (§5.1).
+- **App chrome:** the sidebar and onboarding read `useAuth().user`, which is this cache (§5.1).
 - **Stats freshness:** creating, updating or deleting a plant, logging care, and deleting a space all invalidate the profile.
 - **Notifications:** the `notify_*` columns filter every notification read path (notifications doc §5.5).
 - **Weather:** Today's **Use my location** PATCHes `latitude`, `longitude` and `location_label` here, then invalidates weather and profile (`LocationButton.tsx`; Today doc). Me has no location control.
