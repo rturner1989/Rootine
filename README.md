@@ -136,10 +136,9 @@ Conventions live in [`CLAUDE.md`](CLAUDE.md) and are largely enforced by the lin
 
 ## Status
 
-Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript.
+Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. The web app is desktop-only (1024px and up, with a collapsible rail sidebar; mobile will be a separate app), and every transition runs on one shared set of motion timings.
 
 A baseline pass has just landed: the bugs and gaps found while documenting every shipped feature are fixed, and the standards above are enforced in CI. Next up:
-- a desktop-only layout with a rail sidebar (the web app targets 1024px and up; mobile will be a separate app);
 - a clickable design prototype;
 - the remaining Phase 1 features.
 
