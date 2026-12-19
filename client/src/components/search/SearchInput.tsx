@@ -1,6 +1,6 @@
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { RefObject } from 'react'
+import type { KeyboardEventHandler, RefObject } from 'react'
 import { useId } from 'react'
 import Action from '../ui/Action'
 import Tooltip from '../ui/Tooltip'
@@ -37,6 +37,7 @@ export type SearchInputProps = {
   variant?: SearchInputVariant
   disabled?: boolean
   shortcutHint?: string
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>
   className?: string
 }
 
@@ -50,6 +51,7 @@ export default function SearchInput({
   variant = 'default',
   disabled = false,
   shortcutHint,
+  onKeyDown,
   className = '',
 }: SearchInputProps) {
   const inputId = useId()
@@ -74,6 +76,7 @@ export default function SearchInput({
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={onKeyDown}
           placeholder={placeholder}
           disabled={disabled}
           className={`flex-1 min-w-0 bg-transparent border-0 outline-none ${styles.input}`}

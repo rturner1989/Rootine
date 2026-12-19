@@ -93,8 +93,8 @@ export default function RoomsView({
   focusSpaceId,
 }: RoomsViewProps) {
   const { open: openAddPlant } = useAddPlant()
-  const { query, isMobileDrawerOpen } = useSearchState()
-  const trimmedQuery = isMobileDrawerOpen ? '' : query.trim().toLowerCase()
+  const { query } = useSearchState()
+  const trimmedQuery = query.trim().toLowerCase()
 
   // A plant's breadcrumb names its space without forcing a view; in rooms,
   // that means bringing the room the user came from back on screen.

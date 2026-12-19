@@ -3,12 +3,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useNotifications } from '../../hooks/useNotifications'
 import { useNotificationsContext } from '../../hooks/useNotificationsContext'
 import Action from '../ui/Action'
-import Tooltip from '../ui/Tooltip'
+import Tooltip, { type TooltipPlacement } from '../ui/Tooltip'
 
 export type NotificationsTriggerSize = 'sm' | 'lg'
 
 export type NotificationsTriggerProps = {
   size?: NotificationsTriggerSize
+  tooltipPlacement?: TooltipPlacement
 }
 
 // Bell icon in app chrome — no room for a WidgetError panel, and the
@@ -23,7 +24,7 @@ function notificationsLabel(isError: boolean, unread: number): string {
   return 'Notifications'
 }
 
-export default function NotificationsTrigger({ size = 'sm' }: NotificationsTriggerProps) {
+export default function NotificationsTrigger({ size = 'sm', tooltipPlacement = 'bottom' }: NotificationsTriggerProps) {
   const { openDrawer } = useNotificationsContext()
   const { data, isError } = useNotifications()
   const unread = data?.unread_count ?? 0
@@ -47,7 +48,7 @@ export default function NotificationsTrigger({ size = 'sm' }: NotificationsTrigg
           {unread > 9 ? '9+' : unread}
         </span>
       )}
-      <Tooltip placement="bottom">{isError ? 'Notifications unavailable' : 'Notifications'}</Tooltip>
+      <Tooltip placement={tooltipPlacement}>{isError ? 'Notifications unavailable' : 'Notifications'}</Tooltip>
     </Action>
   )
 }
