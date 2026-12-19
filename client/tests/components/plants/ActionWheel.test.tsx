@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -45,5 +46,77 @@ describe('ActionWheel', () => {
 
     expect(logQuickCare).toHaveBeenCalledWith('watering')
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  describe('focus return', () => {
+    function Opener() {
+      const [open, setOpen] = useState(false)
+      return (
+        <MemoryRouter>
+          <button type="button" onClick={() => setOpen(true)}>
+            Water Monty
+          </button>
+          <button type="button">Elsewhere</button>
+          <ActionWheel open={open} onOpenChange={setOpen} centered />
+          {open ? null : <p>closed</p>}
+        </MemoryRouter>
+      )
+    }
+
+    function openFromRow() {
+      const row = screen.getByRole('button', { name: 'Water Monty' })
+      row.focus()
+      fireEvent.click(row)
+      return row
+    }
+
+    it('returns focus to the opener when the wheel closes from inside it', async () => {
+      render(<Opener />)
+      const row = openFromRow()
+
+      const spoke = await screen.findByRole('button', { name: 'Water' })
+      spoke.focus()
+      fireEvent.click(screen.getByRole('button', { name: 'Close action wheel' }))
+
+      expect(await screen.findByText('closed')).toBeInTheDocument()
+      expect(row).toHaveFocus()
+    })
+
+    it('returns focus to the opener when focus had fallen to the body', async () => {
+      render(<Opener />)
+      const row = openFromRow()
+
+      const scrim = await screen.findByRole('button', { name: 'Close action wheel' })
+      act(() => (document.activeElement as HTMLElement).blur())
+      fireEvent.click(scrim)
+
+      expect(await screen.findByText('closed')).toBeInTheDocument()
+      expect(row).toHaveFocus()
+    })
+
+    it('returns focus again when the closing scrim takes it during the exit', async () => {
+      render(<Opener />)
+      const row = openFromRow()
+
+      const scrim = await screen.findByRole('button', { name: 'Close action wheel' })
+      fireEvent.click(scrim)
+      expect(scrim).toBeInTheDocument()
+      scrim.focus()
+
+      await waitFor(() => expect(row).toHaveFocus())
+    })
+
+    it('leaves focus alone when something outside the wheel took it', async () => {
+      render(<Opener />)
+      openFromRow()
+
+      const scrim = await screen.findByRole('button', { name: 'Close action wheel' })
+      const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+      elsewhere.focus()
+      fireEvent.click(scrim)
+
+      expect(await screen.findByText('closed')).toBeInTheDocument()
+      expect(elsewhere).toHaveFocus()
+    })
   })
 })

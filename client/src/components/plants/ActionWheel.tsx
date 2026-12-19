@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
@@ -65,6 +65,7 @@ export default function ActionWheel({
   const logQuickCare = useQuickCare(plant)
   const { openPicker } = usePhotoPicker(plant?.id)
   const [position, setPosition] = useState<Position | null>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
   // Persists across portal mount cycles — RadialWheel re-mounts every
   // time the wheel opens, so its internal first-open detection resets
   // and the orbit choreography would replay forever. Marked when the
@@ -75,6 +76,39 @@ export default function ActionWheel({
   if (wasOpen !== open) {
     setWasOpen(open)
     if (!open) setFirstOpenSeen(true)
+  }
+
+  // The wheel's own buttons unmount on close, so without this focus falls
+  // to <body>. Restore only when focus is still on the wheel or already
+  // lost: a spoke that opened a dialog or navigated owns focus by then.
+  // Checked again once the exit animation ends, because a scrim click
+  // closes on pointerdown and the mousedown that follows focuses the
+  // still-mounted scrim, which then unmounts.
+  const openerRef = useRef<HTMLElement | null>(null)
+  const currentAnchor = useEffectEvent(() => anchor)
+
+  function restoreFocusIfLost() {
+    const opener = openerRef.current
+    const focused = document.activeElement
+    const focusLost = !focused || focused === document.body || overlayRef.current?.contains(focused)
+    if (focusLost && opener?.isConnected) opener.focus()
+  }
+
+  const restoreOnClose = useEffectEvent(restoreFocusIfLost)
+
+  useEffect(() => {
+    if (!open) return
+    const focusedOnOpen = document.activeElement
+    openerRef.current =
+      focusedOnOpen instanceof HTMLElement && focusedOnOpen !== document.body
+        ? focusedOnOpen
+        : (currentAnchor() ?? null)
+    return () => restoreOnClose()
+  }, [open])
+
+  function handleExitComplete() {
+    restoreFocusIfLost()
+    openerRef.current = null
   }
 
   useEffect(() => {
@@ -132,9 +166,9 @@ export default function ActionWheel({
   }
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={handleExitComplete}>
       {open && position ? (
-        <motion.div key="wheel-overlay" className="fixed inset-0 z-[60]">
+        <motion.div key="wheel-overlay" ref={overlayRef} className="fixed inset-0 z-[60]">
           <motion.button
             type="button"
             aria-label="Close action wheel"
