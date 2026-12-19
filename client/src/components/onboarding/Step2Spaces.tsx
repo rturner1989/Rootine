@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
@@ -13,6 +13,7 @@ import {
   useUnarchiveSpace,
 } from '../../hooks/useSpaces'
 import type { Space, SpaceCategory, SpaceIcon, SpacePreset } from '../../types/space'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import { getSpaceEmoji } from '../../utils/spaceIcons'
 import Tile from '../form/Tile'
 import SpaceFormDialog, { type SpaceFormPayload } from '../spaces/SpaceFormDialog'
@@ -54,14 +55,21 @@ function CategoryFieldset({ emoji, label, children }: CategoryFieldsetProps) {
   )
 }
 
+const TILE_MOTION = {
+  initial: { opacity: 0, scale: 0.95 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.95, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+}
+
 export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
+  const tileMotion = useReducedMotionConfig() ? fadeOnly(TILE_MOTION) : TILE_MOTION
   const { data: allSpaces = [], isSuccess: spacesLoaded } = useSpaces({ scope: 'all' })
   const [selectedSpaces, setSelectedSpaces] = useState<string[]>([])
   const [hydrated, setHydrated] = useState(false)
   const [pendingCustom, setPendingCustom] = useState<PendingCustomSpace[]>([])
   const [customDialogOpen, setCustomDialogOpen] = useState(false)
   const toast = useToast()
-  const shouldReduceMotion = useReducedMotion()
 
   const { data: presets = [], error: presetsError, isSuccess: presetsLoaded } = useSpacePresets()
   const createSpace = useCreateSpace()
@@ -220,13 +228,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
               <CategoryFieldset emoji="✨" label="Custom">
                 <AnimatePresence initial={false}>
                   {customSpaces.map((space) => (
-                    <motion.div
-                      key={space}
-                      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                      transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.33, 1, 0.68, 1] }}
-                    >
+                    <motion.div key={space} {...tileMotion}>
                       <Tile
                         icon={getSpaceEmoji(customIconByName.get(space)) ?? '✨'}
                         selected={selectedSpaces.includes(space)}

@@ -33,7 +33,7 @@ Session details (cookie, token lifetimes, restore, logout) live in the auth doc,
 - **Schemas:** `client/src/types/*.ts`, one per domain noun. Fixture-backed parse tests in `client/tests/types/`, from payloads recorded off the real `as_json` in `client/tests/fixtures/api/`, personal fields replaced. §5.2
 - **Errors:** `client/src/errors/`: `ValidationError`, `NetworkError`, `UnauthorizedError`, `NotFoundError`, `RateLimitError`, `ServerError`, `RequestRejectedError`, `ResponseShapeError`. §5.3
 - **Form error routing:** `client/src/hooks/useFormSubmit.ts`. §4.1
-- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:26` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
+- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:27` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
 - **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:119`. §5.7
 - **Cable consumer:** `client/src/api/cable.ts`. See the notifications doc.
 

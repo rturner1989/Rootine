@@ -78,7 +78,7 @@ How the environment turns into a schedule is in the scheduling doc
   - The delete cascades every plant and its history, so the effort should match what's destroyed: at least the guard a single plant over 30 days old gets (decided 2026-12-17, PR #120).
   - The display name is what the user sees, so that's what they type, not the stored casing (`DeleteSpaceDialog.tsx:17`).
   - The cascade reaches every surface that lists plants or their history, and stale ones would render ghost rows (`useSpaces.ts:104`, PR #120).
-  - Onboarding only lets a custom space be removed while it has no plants, because the delete takes user data with it (`Step2Spaces.tsx:139`).
+  - Onboarding only lets a custom space be removed while it has no plants, because the delete takes user data with it (`Step2Spaces.tsx:147`).
 
 ## 5. Decisions and justifications
 
@@ -107,7 +107,7 @@ How the environment turns into a schedule is in the scheduling doc
 ### 5.5 Archive is a soft delete for empty spaces
 
 - **What:** `archived_at` hides a space from House and the pickers.
-  - Onboarding Step 2 archives every active space the user unselects, and unarchives one they pick again. A space that holds plants can't be unselected: its tile is `aria-disabled` and points at a visible reason line (`Step2Spaces.tsx:110`).
+  - Onboarding Step 2 archives every active space the user unselects, and unarchives one they pick again. A space that holds plants can't be unselected: its tile is `aria-disabled` and points at a visible reason line (`Step2Spaces.tsx:118`).
   - The first-plant flow archives a space the user abandons. It's always still empty, because the plant is only saved on the last step (`StartJungleDialog.tsx:183`).
   - `Space#must_be_empty_to_archive` refuses to archive a space with plants (base error `has_plants`). It runs only when `archived_at` goes from nil to set, so restoring is never blocked (`space.rb:95`, `:153`). `archive` / `unarchive` return true or false.
   - No plant can be created in or moved into an archived space (plants doc §5.6).

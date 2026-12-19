@@ -57,10 +57,10 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:**
   - A right-side glass drawer with no scrim, grouped by family. Each group shows its first 5 rows, with "View all (N)" opening that group alone.
-  - The drawer loads the newest 20 rows, but every count it shows comes from the server and covers all visible rows: the header line "N unread · M this week", each group's "N NEW" and "View all (N)" (`kind_counts`, §7.1). An expanded group holding fewer rows than its count says "Showing the latest X of Y" (`NotificationsDrawer.tsx:158`, #169). "This week" means the last seven days, not the calendar week.
-  - The header line appears only once data has arrived, so it never reads "0 unread" above the skeleton (`NotificationsDrawer.tsx:288`, #169).
+  - The drawer loads the newest 20 rows, but every count it shows comes from the server and covers all visible rows: the header line "N unread · M this week", each group's "N NEW" and "View all (N)" (`kind_counts`, §7.1). An expanded group holding fewer rows than its count says "Showing the latest X of Y" (`NotificationsDrawer.tsx:155`, #169). "This week" means the last seven days, not the calendar week.
+  - The header line appears only once data has arrived, so it never reads "0 unread" above the skeleton (`NotificationsDrawer.tsx:283`, #169).
   - Mark all as read sends one `PATCH /notifications/read_all` (§7.3).
-  - While the list loads, the drawer shows `Skeleton.Rows` with a "Loading notifications…" status (`NotificationsDrawer.tsx:203`); a failed fetch shows `WidgetError` with retry. An empty drawer reads "You're all caught up".
+  - While the list loads, the drawer shows `Skeleton.Rows` with a "Loading notifications…" status (`NotificationsDrawer.tsx:198`); a failed fetch shows `WidgetError` with retry. An empty drawer reads "You're all caught up".
   - There is no per-row dismiss.
   - There is no `/notifications` page; the path shows the 404 page, because the drawer superseded it (#169).
 - **Why:**
@@ -269,6 +269,6 @@ deletes, and #169 closed the rest of the original list (purge, orphaned events, 
 counts, mark-all, the loading subheading, achievement rows and the orphan `/notifications` page).
 
 - **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution and a mute change don't broadcast. Another tab or device stays stale until it refetches.
-- **A family with nothing in the newest 20 has no group.** The drawer builds its groups from the loaded rows (`NotificationsDrawer.tsx:195`), so a family whose rows all sit past the first 20 doesn't appear at all, even though `kind_counts` counts it and the bell includes its unread rows.
+- **A family with nothing in the newest 20 has no group.** The drawer builds its groups from the loaded rows (`NotificationsDrawer.tsx:190`), so a family whose rows all sit past the first 20 doesn't appear at all, even though `kind_counts` counts it and the bell includes its unread rows.
 - **Stale comment.** `usePlants.ts:146` says logging care marks the care-due notification read. It destroys it (§5.4).
 - **Deliberate limits:** one sweep at a fixed 07:00 UTC, so local delivery time varies by zone; in-app delivery only (web push and email are Phase 2); the cable's production `allowed_request_origins` is on the pre-production checklist.

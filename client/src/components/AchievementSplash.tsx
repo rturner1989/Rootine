@@ -1,6 +1,7 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from 'react'
 import { useUnseenAchievements } from '../hooks/useUnseenAchievements'
+import { CELEBRATE_SPRING, TRANSITION } from '../utils/motion'
 import Action from './ui/Action'
 import Heading from './ui/Heading'
 
@@ -15,7 +16,16 @@ import Heading from './ui/Heading'
 // (only Continue is focusable, so the trap collapses to a no-op
 // guard against escape into the page below). On unmount focus is
 // returned to <main>.
+const CARD_MOTION = {
+  initial: { scale: 0.85, y: 12 },
+  animate: { scale: 1, y: 0 },
+  exit: { scale: 0.95, y: 8 },
+  transition: CELEBRATE_SPRING,
+}
+
 export default function AchievementSplash() {
+  // Under reduced motion the card stays put and rides the backdrop's fade.
+  const cardMotion = useReducedMotionConfig() ? null : CARD_MOTION
   const { achievements, markSeen } = useUnseenAchievements()
   const next = achievements[0]
   const continueRef = useRef<HTMLButtonElement>(null)
@@ -47,18 +57,15 @@ export default function AchievementSplash() {
           key={next.id}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, transition: TRANSITION.largeExit }}
+          transition={TRANSITION.large}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 backdrop-blur-sm p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="achievement-splash-title"
         >
           <motion.div
-            initial={{ scale: 0.85, y: 12 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.95, y: 8 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            {...cardMotion}
             className="bg-paper border border-paper-edge/50 rounded-md shadow-xl max-w-sm w-full p-8 flex flex-col items-center gap-4 text-center"
           >
             <div aria-hidden="true" className="text-7xl">

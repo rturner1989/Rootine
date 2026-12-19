@@ -1,8 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
+import { TRANSITION } from '../../utils/motion'
 import Spinner from '../ui/Spinner'
 
 // Hidden radios inside labels — native arrow-key navigation + form semantics
@@ -11,13 +12,12 @@ import Spinner from '../ui/Spinner'
 const TRACK_BASE = 'gap-[3px] bg-paper-deep border border-paper-edge p-[3px] rounded-md'
 const LABEL = 'flex items-center gap-1.5 eyebrow-label text-ink-soft'
 const OPTION_BASE =
-  'relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs capitalize transition-colors duration-200'
+  'relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs capitalize transition-colors duration-standard'
 const OPTION_ACTIVE = 'text-forest font-bold'
 const OPTION_INACTIVE = 'text-ink-soft font-medium'
 const OPTION_ENABLED = 'cursor-pointer'
 const OPTION_DISABLED = 'cursor-not-allowed opacity-50'
 const PILL = 'absolute inset-0 bg-paper rounded-[11px] shadow-[var(--shadow-warm-sm)]'
-const SPRING = { type: 'spring', stiffness: 400, damping: 30 } as const
 
 export type SegmentedControlOptionObject = {
   value: string
@@ -86,7 +86,6 @@ export default function SegmentedControl({
   // Unique per instance — Step 4 stacks three, a shared layoutId would
   // animate the pill between unrelated controls.
   const pillLayoutId = useId()
-  const shouldReduceMotion = useReducedMotion()
   const normalized = options.map(normalizeOption)
 
   const showLabel = label && !labelHidden
@@ -134,7 +133,7 @@ export default function SegmentedControl({
                 <motion.span
                   layoutId={pillLayoutId}
                   className={PILL}
-                  transition={shouldReduceMotion ? { duration: 0 } : SPRING}
+                  transition={TRANSITION.standard}
                   aria-hidden="true"
                 />
               )}

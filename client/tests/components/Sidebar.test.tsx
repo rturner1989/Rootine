@@ -138,7 +138,7 @@ describe('Sidebar', () => {
     })
   })
 
-  it('moves focus to the expand toggle after collapsing, and back after expanding', () => {
+  it('moves focus to the expand toggle after collapsing, and back once the expand settles', () => {
     function Harness() {
       const [collapsed, setCollapsed] = useState(false)
       return <Sidebar collapsed={collapsed} onCollapsedChange={setCollapsed} />
@@ -149,7 +149,23 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveFocus()
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
-    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus()
+    const collapse = screen.getByRole('button', { name: 'Collapse sidebar' })
+    expect(collapse).not.toHaveFocus()
+
+    fireEvent.transitionEnd(screen.getByRole('complementary', { name: 'Sidebar' }), { propertyName: 'width' })
+    expect(collapse).toHaveFocus()
+  })
+
+  it('still lands focus on the collapse toggle if the width transition never reports its end', async () => {
+    function Harness() {
+      const [collapsed, setCollapsed] = useState(true)
+      return <Sidebar collapsed={collapsed} onCollapsedChange={setCollapsed} />
+    }
+    render(<Harness />, { wrapper })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus())
   })
 
   describe('nav vocabulary (v2)', () => {

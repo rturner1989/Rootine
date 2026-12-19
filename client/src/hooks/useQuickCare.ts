@@ -39,7 +39,7 @@ async function logWithFeedback({ toast, saveLog }: QuickCareDeps, plant: Plant, 
   return false
 }
 
-// One-tap care from Today: the surface closes at once, and the toast waits
+// One-click care from Today: the surface closes at once, and the toast waits
 // for the server so it never claims a log that didn't save. mutateAsync
 // rather than mutate's per-call callbacks, because those are dropped when
 // the caller unmounts, and the dashboard refetch can remove the row or tile

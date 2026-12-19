@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import Tooltip from '../../../src/components/ui/Tooltip'
@@ -7,13 +7,18 @@ function renderWithTrigger(ui: ReactElement) {
   return render(<button type="button">Trigger{ui}</button>)
 }
 
+// Closing fades the bubble out before it unmounts.
+async function expectTooltipGone() {
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+}
+
 describe('Tooltip', () => {
   it('does not render the bubble until the trigger is hovered', () => {
     renderWithTrigger(<Tooltip>Organiser</Tooltip>)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
-  it('renders into document.body on mouseenter and removes on mouseleave', () => {
+  it('renders into document.body on mouseenter and removes on mouseleave', async () => {
     renderWithTrigger(<Tooltip>Organiser</Tooltip>)
     const trigger = screen.getByRole('button', { name: /Trigger/ })
 
@@ -23,10 +28,10 @@ describe('Tooltip', () => {
     expect(tooltip.parentElement).toBe(document.body)
 
     fireEvent.mouseLeave(trigger)
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    await expectTooltipGone()
   })
 
-  it('reveals on focusin and hides on focusout', () => {
+  it('reveals on focusin and hides on focusout', async () => {
     renderWithTrigger(<Tooltip>Bell</Tooltip>)
     const trigger = screen.getByRole('button', { name: /Trigger/ })
 
@@ -34,7 +39,7 @@ describe('Tooltip', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Bell')
 
     fireEvent.focusOut(trigger)
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    await expectTooltipGone()
   })
 
   it('stays hidden after a touch tap, then shows again for keyboard focus', () => {

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionConfig } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { shouldRetryQuery } from './api/queryRetry'
@@ -45,58 +46,64 @@ function ProtectedAppLayout() {
   )
 }
 
+// Reduced motion is applied once here: under the OS setting Motion snaps
+// every transform, size and layout animation and keeps opacity fades. A
+// component reads useReducedMotionConfig only when a snap would still show,
+// like an exit that jumps before it fades (utils/motion.ts fadeOnly).
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <MinWidthNotice />
-      <ToastProvider>
-        <AuthProvider>
-          <NotificationsProvider>
-            <OrganiserProvider>
-              <SearchProvider>
-                <AddPlantProvider>
-                  <BrowserRouter>
-                    <Suspense fallback={<RouteFallback />}>
-                      <Routes>
-                        <Route element={<AuthLayout />}>
-                          <Route path="/login" element={<Login />} />
-                          <Route path="/register" element={<Register />} />
-                          <Route path="/forgot-password" element={<ForgotPassword />} />
-                          <Route path="/reset-password/:token" element={<ResetPassword />} />
-                        </Route>
+      <MotionConfig reducedMotion="user">
+        <MinWidthNotice />
+        <ToastProvider>
+          <AuthProvider>
+            <NotificationsProvider>
+              <OrganiserProvider>
+                <SearchProvider>
+                  <AddPlantProvider>
+                    <BrowserRouter>
+                      <Suspense fallback={<RouteFallback />}>
+                        <Routes>
+                          <Route element={<AuthLayout />}>
+                            <Route path="/login" element={<Login />} />
+                            <Route path="/register" element={<Register />} />
+                            <Route path="/forgot-password" element={<ForgotPassword />} />
+                            <Route path="/reset-password/:token" element={<ResetPassword />} />
+                          </Route>
 
-                        <Route element={<OnboardingLayout />}>
-                          <Route
-                            path="/welcome/:step?"
-                            element={
-                              <ProtectedRoute requireOnboarded={false}>
-                                <Welcome />
-                              </ProtectedRoute>
-                            }
-                          />
-                        </Route>
+                          <Route element={<OnboardingLayout />}>
+                            <Route
+                              path="/welcome/:step?"
+                              element={
+                                <ProtectedRoute requireOnboarded={false}>
+                                  <Welcome />
+                                </ProtectedRoute>
+                              }
+                            />
+                          </Route>
 
-                        <Route element={<ProtectedAppLayout />}>
-                          <Route index element={<Today />} />
+                          <Route element={<ProtectedAppLayout />}>
+                            <Route index element={<Today />} />
 
-                          <Route path="house" element={<House />} />
-                          <Route path="plants/:id" element={<Plant />} />
-                          <Route path="journal" element={<Journal />} />
-                          <Route path="encyclopedia" element={<Encyclopedia />} />
-                          <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
-                          <Route path="me" element={<Me />} />
-                        </Route>
+                            <Route path="house" element={<House />} />
+                            <Route path="plants/:id" element={<Plant />} />
+                            <Route path="journal" element={<Journal />} />
+                            <Route path="encyclopedia" element={<Encyclopedia />} />
+                            <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
+                            <Route path="me" element={<Me />} />
+                          </Route>
 
-                        <Route path="*" element={<NotFound />} />
-                      </Routes>
-                    </Suspense>
-                  </BrowserRouter>
-                </AddPlantProvider>
-              </SearchProvider>
-            </OrganiserProvider>
-          </NotificationsProvider>
-        </AuthProvider>
-      </ToastProvider>
+                          <Route path="*" element={<NotFound />} />
+                        </Routes>
+                      </Suspense>
+                    </BrowserRouter>
+                  </AddPlantProvider>
+                </SearchProvider>
+              </OrganiserProvider>
+            </NotificationsProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </MotionConfig>
     </QueryClientProvider>
   )
 }

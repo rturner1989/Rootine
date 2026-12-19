@@ -4,7 +4,7 @@ import Action from './Action'
 // Action's universal focus ring is ring-4, which swallows a 24px-tall
 // pill — narrow it rather than let it fill the track.
 const TRACK =
-  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-emerald/40 disabled:opacity-60 disabled:cursor-not-allowed'
+  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-quick focus-visible:ring-2 focus-visible:ring-emerald/40 disabled:opacity-60 disabled:cursor-not-allowed'
 const TRACK_ON = 'bg-leaf'
 // paper-edge alone sits at 1.3:1 against the paper card behind it, so
 // the off state needs its own outline to stay a visible control at all
@@ -12,7 +12,7 @@ const TRACK_ON = 'bg-leaf'
 const TRACK_OFF = 'bg-paper-edge ring-1 ring-ink-softer'
 
 const KNOB =
-  'absolute top-[3px] left-[3px] w-[18px] h-[18px] rounded-full bg-paper shadow-warm-sm transition-transform duration-150'
+  'absolute top-[3px] left-[3px] w-[18px] h-[18px] rounded-full bg-paper shadow-warm-sm transition-transform duration-quick motion-reduce:transition-none'
 const KNOB_ON = 'translate-x-[18px]'
 
 export type ToggleProps = Omit<

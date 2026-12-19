@@ -99,7 +99,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **What:** Every Today surface logs care in one click, timestamped now: the plant tiles and Heads up tiles open `QuickDialog` (status for water and feed, an always-open wheel, "Open full detail"), and ritual rows open the action wheel. The wheel has Water, Feed, Photo and Doctor, plus two disabled "Coming soon" spokes. Doctor goes to Plant Detail.
 - **Why:**
   - Today is the fast triage path; Plant Detail is where the user is deliberately on one plant, so it keeps `LogCareDialog` with date and notes. Don't route Today through the dialog; add a "+ details" modifier if that's ever wanted (memory: project_log_care_ux_split; TICKET-049). Scheduling doc §4.2 has the clock consequences.
-  - The disabled spokes show what's coming without rebalancing the wheel later (`ActionWheel.tsx:13`).
+  - The disabled spokes show what's coming without rebalancing the wheel later (`ActionWheel.tsx:14`).
   - **Feedback waits for the server:** the wheel and `QuickDialog` both log through `useQuickCare`. The surface closes at once; the success toast waits for the save, and a failure raises a sticky error toast with Retry. The wheel and dialog used to toast "Watered …" before the request settled and never reported a failure (#168).
   - **`mutateAsync`, not per-call callbacks:** those are dropped when the caller unmounts, and the dashboard refetch can remove the row or tile that logged the care before the request settles (`useQuickCare.ts:42`).
 

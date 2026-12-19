@@ -21,9 +21,9 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 
 ## 2. What exists
 
-- **State:** `OrganiserContext` holds one `open` flag, provided in `App.tsx:55` and read through `useOrganiserContext`. §3.1
-- **Trigger:** `organiser/OrganiserTrigger.tsx`, a layer-group icon button in the full sidebar (`Sidebar.tsx:184`) and the icon rail (`Sidebar.tsx:340`), the rail showing at 1024–1199px or whenever the sidebar is collapsed. Its tooltip opens below by default; the rail passes `tooltipPlacement="right"`. §3.1
-- **Drawer:** `OrganiserDrawer.tsx`, mounted once in `AppLayout.tsx:239`, built on the shared `ui/Drawer`. §3.2
+- **State:** `OrganiserContext` holds one `open` flag, provided in `App.tsx:61` and read through `useOrganiserContext`. §3.1
+- **Trigger:** `organiser/OrganiserTrigger.tsx`, a layer-group icon button in the full sidebar (`Sidebar.tsx:186`) and the icon rail (`Sidebar.tsx:342`), the rail showing at 1024–1199px or whenever the sidebar is collapsed. Its tooltip opens below by default; the rail passes `tooltipPlacement="right"`. §3.1
+- **Drawer:** `OrganiserDrawer.tsx`, mounted once in `AppLayout.tsx:230`, built on the shared `ui/Drawer`. §3.2
 - **Cards:** `today/WeatherWidget` (card variant), a "Visit streak" card wrapping `today/StreakStat`, and `organiser/GoalsWidget`. §3.2
 - **No API, schema or query keys of its own.** Weather and the dashboard are documented elsewhere (§6).
 
@@ -109,7 +109,7 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 
 ## 7. Known gaps
 
-- ~~**No way to open it between 768 and 1199px.** The icon rail had no Organiser or Notifications trigger.~~ Fixed in #178: the rail carries both (`Sidebar.tsx:340`).
+- ~~**No way to open it between 768 and 1199px.** The icon rail had no Organiser or Notifications trigger.~~ Fixed in #178: the rail carries both (`Sidebar.tsx:342`).
 - ~~**Dead code kept alive by its test.** `AchievementsWidget.tsx` and its test (`2026-12-17-achievements.md` §9; memory: project_dead_code_with_tests).~~ Fixed in #171.
 - **The trigger is hand-rolled.** `OrganiserTrigger` builds `Action` + `rounded-full` + FontAwesome by hand, which CLAUDE.md "Icon-only buttons" reserves for buttons ActionIcon can't express. It has no badge (the bell's exemption). Its 26px small size is also off ActionIcon's 28px `sm`.
 - **Two names for one number.** The card says "Visit streak", Today's ring says "Day streak" (PR #96; Today doc §9).

@@ -11,13 +11,14 @@ import {
   faUser,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { motion, useReducedMotionConfig, type Variants } from 'motion/react'
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useSearch, useSearchActions } from '../hooks/useSearch'
 import { useSignOut } from '../hooks/useSignOut'
 import type { User } from '../types/user'
+import { DURATION, TRANSITION } from '../utils/motion'
 import Logo from './Logo'
 import NotificationsTrigger from './notifications/NotificationsTrigger'
 import OrganiserTrigger from './organiser/OrganiserTrigger'
@@ -47,13 +48,13 @@ const revealVariants: Variants = {
   hidden: { x: -260 },
   visible: {
     x: 0,
-    transition: { duration: 0.5, ease: 'easeOut', when: 'beforeChildren', staggerChildren: 0.08 },
+    transition: { ...TRANSITION.expressive, when: 'beforeChildren', staggerChildren: 0.08 },
   },
 }
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  visible: { opacity: 1, y: 0, transition: TRANSITION.large },
 }
 
 const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
@@ -62,7 +63,8 @@ const SHORTCUT_LABEL = isMac ? '⌘K' : 'Ctrl+K'
 // Which body shows is CSS, so the rail can take over below 1200px without
 // a resize listener. A collapsed sidebar is the rail at every width; the
 // full body only exists when the user hasn't collapsed it.
-//   aside  width of the column
+//   aside  width of the column, which animates; each body keeps its own
+//          fixed width and the aside clips it, so nothing reflows mid-slide
 //   full   the labelled sidebar, from 1200px
 //   rail   the 64px icon column, below 1200px
 const LAYOUT = {
@@ -396,8 +398,8 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
   const { user } = useAuth()
   const signOut = useSignOut()
   const { isActive: searchActive, focusSearchRef } = useSearchActions()
-  const shouldReduceMotion = useReducedMotion()
-  const shouldAnimateReveal = isFirstRun && !shouldReduceMotion
+  const reduceMotion = useReducedMotionConfig()
+  const shouldAnimateReveal = isFirstRun && !reduceMotion
   const fullInputRef = useRef<HTMLInputElement>(null)
   const railInputRef = useRef<HTMLInputElement>(null)
   const railAnchorRef = useRef<HTMLButtonElement>(null)
@@ -408,6 +410,7 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
   if (railSearchPath !== null && railSearchPath !== pathname) setRailSearchPath(null)
   const railSearchOpen = railSearchPath === pathname && searchActive
   const layout = collapsed ? LAYOUT.collapsed : LAYOUT.expanded
+  const asideRef = useRef<HTMLElement>(null)
   const collapseRef = useRef<HTMLButtonElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
   const toggledByUserRef = useRef(false)
@@ -419,13 +422,34 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
 
   // The toggle that was pressed unmounts or hides with the body it lived
   // in, so focus follows to its counterpart instead of falling to <body>.
+  // Expanding waits for the width to finish: until then the collapse toggle
+  // sits clipped at the far edge, and its focus tooltip would float beside a
+  // button nobody can see. The timer covers a transitionend that never fires.
   useEffect(() => {
     if (!toggledByUserRef.current) return
 
     toggledByUserRef.current = false
-    const counterpart = collapsed ? expandRef.current : collapseRef.current
-    counterpart?.focus()
-  }, [collapsed])
+    if (collapsed || reduceMotion) {
+      const counterpart = collapsed ? expandRef.current : collapseRef.current
+      counterpart?.focus()
+      return
+    }
+
+    const aside = asideRef.current
+    const focusCollapse = () => collapseRef.current?.focus()
+    const fallback = setTimeout(focusCollapse, DURATION.large * 1000 + 100)
+    function focusWhenWidthSettles(event: TransitionEvent) {
+      if (event.target !== aside || event.propertyName !== 'width') return
+
+      clearTimeout(fallback)
+      focusCollapse()
+    }
+    aside?.addEventListener('transitionend', focusWhenWidthSettles)
+    return () => {
+      clearTimeout(fallback)
+      aside?.removeEventListener('transitionend', focusWhenWidthSettles)
+    }
+  }, [collapsed, reduceMotion])
 
   // ⌘K lands on whichever search field is on screen; CSS decides which
   // body shows, so ask the browser. It never reaches past an open dialog or
@@ -454,14 +478,15 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
 
   return (
     <motion.aside
+      ref={asideRef}
       aria-label="Sidebar"
-      className={`${layout.aside} relative z-40 shrink-0 flex flex-col h-dvh bg-paper shadow-warm-md border-r border-paper-edge/50`}
+      className={`${layout.aside} relative z-40 shrink-0 flex flex-col h-dvh overflow-x-clip bg-paper shadow-warm-md border-r border-paper-edge/50 transition-[width] duration-large ease-enter motion-reduce:transition-none`}
       variants={revealVariants}
       initial={shouldAnimateReveal ? 'hidden' : false}
       animate={shouldAnimateReveal ? 'visible' : false}
     >
       {!collapsed && (
-        <div className={`${layout.full} flex-col flex-1 min-h-0`}>
+        <div className={`${layout.full} w-[260px] flex-col flex-1 min-h-0`}>
           <FullBody
             user={user}
             onLogout={signOut}
@@ -471,7 +496,7 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
           />
         </div>
       )}
-      <div className={`${layout.rail} flex-col flex-1 min-h-0 items-center`}>
+      <div className={`${layout.rail} w-16 flex-col flex-1 min-h-0 items-center`}>
         <RailBody
           user={user}
           onLogout={signOut}

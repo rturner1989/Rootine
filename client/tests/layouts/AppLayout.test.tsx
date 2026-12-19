@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MotionConfig } from 'motion/react'
 import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,13 +8,6 @@ import AppLayout from '../../src/layouts/AppLayout'
 // The real preload imports every page module mid-test, which slows the run
 // enough to push motion past the frame these tests assert on.
 vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promise.resolve([])) }))
-
-const motionSettings = vi.hoisted(() => ({ reduceMotion: false }))
-
-vi.mock('motion/react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion/react')>()),
-  useReducedMotion: () => motionSettings.reduceMotion,
-}))
 
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => ({ isFirstRun: false }) }))
@@ -38,7 +32,7 @@ vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
 // Stands in for a page whose code chunk hasn't arrived: suspends forever.
 const NeverLoads = lazy(() => new Promise<{ default: () => null }>(() => {}))
 
-function renderAt(path: string) {
+function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: 'always' | 'never' } = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -54,7 +48,11 @@ function renderAt(path: string) {
     ],
     { initialEntries: [path] },
   )
-  render(<RouterProvider router={router} />)
+  render(
+    <MotionConfig reducedMotion={reducedMotion}>
+      <RouterProvider router={router} />
+    </MotionConfig>,
+  )
 
   async function navigate(to: string) {
     await act(async () => {
@@ -84,10 +82,6 @@ function routePageOf(text: string): HTMLElement {
 }
 
 describe('AppLayout page transitions', () => {
-  beforeEach(() => {
-    motionSettings.reduceMotion = false
-  })
-
   it('renders the first page in place, without an entrance', () => {
     renderAt('/house')
 
@@ -154,9 +148,8 @@ describe('AppLayout page transitions', () => {
     expect(routePageOf('Plant page')).not.toHaveAttribute('inert')
   })
 
-  it('fades without any translate when reduced motion is on', async () => {
-    motionSettings.reduceMotion = true
-    const { navigate } = renderAt('/house')
+  it('swaps in place, without any translate, when reduced motion is on', async () => {
+    const { navigate } = renderAt('/house', { reducedMotion: 'always' })
 
     await navigate('/plants/1')
 

@@ -28,7 +28,7 @@ vi.mock('motion/react', () => {
   return {
     motion,
     AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
-    useReducedMotion: () => false,
+    useReducedMotionConfig: () => false,
   }
 })
 

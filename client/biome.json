@@ -19,7 +19,8 @@
     "./biome-plugins/dialog-cancel.grit",
     "./biome-plugins/no-rest-name.grit",
     "./biome-plugins/safe-parse.grit",
-    "./biome-plugins/single-letter-names.grit"
+    "./biome-plugins/single-letter-names.grit",
+    "./biome-plugins/motion-tokens.grit"
   ],
   "formatter": {
     "enabled": true,

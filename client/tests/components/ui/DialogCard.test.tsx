@@ -34,6 +34,7 @@ vi.mock('motion/react', () => ({
       ),
   },
   AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useReducedMotionConfig: () => false,
 }))
 
 describe('DialogCard', () => {
