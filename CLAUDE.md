@@ -232,7 +232,7 @@ Known literal still in the code, to move into the registry: `useSpecies.ts:61`
 
 ### Cache lifetimes and clearing
 
-**Defaults** (`App.tsx:26`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
+**Defaults** (`App.tsx:27`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
 Two minutes means a revisited page renders its cached data at once and refetches quietly, while
 cable updates and invalidation keep what matters fresh. Network failures and 5xx get one retry,
 which rides out a blip without holding up the error state. A 4xx (any error carrying a 400–499
@@ -311,14 +311,14 @@ easy not to notice. Design: `docs/tech-design-docs/2026-12-17-app-shell-and-navi
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:169`).
-2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:87`). Auth
+   preloaded while the browser is idle (`AppLayout.tsx:162`).
+2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:93`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:144`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:134`): one page
    breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
@@ -452,6 +452,24 @@ Naming: kebab-case, scoped prefix where it helps. `@utility` owns the visual tre
 - **`text-gradient-display`** — brand emerald→leaf gradient text-clip. Use on `<em>` inside titles + medallions.
 
 Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) — NotificationItem nav-row labels, Preheading auth/marketing dot-eyebrows — stay inline. The utility owns the canonical 0.14em tracking only.
+
+### Motion — tokens, never literal timings
+
+Every transition takes its duration and easing from one vocabulary, defined twice: `--transition-duration-*` and `--ease-*` in `globals.css` `@theme` for CSS, `utils/motion.ts` (seconds) for Motion. `tests/utils/motion.test.ts` fails if they drift.
+
+| Token | Value | For |
+|---|---|---|
+| `quick` | 150ms | hover, tooltips, toggles; what a bare `transition` class gets |
+| `standard` | 200ms | menus, popovers, the action wheel, step crossfades, the page slide |
+| `large` | 300ms | dialogs, drawers, the lightbox, toasts, the sidebar collapse |
+| `expressive` | 500ms | first-run reveals, the wheel's first-open orbit, the onboarding morph |
+| `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
+
+- **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
+- **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (the page slide keeps `'easeOut'`, app-shell doc §5.3; `INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `--duration-celebrate` (portrait pulse).
+- **Instant on purpose:** sidebar tab switches (same-depth pages), query-string changes, the leaving page.
+- **Outside the vocabulary:** ambient loops (skeleton shimmer, mood breathe and pulse, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
+- **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
 
 ### Components
 
@@ -827,6 +845,7 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
+| Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
 | Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
 | No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |

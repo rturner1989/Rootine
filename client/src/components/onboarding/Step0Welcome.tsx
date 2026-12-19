@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
+import { MORPH, MORPH_SETTLED, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
 import Emphasis from '../ui/Emphasis'
 import Heading from '../ui/Heading'
 import Preheading from '../ui/Preheading'
-import { MORPH_TRANSITION } from '../wizard/WizardCard'
 
 const PORTRAIT_URL = '/onboarding/monstera.webp'
 
@@ -15,25 +15,25 @@ type Step0WelcomeProps = {
 }
 
 // Children mirror their entry/exit so the welcome ↔ wizard transition
-// reverses cleanly on Back. Entry delays line up with WizardCard's
-// layoutId morph completing (~0.8s in Welcome.jsx) — the card finishes
-// shrinking back into place, then text/img/caption fade in.
+// reverses cleanly on Back. Entry delays line up with the layoutId morph
+// settling: the card finishes shrinking back into place, then image, text
+// and caption fade in a beat apart.
 const textVariants = {
   initial: { x: -40, opacity: 0 },
-  animate: { x: 0, opacity: 1, transition: { duration: 0.3, delay: 0.8, ease: 'easeOut' as const } },
-  exit: { x: -40, opacity: 0, transition: { duration: 0.2, ease: 'easeOut' as const } },
+  animate: { x: 0, opacity: 1, transition: { ...TRANSITION.large, delay: MORPH_SETTLED } },
+  exit: { x: -40, opacity: 0, transition: TRANSITION.largeExit },
 }
 
 const imageVariants = {
   initial: { opacity: 0, scale: 0.9 },
-  animate: { opacity: 1, scale: 1, transition: { duration: 0.3, delay: 0.75, ease: 'easeOut' as const } },
-  exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2, ease: 'easeOut' as const } },
+  animate: { opacity: 1, scale: 1, transition: { ...TRANSITION.large, delay: MORPH_SETTLED - 0.05 } },
+  exit: { opacity: 0, scale: 0.9, transition: TRANSITION.largeExit },
 }
 
 const captionVariants = {
   initial: { opacity: 0, y: -8 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, delay: 0.9, ease: 'easeOut' as const } },
-  exit: { opacity: 0, y: -8, transition: { duration: 0.2, ease: 'easeOut' as const } },
+  animate: { opacity: 1, y: 0, transition: { ...TRANSITION.large, delay: MORPH_SETTLED + 0.1 } },
+  exit: { opacity: 0, y: -8, transition: TRANSITION.largeExit },
 }
 
 export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
@@ -66,7 +66,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
       <figure className="relative w-[360px] h-[460px] mx-auto m-0">
         <MotionCard
           layoutId="wizard-frame"
-          transition={MORPH_TRANSITION}
+          transition={MORPH}
           // biome-ignore lint/plugin: Motion only scale-corrects a layoutId morph's radius when it is set in style
           style={{ borderRadius: 14 }}
           className="absolute inset-0 p-1.5"

@@ -11,6 +11,7 @@ import {
 } from '../components/onboarding/intentConfig'
 import StepProgress from '../components/wizard/StepProgress'
 import { useAuth } from '../hooks/useAuth'
+import { MORPH_SETTLED, TRANSITION } from '../utils/motion'
 
 export default function OnboardingLayout() {
   const { step: slug } = useParams()
@@ -47,16 +48,14 @@ export default function OnboardingLayout() {
 
         {/* Wrapper always renders so welcome's `<main>` doesn't reflow when
          *  the bar appears. Content fades on the welcome ↔ wizard boundary
-         *  at the same rhythm as Welcome.jsx's inner step content (delay
-         *  0.8s in, 0.2s out). */}
+         *  at the same rhythm as Welcome's inner step content: in once the
+         *  card morph settles, out straight away. */}
         <div className="px-10 max-w-[820px] w-full mx-auto">
           <motion.div
             initial={false}
             animate={{
               opacity: showProgress ? 1 : 0,
-              transition: showProgress
-                ? { duration: 0.25, ease: 'easeOut', delay: 0.8 }
-                : { duration: 0.2, ease: 'easeOut' },
+              transition: showProgress ? { ...TRANSITION.standard, delay: MORPH_SETTLED } : TRANSITION.standardExit,
             }}
             aria-hidden={showProgress ? undefined : 'true'}
           >

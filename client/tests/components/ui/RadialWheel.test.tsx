@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import RadialWheel from '../../../src/components/ui/RadialWheel'
+import { DURATION } from '../../../src/utils/motion'
 
 // motion/react's `motion` export can't be reimplemented structurally for a
 // plain mock object (see DialogCard.test.tsx for the same rationale) — this
@@ -34,7 +35,7 @@ vi.mock('motion/react', () => ({
     ),
   },
   AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  useReducedMotion: () => false,
+  useReducedMotionConfig: () => false,
   useMotionValue: (initial: number) => ({
     get: () => initial,
     set: () => {},
@@ -188,8 +189,8 @@ describe('RadialWheel', () => {
   })
 
   describe('first-open orbit', () => {
-    const ORBIT_DURATION = '0.5'
-    const QUICK_REVEAL_DURATION = '0.22'
+    const ORBIT_DURATION = String(DURATION.expressive)
+    const QUICK_REVEAL_DURATION = String(DURATION.standard)
 
     function spokeWrapperDuration(): string | null {
       const firstSpoke = screen.getAllByRole('menuitem')[0]

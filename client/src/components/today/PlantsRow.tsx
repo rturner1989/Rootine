@@ -97,7 +97,8 @@ function PlantTile({ plant }: { plant: Plant }) {
 
   // Trigger the celebrate pulse when the plant transitions out of a
   // needs-care state (wilting/thirsty → thriving). Plants that were
-  // already thriving don't pulse on every refetch.
+  // already thriving don't pulse on every refetch. The class comes off after
+  // --duration-celebrate (globals.css), so a later pulse can replay.
   useEffect(() => {
     const prev = prevMoodRef.current
     prevMoodRef.current = mood

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePhotoPicker } from '../../hooks/usePhotoPicker'
 import { useQuickCare } from '../../hooks/useQuickCare'
 import type { Plant } from '../../types/plant'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import RadialWheel, { type RadialWheelSize, type RadialWheelSpoke } from '../ui/RadialWheel'
 
 // Six-spoke layout matches the RadialWheel SIX_SPOKE_SWEEPS preset
@@ -42,6 +43,13 @@ export type ActionWheelProps = {
 // centres on the anchor's bounding rect. Page scroll closes the wheel
 // rather than tracking — anchored elements moving under it would feel
 // unstable.
+const WHEEL_MOTION = {
+  initial: { opacity: 0, scale: 0.85 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.85, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+}
+
 export default function ActionWheel({
   plant,
   open,
@@ -53,6 +61,7 @@ export default function ActionWheel({
   centreSlot,
 }: ActionWheelProps) {
   const navigate = useNavigate()
+  const wheelMotion = useReducedMotionConfig() ? fadeOnly(WHEEL_MOTION) : WHEEL_MOTION
   const logQuickCare = useQuickCare(plant)
   const { openPicker } = usePhotoPicker(plant?.id)
   const [position, setPosition] = useState<Position | null>(null)
@@ -133,20 +142,14 @@ export default function ActionWheel({
             onClick={() => onOpenChange?.(false)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            exit={{ opacity: 0, transition: TRANSITION.standardExit }}
+            transition={TRANSITION.standard}
           />
           <div
             className="absolute pointer-events-none"
             style={{ left: position.x, top: position.y, transform: 'translate(-50%, -50%)' }}
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.22, ease: [0.33, 1, 0.68, 1] }}
-              className="pointer-events-auto"
-            >
+            <motion.div {...wheelMotion} className="pointer-events-auto">
               <RadialWheel
                 size={size}
                 centreLabel={plant ? `Actions for ${plant.nickname}` : 'Actions'}

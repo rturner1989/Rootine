@@ -115,7 +115,7 @@ export default function FilterControl({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors duration-300 ease-out ${buttonClass}`}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${buttonClass}`}
       >
         <FontAwesomeIcon icon={faFilter} className="w-3 h-3" aria-hidden="true" />
         Filters

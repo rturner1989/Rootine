@@ -1,10 +1,11 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import ActionIcon from './ActionIcon'
 import Card, { type CardVariant } from './Card'
 import Heading from './Heading'
@@ -19,22 +20,22 @@ const MotionCard = motion.create(Card)
 const overlayMotion = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.18, ease: 'easeOut' as const },
+  exit: { opacity: 0, transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
 }
 
 const centerCardMotion = {
   initial: { opacity: 0, y: 16, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, y: 16, scale: 0.98 },
-  transition: { duration: 0.22, ease: [0.33, 1, 0.68, 1] as const },
+  exit: { opacity: 0, y: 16, scale: 0.98, transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
 }
 
 const rightDrawerMotion = {
   initial: { x: '100%' },
   animate: { x: 0 },
-  exit: { x: '100%' },
-  transition: { duration: 0.28, ease: [0.33, 1, 0.68, 1] as const },
+  exit: { x: '100%', transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
 }
 
 // `document.activeElement` types as plain `Element`, which has no `focus`
@@ -84,9 +85,8 @@ export default function Dialog({
   const previouslyFocusedRef = useRef<Element | null>(null)
   const onCloseRef = useRef(onClose)
   const titleId = useId()
-  const shouldReduceMotion = useReducedMotion()
-  const baseMotion = isRight ? rightDrawerMotion : centerCardMotion
-  const cardMotion = shouldReduceMotion ? { ...baseMotion, transition: { duration: 0 } } : baseMotion
+  const surfaceMotion = isRight ? rightDrawerMotion : centerCardMotion
+  const cardMotion = useReducedMotionConfig() ? fadeOnly(surfaceMotion) : surfaceMotion
 
   useEffect(() => {
     onCloseRef.current = onClose

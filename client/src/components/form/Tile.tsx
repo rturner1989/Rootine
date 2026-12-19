@@ -4,7 +4,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import Action, { type ActionProps } from '../ui/Action'
 import Tooltip from '../ui/Tooltip'
 
-const CONTAINER = 'flex items-center rounded-md border-[1.5px] transition-colors duration-200'
+const CONTAINER = 'flex items-center rounded-md border-[1.5px] transition-colors duration-standard'
 
 const SIZES = {
   chip: 'text-sm font-bold',
@@ -30,7 +30,7 @@ const PRIMARY_PADDING_BY_SIZE = {
 
 const ICON_BY_SIZE = {
   chip: {
-    base: 'w-6 h-6 rounded-full flex items-center justify-center text-xs flex-shrink-0 transition-colors duration-200',
+    base: 'w-6 h-6 rounded-full flex items-center justify-center text-xs flex-shrink-0 transition-colors duration-standard',
     selected: 'bg-leaf-deep text-white',
     unselected: 'bg-mint text-emerald',
   },
@@ -45,7 +45,7 @@ const REMOVE_BUTTON =
   'relative group shrink-0 w-7 h-7 mr-1.5 rounded-full flex items-center justify-center text-ink-soft hover:bg-ink/10 cursor-pointer'
 
 const DASHED =
-  'flex items-center gap-2 px-3 py-2.5 rounded-md border-[1.5px] text-sm font-bold border-dashed bg-transparent text-ink-soft hover:text-emerald hover:border-emerald/40 justify-center transition-colors duration-200 cursor-pointer'
+  'flex items-center gap-2 px-3 py-2.5 rounded-md border-[1.5px] text-sm font-bold border-dashed bg-transparent text-ink-soft hover:text-emerald hover:border-emerald/40 justify-center transition-colors duration-standard cursor-pointer'
 
 // The branch of Action's discriminated union Tile actually renders —
 // it always passes variant="unstyled" and never a `to`/`href`, so its
