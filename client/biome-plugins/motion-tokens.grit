@@ -1,0 +1,18 @@
+language js
+
+or {
+  JsPropertyObjectMember() as $timing where {
+    $timing <: r"(?s)(?:duration|ease|stiffness|damping)\s*:\s*(?:[-0-9.'\"`\[].*|[^,]*[?:]\s*[-0-9.'\"`\[].*)"
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateChunkElement()
+  } as $timing where { $timing <: r"(?s)(?:.*[\s\"'`:!])?(?:duration|ease)-(?:\[|\(|[0-9]|in\b|out\b|linear\b).*" }
+} where {
+  $filename <: not or {
+    r".*/src/utils/motion\.ts",
+    r".*/tests/.*"
+  },
+  register_diagnostic(span=$timing, message="Literal motion timing: use utils/motion.ts in Motion, duration-quick/standard/large/expressive and ease-enter/exit in classes (CLAUDE.md Motion)", severity="error")
+}

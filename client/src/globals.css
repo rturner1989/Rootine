@@ -107,6 +107,24 @@
    * Tailwind's xl (1280) would leave the rail on 80px too many laptops. */
   --breakpoint-desktop: 75rem;
 
+  /* Motion: the only durations and easings transitions use. utils/motion.ts
+   * holds the same values in seconds for Motion, and motion.test.ts fails if
+   * the two drift; CLAUDE.md "Motion" says which job takes which. Tailwind's
+   * stock easings are cleared so ease-in / ease-out can't slip back in, and a
+   * bare `transition` class gets quick + enter. */
+  --transition-duration-quick: 150ms;
+  --transition-duration-standard: 200ms;
+  --transition-duration-large: 300ms;
+  --transition-duration-expressive: 500ms;
+  --ease-*: initial;
+  --ease-enter: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-exit: cubic-bezier(0.32, 0, 0.67, 0);
+  --default-transition-duration: var(--transition-duration-quick);
+  --default-transition-timing-function: var(--ease-enter);
+  /* The mood-celebrate pulse on a plant portrait: a one-off flourish,
+   * longer than any open/close on purpose. */
+  --duration-celebrate: 720ms;
+
   /* Radius — v2 canon from spec §5. Banned tokens documented below;
    * do not re-introduce without a spec amendment. */
   --radius-xs: 4px; /* segment-option inner */
@@ -296,19 +314,6 @@ input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
   display: none;
-}
-
-/* Card-surface reveal: used anywhere a panel replaces another panel in
- * place and we want the new one to feel intentional rather than snap in. */
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Toast progress bar — two animations on one element:
@@ -505,7 +510,7 @@ input[type="search"]::-webkit-search-cancel-button {
  * plant transitions from wilting/thirsty to thriving via a care log.
  * Used on PlantTile after the wheel commits a water/feed action. */
 @utility plant-portrait-celebrate {
-  animation: plantPortraitCelebrate 720ms cubic-bezier(0.33, 1, 0.68, 1);
+  animation: plantPortraitCelebrate var(--duration-celebrate) var(--ease-enter);
 }
 @keyframes plantPortraitCelebrate {
   0% {
@@ -593,7 +598,7 @@ input[type="search"]::-webkit-search-cancel-button {
    finish inside that window, and a skeleton shown for two or three frames
    reads as a flicker rather than as loading. */
 @utility skeleton-reveal {
-  animation: skeleton-reveal 120ms ease-out 150ms both;
+  animation: skeleton-reveal var(--transition-duration-quick) var(--ease-enter) 150ms both;
 }
 
 /* Loading placeholder — a tinted block with a soft light band sweeping
@@ -832,7 +837,7 @@ input[type="search"]::-webkit-search-cancel-button {
   display: flex;
 
   & > li {
-    transition: transform 0.18s ease-out;
+    transition: transform var(--transition-duration-quick) var(--ease-enter);
     transform-origin: center;
   }
 

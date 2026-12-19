@@ -1,6 +1,14 @@
-import { AnimatePresence, type MotionValue, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import {
+  AnimatePresence,
+  type MotionValue,
+  motion,
+  useMotionValue,
+  useReducedMotionConfig,
+  useTransform,
+} from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { DURATION, EASE, fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from './Action'
 
 const SIZES = {
@@ -48,13 +56,23 @@ const PULSE_ANIMATE = {
     '0 0 0 0 rgba(255,107,61,0)',
   ],
 }
+// An ambient loop, not an open/close, so it keeps its own timing; the wheel
+// skips it under reduced motion (showPulse).
+// biome-ignore lint/plugin: ambient loop timing, outside the open/close vocabulary
 const PULSE_TRANSITION = { duration: 2.2, ease: 'easeInOut' as const, repeat: Infinity }
+
+const BACKDROP_MOTION = {
+  initial: { opacity: 0, scale: 0.5 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.5, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+}
 
 const ARROW_DELTA: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-const ORBIT_DURATION = 0.5
+const ORBIT_DURATION = DURATION.expressive
 const ORBIT_STAGGER = 0.15
-const QUICK_REVEAL_DURATION = 0.22
+const QUICK_REVEAL_DURATION = DURATION.standard
 const QUICK_REVEAL_STAGGER = 0.03
 
 // Mac-dock magnification — peak boost at the cursor position, falling
@@ -178,17 +196,9 @@ function Spoke({
           showPulse
             ? {
                 ...PULSE_TRANSITION,
-                rotate: {
-                  duration: shouldReduceMotion ? 0 : duration,
-                  delay: shouldReduceMotion ? 0 : delay,
-                  ease: 'easeOut' as const,
-                },
+                rotate: { duration, delay, ease: EASE.enter },
               }
-            : {
-                duration: shouldReduceMotion ? 0 : duration,
-                delay: shouldReduceMotion ? 0 : delay,
-                ease: 'easeOut' as const,
-              }
+            : { duration, delay, ease: EASE.enter }
         }
         className={`pointer-events-auto rounded-full flex flex-col items-center justify-center gap-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40 ${spokeStateClass({ isDisabled, isTapped })}`}
         style={{
@@ -243,7 +253,8 @@ export default function RadialWheel({
 }: RadialWheelProps) {
   const dimensions = SIZES[size] ?? SIZES.md
   const radius = orbitRadius(dimensions)
-  const shouldReduceMotion = useReducedMotion()
+  const shouldReduceMotion = useReducedMotionConfig()
+  const backdropMotion = shouldReduceMotion ? fadeOnly(BACKDROP_MOTION) : BACKDROP_MOTION
   const isControlled = openProp !== undefined
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const open = isControlled ? openProp : internalOpen
@@ -343,7 +354,7 @@ export default function RadialWheel({
   const tapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   function handleSpokeClick(spoke: RadialWheelSpoke) {
     if (spoke.disabled) return
-    // Reduced-motion users skip the 220ms confirm pulse — pulse delay
+    // Reduced-motion users skip the confirm pulse — pulse delay
     // serves no purpose when the visual cue is suppressed and the
     // delay itself is the kind of latency that defeats reduced-motion.
     if (shouldReduceMotion) {
@@ -361,7 +372,7 @@ export default function RadialWheel({
       setOpen(false)
       setTappedSpokeId(null)
       tapTimeoutRef.current = null
-    }, 220)
+    }, DURATION.standard * 1000)
   }
 
   // Cancel any pending confirm pulse on unmount so the timeout can't
@@ -382,10 +393,7 @@ export default function RadialWheel({
         {open && (
           <motion.div
             aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+            {...backdropMotion}
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-paper/85 backdrop-blur-light"
             style={{ width: dimensions.wheel, height: dimensions.wheel }}
           />
@@ -439,7 +447,7 @@ export default function RadialWheel({
               const wrapperAnimate = orbitMode
                 ? { rotate: target, opacity: 1 }
                 : { rotate: target, opacity: 1, scale: 1 }
-              const wrapperExit = { rotate: target, opacity: 0, scale: 0.5 }
+              const wrapperExit = shouldReduceMotion ? { opacity: 0 } : { rotate: target, opacity: 0, scale: 0.5 }
 
               return (
                 <motion.div
@@ -448,11 +456,7 @@ export default function RadialWheel({
                   initial={wrapperInitial}
                   animate={wrapperAnimate}
                   exit={wrapperExit}
-                  transition={{
-                    duration: shouldReduceMotion ? 0 : duration,
-                    delay: shouldReduceMotion ? 0 : delay,
-                    ease: 'easeOut',
-                  }}
+                  transition={{ duration, delay, ease: EASE.enter }}
                 >
                   <Spoke
                     spoke={spoke}

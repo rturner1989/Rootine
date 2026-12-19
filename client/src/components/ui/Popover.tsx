@@ -1,9 +1,10 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { AriaRole, ReactNode, RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap, { FOCUSABLE_SELECTOR } from '../../hooks/useFocusTrap'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 
 // Anchored popover panel. Two positioning modes:
 //
@@ -20,6 +21,13 @@ import useFocusTrap, { FOCUSABLE_SELECTOR } from '../../hooks/useFocusTrap'
 
 const OFFSET = 6
 const PORTAL_Z = 50
+
+const PANEL_MOTION = {
+  initial: { opacity: 0, scale: 0.95, y: -4 },
+  animate: { opacity: 1, scale: 1, y: 0 },
+  exit: { opacity: 0, scale: 0.95, y: -4, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+}
 
 const SURFACE_CLASS = {
   panel: 'action-surface-panel',
@@ -108,7 +116,7 @@ export default function Popover({
 }: PopoverProps) {
   const internalPanelRef = useRef<HTMLDivElement>(null)
   const panelRef = externalPanelRef ?? internalPanelRef
-  const shouldReduceMotion = useReducedMotion()
+  const panelMotion = useReducedMotionConfig() ? fadeOnly(PANEL_MOTION) : PANEL_MOTION
   const [portalPosition, setPortalPosition] = useState<PortalPosition | null>(null)
 
   useEffect(() => {
@@ -182,15 +190,6 @@ export default function Popover({
   const inflowPositionClass = PLACEMENT_INFLOW_POSITION[placement] ?? PLACEMENT_INFLOW_POSITION['bottom-left']
   const surfaceClass = SURFACE_CLASS[surface] ?? SURFACE_CLASS.panel
 
-  const motionProps = shouldReduceMotion
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0, scale: 0.95, y: -4 },
-        animate: { opacity: 1, scale: 1, y: 0 },
-        exit: { opacity: 0, scale: 0.95, y: -4 },
-        transition: { duration: 0.14, ease: [0.33, 1, 0.68, 1] as const },
-      }
-
   const shouldRender = open && (!portal || portalPosition != null)
 
   const wrapperClass = portal ? `${originClass} ${className}` : `${inflowPositionClass} ${originClass} ${className}`
@@ -204,7 +203,7 @@ export default function Popover({
       aria-label={label}
       style={portal ? { position: 'fixed', zIndex: PORTAL_Z, ...portalPosition } : undefined}
       className={`${surfaceClass} ${wrapperClass}`}
-      {...motionProps}
+      {...panelMotion}
     >
       {children}
     </motion.div>

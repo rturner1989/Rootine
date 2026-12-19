@@ -174,7 +174,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         summaryLine={summaryLine}
       />
       <div
-        className={`grid min-h-0 ${fill ? 'flex-1' : ''} transition-[grid-template-columns] duration-300 ${
+        className={`grid min-h-0 ${fill ? 'flex-1' : ''} transition-[grid-template-columns] duration-large motion-reduce:transition-none ${
           showRail && railOpen ? 'grid-cols-[1fr_260px]' : 'grid-cols-[1fr_0px]'
         }`}
       >

@@ -52,7 +52,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Why:**
   - The broadcast is a signal, and the schema-checked REST fetch stays the source of truth (`150a97e`).
   - There's no unsubscribe in cleanup because of the StrictMode refcount race. Both rules are shared with notifications, so they're documented in the notifications doc §5.7 (PR #52).
-  - The hidden `achievements-cable-ready` marker exists only so e2e specs don't fire an unlock before the subscription lands. Action Cable doesn't replay missed broadcasts (`AchievementsListener.tsx:71`, PR #52).
+  - The hidden `achievements-cable-ready` marker exists only so e2e specs don't fire an unlock before the subscription lands. Action Cable doesn't replay missed broadcasts (`AchievementsListener.tsx:72`, PR #52).
 
 ### 4.2 Splash for login unlocks
 
@@ -60,7 +60,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Why:**
   - Login unlocks can't toast (§5.8).
   - The focus trap came from the TICKET-038 accessibility review (memory: project_ticket_038_review_outcomes).
-  - The visual is a placeholder pending a trophy-room design (`AchievementSplash.tsx:7`).
+  - The visual is a placeholder pending a trophy-room design (`AchievementSplash.tsx:8`).
 
 ### 4.3 Elsewhere (pointers)
 

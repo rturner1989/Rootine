@@ -1,10 +1,11 @@
 import { faChevronLeft, faChevronRight, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { PhotoFeedItem } from '../../types/plantPhoto'
 import { formatLongDate } from '../../utils/dates'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
@@ -18,6 +19,20 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
 // close/delete read the same as the prev/next arrows on the light backdrop.
 const CONTROL =
   'flex items-center justify-center rounded-full bg-paper/90 text-ink ring-1 ring-ink/10 shadow-warm-sm hover:bg-paper transition-colors'
+
+const OVERLAY_MOTION = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
+}
+
+const IMAGE_MOTION = {
+  initial: { opacity: 0, scale: 0.97 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.97, transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
+}
 
 export type PhotoLightboxProps = {
   photo: PhotoFeedItem | null
@@ -43,10 +58,10 @@ export default function PhotoLightbox({
   hasNext = false,
 }: PhotoLightboxProps) {
   const open = photo != null
+  const imageMotion = useReducedMotionConfig() ? fadeOnly(IMAGE_MOTION) : IMAGE_MOTION
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const restoreRef = useRef<Element | null>(null)
-  const shouldReduceMotion = useReducedMotion()
 
   // Focus the close button on open; restore focus to the opener (the
   // clicked tile) on close. Deps [open] only — stepping prev/next keeps
@@ -98,30 +113,12 @@ export default function PhotoLightbox({
     return () => document.removeEventListener('keydown', handleKey)
   }, [open, onClose, onPrev, onNext, hasPrev, hasNext])
 
-  const overlayMotion = shouldReduceMotion
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        exit: { opacity: 0 },
-        transition: { duration: 0.18, ease: 'easeOut' as const },
-      }
-
-  const imageMotion = shouldReduceMotion
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0, scale: 0.97 },
-        animate: { opacity: 1, scale: 1 },
-        exit: { opacity: 0, scale: 0.97 },
-        transition: { duration: 0.2, ease: [0.33, 1, 0.68, 1] as const },
-      }
-
   return createPortal(
     <AnimatePresence>
       {photo && (
         <motion.div
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 backdrop-blur-sm"
-          {...overlayMotion}
+          {...OVERLAY_MOTION}
         >
           {/* Backdrop — mouse click-to-close only. Not tabbable + aria-hidden
               so it stays outside the panel's focus trap and doesn't duplicate

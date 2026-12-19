@@ -52,7 +52,7 @@ export default function Accordion({
           <FontAwesomeIcon
             icon={faChevronRight}
             aria-hidden="true"
-            className={`shrink-0 w-2.5 h-2.5 text-ink-softer transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+            className={`shrink-0 w-2.5 h-2.5 text-ink-softer transition-transform duration-standard motion-reduce:transition-none ${isOpen ? 'rotate-90' : ''}`}
           />
           <span
             aria-hidden="true"
@@ -99,7 +99,7 @@ export default function Accordion({
       <div
         id={bodyId}
         inert={!isOpen}
-        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${
+        className={`grid transition-[grid-template-rows] duration-standard ease-enter motion-reduce:transition-none ${
           isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
         }`}
       >
