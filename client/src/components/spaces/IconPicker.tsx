@@ -16,6 +16,11 @@ type IconPickerProps = {
 // on the visual swatch is driven by the input's focus state via Tailwind's
 // `has-[…]` modifier. Each instance gets its own radio-group name (useId)
 // so two pickers can coexist without grouping into each other.
+// Focus is an outline, not a ring: the checked swatch already wears an inset
+// emerald ring, and a focus ring would replace it rather than add to it.
+const SWATCH_FOCUS =
+  'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-emerald'
+
 export default function IconPicker({ value, onChange }: IconPickerProps) {
   const groupName = useId()
   return (
@@ -28,7 +33,7 @@ export default function IconPicker({ value, onChange }: IconPickerProps) {
             <label
               key={option.slug}
               aria-label={option.label}
-              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-shadow cursor-pointer has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-emerald/30 ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-shadow cursor-pointer ${SWATCH_FOCUS} ${
                 checked
                   ? 'bg-mint text-emerald shadow-warm-sm ring-2 ring-inset ring-emerald'
                   : 'bg-paper-deep text-ink-soft hover:bg-mint/60'

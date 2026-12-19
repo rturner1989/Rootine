@@ -32,6 +32,15 @@ describe('Toggle', () => {
     expect(onChange).toHaveBeenCalledWith(false)
   })
 
+  // An inset ring would be 2.4:1 on the leaf "on" fill, so the focus ring sits
+  // outside the track, on the wrapper.
+  it('shows keyboard focus outside the track', () => {
+    render(<Toggle checked onChange={() => {}} label="Care" />)
+    const track = screen.getByRole('switch')
+    expect(track.parentElement).toHaveClass('has-[:focus-visible]:ring-emerald')
+    expect(track).toHaveClass('focus-visible:!ring-0')
+  })
+
   it('does not emit while disabled', () => {
     const onChange = vi.fn()
     render(<Toggle checked={false} onChange={onChange} label="Care" disabled />)

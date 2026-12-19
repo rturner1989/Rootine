@@ -39,7 +39,7 @@ export default function Accordion({
     <div
       id={`space-${space.id}`}
       tabIndex={-1}
-      className="focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald/40"
+      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
     >
       <div className="relative">
         <Action
@@ -47,7 +47,7 @@ export default function Accordion({
           aria-expanded={isOpen}
           aria-controls={bodyId}
           onClick={onToggle}
-          className="w-full flex items-center gap-2.5 pl-[18px] pr-[52px] py-3 bg-paper-deep border-t border-paper-edge font-display italic text-[17px] text-ink text-left cursor-pointer hover:bg-paper-edge/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald/60"
+          className="w-full flex items-center gap-2.5 pl-[18px] pr-[52px] py-3 bg-paper-deep border-t border-paper-edge font-display italic text-[17px] text-ink text-left cursor-pointer hover:bg-paper-edge/40 transition-colors"
         >
           <FontAwesomeIcon
             icon={faChevronRight}

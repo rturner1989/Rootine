@@ -15,6 +15,9 @@ type Step1IntentProps = {
   submitting?: boolean
 }
 
+const CARD_FOCUS =
+  'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-emerald'
+
 export default function Step1Intent({
   initialIntent = null,
   onBack,
@@ -57,7 +60,7 @@ export default function Step1Intent({
             return (
               <label
                 key={intent}
-                className={`relative flex flex-col items-start text-left gap-2 p-4 rounded-md border-[1.5px] cursor-pointer transition-colors ${
+                className={`relative flex flex-col items-start text-left gap-2 p-4 rounded-md border-[1.5px] cursor-pointer transition-colors ${CARD_FOCUS} ${
                   isSelected
                     ? 'bg-mint border-leaf'
                     : 'bg-paper-deep border-paper-edge hover:bg-mint/40 hover:border-leaf'

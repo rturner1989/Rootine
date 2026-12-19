@@ -1,10 +1,14 @@
 import type { ButtonHTMLAttributes } from 'react'
 import Action from './Action'
 
-// Action's universal focus ring is ring-4, which swallows a 24px-tall
-// pill — narrow it rather than let it fill the track.
+// The focus ring goes outside the track, on a wrapper, as SegmentedControl's
+// does: Action's inset emerald ring is 2.4:1 on the leaf "on" fill, under
+// WCAG 1.4.11's 3:1, so the track drops it (`!ring-0`). The paper offset
+// keeps the emerald ring 5.1:1 whatever the track's colour.
+const WRAPPER =
+  'inline-flex shrink-0 rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-paper'
 const TRACK =
-  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-quick focus-visible:ring-2 focus-visible:ring-emerald/40 disabled:opacity-60 disabled:cursor-not-allowed'
+  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-quick focus-visible:!ring-0 disabled:opacity-60 disabled:cursor-not-allowed'
 const TRACK_ON = 'bg-leaf'
 // paper-edge alone sits at 1.3:1 against the paper card behind it, so
 // the off state needs its own outline to stay a visible control at all
@@ -39,17 +43,19 @@ export default function Toggle({
   ...kwargs
 }: ToggleProps) {
   return (
-    <Action
-      variant="unstyled"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`${TRACK} ${checked ? TRACK_ON : TRACK_OFF} ${className}`}
-      {...kwargs}
-    >
-      <span aria-hidden="true" className={`${KNOB} ${checked ? KNOB_ON : ''}`} />
-    </Action>
+    <span className={`${WRAPPER} ${className}`}>
+      <Action
+        variant="unstyled"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`${TRACK} ${checked ? TRACK_ON : TRACK_OFF}`}
+        {...kwargs}
+      >
+        <span aria-hidden="true" className={`${KNOB} ${checked ? KNOB_ON : ''}`} />
+      </Action>
+    </span>
   )
 }
