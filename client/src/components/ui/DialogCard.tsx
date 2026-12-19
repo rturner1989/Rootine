@@ -1,6 +1,7 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { DURATION, TRANSITION } from '../../utils/motion'
 import Action from './Action'
 import Card from './Card'
 import Heading, { type HeadingVariant } from './Heading'
@@ -9,7 +10,7 @@ import Skeleton from './Skeleton'
 const MotionCard = motion.create(Card)
 
 // Two-phase view-all choreography:
-// 1. View-all button swooshes out (180ms left-slide + fade)
+// 1. View-all button swooshes out (left-slide + fade)
 // 2. Once exit-complete fires, parent triggers the real expand
 //    (re-render with expanded=true)
 // 3. On collapse, view-all is gated by a 600ms re-entry timer so the
@@ -17,18 +18,18 @@ const MotionCard = motion.create(Card)
 //    pops back in.
 //
 // Consumer-owned: per-item stagger inside `children`. The card's
-// layout transition runs for ~400ms (200ms delay + 200ms duration);
+// layout transition runs for ~400ms (a standard delay + a standard duration);
 // stagger your item reveals with `delay: 0.4 + ...` if you want them
 // to land after the card finishes moving.
 
 const SECTION_TRANSITION = {
-  duration: 0.2,
-  ease: 'easeOut' as const,
-  layout: { duration: 0.2, ease: 'easeOut' as const, delay: 0.2 },
+  ...TRANSITION.standard,
+  layout: { ...TRANSITION.standard, delay: DURATION.standard },
 }
 
-const VIEW_ALL_ENTER = { opacity: 1, height: 'auto', x: 0, transition: { duration: 0.2, ease: 'easeOut' as const } }
-const VIEW_ALL_EXIT = { opacity: 0, x: -120, transition: { duration: 0.18, ease: [0.4, 0, 0.2, 1] as const } }
+const VIEW_ALL_ENTER = { opacity: 1, height: 'auto', x: 0, transition: TRANSITION.standard }
+const VIEW_ALL_EXIT = { opacity: 0, x: -120, transition: TRANSITION.standardExit }
+const VIEW_ALL_FADE = { opacity: 0, transition: TRANSITION.standardExit }
 
 type ViewAll = { count: number; onClick: () => void }
 
@@ -77,6 +78,7 @@ export default function DialogCard({
   children,
 }: DialogCardProps) {
   const showViewAllSlot = Boolean(viewAll) && !expanded
+  const reduceMotion = useReducedMotionConfig()
 
   const [viewAllLeaving, setViewAllLeaving] = useState(false)
   const [viewAllReady, setViewAllReady] = useState(showViewAllSlot)
@@ -146,7 +148,7 @@ export default function DialogCard({
               key="view-all"
               initial={{ opacity: 0, height: 0 }}
               animate={VIEW_ALL_ENTER}
-              exit={VIEW_ALL_EXIT}
+              exit={reduceMotion ? VIEW_ALL_FADE : VIEW_ALL_EXIT}
               className="overflow-hidden px-4 pb-3 pt-1"
             >
               <Action

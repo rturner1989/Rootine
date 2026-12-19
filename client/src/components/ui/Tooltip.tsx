@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { type CSSProperties, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { TRANSITION } from '../../utils/motion'
 
 // Portal-based bubble — escapes ancestor `overflow: hidden` and DOM
 // paint-order occlusion that an in-tree absolute element would hit.
@@ -132,19 +134,25 @@ export default function Tooltip({ placement = 'bottom', className = '', children
   return (
     <>
       <span ref={anchorRef} aria-hidden="true" className="hidden" />
-      {open &&
-        position &&
-        createPortal(
-          <span
-            id={bubbleId}
-            role="tooltip"
-            style={{ position: 'fixed', zIndex: 9999, ...position }}
-            className={`px-2.5 py-1 rounded-full bg-ink text-paper text-[11px] font-bold whitespace-nowrap shadow-md pointer-events-none ${className}`}
-          >
-            {children}
-          </span>,
-          document.body,
-        )}
+      {createPortal(
+        <AnimatePresence>
+          {open && position && (
+            <motion.span
+              id={bubbleId}
+              role="tooltip"
+              style={{ position: 'fixed', zIndex: 9999, ...position }}
+              className={`px-2.5 py-1 rounded-full bg-ink text-paper text-[11px] font-bold whitespace-nowrap shadow-md pointer-events-none ${className}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: TRANSITION.quickExit }}
+              transition={TRANSITION.quick}
+            >
+              {children}
+            </motion.span>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </>
   )
 }

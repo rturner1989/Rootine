@@ -41,7 +41,7 @@ export default function ProgressRing({
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          className="transition-all duration-700"
+          className="transition-all duration-expressive motion-reduce:transition-none"
         />
       </svg>
       {children != null && children !== false && children !== '' && (

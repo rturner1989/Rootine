@@ -1,9 +1,10 @@
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
-import { AnimatePresence, motion, type Transition, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useMarkAllNotificationsRead, useNotifications } from '../hooks/useNotifications'
 import { useNotificationsContext } from '../hooks/useNotificationsContext'
 import type { AppNotification, NotificationsResponse } from '../types/notification'
+import { TRANSITION } from '../utils/motion'
 import { NOTIFICATION_FAMILIES } from '../utils/notificationFamilies'
 import NotificationItem from './notifications/NotificationItem'
 import Action from './ui/Action'
@@ -139,15 +140,11 @@ function NotificationGroup({ group, items, count, onViewAll, onClose, capped }: 
                   opacity: 1,
                   y: 0,
                   transition: {
-                    duration: 0.18,
-                    ease: 'easeOut',
+                    ...TRANSITION.standard,
                     delay: 0.4 + (index - MAIN_VIEW_CAP) * itemStaggerGap,
                   },
                 }}
-                exit={{
-                  opacity: 0,
-                  transition: { duration: 0.12, ease: 'easeOut' },
-                }}
+                exit={{ opacity: 0, transition: TRANSITION.standardExit }}
               >
                 <NotificationItem notification={notification} onClose={onClose} />
               </motion.li>
@@ -174,8 +171,6 @@ export default function NotificationsDrawer() {
   // the chrome. Reverts immediately on collapse so back-press feels
   // responsive.
   const [headerKey, setHeaderKey] = useState<string | null>(null)
-  const shouldReduceMotion = useReducedMotion()
-  const transition: Transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }
 
   useEffect(() => {
     if (!viewKey) {
@@ -250,8 +245,8 @@ export default function NotificationsDrawer() {
                 key="back"
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={transition}
+                exit={{ opacity: 0, width: 0, transition: TRANSITION.standardExit }}
+                transition={TRANSITION.standard}
                 className="overflow-hidden"
               >
                 <ActionIcon
@@ -269,8 +264,8 @@ export default function NotificationsDrawer() {
               key={headerGroup ? headerGroup.group.key : 'index'}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={transition}
+              exit={{ opacity: 0, transition: TRANSITION.standardExit }}
+              transition={TRANSITION.standard}
             >
               <Heading as="h2" variant="panel">
                 {headerGroup ? headerGroup.group.label : 'Notifications'}

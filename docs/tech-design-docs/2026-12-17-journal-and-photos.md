@@ -82,7 +82,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - **A rejected file** gets the server's reason in a toast.
 - **Why:**
   - **No layout library:** CSS columns are enough (`Photos.tsx:22`).
-  - **The lightbox's own focus trap:** Dialog's trap is tied to its card (`PhotoLightbox.tsx:39`).
+  - **The lightbox's own focus trap:** Dialog's trap is tied to its card (`PhotoLightbox.tsx:54`).
   - **No caption at upload:** that's a later edit feature (`usePhotoPicker.ts:6`).
   - **The rejection reason goes in the toast:** the picker is a button, so there's no field to show it on (`usePhotoPicker.ts:36`).
 

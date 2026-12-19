@@ -1,6 +1,7 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { TRANSITION } from '../../utils/motion'
 
 // The animated step swap shared by the modal wizards (WizardDialog → AddSpace,
 // and AddPlantDialog). Crossfades `children` on `currentKey` change and
@@ -11,7 +12,8 @@ import { useEffect, useRef, useState } from 'react'
 //   - a per-key height cache so a return visit (Back) resizes during the
 //     outgoing fade rather than growing under the incoming content.
 // Height, not framer `layout` (which scales/squishes the fading content).
-// Reduced-motion → instant. Onboarding has its own (fixed-height) transition.
+// Reduced motion keeps the fade and snaps the height (MotionConfig in App.tsx).
+// Onboarding has its own (fixed-height) transition.
 //
 // `animateHeight={false}` → crossfade only, no height animation: for steps
 // that own their own height/scroll (e.g. a search-results list that must stay
@@ -26,8 +28,6 @@ export type WizardTransitionProps = {
 export default function WizardTransition({ currentKey, children, animateHeight = true }: WizardTransitionProps) {
   const observerRef = useRef<ResizeObserver | null>(null)
   const heightsRef = useRef<Record<string | number, number>>({})
-  const shouldReduceMotion = useReducedMotion()
-  const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' as const }
   const [height, setHeight] = useState<number | null>(null)
 
   // Start animating toward the new key's cached height right away (during the
@@ -60,8 +60,8 @@ export default function WizardTransition({ currentKey, children, animateHeight =
           key={currentKey}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={transition}
+          exit={{ opacity: 0, transition: TRANSITION.standardExit }}
+          transition={TRANSITION.standard}
           className="flex-1 flex flex-col min-h-0"
         >
           {children}
@@ -71,15 +71,15 @@ export default function WizardTransition({ currentKey, children, animateHeight =
   }
 
   return (
-    <motion.div animate={{ height: height ?? 'auto' }} transition={transition} className="overflow-hidden">
+    <motion.div animate={{ height: height ?? 'auto' }} transition={TRANSITION.standard} className="overflow-hidden">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={currentKey}
           ref={measure}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={transition}
+          exit={{ opacity: 0, transition: TRANSITION.standardExit }}
+          transition={TRANSITION.standard}
           className="flex flex-col gap-4"
         >
           {children}

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -25,6 +25,7 @@ import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { useSpeciesSearch } from '../hooks/useSpecies'
 import type { OnboardingIntent } from '../types/user'
+import { MORPH_HOLD, MORPH_SETTLED, TRANSITION } from '../utils/motion'
 
 const STEP_TILE_PLACEHOLDERS = [1, 2, 3, 4]
 
@@ -62,7 +63,7 @@ export default function Welcome() {
   const navigate = useNavigate()
   const { user, updateUser, markOnboarded } = useAuth()
   const toast = useToast()
-  const shouldReduceMotion = useReducedMotion()
+  const shouldReduceMotion = useReducedMotionConfig()
 
   const intent = user?.onboarding_intent ?? null
   const intentConfig = getIntentConfig(intent)
@@ -157,7 +158,8 @@ export default function Welcome() {
     return <Navigate to={pathForStep(resumeStep(stepReached, intent))} replace />
   }
 
-  const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' as const }
+  // Under reduced motion the card morph snaps, so nothing waits for it.
+  const afterMorph = shouldReduceMotion ? 0 : MORPH_SETTLED
   const isWelcome = step === 0
 
   return (
@@ -173,7 +175,7 @@ export default function Welcome() {
             key="welcome"
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 1, transition: { duration: 0.85 } }}
+            exit={{ opacity: 1, transition: { duration: MORPH_HOLD } }}
             className="absolute inset-0 flex flex-col items-center justify-center w-full"
           >
             {renderStep()}
@@ -183,23 +185,20 @@ export default function Welcome() {
             key="wizard"
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 1, transition: { duration: 0.85 } }}
+            exit={{ opacity: 1, transition: { duration: MORPH_HOLD } }}
             className="absolute inset-0 flex flex-col items-center justify-center w-full"
           >
             <WizardCard>
               {/* Outer fade tracks the wizard ↔ welcome boundary: on first
                *  mount the wrapper fades in *after* the layoutId morph
-               *  (delay 0.8s). On Back, animate target flips to 0 and
+               *  (MORPH_SETTLED). On Back, animate target flips to 0 and
                *  content fades *before* the morph starts (delay 0). The
                *  inner AnimatePresence still handles step 1↔7 crossfades. */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut', delay: 0.8 }}
-                exit={{
-                  opacity: 0,
-                  transition: shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' },
-                }}
+                transition={{ ...TRANSITION.standard, delay: afterMorph }}
+                exit={{ opacity: 0, transition: TRANSITION.standardExit }}
                 className="flex-1 flex flex-col min-h-0"
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -207,8 +206,8 @@ export default function Welcome() {
                     key={step}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                    exit={{ opacity: 0, transition: TRANSITION.standardExit }}
+                    transition={TRANSITION.standard}
                     className="flex-1 flex flex-col min-h-0"
                   >
                     {renderStep()}

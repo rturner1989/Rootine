@@ -26,7 +26,7 @@ export default function Spinner({ size = 'md', className = '' }: SpinnerProps) {
     <div
       role="status"
       aria-label="Loading"
-      className={`${SIZE_CLASSES[size]} border-leaf border-t-transparent rounded-full animate-spin ${className}`}
+      className={`${SIZE_CLASSES[size]} border-leaf border-t-transparent rounded-full animate-spin motion-reduce:animate-none ${className}`}
     />
   )
 }

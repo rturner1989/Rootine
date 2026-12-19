@@ -1,18 +1,18 @@
 import type { Variants } from 'motion/react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Outlet, useLocation } from 'react-router-dom'
 import AuthMarketing from '../components/auth/AuthMarketing'
+import { INSTANT_EXIT, TRANSITION } from '../utils/motion'
 
+// The old form goes at once, then the new one fades in.
 const variants: Variants = {
   enter: { opacity: 0 },
-  center: { opacity: 1 },
-  exit: { opacity: 1, transition: { duration: 0 } },
+  center: { opacity: 1, transition: TRANSITION.large },
+  exit: { opacity: 1, transition: { duration: INSTANT_EXIT } },
 }
 
 export default function AuthLayout() {
   const location = useLocation()
-  const shouldReduceMotion = useReducedMotion()
-  const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.32, ease: [0.33, 1, 0.68, 1] as const }
 
   return (
     <div className="h-dvh grid grid-cols-2">
@@ -28,7 +28,6 @@ export default function AuthLayout() {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={transition}
             className="absolute inset-0 flex flex-col"
           >
             <Outlet />

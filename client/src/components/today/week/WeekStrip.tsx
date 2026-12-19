@@ -74,7 +74,7 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
             onClick={() => onSelectDate?.(day.date)}
             aria-pressed={isSelected}
             aria-label={accessibleParts.join(' · ')}
-            className={`${CHIP_FRAME_CLASSES} transition-all duration-150 ${
+            className={`${CHIP_FRAME_CLASSES} transition-all duration-quick ${
               isSelected
                 ? 'bg-mint border-leaf text-ink shadow-warm-md scale-[1.04]'
                 : 'bg-paper-deep border-paper-edge text-ink hover:bg-mint/40 hover:border-leaf hover:scale-[1.02]'

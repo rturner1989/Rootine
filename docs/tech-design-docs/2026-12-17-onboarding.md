@@ -49,16 +49,16 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **What:** The step comes from the URL, so a refresh stays on it and the browser's back button works. Next moves to the next step the intent doesn't skip, then sends `onboarding_step_reached` without waiting for it, but only when that step is further than the stored one; a failed save shows a toast. Back moves to the previous unskipped step and writes nothing. Steps 2–4 show a skeleton inside the wizard card until spaces have loaded.
 - **Resume:** `ProtectedRoute` sends an unfinished user to `resumeStep(onboarding_step_reached, intent)`, which moves past any step the intent skips. Opening the bare `/welcome` from outside the wizard does the same; moves inside the wizard carry `fromWizard` router state, so Back to Step 0 isn't bounced forward again.
 - **Why:**
-  - Signing back in lands on the saved step, as TICKET-045 and #40 planned (#170). The redirect sat only in `ProtectedRoute` at first, so a bare `/welcome` still showed Step 0 until #172 (`Welcome.tsx:155`).
-  - The value only moves forward, so stepping back to change an answer doesn't lose the furthest point to resume from (`Welcome.tsx:89`, #170).
+  - Signing back in lands on the saved step, as TICKET-045 and #40 planned (#170). The redirect sat only in `ProtectedRoute` at first, so a bare `/welcome` still showed Step 0 until #172 (`Welcome.tsx:156`).
+  - The value only moves forward, so stepping back to change an answer doesn't lose the furthest point to resume from (`Welcome.tsx:90`, #170).
   - Skips go through the same helpers in both directions, so Back never lands on a skipped step (`intentConfig.ts:101`, TICKET-045).
-  - The skeleton sits inside the card so the frame and progress strip hold still on a resumed step (`Welcome.tsx:37`, commit 7f9e012).
-  - The progress bars and the "Step N of M" label both count only the steps this intent shows: `sick_plant` reads "Step 4 of 5" (`StepProgress.tsx:15`, `OnboardingLayout.tsx:70`, #170).
+  - The skeleton sits inside the card so the frame and progress strip hold still on a resumed step (`Welcome.tsx:38`, commit 7f9e012).
+  - The progress bars and the "Step N of M" label both count only the steps this intent shows: `sick_plant` reads "Step 4 of 5" (`StepProgress.tsx:15`, `OnboardingLayout.tsx:69`, #170).
 
 ### 4.3 Step 0 → 1: the welcome morph
 
-- **What:** Step 0 is an editorial split with a Monstera portrait. Continue fades its copy out, morphs the card into the wizard card through a shared `layoutId="wizard-frame"`, then fades Step 1 in. Back runs the same sequence in reverse. Reduced motion turns every phase off.
-- **Why:** Both ends carry the same transition so forwards and backwards stay symmetric. Both branches stay mounted during the morph so Framer can measure where it started (`WizardCard.tsx:10`, `Welcome.tsx:165`, #46). The portrait's licence and visible attribution are still open (memory: project_onboarding_unsplash_asset).
+- **What:** Step 0 is an editorial split with a Monstera portrait. Continue fades its copy out, morphs the card into the wizard card through a shared `layoutId="wizard-frame"`, then fades Step 1 in. Back runs the same sequence in reverse. Under reduced motion the morph and every slide snap (the app-wide `MotionConfig`), and the fades stay.
+- **Why:** Both ends carry the same transition so forwards and backwards stay symmetric. Both branches stay mounted during the morph so Framer can measure where it started (`utils/motion.ts:41`, `Welcome.tsx:167`, #46). The portrait's licence and visible attribution are still open (memory: project_onboarding_unsplash_asset).
 
 ### 4.4 Step 1: intent
 
@@ -76,7 +76,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - Unselecting archives rather than deletes, so re-selecting brings back the same space (commit 37f0ba5).
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
-  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:120`).
+  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:128`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:44`).
   - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).

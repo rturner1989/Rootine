@@ -1,8 +1,16 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { CSSProperties } from 'react'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from './Action'
+
+const TOAST_MOTION = {
+  initial: { opacity: 0, x: 60 },
+  animate: { opacity: 1, x: 0, y: 0 },
+  exit: { opacity: 0, y: 24, transition: TRANSITION.largeExit },
+  transition: TRANSITION.large,
+}
 
 const KIND_STYLES = {
   success: {
@@ -173,29 +181,14 @@ export type ToastContainerProps = {
 }
 
 export default function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
-  const shouldReduceMotion = useReducedMotion()
-
-  const motionProps = shouldReduceMotion
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        exit: { opacity: 0 },
-        transition: { duration: 0.15 },
-      }
-    : {
-        initial: { opacity: 0, x: 60 },
-        animate: { opacity: 1, x: 0, y: 0 },
-        exit: { opacity: 0, y: 24 },
-        transition: { duration: 0.28, ease: 'easeOut' as const },
-      }
-
+  const toastMotion = useReducedMotionConfig() ? fadeOnly(TOAST_MOTION) : TOAST_MOTION
   return (
     <div className="fixed right-4 bottom-4 z-50 flex flex-col gap-2.5 items-end pointer-events-none">
       <AnimatePresence>
         {toasts.map((toastItem) => {
           const styles = KIND_STYLES[toastItem.kind] ?? KIND_STYLES.info
           return (
-            <motion.div key={toastItem.id} layout className="pointer-events-auto w-[360px]" {...motionProps}>
+            <motion.div key={toastItem.id} layout className="pointer-events-auto w-[360px]" {...toastMotion}>
               <Toast
                 id={toastItem.id}
                 kind={toastItem.kind}

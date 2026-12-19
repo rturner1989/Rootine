@@ -41,6 +41,7 @@ export default function AchievementsListener() {
       toast.success({
         title: 'Achievement unlocked',
         meta: `${achievement.emoji} ${achievement.label}`,
+        // biome-ignore lint/plugin: how long the toast stays up, in ms: data, not a motion timing
         duration: 6000,
       })
     } else {
