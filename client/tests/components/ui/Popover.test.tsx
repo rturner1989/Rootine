@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef, useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PopoverPlacement } from '../../../src/components/ui/Popover'
 import Popover from '../../../src/components/ui/Popover'
 
 function Harness({ modal = true, startOpen = true }) {
@@ -77,6 +78,71 @@ describe('Popover', () => {
       render(<Harness modal />)
       fireEvent.click(screen.getByRole('button', { name: 'External close' }))
       await waitFor(() => expect(screen.getByRole('button', { name: 'Trigger' })).toHaveFocus())
+    })
+  })
+
+  describe('portal placement stays in the viewport', () => {
+    const PANEL = { width: 320, height: 480 }
+
+    beforeEach(() => {
+      vi.stubGlobal('innerWidth', 1280)
+      vi.stubGlobal('innerHeight', 778)
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(PANEL.width)
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(PANEL.height)
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    function anchorAt(top: number, left: number) {
+      return { top, bottom: top + 60, left, right: left + 100, width: 100, height: 60, x: left, y: top } as DOMRect
+    }
+
+    function PortalHarness({ placement, rect }: { placement: PopoverPlacement; rect: DOMRect }) {
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <div>
+          <button
+            type="button"
+            ref={(node) => {
+              anchorRef.current = node
+              if (node) node.getBoundingClientRect = () => rect
+            }}
+          >
+            Day
+          </button>
+          <Popover open onClose={() => {}} anchorRef={anchorRef} portal placement={placement} label="Day detail">
+            <p>Entries</p>
+          </Popover>
+        </div>
+      )
+    }
+
+    function panelStyle() {
+      return screen.getByRole('dialog', { name: 'Day detail' }).style
+    }
+
+    it('keeps the preferred side when the panel fits there', () => {
+      render(<PortalHarness placement="bottom-left" rect={anchorAt(100, 200)} />)
+      expect(panelStyle().top).toBe('166px')
+      expect(panelStyle().left).toBe('200px')
+    })
+
+    it('flips below the anchor when there is no room above', () => {
+      render(<PortalHarness placement="top-left" rect={anchorAt(200, 200)} />)
+      expect(panelStyle().top).toBe('266px')
+    })
+
+    it('shifts down to the viewport margin when neither side fits', () => {
+      render(<PortalHarness placement="top-left" rect={anchorAt(440, 200)} />)
+      expect(panelStyle().top).toBe('8px')
+    })
+
+    it('shifts left when a left-aligned panel would run off the right edge', () => {
+      render(<PortalHarness placement="bottom-left" rect={anchorAt(100, 1100)} />)
+      expect(panelStyle().left).toBe(`${1280 - 8 - PANEL.width}px`)
     })
   })
 })
