@@ -40,7 +40,7 @@ export default function SearchInput({
 
   return (
     <div
-      className={`flex items-center gap-2 transition-colors focus-within:ring-2 focus-within:ring-inset focus-within:ring-emerald/40 h-9 px-3 bg-paper-deep rounded-full ${className}`}
+      className={`flex items-center gap-2 transition-colors focus-within:ring-2 focus-within:ring-inset focus-within:ring-emerald h-9 px-3 bg-paper-deep rounded-full ${className}`}
     >
       <label htmlFor={inputId} className="flex-1 min-w-0 flex items-center gap-2 cursor-text">
         <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" className="shrink-0 w-3 h-3 text-emerald" />

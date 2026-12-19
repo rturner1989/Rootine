@@ -22,17 +22,29 @@ const VARIANT_CLASSES = {
 
 export type ActionVariant = keyof typeof VARIANT_CLASSES
 
-// Matches the form primitives' inset emerald glow so tabbing across a
-// form doesn't swap between inward + outward rings mid-step.
-const FOCUS_VISIBLE =
-  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald/15'
+// Keyboard focus is a solid 2px ring drawn inside the edge, so an
+// overflow-hidden parent can't clip it. WCAG 1.4.11 wants 3:1 against what
+// it sits on, which is the control's own fill:
+//   emerald  on paper, mint and the light tints (4.2:1 or better)
+//   paper    on the dark fills (4.4:1 or better), set 2px in behind a band of
+//            the fill colour: a paper ring at the very edge would merge with
+//            the paper page and just make the button look smaller.
+const FOCUS_VISIBLE = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset'
+const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
+const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
+const FOCUS_BY_VARIANT: Partial<Record<ActionVariant, string>> = {
+  primary: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  danger: `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
+  'cta-card': `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
+}
 
 const BUTTON_RESET = 'cursor-pointer'
 const LINK_RESET = 'no-underline'
 
 function compose(variant: ActionVariant, elementReset: string, userClassName: string): string {
   const variantClasses = VARIANT_CLASSES[variant] ?? ''
-  return [variantClasses, elementReset, FOCUS_VISIBLE, userClassName].filter(Boolean).join(' ')
+  const focusColour = FOCUS_BY_VARIANT[variant] ?? FOCUS_ON_LIGHT
+  return [variantClasses, elementReset, FOCUS_VISIBLE, focusColour, userClassName].filter(Boolean).join(' ')
 }
 
 type ActionBaseProps = {

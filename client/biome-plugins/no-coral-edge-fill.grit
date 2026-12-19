@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $classes where {
+  $classes <: r"(?s).*\b(?:border|ring|outline)-coral(?:[^-\w/].*)?",
+  register_diagnostic(span=$classes, message="coral is a fill (2.7:1 on paper); a border or ring that carries meaning uses coral-edge", severity="error")
+}

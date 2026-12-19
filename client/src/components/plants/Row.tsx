@@ -6,9 +6,9 @@ import Action from '../ui/Action'
 import Avatar from './Avatar'
 
 const MOOD_VARIANT = {
-  thriving: 'ring-leaf text-leaf mood-breathe',
-  thirsty: 'ring-sunshine text-sunshine-deep mood-breathe',
-  wilting: 'ring-coral text-coral-deep mood-pulse',
+  thriving: 'ring-leaf-deep text-leaf mood-breathe',
+  thirsty: 'ring-sunshine-deep text-sunshine-deep mood-breathe',
+  wilting: 'ring-coral-edge text-coral-deep mood-pulse',
 } as const
 
 type Mood = keyof typeof MOOD_VARIANT
@@ -80,7 +80,7 @@ export default function Row({ plant }: RowProps) {
     >
       <span
         className={`relative w-10 h-10 rounded-full overflow-hidden ${
-          urgent ? 'ring-2 ring-coral shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
+          urgent ? 'ring-2 ring-coral-edge shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
         }`}
       >
         <Avatar imageUrl={plant.species?.image_url} size="sm" shape="circle" />

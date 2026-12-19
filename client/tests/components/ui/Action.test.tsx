@@ -196,6 +196,18 @@ describe('Action', () => {
       expect(button.className).toContain('focus-visible:ring')
     })
 
+    it('draws the focus ring solid, in a colour that contrasts with the fill', () => {
+      render(
+        <>
+          <Action variant="primary">Save</Action>
+          <Action variant="secondary">Cancel</Action>
+        </>,
+      )
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('focus-visible:ring-paper')
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('focus-visible:ring-emerald')
+      expect(screen.getByRole('button', { name: 'Cancel' }).className).not.toMatch(/focus-visible:ring-emerald\//)
+    })
+
     it('variant="unstyled" skips the default disabled:opacity-60 so consumers can style "disabled" themselves', () => {
       render(
         <Action variant="unstyled" disabled>

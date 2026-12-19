@@ -140,7 +140,7 @@ export default function RoomsView({
             key={space.id}
             id={`space-${space.id}`}
             tabIndex={-1}
-            className="relative rounded-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40"
+            className="relative rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald"
           >
             <RoomCard
               spaceId={space.id}

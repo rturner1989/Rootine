@@ -1,7 +1,7 @@
 import { useToday } from '../../../hooks/useToday'
 import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
-import { DOT_FILL } from '../../../utils/careDots'
+import { DOT_EDGE, DOT_FILL } from '../../../utils/careDots'
 import Action from '../../ui/Action'
 import Skeleton from '../../ui/Skeleton'
 import WeatherIcon from '../WeatherIcon'
@@ -96,13 +96,13 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
             <span className="flex items-center gap-1 min-h-[10px]" aria-hidden="true">
               {counts.water > 0 ? (
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold">
-                  <span className={`w-1.5 h-1.5 rounded-full ${DOT_FILL.water}`} />
+                  <span className={`w-2 h-2 rounded-full border ${DOT_FILL.water} ${DOT_EDGE.water}`} />
                   {counts.water}
                 </span>
               ) : null}
               {counts.feed > 0 ? (
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold">
-                  <span className={`w-1.5 h-1.5 rounded-full ${DOT_FILL.feed}`} />
+                  <span className={`w-2 h-2 rounded-full border ${DOT_FILL.feed} ${DOT_EDGE.feed}`} />
                   {counts.feed}
                 </span>
               ) : null}

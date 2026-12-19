@@ -12,6 +12,7 @@
     "./biome-plugins/no-loading-text.grit",
     "./biome-plugins/query-keys-registry.grit",
     "./biome-plugins/no-fill-colour-text.grit",
+    "./biome-plugins/no-coral-edge-fill.grit",
     "./biome-plugins/action-icon.grit",
     "./biome-plugins/no-literal-inline-style.grit",
     "./biome-plugins/glyph-scale.grit",

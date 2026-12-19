@@ -172,7 +172,7 @@ export default function ActionWheel({
           <motion.button
             type="button"
             aria-label="Close action wheel"
-            className="absolute inset-0 bg-ink/30 backdrop-blur-light cursor-default focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40 focus-visible:ring-inset"
+            className="absolute inset-0 bg-ink/30 backdrop-blur-light cursor-default focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-forest focus-visible:ring-inset"
             onClick={() => onOpenChange?.(false)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

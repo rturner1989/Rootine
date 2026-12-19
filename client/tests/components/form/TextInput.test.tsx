@@ -97,6 +97,15 @@ describe('TextInput', () => {
   })
 
   describe('error state', () => {
+    // The border carries both the error and focus at 3:1 or better; the glow
+    // ring is decoration.
+    it('draws the invalid border in coral-edge, deepening on focus', () => {
+      render(<TextInput label="Email" type="email" error="has already been taken" />)
+      const input = screen.getByLabelText(/email/i)
+      expect(input).toHaveClass('border-coral-edge')
+      expect(input).toHaveClass('focus:border-coral-deep')
+    })
+
     it('renders the error message when error is a non-empty string', () => {
       render(<TextInput label="Email" type="email" error="has already been taken" />)
       expect(screen.getByText('has already been taken')).toBeInTheDocument()

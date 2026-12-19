@@ -68,7 +68,7 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Source paths: `api/app/`, `client/src/`. User-visible: `client/src/{components,pages,layouts}/`, `client/src/globals.css`, user-facing copy (including `api/config/locales/`).
 - Screenshots: the `pr-screenshots` skill, images on the `pr-assets` branch.
 - Design checks (`/review-ticket` spec compliance; desktop-only, so no mobile layout checks):
-  - Colours, gradients and shadows come from the `@theme` tokens in `client/src/globals.css`; a new hand-picked hex in a component is a finding. Text uses the AA-safe `coral-deep` / `sunshine-deep`, never the fills ("Enforced by tooling").
+  - Colours, gradients and shadows come from the `@theme` tokens in `client/src/globals.css`; a new hand-picked hex in a component is a finding. Text uses the AA-safe `coral-deep` / `sunshine-deep`, never the fills; a border, ring or dot that carries meaning uses an edge colour ("Colour contrast", "Enforced by tooling").
   - Type: Plus Jakarta Sans (`font-sans`) for UI; Fraunces (`font-display`, italic) only through `Heading`'s display and panel variants, with `text-gradient-display` on the `<em>`. Eyebrows use `eyebrow-label` ("CSS").
   - Naming: the plants-by-room page is the House, never "Garden" ("Garden" is only the `garden_bed` space-type label).
   - Icons: FA for chrome, emoji for identity, 💧/🌱 for care; glyphs on the `w-2.5/3/4/5` scale; icon-only buttons are `ActionIcon` ("Icon source", "Icon-only buttons").
@@ -483,6 +483,23 @@ Naming: kebab-case, scoped prefix where it helps. `@utility` owns the visual tre
 
 Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) — NotificationItem nav-row labels, Preheading auth/marketing dot-eyebrows — stay inline. The utility owns the canonical 0.14em tracking only.
 
+### Colour contrast — fills, text and edges
+
+WCAG AA: 4.5:1 for text, 3:1 for a border, ring, dot or focus indicator that carries meaning (1.4.11). The brand colours are fills and keep their look; where contrast is required, a darker sibling takes over. Ratios are on paper (`globals.css` comments carry the rest).
+
+| Fill | Text and icons | Border, ring, dot edge |
+|---|---|---|
+| `coral` (2.7:1) | `coral-deep` (5.6:1), `on-coral` on a coral fill | `coral-edge` #d95b34 (3.6:1; 3.3:1 on paper-deep and mint) |
+| `sunshine` (1.6:1) | `sunshine-deep` #865810 (5.8:1; 4.7:1 on sunshine/30 over paper-deep) | `sunshine-deep` |
+| `water` (2.2:1) | — | `water-edge` #3a8ba6 (3.7:1; 3.3:1 on mint) |
+| `leaf` (2.2:1) | `leaf-deep` under white text (4.7:1) | `leaf-deep` (4.4:1) |
+| `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
+
+- **Edge where the colour is the only signal.** The invalid-field border, the mood rings (wilting, thirsty, thriving) and overdue avatar rings, the unread notification ring, outline Badge borders and the care dots on the journal month grid and Today's week strip take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
+- **Care dots** (`utils/careDots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
+- **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that sets its own dark fill adds the same (`focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-<fill>`), as the selected filter chips do. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+
 ### Motion — tokens, never literal timings
 
 Every transition takes its duration and easing from one vocabulary, defined twice: `--transition-duration-*` and `--ease-*` in `globals.css` `@theme` for CSS, `utils/motion.ts` (seconds) for Motion. `tests/utils/motion.test.ts` fails if they drift.
@@ -654,6 +671,8 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 ```
 
 **No primitive for the field type yet? Build it in `components/form/`.** Don't hand-roll at the consumer. The "two-or-more" extraction rule still applies — first consumer ships a thin component encoding the same label/error/focus-ring shape as TextInput.
+
+**The border carries focus; the glow is decoration.** A field's 1.5px border is `control-edge` at rest and `emerald` when focused (`coral-edge` → `coral-deep` when invalid), each 3:1 or better on paper. The translucent `focus:ring-emerald/15` glow is 1.2:1, so it can sit on top but never be the only change: a control without a border (`SearchInput`) takes a solid `ring-emerald` instead.
 
 **Focus rings use `focus:ring-inset`.** A 4px outer ring gets clipped by `overflow-hidden` containers (Dialog, scrollable Card.Body). Inset variant lives inside the input border, always visible. One exception: a segment of `SegmentedControl` takes a 2px outset `ring-emerald` that sits in the track's 3px padding, because an inset ring paints under the active pill and vanishes on the selected segment.
 
@@ -871,6 +890,7 @@ keeps coming back in review.
 | No literal `queryKey` arrays outside `queryKeys.ts`, including inside a ternary or other expression (`queryKey: cond ? [...] : …`, a QueryClient method's first argument) | GritQL `query-keys-registry` |
 | No `sm:` / `md:` / `lg:` / `min:` (or their `max-` / `min-` forms) breakpoint prefixes in class strings; `desktop:`, `xl:` and `2xl:` are fine | GritQL `no-phone-breakpoints` |
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
+| No bare `border-coral` / `ring-coral` / `outline-coral` (2.7:1 on paper; a meaningful edge uses `coral-edge`; a tint like `ring-coral/20` passes) | GritQL `no-coral-edge-fill` |
 | Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |

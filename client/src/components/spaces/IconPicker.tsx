@@ -16,6 +16,12 @@ type IconPickerProps = {
 // on the visual swatch is driven by the input's focus state via Tailwind's
 // `has-[…]` modifier. Each instance gets its own radio-group name (useId)
 // so two pickers can coexist without grouping into each other.
+// Focus is an inset ring, which Card.Body's scroll can't clip. The checked
+// swatch already wears a 2px emerald ring, so focus is thicker and forest,
+// which reads as a change on the checked swatch too.
+const SWATCH_FOCUS =
+  'has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-inset has-[input:focus-visible]:ring-forest'
+
 export default function IconPicker({ value, onChange }: IconPickerProps) {
   const groupName = useId()
   return (
@@ -28,7 +34,7 @@ export default function IconPicker({ value, onChange }: IconPickerProps) {
             <label
               key={option.slug}
               aria-label={option.label}
-              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-shadow cursor-pointer has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-emerald/30 ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-shadow cursor-pointer ${SWATCH_FOCUS} ${
                 checked
                   ? 'bg-mint text-emerald shadow-warm-sm ring-2 ring-inset ring-emerald'
                   : 'bg-paper-deep text-ink-soft hover:bg-mint/60'

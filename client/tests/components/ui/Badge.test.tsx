@@ -57,7 +57,8 @@ describe('Badge', () => {
       )
       const badge = screen.getByText('Alert')
       expect(badge).toHaveClass('border')
-      expect(badge).toHaveClass('border-coral')
+      // The border marks the badge's edge, so it takes coral-edge (3:1 on paper).
+      expect(badge).toHaveClass('border-coral-edge')
       // Text uses coral-deep (not coral) to meet WCAG AA contrast on white.
       expect(badge).toHaveClass('text-coral-deep')
     })

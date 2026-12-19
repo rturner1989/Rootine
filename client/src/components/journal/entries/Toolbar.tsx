@@ -8,7 +8,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { DOT_KINDS } from '../../../utils/calendarGrid'
-import { DOT_FILL, DOT_LABEL } from '../../../utils/careDots'
+import { DOT_LABEL, dotClass } from '../../../utils/careDots'
 import SegmentedControl, { type SegmentedControlOption } from '../../form/SegmentedControl'
 import Action from '../../ui/Action'
 import ActionIcon from '../../ui/ActionIcon'
@@ -29,7 +29,7 @@ function renderLegend() {
     <ul aria-hidden="true" className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {DOT_KINDS.map((kind) => (
         <li key={kind} className="eyebrow-label flex items-center gap-1.5 text-ink-softer">
-          <span className={`h-2 w-2 rounded-full ${DOT_FILL[kind]}`} />
+          <span className={dotClass({ kind, variant: 'logged' })} />
           {DOT_LABEL[kind]}
         </li>
       ))}

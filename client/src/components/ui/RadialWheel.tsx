@@ -200,7 +200,7 @@ function Spoke({
               }
             : { duration, delay, ease: EASE.enter }
         }
-        className={`pointer-events-auto rounded-full flex flex-col items-center justify-center gap-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald/40 ${spokeStateClass({ isDisabled, isTapped })}`}
+        className={`pointer-events-auto rounded-full flex flex-col items-center justify-center gap-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-paper ${spokeStateClass({ isDisabled, isTapped })}`}
         style={{
           width: dimensions.spoke,
           height: dimensions.spoke,
