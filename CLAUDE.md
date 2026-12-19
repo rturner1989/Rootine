@@ -384,6 +384,14 @@ dependency. Decided 2026-12-17.
 - **If identity breaks, check the file compiled.** The compiler skips, silently, a component that
   breaks the Rules of React (mutating props, reading refs in render), and then its identities
   are new every render. Fix the violation; don't paper over it with `useMemo`.
+- **Render reads only props, state, context and hook results.** No module-level `let`, cache or
+  storage (`sessionStorage`, `localStorage`) read during render. The compiler memoises each
+  expression on the props and state it can see and can't detect the impurity, so it keeps
+  returning the old value after the hidden source changes. House once read its view from a
+  sessionStorage cache in render; with List stored, the Rooms toggle did nothing until a
+  refresh, because the read was memoised on `?view=` alone. Read storage once in a lazy
+  `useState` initialiser or an effect, or put the value in the URL or state and let that drive
+  the render.
 - **Splitting a context is design, not memoisation.** `SearchContext` serves actions and state
   as two contexts (`context/SearchContext.tsx:80`, `:93`) so action-only consumers skip query
   changes. Keep that.
