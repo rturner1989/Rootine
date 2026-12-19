@@ -63,7 +63,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:**
   - **Dots per day show which kinds happened, not how many.** Logged beats scheduled for the same kind, and overdue beats scheduled. Achievement and acquisition share one milestone dot.
   - **The overdue trail:** a coral band runs from the missed day up to today, and today carries an "N overdue" badge.
-  - **Clicking a day** opens that day's details in an anchored popover.
+  - **Clicking a day** opens that day's details in an anchored popover. It opens toward the viewport centre, and `Popover`'s portal mode then flips it to the other side of the day or shifts it inside an 8px margin once its size is known, re-measuring as the day's entries load, so a lower-row day in a short window keeps its header on screen.
   - **Week view** lists each day's entries and due care.
   - **Week view and day details load the whole window.** `useJournalWindow` walks `useJournal`'s pages until `next_cursor` runs out, and reports loading until then (PR #126).
 - **Why:**

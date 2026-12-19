@@ -5,6 +5,6 @@ or {
   JsxString(),
   JsTemplateChunkElement()
 } as $classes where {
-  $classes <: r"(?s)(?:.*[\s\"'`:])?(?:max-|min-)?(?:sm|md|lg):[^\s\"'`].*",
-  register_diagnostic(span=$classes, message="Phone breakpoint: the app is desktop-only, so write the base class (desktop:, xl: and 2xl: are fine; CLAUDE.md Desktop-only)", severity="error")
+  $classes <: r"(?s)(?:.*[\s\"'`:])?(?:max-|min-)?(?:sm|md|lg|min):[^\s\"'`].*",
+  register_diagnostic(span=$classes, message="Phone breakpoint: the app is desktop-only, so write the base class. min: comes from --breakpoint-min, the width below which MinWidthNotice replaces the app, so no class needs it (desktop:, xl: and 2xl: are fine; CLAUDE.md Desktop-only)", severity="error")
 }

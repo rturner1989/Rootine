@@ -81,7 +81,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:50`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:18`).
   - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:21`, #165).
   - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard query is invalidated, because its cached tasks and dots belong to yesterday (`Today.tsx:67`, `:75`, #165).
-  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:90`, `:114`). The footer hint reads "click a row to log care" (`WeekCard.tsx:76`).
+  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:90`, `:114`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:76`).
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
   - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:22`). `DayRituals` draws `Skeleton.Rows` while loading (`DayRituals.tsx:48`); on Today the page skeleton covers the first load and a picked day holds the previous rituals (§4.8), so that branch rarely shows.
 - **Why:**
@@ -147,7 +147,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.1 Tasks and dots are cumulative
 
 - **What:** `User#tasks_on(date)` returns every water and feed whose next due date is on or before `date`. `tasks_by_day` counts the same thing for each of the next seven days, so an overdue plant adds to every day until it's cared for.
-- **Why:** So the dots match the ritual count for that day exactly (`dashboard_controller.rb:37`, PR #50). Overdue care is outstanding now; the journal calendar puts it on today for the same reason (scheduling doc §5.8).
+- **Why:** So the dots match the ritual count for that day exactly: both count through `Plant#water_due_on?` / `#feed_due_on?` (`plant.rb`, `dashboard_controller.rb:37`, PR #50). Overdue care is outstanding now; the journal calendar puts it on today for the same reason (scheduling doc §5.8).
 
 ### 5.2 Rituals are a payload the model builds
 

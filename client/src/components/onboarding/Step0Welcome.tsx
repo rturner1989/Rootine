@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { motion, useReducedMotionConfig } from 'motion/react'
 import { MORPH, MORPH_SETTLED, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
@@ -17,32 +17,44 @@ type Step0WelcomeProps = {
 // Children mirror their entry/exit so the welcome ↔ wizard transition
 // reverses cleanly on Back. Entry delays line up with the layoutId morph
 // settling: the card finishes shrinking back into place, then image, text
-// and caption fade in a beat apart.
-const textVariants = {
-  initial: { x: -40, opacity: 0 },
-  animate: { x: 0, opacity: 1, transition: { ...TRANSITION.large, delay: MORPH_SETTLED } },
-  exit: { x: -40, opacity: 0, transition: TRANSITION.largeExit },
+// and caption fade in a beat apart. Reduced motion has no morph to wait
+// for, so everything shows at once.
+const AFTER_MORPH = { text: MORPH_SETTLED, image: MORPH_SETTLED - 0.05, caption: MORPH_SETTLED + 0.1 }
+const AT_ONCE = { text: 0, image: 0, caption: 0 }
+
+function textVariants(delay: number) {
+  return {
+    initial: { x: -40, opacity: 0 },
+    animate: { x: 0, opacity: 1, transition: { ...TRANSITION.large, delay } },
+    exit: { x: -40, opacity: 0, transition: TRANSITION.largeExit },
+  }
 }
 
-const imageVariants = {
-  initial: { opacity: 0, scale: 0.9 },
-  animate: { opacity: 1, scale: 1, transition: { ...TRANSITION.large, delay: MORPH_SETTLED - 0.05 } },
-  exit: { opacity: 0, scale: 0.9, transition: TRANSITION.largeExit },
+function imageVariants(delay: number) {
+  return {
+    initial: { opacity: 0, scale: 0.9 },
+    animate: { opacity: 1, scale: 1, transition: { ...TRANSITION.large, delay } },
+    exit: { opacity: 0, scale: 0.9, transition: TRANSITION.largeExit },
+  }
 }
 
-const captionVariants = {
-  initial: { opacity: 0, y: -8 },
-  animate: { opacity: 1, y: 0, transition: { ...TRANSITION.large, delay: MORPH_SETTLED + 0.1 } },
-  exit: { opacity: 0, y: -8, transition: TRANSITION.largeExit },
+function captionVariants(delay: number) {
+  return {
+    initial: { opacity: 0, y: -8 },
+    animate: { opacity: 1, y: 0, transition: { ...TRANSITION.large, delay } },
+    exit: { opacity: 0, y: -8, transition: TRANSITION.largeExit },
+  }
 }
 
 export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
+  const entryDelay = useReducedMotionConfig() ? AT_ONCE : AFTER_MORPH
+
   return (
     <section
       aria-labelledby="welcome-heading"
       className="flex-1 grid grid-cols-2 items-center gap-16 max-w-[1100px] w-full mx-auto py-12"
     >
-      <motion.div variants={textVariants} initial="initial" animate="animate" exit="exit">
+      <motion.div variants={textVariants(entryDelay.text)} initial="initial" animate="animate" exit="exit">
         <Preheading className="mb-4">Begin here</Preheading>
 
         <Heading id="welcome-heading" variant="display-xl" className="text-ink mb-5">
@@ -75,7 +87,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
             src={PORTRAIT_URL}
             alt=""
             className="w-full h-full object-contain"
-            variants={imageVariants}
+            variants={imageVariants(entryDelay.image)}
             initial="initial"
             animate="animate"
             exit="exit"
@@ -83,7 +95,7 @@ export default function Step0Welcome({ onNext }: Step0WelcomeProps) {
         </MotionCard>
 
         <motion.figcaption
-          variants={captionVariants}
+          variants={captionVariants(entryDelay.caption)}
           initial="initial"
           animate="animate"
           exit="exit"

@@ -1,9 +1,18 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { EmptyStateTone } from '../../../src/components/ui/EmptyState'
 import EmptyState from '../../../src/components/ui/EmptyState'
 
 describe('EmptyState', () => {
+  it('renders a single action without a missing-key warning', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<EmptyState title="Start your jungle" actions={<button type="button">Get started</button>} />)
+
+    expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument()
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
   describe('slot rendering (defaults to card variant)', () => {
     it('renders only the description when other slots are omitted', () => {
       render(<EmptyState description="No species found." />)

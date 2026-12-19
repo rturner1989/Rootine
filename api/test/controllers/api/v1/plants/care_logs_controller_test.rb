@@ -96,20 +96,78 @@ class Api::V1::Plants::CareLogsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test 'create rejects a future performed_at with a field error and leaves the plant alone' do
-    assert_care_log_rejected(1.day.from_now)
+  test 'create rejects a future performed_on with a field error and leaves the plant alone' do
+    assert_care_log_rejected(Date.current + 1.day)
   end
 
-  test 'create rejects a performed_at more than 12 months ago with a field error and leaves the plant alone' do
-    assert_care_log_rejected(13.months.ago)
+  test 'create rejects a performed_on more than 12 months ago with a field error and leaves the plant alone' do
+    assert_care_log_rejected(13.months.ago.to_date)
   end
 
-  private def assert_care_log_rejected(performed_at)
+  test 'create ignores a client-sent performed_at and stamps the server time' do
+    freeze_time do
+      post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+        params: { care_log: { care_type: CareLog::WATERING, performed_at: 2.hours.from_now.iso8601 } }, as: :json
+
+      assert_response :created
+      assert_equal Time.current, CareLog.find(response.parsed_body['id']).performed_at
+    end
+  end
+
+  test 'create with performed_on today stamps the server time in the user zone, whatever the UTC date' do
+    @user.update!(timezone: 'Pacific/Kiritimati')
+
+    travel_to Time.utc(2026, 5, 1, 12) do
+      post_performed_on('2026-05-02')
+
+      assert_response :created
+      assert_equal Time.current, CareLog.find(response.parsed_body['id']).performed_at
+    end
+  end
+
+  test 'create with an earlier performed_on lands at noon that day in the user zone' do
+    @user.update!(timezone: 'Pacific/Kiritimati')
+
+    travel_to Time.utc(2026, 5, 1, 12) do
+      post_performed_on('2026-04-28')
+
+      assert_response :created
+      expected = ActiveSupport::TimeZone['Pacific/Kiritimati'].local(2026, 4, 28, 12)
+      assert_equal expected, CareLog.find(response.parsed_body['id']).performed_at
+    end
+  end
+
+  test 'create rejects a performed_on after today in the user zone' do
+    @user.update!(timezone: 'Pacific/Kiritimati')
+
+    travel_to Time.utc(2026, 5, 1, 12) do
+      assert_no_difference('CareLog.count') { post_performed_on('2026-05-03') }
+
+      assert_response :unprocessable_content
+      assert response.parsed_body['errors']['performed_at'].present?
+    end
+  end
+
+  test 'create rejects a performed_on that is not a date, whatever its JSON type' do
+    ['someday', 5, true].each do |value|
+      assert_no_difference('CareLog.count') { post_performed_on(value) }
+
+      assert_response :unprocessable_content
+      assert response.parsed_body['errors']['performed_on'].present?, "expected a field error for #{value.inspect}"
+    end
+  end
+
+  private def post_performed_on(day)
+    post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+      params: { care_log: { care_type: CareLog::WATERING, performed_on: day } }, as: :json
+  end
+
+  private def assert_care_log_rejected(performed_on)
     anchor = @plant.last_watered_at
 
     assert_no_difference('CareLog.count') do
       post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
-        params: { care_log: { care_type: CareLog::WATERING, performed_at: performed_at.iso8601 } }, as: :json
+        params: { care_log: { care_type: CareLog::WATERING, performed_on: performed_on.iso8601 } }, as: :json
     end
 
     assert_response :unprocessable_content

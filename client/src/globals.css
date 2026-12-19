@@ -95,6 +95,9 @@
   --color-sky-deep: #2c6a94;
   --color-frost: #dfe7f5;
   --color-frost-deep: #3a4a74;
+
+  /* Scrim: the dim behind a centred dialog (ink at 25%). */
+  --color-scrim: rgba(10, 29, 14, 0.25);
   /* `--color-heat` reserved for Phase 2 weather features (skip-rain,
    * heatwave alerts). No canonical hex yet — don't invent one; the
    * ticket that lands heat tokens will pick it from the v2 palette. */
@@ -106,6 +109,9 @@
   /* `desktop` (1200px) is the sidebar's rail↔full split, from mockup 26.
    * Tailwind's xl (1280) would leave the rail on 80px too many laptops. */
   --breakpoint-desktop: 75rem;
+  /* `min` (1024px) is the narrowest supported window: below it the app steps
+   * aside for MinWidthNotice (the `max-min` rule further down). */
+  --breakpoint-min: 64rem;
 
   /* Motion: the only durations and easings transitions use. utils/motion.ts
    * holds the same values in seconds for Motion, and motion.test.ts fails if
@@ -134,8 +140,7 @@
   --radius-full: 999px; /* pills, circles */
   /* RETIRED — DO NOT REINTRODUCE. Banned per spec §5 (too soft for the
    * v2 paper aesthetic). Use radius-lg (20px) for any surface that
-   * previously used xl/2xl. Bottom-sheet 24/28px lips stay hardcoded
-   * inline at the dialog site until they earn a `--radius-sheet` token. */
+   * previously used xl/2xl. */
   /* --radius-xl: 22px; */
   /* --radius-2xl: 28px; */
   /* --radius-3xl: 37px; */
@@ -277,22 +282,25 @@ body {
   flex-direction: column;
 }
 
-/* Below the 1024px minimum the app steps aside for MinWidthNotice. Pure
- * CSS, so resizing back past 1024px restores the app without a reload, and
- * desktop pays nothing for it. Hiding the app (rather than covering it)
- * keeps it out of the tab order and the accessibility tree too; portalled
- * surfaces like dialogs and toasts live outside #root, hence the body rule. */
+/* Below the 1024px minimum (--breakpoint-min) the app steps aside for
+ * MinWidthNotice. Pure CSS, so resizing back past 1024px restores the app
+ * without a reload, and desktop pays nothing for it. Hiding the app
+ * (rather than covering it) keeps it out of the tab order and the
+ * accessibility tree too; portalled surfaces like dialogs and toasts live
+ * outside #root, hence the body rule. */
 .min-width-notice {
   display: none;
 }
 
-@media (max-width: 1023px) {
-  .min-width-notice {
+.min-width-notice {
+  @variant max-min {
     display: flex;
   }
+}
 
-  #root > :not(.min-width-notice),
-  body > :not(#root) {
+#root > :not(.min-width-notice),
+body > :not(#root) {
+  @variant max-min {
     display: none;
   }
 }
@@ -702,7 +710,7 @@ input[type="search"]::-webkit-search-cancel-button {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 29, 14, 0.25);
+  background: var(--color-scrim);
   border: 0;
   padding: 0;
   cursor: pointer;

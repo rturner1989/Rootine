@@ -12,9 +12,10 @@ import { fadeOnly, TRANSITION } from '../../utils/motion'
 //     ancestor. Use for in-card surfaces with no overflow constraints.
 //
 //   portal — `createPortal(document.body)` + `position: fixed` keyed to
-//     the anchor's getBoundingClientRect. Use for dropdowns that need
-//     to escape overflow/transform containers (e.g. overflow menus
-//     inside a scroll area).
+//     the anchor's getBoundingClientRect, flipped or shifted to stay in
+//     the viewport. Use for dropdowns that need to escape
+//     overflow/transform containers (e.g. overflow menus inside a scroll
+//     area).
 //
 // Parent owns `open` + the anchor element (passed as `anchorRef` so the
 // outside-click handler can ignore the trigger).
@@ -55,6 +56,10 @@ const PLACEMENT_INFLOW_POSITION = {
 
 type PortalPosition = { top?: number; left?: number; bottom?: number; right?: number }
 
+type PanelSize = { width: number; height: number }
+
+const VIEWPORT_MARGIN = 8
+
 function positionFromRect(placement: PopoverPlacement, rect: DOMRect): PortalPosition {
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
@@ -67,6 +72,38 @@ function positionFromRect(placement: PopoverPlacement, rect: DOMRect): PortalPos
       return { bottom: viewportHeight - rect.top + OFFSET, left: rect.left }
     default:
       return { top: rect.bottom + OFFSET, right: viewportWidth - rect.right }
+  }
+}
+
+function clampToViewport(start: number, size: number, viewport: number): number {
+  return Math.max(VIEWPORT_MARGIN, Math.min(start, viewport - VIEWPORT_MARGIN - size))
+}
+
+// Once the panel's size is known, keep it on screen: flip to the other side
+// of the anchor when the preferred side is too short and the other fits,
+// then shift whatever still overflows back inside the viewport margin.
+function fitToViewport(
+  placement: PopoverPlacement,
+  rect: DOMRect,
+  panel: PanelSize,
+): { position: PortalPosition; placement: PopoverPlacement } {
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  const preferTop = placement.startsWith('top')
+  const alignRight = placement.endsWith('right')
+
+  const belowTop = rect.bottom + OFFSET
+  const aboveTop = rect.top - OFFSET - panel.height
+  const fitsBelow = belowTop + panel.height <= viewportHeight - VIEWPORT_MARGIN
+  const fitsAbove = aboveTop >= VIEWPORT_MARGIN
+  const opensUp = preferTop ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove
+
+  const top = clampToViewport(opensUp ? aboveTop : belowTop, panel.height, viewportHeight)
+  const left = clampToViewport(alignRight ? rect.right - panel.width : rect.left, panel.width, viewportWidth)
+
+  return {
+    position: { top, left },
+    placement: `${opensUp ? 'top' : 'bottom'}-${alignRight ? 'right' : 'left'}`,
   }
 }
 
@@ -117,7 +154,8 @@ export default function Popover({
   const internalPanelRef = useRef<HTMLDivElement>(null)
   const panelRef = externalPanelRef ?? internalPanelRef
   const panelMotion = useReducedMotionConfig() ? fadeOnly(PANEL_MOTION) : PANEL_MOTION
-  const [portalPosition, setPortalPosition] = useState<PortalPosition | null>(null)
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null)
+  const [panelSize, setPanelSize] = useState<PanelSize | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -171,12 +209,13 @@ export default function Popover({
   // so nested scroll containers also re-anchor.
   useLayoutEffect(() => {
     if (!portal || !open) {
-      setPortalPosition(null)
+      setAnchorRect(null)
+      setPanelSize(null)
       return
     }
     const anchor = anchorRef?.current
     if (!anchor) return
-    const update = () => setPortalPosition(positionFromRect(placement, anchor.getBoundingClientRect()))
+    const update = () => setAnchorRect(anchor.getBoundingClientRect())
     update()
     window.addEventListener('scroll', update, true)
     window.addEventListener('resize', update)
@@ -184,9 +223,38 @@ export default function Popover({
       window.removeEventListener('scroll', update, true)
       window.removeEventListener('resize', update)
     }
-  }, [portal, open, placement, anchorRef])
+  }, [portal, open, anchorRef])
 
-  const originClass = PLACEMENT_ORIGIN[placement] ?? PLACEMENT_ORIGIN['bottom-left']
+  // Measured before paint, then again whenever the content resizes (a day's
+  // entries arrive after the panel opens). offsetWidth/Height ignore the
+  // entry animation's scale transform.
+  const panelMounted = portal && open && anchorRect != null
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!panelMounted || !panel) return
+    const measure = () => {
+      const width = panel.offsetWidth
+      const height = panel.offsetHeight
+      setPanelSize((current) => (current?.width === width && current.height === height ? current : { width, height }))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [panelMounted, panelRef])
+
+  function resolvePortalPlacement(): { position: PortalPosition; placement: PopoverPlacement } | null {
+    if (!anchorRect) return null
+    if (!panelSize) return { position: positionFromRect(placement, anchorRect), placement }
+    return fitToViewport(placement, anchorRect, panelSize)
+  }
+
+  const portalPlacement = portal ? resolvePortalPlacement() : null
+  const portalPosition = portalPlacement?.position ?? null
+  const effectivePlacement = portalPlacement?.placement ?? placement
+
+  const originClass = PLACEMENT_ORIGIN[effectivePlacement] ?? PLACEMENT_ORIGIN['bottom-left']
   const inflowPositionClass = PLACEMENT_INFLOW_POSITION[placement] ?? PLACEMENT_INFLOW_POSITION['bottom-left']
   const surfaceClass = SURFACE_CLASS[surface] ?? SURFACE_CLASS.panel
 

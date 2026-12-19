@@ -51,7 +51,7 @@ API and the realtime connection.
 ### 4.3 Restoring a session on load
 
 - **What:** On mount, `AuthContext` restores the session only when the session hint is set: `refreshAccessToken()`, the same queued path the 401 retry uses, then `GET /profile` (#172). `ProtectedRoute` shows a spinner until that settles. It then sends signed-out users to `/login` and users who haven't finished onboarding to the step they last reached (#170). There's no redirect back to the page the user was trying to reach.
-- **Why:** The hint stops every anonymous page load producing a 401 (`AuthContext.tsx:49`). One path to `POST /token` means a restore and a 401 retry racing on load share a single refresh. A failed restore, from the network or a schema drift, signs out only the local UI and leaves the cookie alone, so it never burns a working session (`AuthContext.tsx:116`).
+- **Why:** The hint stops every anonymous page load producing a 401 (`AuthContext.tsx:49`). One path to `POST /token` means a restore and a 401 retry racing on load share a single refresh. A failed restore, from the network or a schema drift, signs out only the local UI and leaves the cookie alone, so it never burns a working session (`AuthContext.tsx:116`). Only a 401 clears the hint: a reload while the restore's `POST /token` is in flight aborts it, and clearing the hint then sent two quick refreshes to `/login` with a valid cookie.
 
 ### 4.4 Logout
 

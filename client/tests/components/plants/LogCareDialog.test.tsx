@@ -96,7 +96,12 @@ function mockFetch(url: string, init?: RequestInit) {
     }
     // careLogSchema requires created_at too — the server stamps it, the
     // client never sends it, so the fixture adds it back onto the echo.
-    return Response.json({ id: 1, created_at: '2026-05-01T00:00:00Z', ...postedBody.care_log })
+    return Response.json({
+      id: 1,
+      performed_at: '2026-05-01T09:00:00Z',
+      created_at: '2026-05-01T00:00:00Z',
+      ...postedBody.care_log,
+    })
   }
   return Response.json({})
 }
@@ -154,7 +159,9 @@ describe('LogCareDialog', () => {
     expect(screen.getByRole('radio', { name: /Water/ })).not.toBeChecked()
   })
 
-  it('submits a POST with care_type, performed_at, and notes', async () => {
+  it('submits care_type and notes for today with no performed_on, so the server stamps now', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-05-01T12:00:00Z'))
     const onClose = vi.fn()
     renderWithProviders(<LogCareDialog plant={PLANT} open onClose={onClose} />)
 
@@ -167,8 +174,22 @@ describe('LogCareDialog', () => {
     const body = postedBody
     expect(body.care_log.care_type).toBe('feeding')
     expect(body.care_log.notes).toBe('gave half-strength')
-    expect(typeof body.care_log.performed_at).toBe('string')
+    expect(body.care_log).not.toHaveProperty('performed_on')
+    expect(body.care_log).not.toHaveProperty('performed_at')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('sends an earlier picked day as performed_on, leaving the time to the server', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-05-01T12:00:00Z'))
+    renderWithProviders(<LogCareDialog plant={PLANT} open onClose={() => {}} />)
+
+    fireEvent.change(screen.getByLabelText(/When/), { target: { value: '2026-04-20' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Log care$/ }))
+
+    await waitFor(() => expect(postedBody).not.toBeNull())
+    expect(postedBody?.care_log.performed_on).toBe('2026-04-20')
+    expect(postedBody?.care_log).not.toHaveProperty('performed_at')
   })
 
   it('omits notes when textarea is empty', async () => {

@@ -206,6 +206,16 @@ class PlantTest < ActiveSupport::TestCase
     assert_includes kinds, 'feed'
   end
 
+  test 'water_due_on? holds from the next water date onwards, and feed_due_on? is false with no feed schedule' do
+    plant = @space.plants.create!(nickname: 'Steady', species: @species, last_watered_at: 2.days.ago)
+    plant.update_columns(calculated_watering_days: 7, calculated_feeding_days: nil, last_fed_at: nil)
+
+    assert_not plant.water_due_on?(plant.next_water_on - 1.day)
+    assert plant.water_due_on?(plant.next_water_on)
+    assert plant.water_due_on?(plant.next_water_on + 3.days)
+    assert_not plant.feed_due_on?(Date.current + 1.year)
+  end
+
   test 'tasks_on returns empty array when nothing due yet' do
     plant = @space.plants.create!(nickname: 'Fresh', species: @species, last_watered_at: 1.hour.ago, last_fed_at: 1.hour.ago)
     plant.update_columns(calculated_watering_days: 7, calculated_feeding_days: 30)

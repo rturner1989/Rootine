@@ -15,9 +15,12 @@ type PlantWriteData = {
   last_fed_at?: string | null
 }
 
+// performed_on is a picked earlier day; the server turns it into a time.
+// Today sends none, so the server stamps now: the device's "today" can be a
+// day off the server's near midnight, and must not decide the log's day.
 type CareLogWriteData = {
   care_type: string
-  performed_at?: string
+  performed_on?: string
   notes?: string | null
 }
 
