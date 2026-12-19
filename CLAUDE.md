@@ -644,7 +644,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 
 **No primitive for the field type yet? Build it in `components/form/`.** Don't hand-roll at the consumer. The "two-or-more" extraction rule still applies — first consumer ships a thin component encoding the same label/error/focus-ring shape as TextInput.
 
-**Focus rings use `focus:ring-inset`.** A 4px outer ring gets clipped by `overflow-hidden` containers (Dialog, scrollable Card.Body). Inset variant lives inside the input border, always visible.
+**Focus rings use `focus:ring-inset`.** A 4px outer ring gets clipped by `overflow-hidden` containers (Dialog, scrollable Card.Body). Inset variant lives inside the input border, always visible. One exception: a segment of `SegmentedControl` takes a 2px outset `ring-emerald` that sits in the track's 3px padding, because an inset ring paints under the active pill and vanishes on the selected segment.
 
 ### Dialogs
 
