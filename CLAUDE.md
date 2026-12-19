@@ -74,14 +74,19 @@ Run this gate **before the first commit/PR of a ticket — not after**. It's the
    - `/dhh-rails-reviewer` — any Rails / backend change.
    Fix blocking findings in-branch before committing. Run the triad as the skills, not as a self-review — a builder reviewing its own diff misses what the skills catch.
 4. **Browser check** — `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Claude in Chrome only, never a headless script standing in for it. Facts below.
-5. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
-6. **Screenshots on the PR** — any change users can see gets a `## Screenshots` section in the PR body via the `pr-screenshots` skill (images on the `pr-assets` branch; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
+5. **Docs and enforcement, in the same branch** — whatever the change makes stale or new lands in this PR, not a follow-up:
+   - **Tech design docs:** `/sync-tech-design-doc` on every doc covering a feature the diff touches. Edits that only describe this branch's change are approved with the ticket; anything else (an unrelated doc error, a code-wrong finding) is reported, not edited.
+   - **CLAUDE.md:** a new or changed rule, plus a row in "Enforced by tooling" for every new check, and any line reference the diff moved.
+   - **README:** tool counts (GritQL plugins, custom cops) and the shipped list.
+   - Then grep `docs/` for names the diff removed or renamed, so nothing still describes them.
+6. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
+7. **Screenshots on the PR** — any change users can see gets a `## Screenshots` section in the PR body via the `pr-screenshots` skill (images on the `pr-assets` branch; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
 
-Then commit + PR. The order matters: gate → fix → lint → commit. Running the triad/audit *after* pushing defeats the gate.
+Then commit + PR. The order matters: gate → fix → docs → lint → commit. Running the triad/audit *after* pushing defeats the gate.
 
 **Mutation checks** — when a ticket asks for one ("breaking X fails test Y"), back the file up to the scratchpad, break it, run the named test, then restore by copying the backup back. Never `git checkout --` / `git restore` a file with uncommitted work: it throws the real change away with the mutation.
 
-**After merge** — if the ticket touched a feature with a tech design doc, run `/sync-tech-design-doc` on it.
+**After merge** — nothing should be left to sync: step 5 did it in the branch. Claude-artifact mirrors (the design system) and memory are updated after merge, since they live outside the repo.
 
 **Parallel agents and worktrees** — the default is working in the foreground in the main checkout. Worktrees and subagents are allowed whenever parallel work pays off. The one trap: the main stack's `api` container bind-mounts *this* checkout's `api/`, the dev server serves whatever is checked out here, and its agents share one test database. So a worktree that runs Rails tests, or needs a browser check, gets **its own isolated stack**:
 

@@ -8,7 +8,7 @@
 
 ## 1. Outline
 
-**What it does.** The bell in the sidebar and mobile top bar counts unread notifications and opens a
+**What it does.** The bell in the sidebar (full or icon rail) counts unread notifications and opens a
 drawer of things the person might otherwise miss: a plant that needs water or feeding today or is
 overdue, and achievements they've unlocked. Two switches on the Me page turn each family off.
 

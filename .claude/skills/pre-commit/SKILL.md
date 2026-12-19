@@ -42,15 +42,22 @@ Steps:
 
    Report findings as a short list. If issues are found, fix them inline before committing — they shouldn't ship to PR stage.
 
-6. **Final verification** — run `./scripts/lint.sh` AND `./scripts/run_tests.sh` one more time to confirm everything is clean.
+6. **Docs and enforcement** — run CLAUDE.md pre-commit gate step 5 over the diff, so stale or missing docs land in this commit:
+   - `/sync-tech-design-doc` on each tech design doc covering a touched feature (edits limited to this change; report anything else).
+   - CLAUDE.md: changed rules, an "Enforced by tooling" row for any new check, moved line references.
+   - README: GritQL plugin / custom cop counts and the shipped list.
+   - `grep -rn` `docs/` for every component, prop or term the diff removed or renamed.
+   Skip only with a stated reason ("no docs cover this").
 
-7. **Show status** — run `git status` and `git diff --stat` so the user can review all changes (including any fixes you made).
+7. **Final verification** — run `./scripts/lint.sh` AND `./scripts/run_tests.sh` one more time to confirm everything is clean.
 
-8. **Ask for commit details** — ask the user:
+8. **Show status** — run `git status` and `git diff --stat` so the user can review all changes (including any fixes you made).
+
+9. **Ask for commit details** — ask the user:
    - Which files to stage (default: all modified files)
    - The commit message
 
-9. **Commit** — stage the files and create the commit. Do NOT push.
+10. **Commit** — stage the files and create the commit. Do NOT push.
 
 Important:
 - Never use `--no-verify` or bypass hooks

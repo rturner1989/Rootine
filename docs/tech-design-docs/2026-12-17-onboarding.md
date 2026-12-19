@@ -108,7 +108,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ### 4.9 First-run reveal
 
-- **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar, Dock, top bar and main area in, and shows a "Welcome, <name>" toast.
+- **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar and main area in, and shows a "Welcome, <name>" toast.
 - **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). The written trail partly supports this: the flag is `plantcare_tour_pending`, named for the planned post-onboarding tour whose completion the UI spec also kept in localStorage (`docs/specs/2026-04-09-plantcare-ui-design.md`, driver.js row), and PR #30 built the reveal as its consumer. Neither says why localStorage over a server field. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
 
 ### 4.10 Start your jungle (Today)

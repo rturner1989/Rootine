@@ -55,7 +55,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:** Plants (multi), event kinds (multi), and a date range (7, 30 or 90 days, all, or custom). They sit in the URL and are edited as a draft until Apply.
   - Week and Month ignore the date filter, because the visible window is the date range.
   - Photos ignores kinds.
-  - The filter opens as a popover on desktop and a dialog on phones.
+  - The filter opens as a popover.
 - **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:48`).
 
 ### 4.3 Calendar reading rules
@@ -63,7 +63,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:**
   - **Dots per day show which kinds happened, not how many.** Logged beats scheduled for the same kind, and overdue beats scheduled. Achievement and acquisition share one milestone dot.
   - **The overdue trail:** a coral band runs from the missed day up to today, and today carries an "N overdue" badge.
-  - **Clicking a day** opens that day's details: an anchored popover on desktop, a bottom sheet on phones.
+  - **Clicking a day** opens that day's details in an anchored popover.
   - **Week view** lists each day's entries and due care.
   - **Week view and day details load the whole window.** `useJournalWindow` walks `useJournal`'s pages until `next_cursor` runs out, and reports loading until then (PR #126).
 - **Why:**
@@ -77,8 +77,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 - **What:**
   - **The grid** is a CSS-columns masonry with lazy images and infinite scroll.
-  - **The lightbox** supports swipe and arrow keys, traps focus, and has delete behind a confirm.
-  - **Upload** is one tap: the native picker opens, the photo uploads straight away, and there's no caption.
+  - **The lightbox** moves with its arrow buttons and the arrow keys (the swipe went with TICKET-107), traps focus, and has delete behind a confirm.
+  - **Upload** is one click: the native picker opens, the photo uploads straight away, and there's no caption.
   - **A rejected file** gets the server's reason in a toast.
 - **Why:**
   - **No layout library:** CSS columns are enough (`Photos.tsx:22`).
