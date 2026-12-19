@@ -37,6 +37,20 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('stays hidden after a touch tap, then shows again for keyboard focus', () => {
+    renderWithTrigger(<Tooltip>Notifications</Tooltip>)
+    const trigger = screen.getByRole('button', { name: /Trigger/ })
+
+    fireEvent.pointerDown(trigger, { pointerType: 'touch' })
+    fireEvent.mouseEnter(trigger)
+    fireEvent.focusIn(trigger)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.focusOut(trigger)
+    fireEvent.focusIn(trigger)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Notifications')
+  })
+
   it('disables pointer-events so it never blocks the trigger', () => {
     renderWithTrigger(<Tooltip>Notifications</Tooltip>)
     fireEvent.mouseEnter(screen.getByRole('button', { name: /Trigger/ }))

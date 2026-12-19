@@ -61,22 +61,39 @@ export default function Tooltip({ placement = 'bottom', className = '', children
   // focusin / focusout (not focus / blur) so child focus inside the
   // trigger also reveals the tooltip — and they bubble, which `focus`
   // doesn't.
+  //
+  // A touch tap (touchscreen laptop, iPad in landscape) fires pointerdown,
+  // then an emulated mouseenter and focusin, and never a pointer-leave, so
+  // the bubble would pop on tap and linger over whatever the tap opened.
+  // A touch pointerdown suppresses the tooltip until focus leaves.
   useEffect(() => {
     const trigger = anchorRef.current?.parentElement
     if (!trigger) return
 
+    let touched = false
+    const markTouch = (event: PointerEvent) => {
+      touched = event.pointerType !== 'mouse'
+    }
+    const show = () => {
+      if (!touched) setOpen(true)
+    }
     const hide = () => setOpen(false)
-    const show = () => setOpen(true)
+    const reset = () => {
+      touched = false
+      hide()
+    }
 
+    trigger.addEventListener('pointerdown', markTouch)
     trigger.addEventListener('mouseenter', show)
     trigger.addEventListener('mouseleave', hide)
     trigger.addEventListener('focusin', show)
-    trigger.addEventListener('focusout', hide)
+    trigger.addEventListener('focusout', reset)
     return () => {
+      trigger.removeEventListener('pointerdown', markTouch)
       trigger.removeEventListener('mouseenter', show)
       trigger.removeEventListener('mouseleave', hide)
       trigger.removeEventListener('focusin', show)
-      trigger.removeEventListener('focusout', hide)
+      trigger.removeEventListener('focusout', reset)
     }
   }, [])
 
