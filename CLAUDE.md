@@ -111,7 +111,7 @@ Run the global gate (`~/.claude/CLAUDE.md`, "Workflow standards") **before the f
 
 - `cp .env <worktree>/` and add a `docker-compose.<lane>.yml` beside it that overrides the ports with `!override` (for example api `3001:3000`, client `5174:5173`). Keep both files out of git (`.git/info/exclude`).
 - Run every compose command from the worktree with its own project name: `docker compose -p plantcare-<lane> -f docker-compose.yml -f docker-compose.<lane>.yml …`. The project name gives it separate Postgres, Redis and `node_modules` volumes. `./scripts/*.sh` call plain `docker compose`, which hits the main stack, so run their commands by hand with those flags.
-- Build a fresh database with `bin/rails db:schema:load` (development and test), then `db:seed`. Old migrations don't replay from scratch.
+- Build a fresh database with `bin/rails db:schema:load` (development and test), then `db:seed`. A from-scratch `db:migrate` also works and reaches the same schema, but it creates columns in migration order, so a later migration on that database re-dumps `schema.rb` with its columns shuffled. `schema:load` keeps the committed order and is faster.
 - Browser-check it on `http://[::1]:<client port>`. Cookies ignore the port, so `localhost` and `127.0.0.1` would share the main stack's sessions.
 - Tear it down with `docker compose -p plantcare-<lane> … down -v`, then remove the worktree.
 
