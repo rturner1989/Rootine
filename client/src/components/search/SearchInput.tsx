@@ -63,7 +63,7 @@ export default function SearchInput({
           variant="unstyled"
           onClick={handleClear}
           aria-label={hasFilterToClear ? 'Clear search and filter' : 'Clear search'}
-          className="relative group shrink-0 flex items-center justify-center w-5 h-5 rounded-full text-ink-softer hover:text-ink hover:bg-paper"
+          className="relative group shrink-0 flex items-center justify-center w-5 h-5 rounded-full text-ink-softer hover:text-ink hover:bg-paper before:absolute before:-inset-0.5 before:content-['']"
         >
           <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
           <Tooltip placement="top">Clear</Tooltip>
