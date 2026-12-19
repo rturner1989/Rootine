@@ -1,4 +1,4 @@
-FROM node:24                                                                                                     
+FROM node:24.24.0                                                                                                     
                                                                 
 WORKDIR /plant-care-client                                                                                       
                                                                                                                 

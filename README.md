@@ -39,7 +39,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **Considered React data layer** — TanStack Query with a single source-of-truth query-key registry and deliberate cache-invalidation rules per mutation. Memoisation is left to the React Compiler; hand-written `useMemo`/`useCallback` need a measured reason.
 - **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
 - **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
-  - twelve GritQL plugins for Biome (registry-only query keys, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, motion timings from shared tokens, and more);
+  - thirteen GritQL plugins for Biome (registry-only query keys, no phone breakpoints, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, motion timings from shared tokens, and more);
   - seven custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards);
   - a test-layout check (tests mirror `src/`, never colocated);
   - a React Compiler bail-out check;
@@ -49,7 +49,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 ## Stack
 
 - **Backend** — Rails 8 (API-only), PostgreSQL 17, Redis, Sidekiq, custom JWT auth
-- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24)
+- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`)
 - **Tests** — Minitest + fixtures (API), Vitest + Playwright (client)
 - **External** — Perenual API for species data (cached, 100/day free tier)
 - **Dev** — Docker Compose, host UID/GID volume mounts, lefthook pre-commit hooks

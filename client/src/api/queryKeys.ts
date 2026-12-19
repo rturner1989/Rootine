@@ -48,6 +48,7 @@ export const queryKeys = {
     groupedAll: ['species', 'browse', 'grouped'],
     grouped: (filters: unknown) => ['species', 'browse', 'grouped', filters],
     detail: (id: number) => ['species', id],
+    perenual: (perenualId: string) => ['species', 'perenual', perenualId],
   },
 
   journal: {
