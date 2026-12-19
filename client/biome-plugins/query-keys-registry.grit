@@ -1,9 +1,16 @@
 language js
 
 or {
-  JsPropertyObjectMember() as $key where { $key <: r"(?s)queryKey\s*:\s*\[.*" },
-  JsCallExpression() as $key where {
-    $key <: r"(?s)[^(]*\b(?:invalidateQueries|refetchQueries|resetQueries|removeQueries|cancelQueries|setQueryData|getQueryData|setQueriesData|getQueriesData|getQueryState|prefetchQuery|ensureQueryData|fetchQuery)\(\s*\[.*"
+  JsPropertyObjectMember() as $key where {
+    $key <: r"(?s)queryKey\s*:.*",
+    $key <: contains JsArrayExpression() until JsCallExpression()
+  },
+  `$client.$method($key, $...)` where {
+    $method <: r"invalidateQueries|refetchQueries|resetQueries|removeQueries|cancelQueries|setQueryData|getQueryData|setQueriesData|getQueriesData|getQueryState|prefetchQuery|ensureQueryData|fetchQuery",
+    $key <: contains JsArrayExpression() until or {
+      JsCallExpression(),
+      JsObjectExpression()
+    }
   }
 } where {
   $filename <: not r".*/src/api/queryKeys\.ts",

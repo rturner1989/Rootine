@@ -39,7 +39,7 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 - **Images:** the `Species::RemoteImage` concern (`api/app/models/species/remote_image.rb`), `CopySpeciesImageJob`, `RemoteImageClient` and `rake species:copy_images`. §5.10
 - **Community stats:** `Species#community_stats` (`species.rb:276`). §5.6
 - **Endpoint:** `GET /api/v1/species` with four read modes, and `GET /api/v1/species/:id` (or `lookup?perenual_id=`). §7
-- **Client:** `/encyclopedia` (grid, filters, By space view, search) and `/encyclopedia/species/:id`; the onboarding and Add Plant species picker. Query keys live under `species` in `client/src/api/queryKeys.ts`, except the Perenual lookup's `['species', 'perenual', id]`, still a literal (`useSpecies.ts:61`; CLAUDE.md lists it to move).
+- **Client:** `/encyclopedia` (grid, filters, By space view, search) and `/encyclopedia/species/:id`; the onboarding and Add Plant species picker. Query keys live under `species` in `client/src/api/queryKeys.ts`, the Perenual lookup's included (`queryKeys.species.perenual(perenualId)`, `['species', 'perenual', id]`).
 
 ## 4. Front-end behaviour
 

@@ -58,7 +58,7 @@ export function useSpecies(
   const catalogue = speciesQuery(Number(id))
 
   return useQuery({
-    queryKey: perenualId ? ['species', 'perenual', String(perenualId)] : queryKeys.species.detail(Number(id)),
+    queryKey: perenualId ? queryKeys.species.perenual(perenualId) : queryKeys.species.detail(Number(id)),
     queryFn: perenualId
       ? () => {
           const params = new URLSearchParams({ perenual_id: String(perenualId), ...(fallback ?? {}) })

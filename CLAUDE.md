@@ -251,9 +251,6 @@ in the registry, never in the key.
   `speciesQuery(id)`, `journalCalendarQuery(range, filters)`), and the hook and the prefetch
   share that one object (see Prefetch).
 
-Known literal still in the code, to move into the registry: `useSpecies.ts:61`
-(`['species', 'perenual', id]`).
-
 ### Cache lifetimes and clearing
 
 **Defaults** (`App.tsx:27`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
@@ -860,7 +857,7 @@ keeps coming back in review.
 | No `@ts-ignore` (`noTsIgnore`); no `any` without a `biome-ignore lint/suspicious/noExplicitAny: <why>` | Biome, both errors |
 | ui/ imports no domain components, `hooks/`, `api/`, `context/` or `types/` | Biome `noRestrictedImports` override on `src/components/ui/`; the app-agnostic hooks carry a `biome-ignore` with the reason |
 | No "Loading…" text in JSX | GritQL `no-loading-text` |
-| No literal `queryKey` arrays outside `queryKeys.ts` | GritQL `query-keys-registry` |
+| No literal `queryKey` arrays outside `queryKeys.ts`, including inside a ternary or other expression (`queryKey: cond ? [...] : …`, a QueryClient method's first argument) | GritQL `query-keys-registry` |
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
