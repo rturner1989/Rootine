@@ -26,7 +26,7 @@ Deeper personality work (richer emote sets, motion, personality-driven UI states
 
 ## Desktop-only
 
-The web app is desktop-only (TICKET-107). Below 1024px `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class), no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), the sidebar's rail/full split; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
+The web app is desktop-only (TICKET-107). Below 1024px `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), the sidebar's rail/full split; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
 
 ## Development Commands
 
@@ -251,9 +251,6 @@ in the registry, never in the key.
 - **`queryOptions` builders take their key from the registry** (`plantQuery(id)`,
   `speciesQuery(id)`, `journalCalendarQuery(range, filters)`), and the hook and the prefetch
   share that one object (see Prefetch).
-
-Known literal still in the code, to move into the registry: `useSpecies.ts:61`
-(`['species', 'perenual', id]`).
 
 ### Cache lifetimes and clearing
 
@@ -575,6 +572,8 @@ Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover
 
 **Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome).
 
+**Every dismiss reaches a 24px hit area** (WCAG 2.5.8). Below 24px drawn, a `before:absolute before:-inset-*` pseudo-element pads the target without growing the glyph or the chip: `xs` does it, and so do the hand-rolled clears in `Badge` (16 and 20px) and `SearchInput` (20px).
+
 Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), decorative non-interactive icon badge, button needs a child element ActionIcon doesn't support (e.g. unread-count badge over the bell).
 
 **Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for large add-tile glyphs. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; add-tile plus `w-5`. Genuine context tiers are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
@@ -656,7 +655,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 
 **No primitive for the field type yet? Build it in `components/form/`.** Don't hand-roll at the consumer. The "two-or-more" extraction rule still applies — first consumer ships a thin component encoding the same label/error/focus-ring shape as TextInput.
 
-**Focus rings use `focus:ring-inset`.** A 4px outer ring gets clipped by `overflow-hidden` containers (Dialog, scrollable Card.Body). Inset variant lives inside the input border, always visible.
+**Focus rings use `focus:ring-inset`.** A 4px outer ring gets clipped by `overflow-hidden` containers (Dialog, scrollable Card.Body). Inset variant lives inside the input border, always visible. One exception: a segment of `SegmentedControl` takes a 2px outset `ring-emerald` that sits in the track's 3px padding, because an inset ring paints under the active pill and vanishes on the selected segment.
 
 ### Dialogs
 
@@ -869,7 +868,8 @@ keeps coming back in review.
 | No `@ts-ignore` (`noTsIgnore`); no `any` without a `biome-ignore lint/suspicious/noExplicitAny: <why>` | Biome, both errors |
 | ui/ imports no domain components, `hooks/`, `api/`, `context/` or `types/` | Biome `noRestrictedImports` override on `src/components/ui/`; the app-agnostic hooks carry a `biome-ignore` with the reason |
 | No "Loading…" text in JSX | GritQL `no-loading-text` |
-| No literal `queryKey` arrays outside `queryKeys.ts` | GritQL `query-keys-registry` |
+| No literal `queryKey` arrays outside `queryKeys.ts`, including inside a ternary or other expression (`queryKey: cond ? [...] : …`, a QueryClient method's first argument) | GritQL `query-keys-registry` |
+| No `sm:` / `md:` / `lg:` (or `max-` / `min-`) breakpoint prefixes in class strings; `desktop:`, `xl:` and `2xl:` are fine | GritQL `no-phone-breakpoints` |
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |

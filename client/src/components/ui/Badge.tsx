@@ -4,13 +4,15 @@ import type { ElementType, HTMLAttributes, ReactNode } from 'react'
 import Action from './Action'
 import Tooltip from './Tooltip'
 
+// The clear button draws at 16px (sm) or 20px (md); a ::before pads its hit
+// area out to 24px, the WCAG 2.5.8 minimum, without growing the chip.
 const SIZES = {
   sm: {
     wrapper: 'text-[10px] px-2 py-0.5 gap-1 font-extrabold',
     wrapperWithIcon: 'text-[10px] pl-1 pr-2.5 py-0.5 gap-1.5 font-extrabold',
     wrapperWithClear: 'text-[10px] pl-2 pr-0.5 py-0.5 gap-1 font-extrabold',
     icon: 'w-4 h-4 rounded-full inline-flex items-center justify-center flex-shrink-0',
-    clearButton: 'w-4 h-4',
+    clearButton: "w-4 h-4 before:absolute before:-inset-1 before:content-['']",
     clearIcon: 'w-2.5 h-2.5',
   },
   md: {
@@ -18,7 +20,7 @@ const SIZES = {
     wrapperWithIcon: 'text-xs pl-2 pr-3.5 py-2 gap-2.5 font-semibold',
     wrapperWithClear: 'text-xs pl-2 pr-1 py-1 gap-1.5 font-semibold',
     icon: 'w-7 h-7 rounded-full inline-flex items-center justify-center text-sm flex-shrink-0',
-    clearButton: 'w-5 h-5',
+    clearButton: "w-5 h-5 before:absolute before:-inset-0.5 before:content-['']",
     clearIcon: 'w-2.5 h-2.5',
   },
 } as const

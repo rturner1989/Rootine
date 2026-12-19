@@ -8,11 +8,13 @@ import Spinner from '../ui/Spinner'
 
 // Hidden radios inside labels — native arrow-key navigation + form semantics
 // for free. The active pill slides between positions via a shared layoutId.
+// The focus ring sits outside the label, in the track's 3px padding: an inset
+// ring would paint under the active pill and vanish on the selected segment.
 
 const TRACK_BASE = 'gap-[3px] bg-paper-deep border border-paper-edge p-[3px] rounded-md'
 const LABEL = 'flex items-center gap-1.5 eyebrow-label text-ink-soft'
 const OPTION_BASE =
-  'relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs capitalize transition-colors duration-standard'
+  'relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs capitalize transition-colors duration-standard has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-emerald'
 const OPTION_ACTIVE = 'text-forest font-bold'
 const OPTION_INACTIVE = 'text-ink-soft font-medium'
 const OPTION_ENABLED = 'cursor-pointer'
