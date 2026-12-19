@@ -78,7 +78,7 @@ const SCHEMES = {
   coral: {
     softBg: 'bg-coral/10',
     solidBg: 'bg-coral',
-    outlineBorder: 'border-coral',
+    outlineBorder: 'border-coral-edge',
     quietText: 'text-coral-deep',
     solidText: 'text-on-coral',
     iconBg: 'bg-coral',

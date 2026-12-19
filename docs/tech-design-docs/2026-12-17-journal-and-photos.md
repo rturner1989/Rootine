@@ -30,7 +30,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 | Term | Meaning |
 | ---- | ------- |
 | Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. |
-| Logged vs scheduled | Logged: something happened (filled dot). Scheduled: care is due (hollow ring), or overdue (coral, pulsing). |
+| Logged vs scheduled | Logged: something happened (filled dot with a 1px rim in a darker shade of its colour, `DOT_EDGE`). Scheduled: care is due (hollow ring in that darker shade), or overdue (coral, pulsing). The fills are under 3:1 on the calendar grounds and the dot is the only thing that shows the kind, so the rim carries WCAG 1.4.11's 3:1; the legend swatches sit beside their labels and match the logged dot. |
 | Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
 
 ## 3. What exists

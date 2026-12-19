@@ -80,6 +80,8 @@ describe('WeekStrip', () => {
     const { container } = renderStrip()
     expect(container.querySelector('.bg-water')).not.toBeNull()
     expect(container.querySelector('.bg-leaf')).not.toBeNull()
+    expect(container.querySelector('.bg-water.border-water-edge')).not.toBeNull()
+    expect(container.querySelector('.bg-leaf.border-leaf-deep')).not.toBeNull()
     // The old Today-strip colours are gone.
     expect(container.querySelector('.bg-sky-deep')).toBeNull()
     expect(container.querySelector('.bg-sunshine-deep')).toBeNull()

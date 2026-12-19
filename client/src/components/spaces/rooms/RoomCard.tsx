@@ -86,7 +86,7 @@ export default function RoomCard({
               <li
                 key={plant.id ?? index}
                 className={`relative ${index === 0 ? 'ml-0' : '-ml-1.5'} ${
-                  plant.urgent ? 'rounded-full ring-2 ring-coral shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
+                  plant.urgent ? 'rounded-full ring-2 ring-coral-edge shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
                 }`}
               >
                 <PeekPlantLink plant={plant} />

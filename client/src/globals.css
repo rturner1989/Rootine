@@ -75,24 +75,33 @@
 
   /* Accents */
   --color-coral: #ff6b3d;
-  /* Coral is a fill: dots, rings, badges, tints. On paper it's 2.7:1, so
-   * text and icons use `coral-deep` (5.6:1 on paper, 4.6:1 on a coral/20
-   * tint), and text on a solid coral fill uses `on-coral`. */
+  /* Coral is a fill: dots, badges, tints. On paper it's 2.7:1, so text and
+   * icons use `coral-deep` (5.6:1 on paper, 4.6:1 on a coral/20 tint), text
+   * on a solid coral fill uses `on-coral`, and a border or ring that carries
+   * meaning (invalid field, overdue ring, unread ring) uses `coral-edge`:
+   * coral darkened just enough for WCAG 1.4.11's 3:1 (3.6:1 on paper, 3.3:1
+   * on paper-deep and mint). */
   --color-coral-deep: #b13b26;
+  --color-coral-edge: #d95b34;
   --color-on-coral: #0a1d0e;
   --color-sunshine: #ffb83d;
   /* Sunshine is a fill (1.6:1 on paper); text and icons use sunshine-deep
-   * (5.1:1 on paper, 4.6:1 on paper-deep). */
-  --color-sunshine-deep: #926010;
+   * (5.8:1 on paper, 4.7:1 on a sunshine/30 tint over paper-deep, the
+   * heat WeatherPill in a House list row). */
+  --color-sunshine-deep: #865810;
 
   /* Water care colour — the 💧 dot on the journal calendar. Distinct from
-   * the weather --color-sky below (a paler forecast blue). */
+   * the weather --color-sky below (a paler forecast blue). It's 2.2:1 on
+   * paper, so a dot that carries meaning takes a water-edge rim (3.3:1 or
+   * better on every calendar ground), as feed dots take leaf-deep. */
   --color-water: #4bb4d8;
+  --color-water-edge: #3a8ba6;
 
   /* Weather axis — drives Weather primitive (F4, TICKET-038) + Today
-   * landing weather hint. `*-deep` siblings are the text-on-light variants. */
+   * landing weather hint. `*-deep` siblings are the text-on-light variants:
+   * sky-deep is 4.6:1 on sky, the sky WeatherPill's ground. */
   --color-sky: #c7e3f5;
-  --color-sky-deep: #2c6a94;
+  --color-sky-deep: #2a6790;
   --color-frost: #dfe7f5;
   --color-frost-deep: #3a4a74;
 
@@ -201,12 +210,13 @@
   /* Accents */
   --coral: #ff6b3d;
   --coral-deep: #b13b26;
+  --coral-edge: #d95b34;
   --sunshine: #ffb83d;
-  --sunshine-deep: #926010;
+  --sunshine-deep: #865810;
 
   /* Weather axis */
   --sky: #c7e3f5;
-  --sky-deep: #2c6a94;
+  --sky-deep: #2a6790;
   --frost: #dfe7f5;
   --frost-deep: #3a4a74;
 
@@ -537,7 +547,7 @@ input[type="search"]::-webkit-search-cancel-button {
 
 @utility plant-portrait-urgent {
   box-shadow:
-    inset 0 0 0 2px var(--coral),
+    inset 0 0 0 2px var(--coral-edge),
     0 4px 10px rgba(255, 107, 61, 0.2);
 }
 
@@ -672,13 +682,13 @@ input[type="search"]::-webkit-search-cancel-button {
   100% {
     transform: scale(1);
     box-shadow:
-      inset 0 0 0 2px var(--color-coral),
+      inset 0 0 0 2px var(--color-coral-edge),
       0 0 0 0 rgba(255, 107, 61, 0.5);
   }
   50% {
     transform: scale(1.12);
     box-shadow:
-      inset 0 0 0 2px var(--color-coral),
+      inset 0 0 0 2px var(--color-coral-edge),
       0 0 0 8px rgba(255, 107, 61, 0);
   }
 }

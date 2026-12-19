@@ -80,7 +80,7 @@ export default function NotificationItem({ notification, onClose }: Notification
       <span
         aria-hidden="true"
         className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] shrink-0 ring-2 ${appearance.avatarClass} ${
-          unread ? 'ring-coral' : 'ring-paper-edge'
+          unread ? 'ring-coral-edge' : 'ring-paper-edge'
         }`}
       >
         {appearance.avatar}
