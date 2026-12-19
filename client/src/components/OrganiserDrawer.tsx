@@ -39,13 +39,13 @@ export default function OrganiserDrawer() {
 
   return (
     <Drawer open={open} onClose={closeDrawer} title="Organiser">
-      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 shrink-0">
+      <header className="px-4 pt-4 pb-2.5 shrink-0">
         <Heading as="h2" variant="panel">
           Organiser
         </Heading>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 flex flex-col gap-3">
         {!isToday && (
           <>
             <WeatherWidget />

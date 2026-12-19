@@ -1,13 +1,7 @@
 import { render, screen } from '@testing-library/react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type * as WeatherIconModule from '../../../../src/components/today/WeatherIcon'
 import type { useWeather } from '../../../../src/hooks/useWeather'
-
-// jsdom doesn't implement scrollIntoView; WeekStrip calls it in a mount
-// effect to centre the selected day.
-beforeAll(() => {
-  Element.prototype.scrollIntoView = vi.fn()
-})
 
 const { week, todayKey } = vi.hoisted(() => {
   const isoLocal = (date: Date) =>

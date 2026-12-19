@@ -122,7 +122,7 @@ function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps)
     <div
       role={styles.role}
       aria-live={styles.ariaLive}
-      className="glass-card flex items-center gap-3 pl-2.5 pr-3.5 py-2.5 rounded-md w-full sm:w-[360px] text-[13px] text-ink"
+      className="glass-card flex items-center gap-3 pl-2.5 pr-3.5 py-2.5 rounded-md w-[360px] text-[13px] text-ink"
       style={{ '--toast-em-color': styles.emColor } as CSSProperties}
     >
       <Chip kind={kind} styles={styles} />
@@ -190,12 +190,12 @@ export default function ToastContainer({ toasts, onDismiss }: ToastContainerProp
       }
 
   return (
-    <div className="fixed left-4 right-4 sm:left-auto z-50 flex flex-col gap-2.5 sm:items-end pointer-events-none top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] sm:top-auto sm:bottom-[max(1rem,calc(env(safe-area-inset-bottom)+1rem))]">
+    <div className="fixed right-4 bottom-4 z-50 flex flex-col gap-2.5 items-end pointer-events-none">
       <AnimatePresence>
         {toasts.map((toastItem) => {
           const styles = KIND_STYLES[toastItem.kind] ?? KIND_STYLES.info
           return (
-            <motion.div key={toastItem.id} layout className="pointer-events-auto w-full sm:w-[360px]" {...motionProps}>
+            <motion.div key={toastItem.id} layout className="pointer-events-auto w-[360px]" {...motionProps}>
               <Toast
                 id={toastItem.id}
                 kind={toastItem.kind}

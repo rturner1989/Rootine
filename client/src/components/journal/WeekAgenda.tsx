@@ -91,7 +91,7 @@ export default function WeekAgenda({ weekStart, scheduled = [], filters, today, 
         const isEmpty = day.scheduled.length === 0 && day.entries.length === 0
         return (
           <section key={day.key} className={day.isToday ? 'bg-mint/40' : ''}>
-            <header className="sticky top-0 z-[5] flex items-center gap-2 border-b border-dashed border-paper-edge bg-paper-deep px-4 lg:px-5 py-2">
+            <header className="sticky top-0 z-[5] flex items-center gap-2 border-b border-dashed border-paper-edge bg-paper-deep px-5 py-2">
               <span className={`eyebrow-label ${day.isToday ? 'text-emerald' : 'text-ink-softer'}`}>
                 {day.isToday ? 'Today' : day.date.toLocaleDateString(undefined, WEEKDAY)}
               </span>
@@ -105,7 +105,7 @@ export default function WeekAgenda({ weekStart, scheduled = [], filters, today, 
               )}
             </header>
             {isEmpty ? (
-              <p className="px-4 lg:px-5 py-2.5 text-xs italic text-ink-softer">Nothing logged</p>
+              <p className="px-5 py-2.5 text-xs italic text-ink-softer">Nothing logged</p>
             ) : (
               <ul className="flex flex-col">
                 {day.scheduled.map((item) => (

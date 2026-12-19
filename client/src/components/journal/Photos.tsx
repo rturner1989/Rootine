@@ -73,7 +73,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
   function renderBody() {
     if (isLoading) {
       return (
-        <Skeleton.Region label="Loading your photos…" className="columns-2 sm:columns-3 lg:columns-4 gap-2">
+        <Skeleton.Region label="Loading your photos…" className="columns-4 gap-2">
           {PHOTO_PLACEHOLDER_HEIGHTS.map((height) => (
             <Skeleton key={height} className={`mb-2 w-full break-inside-avoid ${height}`} />
           ))}
@@ -134,7 +134,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
 
     return (
       <>
-        <div className="columns-2 sm:columns-3 lg:columns-4 gap-2">
+        <div className="columns-4 gap-2">
           {photos.map((photo, index) => (
             <Action
               key={photo.id}
@@ -160,14 +160,14 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
 
   return (
     <div className={`flex flex-col ${fill ? 'flex-1 min-h-0' : ''}`}>
-      <div className="shrink-0 px-4 lg:px-5 py-3 border-b border-paper-edge flex items-start gap-2">
+      <div className="shrink-0 px-5 py-3 border-b border-paper-edge flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <FilterToolbar lockedPlantId={plantId} hideKinds surface="glass-dense" />
         </div>
         {uploadButton && photos.length > 0 && <div className="shrink-0">{uploadButton}</div>}
       </div>
 
-      <div className={`px-4 lg:px-5 py-3 ${fill ? 'flex-1 min-h-0 overflow-y-auto' : ''}`}>{renderBody()}</div>
+      <div className={`px-5 py-3 ${fill ? 'flex-1 min-h-0 overflow-y-auto' : ''}`}>{renderBody()}</div>
 
       <PhotoLightbox
         photo={activePhoto}

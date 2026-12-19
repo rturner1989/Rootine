@@ -199,7 +199,7 @@ export default function House() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-1 gap-5 lg:gap-7 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+      <div className="flex flex-col flex-1 gap-7 px-6 py-6 overflow-x-hidden">
         {header}
         {view === 'list' ? (
           <Skeleton.Region label="Loading your house…">
@@ -208,7 +208,7 @@ export default function House() {
             </Skeleton.Card>
           </Skeleton.Region>
         ) : (
-          <Skeleton.Region label="Loading your house…" className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <Skeleton.Region label="Loading your house…" className="grid grid-cols-3 gap-3.5">
             <RoomCardSkeleton count={6} />
           </Skeleton.Region>
         )}
@@ -218,7 +218,7 @@ export default function House() {
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1 gap-5 lg:gap-7 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+      <div className="flex flex-col flex-1 gap-7 px-6 py-6 overflow-x-hidden">
         {header}
         <ErrorState
           scheme="500"
@@ -253,7 +253,7 @@ export default function House() {
   const hasFilterChips = filteredSpace || searchQuery.trim()
 
   return (
-    <div className="flex flex-col flex-1 gap-5 lg:gap-7 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+    <div className="flex flex-col flex-1 gap-7 px-6 py-6 overflow-x-hidden">
       {header}
 
       {hasFilterChips && (

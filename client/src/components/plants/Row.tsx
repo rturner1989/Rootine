@@ -76,7 +76,7 @@ export default function Row({ plant }: RowProps) {
       to={`/plants/${plant.id}`}
       {...prefetchHandlers}
       variant="unstyled"
-      className="grid grid-cols-[40px_1fr_140px_24px] sm:grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-4 sm:px-[18px] py-2.5 border-t border-paper-edge first:border-t-0 hover:bg-paper-deep transition-colors text-left"
+      className="grid grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-[18px] py-2.5 border-t border-paper-edge first:border-t-0 hover:bg-paper-deep transition-colors text-left"
     >
       <span
         className={`relative w-10 h-10 rounded-full overflow-hidden ${

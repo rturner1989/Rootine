@@ -52,7 +52,7 @@ export default function ListView({
     <Card variant="paper-warm" className="overflow-hidden">
       <Card.Header
         divider={false}
-        className="grid grid-cols-[40px_1fr_140px_24px] sm:grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-4 sm:px-[18px] py-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-ink-softer border-b border-paper-edge"
+        className="grid grid-cols-[40px_1fr_160px_24px] items-center gap-3.5 px-[18px] py-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-ink-softer border-b border-paper-edge"
       >
         <span aria-hidden="true" />
         <span>Plant</span>

@@ -10,7 +10,7 @@ export default function EntrySkeleton({ count = 1 }: EntrySkeletonProps) {
     <div
       key={row}
       aria-hidden="true"
-      className="flex items-start gap-3 px-4 lg:px-5 py-3 border-t border-paper-edge first:border-t-0"
+      className="flex items-start gap-3 px-5 py-3 border-t border-paper-edge first:border-t-0"
     >
       <Skeleton variant="round" className="shrink-0 w-10 h-10" />
       <div className="flex-1 flex flex-col gap-1.5 pt-1">

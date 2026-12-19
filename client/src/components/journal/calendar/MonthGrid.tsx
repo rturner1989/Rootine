@@ -4,7 +4,6 @@ import { type CalendarCell, type CareDotVariant, weekdayLabels } from '../../../
 import { DOT_LABEL, dotClass } from '../../../utils/careDots'
 
 const WEEKDAY_SHORT = weekdayLabels({ format: 'short' })
-const WEEKDAY_NARROW = weekdayLabels({ format: 'narrow' })
 const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
 
 function hasVariant(cell: CalendarCell, variant: CareDotVariant): boolean {
@@ -17,7 +16,7 @@ function hasVariant(cell: CalendarCell, variant: CareDotVariant): boolean {
 // render on top); a logged day lifts to paper + shadow ("something
 // happened here"); a day with only upcoming dots stays flat on paper-deep.
 function cellClasses(cell: CalendarCell): string {
-  const base = 'flex flex-col overflow-hidden rounded-md px-1.5 pt-1.5 pb-1 min-h-[3.25rem] sm:min-h-[4.25rem]'
+  const base = 'flex flex-col overflow-hidden rounded-md px-1.5 pt-1.5 pb-1 min-h-[4.25rem]'
   if (cell.isOutOfMonth) return `${base} bg-paper-deep opacity-40`
   if (cell.isToday) return `${base} bg-mint ring-2 ring-inset ring-emerald`
   if (cell.inOverdueTrail) return `${base} bg-coral/15`
@@ -27,9 +26,9 @@ function cellClasses(cell: CalendarCell): string {
 
 type CellSummary = { text: string; tone: string }
 
-// Desktop-only one-word state line under the dots (mockup care-summary,
-// hidden on mobile). Names the day's most-vital state — overdue beats due
-// beats logged — without counts. Dots carry the kind; this carries urgency.
+// One-word state line under the dots (mockup care-summary). Names the day's
+// most-vital state — overdue beats due beats logged — without counts. Dots
+// carry the kind; this carries urgency.
 function cellSummary(cell: CalendarCell): CellSummary | null {
   if (hasVariant(cell, 'overdue')) return { text: 'Overdue', tone: 'text-coral-deep' }
   if (hasVariant(cell, 'scheduled')) return { text: 'Due', tone: 'text-ink-soft' }
@@ -79,7 +78,7 @@ function renderSummary(cell: CalendarCell) {
   const summary = cellSummary(cell)
   if (!summary) return null
   return (
-    <span aria-hidden="true" className={`mt-0.5 hidden text-[9px] font-bold leading-tight sm:block ${summary.tone}`}>
+    <span aria-hidden="true" className={`mt-0.5 text-[9px] font-bold leading-tight ${summary.tone}`}>
       {summary.text}
     </span>
   )
@@ -185,8 +184,7 @@ export default function MonthGrid({
             {renderDayNum(cell)}
             {showOverdueBadge && (
               <span className="shrink-0 rounded-full bg-coral-deep px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-paper">
-                {overdueTodayCount}
-                <span className="hidden sm:inline"> overdue</span>
+                {overdueTodayCount} overdue
               </span>
             )}
           </span>
@@ -200,10 +198,9 @@ export default function MonthGrid({
   return (
     <div className={`flex flex-col px-3 py-3 ${fill ? 'flex-1 min-h-0' : ''}`}>
       <ul aria-hidden="true" className="grid grid-cols-7 gap-1.5 px-1.5 pb-2">
-        {WEEKDAY_SHORT.map((weekday, index) => (
+        {WEEKDAY_SHORT.map((weekday) => (
           <li key={weekday} className="eyebrow-label text-center text-ink-softer">
-            <span className="hidden sm:inline">{weekday}</span>
-            <span className="sm:hidden">{WEEKDAY_NARROW[index]}</span>
+            {weekday}
           </li>
         ))}
       </ul>

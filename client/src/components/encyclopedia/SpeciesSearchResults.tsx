@@ -8,10 +8,10 @@ export type SpeciesSearchResultsProps = {
   query: string
 }
 
-// Search results for the Encyclopedia — the sidebar/drawer query runs through
+// Search results for the Encyclopedia — the sidebar query runs through
 // useSpeciesSearch (local catalogue first, then Perenual) and renders as the
 // same SpeciesGrid the browse view uses, so a result opens the same species
-// page. Shared by the desktop in-page swap and the mobile drawer.
+// page.
 //
 // The query is debounced before it hits the endpoint: the sidebar input
 // updates on every keystroke, and search now reaches Perenual (100 calls/day),

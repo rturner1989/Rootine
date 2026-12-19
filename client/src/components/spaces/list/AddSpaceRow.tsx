@@ -11,7 +11,7 @@ export default function AddSpaceRow({ onClick }: AddSpaceRowProps) {
     <Action
       variant="unstyled"
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 sm:px-[18px] py-3.5 border-b-2 border-dashed border-emerald/25 bg-lime/[0.06] hover:bg-lime/[0.12] transition-colors text-emerald font-display italic text-[15px] text-left"
+      className="w-full flex items-center gap-3 px-[18px] py-3.5 border-b-2 border-dashed border-emerald/25 bg-lime/[0.06] hover:bg-lime/[0.12] transition-colors text-emerald font-display italic text-[15px] text-left"
     >
       <span
         aria-hidden="true"

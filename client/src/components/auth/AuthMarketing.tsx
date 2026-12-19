@@ -5,7 +5,7 @@ import Heading from '../ui/Heading'
 
 export default function AuthMarketing() {
   return (
-    <div className="flex-1 flex flex-col gap-6 p-9 lg:p-11">
+    <div className="flex-1 flex flex-col gap-6 p-11">
       <Logo className="text-paper" />
 
       <Heading variant="display-lg" className="max-w-[360px]" preheading="Plant care without the spreadsheet">

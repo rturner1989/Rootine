@@ -88,7 +88,7 @@ function Entry({ entry }: EntryProps) {
   const secondaryLine = secondaryFor(entry)
 
   return (
-    <li className="flex items-start gap-3 px-4 lg:px-5 py-3 border-t border-paper-edge first:border-t-0 transition-colors hover:bg-paper-deep/50">
+    <li className="flex items-start gap-3 px-5 py-3 border-t border-paper-edge first:border-t-0 transition-colors hover:bg-paper-deep/50">
       <div className="shrink-0">{renderLeft(entry)}</div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-ink">{primaryLine}</p>

@@ -49,11 +49,11 @@ export default function DayDetail({ date, filters, scheduled = [] }: DayDetailPr
     }
 
     if (error) {
-      return <p className="px-4 lg:px-5 py-6 text-center text-xs text-ink-soft">Couldn't load this day.</p>
+      return <p className="px-5 py-6 text-center text-xs text-ink-soft">Couldn't load this day.</p>
     }
 
     if (entries.length === 0 && scheduled.length === 0) {
-      return <p className="px-4 lg:px-5 py-6 text-center text-xs italic text-ink-softer">Nothing logged on this day.</p>
+      return <p className="px-5 py-6 text-center text-xs italic text-ink-softer">Nothing logged on this day.</p>
     }
 
     return (
@@ -74,7 +74,7 @@ export default function DayDetail({ date, filters, scheduled = [] }: DayDetailPr
       tabIndex={-1}
       className="flex max-h-[60vh] w-[clamp(15rem,80vw,20rem)] flex-col focus:outline-none"
     >
-      <header className="shrink-0 border-b border-paper-edge px-4 lg:px-5 py-2.5">
+      <header className="shrink-0 border-b border-paper-edge px-5 py-2.5">
         <p className="eyebrow-label text-ink-softer">{dateLabel}</p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">{renderBody()}</div>

@@ -203,7 +203,7 @@ describe('weekdayLabels', () => {
     expect(weekdayLabels({ locale: 'en-US' })).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
   })
 
-  it('supports narrow labels for the mobile header', () => {
+  it('supports narrow labels', () => {
     expect(weekdayLabels({ locale: 'en-US', format: 'narrow' })).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
   })
 })

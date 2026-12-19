@@ -215,7 +215,7 @@ export function weekRange(
 }
 
 // Weekday header labels in column order. `format` maps to Intl weekday
-// styles — 'short' (Mon) for desktop, 'narrow' (M) for mobile. Built from
+// styles — 'short' (Mon), 'narrow' (M). Built from
 // a known Sunday so the rotation is locale-correct, not hardcoded English.
 export function weekdayLabels({
   weekStartsOn = WEEK_STARTS_ON,

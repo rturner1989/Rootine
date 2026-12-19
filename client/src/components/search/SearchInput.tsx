@@ -5,8 +5,7 @@ import { useId } from 'react'
 import Action from '../ui/Action'
 import Tooltip from '../ui/Tooltip'
 
-//   default  standalone field (mobile drawer): larger touch target, 16px text
-//            so iOS doesn't auto-zoom on focus
+//   default  standalone field: larger target, 16px text
 //   compact  sidebar pill, sized to fit the chrome strip alongside nav
 const VARIANTS = {
   default: {

@@ -15,7 +15,7 @@ export type ScheduledRowProps = {
 export default function ScheduledRow({ item }: ScheduledRowProps) {
   const overdue = item.state === 'overdue'
   return (
-    <li className="flex items-center gap-3 border-t border-paper-edge px-4 lg:px-5 py-3 first:border-t-0">
+    <li className="flex items-center gap-3 border-t border-paper-edge px-5 py-3 first:border-t-0">
       <span
         aria-hidden="true"
         className="flex h-10 w-10 items-center justify-center rounded-full bg-paper-deep text-base"
