@@ -54,6 +54,35 @@ docker compose up                   # Start everything
 - Scope source: conversation; product specs in docs/specs/, docs/superpowers/specs/
 - Designs: docs/mockups/plantcare-ui/{v1,v2}/
 
+## Workflow
+
+Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-ticket`, `/pre-commit`, `/comment-audit`, `/github-make-pr`, `/github-babysit-pr`, `/github-post-merge`). The process and gate order are in the global `CLAUDE.md`, "Workflow standards"; doc paths are in "Design docs" above.
+
+- Tests: `./scripts/run_tests.sh` (both), `./scripts/run_tests.sh api` / `client` for one side. Client runs vitest plus the Playwright specs the change touches.
+- Typecheck: `cd client && npm run typecheck`
+- Lint: `./scripts/lint.sh` auto-fixes (RuboCop -A, Biome, Brakeman, bundler-audit, npm audit, the custom checks). CI runs `./scripts/lint.sh --check`. What each tool enforces: "Enforced by tooling".
+- Tickets: `docs/tickets/v2/TICKET-NNN.html`, three digits, next number after the highest file there.
+- Designs: the private design prototype once it's signed off (link in `.claude/design-links.local.md`, never in repo text; see "Private artifacts stay off GitHub"). Until then, the mockups in `docs/mockups/plantcare-ui/v2/` (`v1/` for older screens).
+- Front end: React (tickets carry the React concepts and Rails ↔ React map sections).
+- Review skills: `/accessibility` for any UI change, `/react-best-practices` for React components and hooks, `/dhh-rails-reviewer` for Rails.
+- Source paths: `api/app/`, `client/src/`. User-visible: `client/src/{components,pages,layouts}/`, `client/src/globals.css`, user-facing copy (including `api/config/locales/`).
+- Screenshots: the `pr-screenshots` skill, images on the `pr-assets` branch.
+- Design checks (`/review-ticket` spec compliance; desktop-only, so no mobile layout checks):
+  - Colours, gradients and shadows come from the `@theme` tokens in `client/src/globals.css`; a new hand-picked hex in a component is a finding. Text uses the AA-safe `coral-deep` / `sunshine-deep`, never the fills ("Enforced by tooling").
+  - Type: Plus Jakarta Sans (`font-sans`) for UI; Fraunces (`font-display`, italic) only through `Heading`'s display and panel variants, with `text-gradient-display` on the `<em>`. Eyebrows use `eyebrow-label` ("CSS").
+  - Naming: the plants-by-room page is the House, never "Garden" ("Garden" is only the `garden_bed` space-type label).
+  - Icons: FA for chrome, emoji for identity, 💧/🌱 for care; glyphs on the `w-2.5/3/4/5` scale; icon-only buttons are `ActionIcon` ("Icon source", "Icon-only buttons").
+  - Dialogs: footer convention and title treatment ("Dialogs"); menus and wheels share the action-surface tokens ("Action surfaces").
+  - Cards handle loading / error / empty / content, loading as a skeleton ("Cards", "Loading states").
+  - Personality is visual only: no copy framed as the plant speaking ("Plant Personality").
+  - Shared shapes reuse their primitive, and the mockup's CSS was read before the JSX ("Accountability for visual work", "Reuse existing primitives").
+- Docs kept in step: the tech design docs, this file (rules, "Enforced by tooling"), README (GritQL plugin and custom cop counts, the shipped list).
+- Comments: "Comments" below names the checks that enforce them.
+- Console (read-only measuring): `./scripts/console.sh`
+- Browser checks: "Browser checks" below. Parallel work: "Parallel agents and worktrees" below.
+- Memory: `~/.claude/projects/-Users-rob-Development-PlantCare/memory/`; progress lives in the "START HERE" entry of `MEMORY.md`. Outside-repo mirrors: the private design system and prototype.
+- Merge `origin/main` into the branch and re-run the checks before every push: CI tests the merge.
+
 ## Private artifacts stay off GitHub
 
 The repo is public. Claude artifacts made for Rob (the design system, the design prototype, browser-check reports) are private to him, so **never put their links in anything that reaches GitHub**: code, docs, tickets, commit messages, PR bodies or comments. A public link to a private artifact is a dead end for everyone else, and it publishes something meant to stay Rob's.
@@ -64,29 +93,19 @@ The repo is public. Claude artifacts made for Rob (the design system, the design
 
 ## Pre-commit gate (every ticket)
 
-Run this gate **before the first commit/PR of a ticket — not after**. It's the per-ticket workflow, not optional polish. Skip a step only with an explicit reason (e.g. "DHH n/a — no backend").
+Run the global gate (`~/.claude/CLAUDE.md`, "Workflow standards") **before the first commit/PR of a ticket, not after**. Skip a step only with an explicit reason (e.g. "DHH n/a — no backend"). PlantCare's specifics:
 
-1. **Tests green** — `./scripts/run_tests.sh` (vitest + the Playwright specs the change touches) and `cd client && npm run typecheck`.
-2. **Comment audit** — apply the Comments discipline below over your diff. Delete narration; keep only weight-carrying *why*.
-3. **Review triad** on the changed surfaces — run the applicable ones, skip-with-reason otherwise:
-   - `/accessibility` — any frontend / UI change.
-   - `/react-best-practices` — any React component / hook change.
-   - `/dhh-rails-reviewer` — any Rails / backend change.
-   Fix blocking findings in-branch before committing. Run the triad as the skills, not as a self-review — a builder reviewing its own diff misses what the skills catch.
-4. **Browser check** — `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Claude in Chrome only, never a headless script standing in for it. Facts below.
-5. **Docs and enforcement, in the same branch** — whatever the change makes stale or new lands in this PR, not a follow-up:
-   - **Tech design docs:** `/sync-tech-design-doc` on every doc covering a feature the diff touches. Edits that only describe this branch's change are approved with the ticket; anything else (an unrelated doc error, a code-wrong finding) is reported, not edited.
-   - **CLAUDE.md:** a new or changed rule, plus a row in "Enforced by tooling" for every new check, and any line reference the diff moved.
-   - **README:** tool counts (GritQL plugins, custom cops) and the shipped list.
-   - Then grep `docs/` for names the diff removed or renamed, so nothing still describes them.
-6. **Lint last** — `./scripts/lint.sh` (auto-fix), as the final step so its Biome/RuboCop fixes are in the commit. (CI runs `--check`; this is `--write`.)
-7. **Screenshots on the PR** — any change users can see gets a `## Screenshots` section in the PR body via the `pr-screenshots` skill (images on the `pr-assets` branch; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
+- **Tests** are `./scripts/run_tests.sh` (vitest + the Playwright specs the change touches) and `cd client && npm run typecheck`.
+- **Comment audit** applies "Comments" below; `/comment-audit` over the diff.
+- **Review triad:** `/accessibility`, `/react-best-practices`, `/dhh-rails-reviewer`, whichever the changed surfaces need. Fix blocking findings in-branch.
+- **Browser check:** `/browser-check` for any ticket with *(UI)* criteria or manual PR boxes. Facts in "Browser checks" below.
+- **Docs and enforcement** land in the same PR: `/sync-tech-design-doc` on every doc covering a touched feature (edits that only describe this branch's change are approved with the ticket; anything else is reported, not edited); this file's rules, an "Enforced by tooling" row for every new check, moved line references; README tool counts and shipped list; then grep `docs/` for names the diff removed or renamed.
+- **Lint last:** `./scripts/lint.sh`, so its Biome/RuboCop fixes are in the commit.
+- **Screenshots:** any change users can see gets `## Screenshots` via `pr-screenshots` (images on `pr-assets`; a changed screen gets one before/after image from `visual-compare`). `github-make-pr` enforces it.
 
-Then commit + PR. The order matters: gate → fix → docs → lint → commit. Running the triad/audit *after* pushing defeats the gate.
+**Mutation checks** follow the global rule: back the file up to the scratchpad, break it, run the named test, copy the backup back.
 
-**Mutation checks** — when a ticket asks for one ("breaking X fails test Y"), back the file up to the scratchpad, break it, run the named test, then restore by copying the backup back. Never `git checkout --` / `git restore` a file with uncommitted work: it throws the real change away with the mutation.
-
-**After merge** — nothing should be left to sync: step 5 did it in the branch. Claude-artifact mirrors (the design system) and memory are updated after merge, since they live outside the repo.
+**After merge** — nothing should be left to sync: the docs step did it in the branch. Claude-artifact mirrors (the design system) and memory are updated after merge, since they live outside the repo.
 
 **Parallel agents and worktrees** — the default is working in the foreground in the main checkout. Worktrees and subagents are allowed whenever parallel work pays off. The one trap: the main stack's `api` container bind-mounts *this* checkout's `api/`, the dev server serves whatever is checked out here, and its agents share one test database. So a worktree that runs Rails tests, or needs a browser check, gets **its own isolated stack**:
 
