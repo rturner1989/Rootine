@@ -15,9 +15,11 @@ type PlantWriteData = {
   last_fed_at?: string | null
 }
 
+// performed_on is the picked day; the server turns it into a time (now for
+// today), so the device clock never decides when care happened.
 type CareLogWriteData = {
   care_type: string
-  performed_at?: string
+  performed_on?: string
   notes?: string | null
 }
 

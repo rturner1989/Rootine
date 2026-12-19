@@ -29,6 +29,8 @@ class CareLog < ApplicationRecord
   CARE_TYPES = [WATERING, FEEDING].freeze
   PLANT_ANCHORS = { WATERING => :last_watered_at, FEEDING => :last_fed_at }.freeze
 
+  attribute :performed_on, :date
+
   scope :chronological, -> { order(performed_at: :desc) }
 
   validates :care_type, presence: true, inclusion: { in: CARE_TYPES }
@@ -37,6 +39,7 @@ class CareLog < ApplicationRecord
   validates :performed_at,
             comparison: { greater_than_or_equal_to: -> { Plant::ANCHOR_LOOKBACK.ago }, message: :older_than_lookback },
             allow_nil: true
+  validate :performed_on_is_a_date
 
   before_validation :set_performed_at, on: :create
   after_create :advance_plant_anchor
@@ -54,7 +57,22 @@ class CareLog < ApplicationRecord
   end
 
   private def set_performed_at
-    self.performed_at ||= Time.current
+    self.performed_at ||= performed_on_time || Time.current
+  end
+
+  # The client sends the day the user picked and the server picks the
+  # moment, so a device clock that's off can't move the log. Today means
+  # now; an earlier day is noon in the user's zone (the request runs inside
+  # it), well clear of either midnight.
+  private def performed_on_time
+    return unless performed_on.is_a?(Date)
+    return Time.current if performed_on == Date.current
+
+    performed_on.in_time_zone.noon
+  end
+
+  private def performed_on_is_a_date
+    errors.add(:performed_on, :invalid) if performed_on_before_type_cast.present? && !performed_on.is_a?(Date)
   end
 
   # Forward-only so that backfilling an older watering into the journal

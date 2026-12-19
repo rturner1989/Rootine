@@ -24,13 +24,6 @@ const SUCCESS_COPY: Record<CareType, (nickname: string) => string> = {
   feeding: (nickname) => `Fed ${nickname} 🌱`,
 }
 
-function buildPerformedAt(pickedDate: string, today: string): string {
-  if (pickedDate === today) return new Date().toISOString()
-  // Noon on picked date avoids timezone-flip surprises (a midnight
-  // timestamp can land on the previous day in UTC).
-  return new Date(`${pickedDate}T12:00:00`).toISOString()
-}
-
 export type LogCareDialogProps = {
   plant: Plant | null
   open: boolean
@@ -69,7 +62,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
 
       await logCare.mutateAsync({
         care_type: careType,
-        performed_at: buildPerformedAt(performedOn, today),
+        performed_on: performedOn,
         notes: notes.trim() || null,
       })
       toast.success(SUCCESS_COPY[careType](plant.nickname))
