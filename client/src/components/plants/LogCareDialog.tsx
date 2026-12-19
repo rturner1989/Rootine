@@ -62,7 +62,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
 
       await logCare.mutateAsync({
         care_type: careType,
-        performed_on: performedOn,
+        performed_on: performedOn === today ? undefined : performedOn,
         notes: notes.trim() || null,
       })
       toast.success(SUCCESS_COPY[careType](plant.nickname))

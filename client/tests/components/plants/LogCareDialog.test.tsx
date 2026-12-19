@@ -159,7 +159,7 @@ describe('LogCareDialog', () => {
     expect(screen.getByRole('radio', { name: /Water/ })).not.toBeChecked()
   })
 
-  it('submits a POST with care_type, the picked day as performed_on, and notes', async () => {
+  it('submits care_type and notes for today with no performed_on, so the server stamps now', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-05-01T12:00:00Z'))
     const onClose = vi.fn()
@@ -174,7 +174,7 @@ describe('LogCareDialog', () => {
     const body = postedBody
     expect(body.care_log.care_type).toBe('feeding')
     expect(body.care_log.notes).toBe('gave half-strength')
-    expect(body.care_log.performed_on).toBe('2026-05-01')
+    expect(body.care_log).not.toHaveProperty('performed_on')
     expect(body.care_log).not.toHaveProperty('performed_at')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
