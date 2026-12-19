@@ -1,11 +1,10 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
-import type { ComponentProps, ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
-import Action from './Action'
 import ActionIcon from './ActionIcon'
 import Card, { type CardVariant } from './Card'
 import Heading from './Heading'
@@ -17,12 +16,6 @@ import Heading from './Heading'
 // CardProps alongside Motion's animation props.
 const MotionCard = motion.create(Card)
 
-// Inherited from MotionCard's own prop type rather than importing Motion's
-// PanInfo type by name (framer-motion doesn't export it from a stable
-// public path) — this stays correct automatically if Motion's drag-event
-// shape ever changes.
-type DragEndHandler = NonNullable<ComponentProps<typeof MotionCard>['onDragEnd']>
-
 const overlayMotion = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
@@ -30,18 +23,11 @@ const overlayMotion = {
   transition: { duration: 0.18, ease: 'easeOut' as const },
 }
 
-const desktopCardMotion = {
+const centerCardMotion = {
   initial: { opacity: 0, y: 16, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
   exit: { opacity: 0, y: 16, scale: 0.98 },
   transition: { duration: 0.22, ease: [0.33, 1, 0.68, 1] as const },
-}
-
-const mobileCardMotion = {
-  initial: { opacity: 0, y: '100%' },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: '100%' },
-  transition: { duration: 0.26, ease: [0.33, 1, 0.68, 1] as const },
 }
 
 const rightDrawerMotion = {
@@ -49,17 +35,6 @@ const rightDrawerMotion = {
   animate: { x: 0 },
   exit: { x: '100%' },
   transition: { duration: 0.28, ease: [0.33, 1, 0.68, 1] as const },
-}
-
-function cardMotionFor({ isRight, isMobile }: { isRight: boolean; isMobile: boolean }) {
-  if (isRight) return rightDrawerMotion
-  if (isMobile) return mobileCardMotion
-  return desktopCardMotion
-}
-
-function isMobileViewport(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.matchMedia('(max-width: 1023px)').matches
 }
 
 // `document.activeElement` types as plain `Element`, which has no `focus`
@@ -109,12 +84,9 @@ export default function Dialog({
   const previouslyFocusedRef = useRef<Element | null>(null)
   const onCloseRef = useRef(onClose)
   const titleId = useId()
-  const dragControls = useDragControls()
-  const isMobile = isMobileViewport()
   const shouldReduceMotion = useReducedMotion()
-  const baseMotion = cardMotionFor({ isRight, isMobile })
+  const baseMotion = isRight ? rightDrawerMotion : centerCardMotion
   const cardMotion = shouldReduceMotion ? { ...baseMotion, transition: { duration: 0 } } : baseMotion
-  const allowDrag = !isRight && isMobile
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -169,12 +141,6 @@ export default function Dialog({
     }
   }, [open])
 
-  const handleDragEnd: DragEndHandler = (_event, info) => {
-    if (info.offset.y > 100 || info.velocity.y > 500) {
-      requestClose()
-    }
-  }
-
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -195,25 +161,9 @@ export default function Dialog({
               aria-describedby={ariaDescribedBy}
               tabIndex={-1}
               variant={cardVariant}
-              className={`relative shadow-[var(--shadow-md)] flex flex-col min-h-0 px-6 pt-2 pb-6 gap-4 sm:pt-6 outline-none ${className}`}
-              drag={allowDrag ? 'y' : false}
-              dragListener={false}
-              dragControls={dragControls}
-              dragConstraints={{ top: 0 }}
-              dragElastic={{ top: 0, bottom: 0.6 }}
-              onDragEnd={handleDragEnd}
+              className={`relative shadow-[var(--shadow-md)] flex flex-col min-h-0 p-6 gap-4 outline-none ${className}`}
               {...cardMotion}
             >
-              {allowDrag && (
-                <Action
-                  variant="unstyled"
-                  aria-label="Drag to dismiss"
-                  className="dialog-handle-wrapper"
-                  onPointerDown={(event) => dragControls.start(event)}
-                >
-                  <span aria-hidden="true" className="dialog-handle" />
-                </Action>
-              )}
               {title && !ariaLabelledBy && (
                 <Heading as="h2" variant="card" id={titleId} className="sr-only">
                   {title}
@@ -222,9 +172,7 @@ export default function Dialog({
               {/* Close button rendered before children so it lands first
                   in the focus-trap tab order — keyboard users escape
                   with one Tab + Enter, no full content cycle. */}
-              <div
-                className={`absolute right-3 z-10 ${isRight ? 'top-[max(0.75rem,env(safe-area-inset-top))]' : 'top-3'}`}
-              >
+              <div className="absolute right-3 top-3 z-10">
                 <ActionIcon
                   icon={faXmark}
                   label={title ? `Close ${title}` : 'Close'}

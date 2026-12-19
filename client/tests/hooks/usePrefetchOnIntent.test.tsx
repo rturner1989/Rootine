@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider, queryOptions } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { queryKeys } from '../../src/api/queryKeys'
 import { usePrefetchOnIntent } from '../../src/hooks/usePrefetchOnIntent'
 
@@ -22,20 +22,9 @@ function renderTarget(children: ReactNode = <Target />) {
   return render(<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>)
 }
 
-function stubHover(canHover: boolean) {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) => ({ matches: query === '(hover: none)' && !canHover, media: query }) as MediaQueryList,
-  )
-}
-
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
   fetchPlant.mockReset().mockResolvedValue({ id: 7 })
-  stubHover(true)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 describe('usePrefetchOnIntent', () => {
@@ -82,16 +71,6 @@ describe('usePrefetchOnIntent', () => {
     renderTarget()
 
     fireEvent.pointerEnter(screen.getByText('Fern'), { pointerType: 'touch' })
-
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(fetchPlant).not.toHaveBeenCalled()
-  })
-
-  it('skips focus on a device that cannot hover', async () => {
-    stubHover(false)
-    renderTarget()
-
-    fireEvent.focus(screen.getByText('Fern'))
 
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(fetchPlant).not.toHaveBeenCalled()

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { DashboardResponse } from '../../../../src/types/dashboard'
 
@@ -6,7 +7,10 @@ vi.mock('../../../../src/hooks/usePlants', () => ({
   useLogCare: () => ({ mutate: vi.fn() }),
 }))
 
-vi.mock('../../../../src/components/plants/ActionWheel', () => ({ default: () => null }))
+vi.mock('../../../../src/components/plants/ActionWheel', () => ({
+  default: ({ open, primaryAction }: { open: boolean; primaryAction?: string }) =>
+    open ? <p>wheel open, primary {primaryAction}</p> : null,
+}))
 
 vi.mock('../../../../src/context/ToastContext', () => ({
   useToast: () => ({ error: vi.fn(), success: vi.fn() }),
@@ -51,5 +55,31 @@ describe('DayRituals', () => {
 
     const names = screen.getAllByText(/^Water /).map((row) => row.textContent)
     expect(names).toEqual(['Water Late', 'Water Now', 'Water Later'])
+  })
+
+  it("opens the action wheel with the row's care type as primary when a row is clicked", async () => {
+    const user = userEvent.setup()
+    render(<DayRituals tasks={[buildTask({ kind: 'feed', due_state: 'due_today' })]} selectedDate="2026-05-08" />)
+
+    await user.click(screen.getByRole('button', { name: /Feed Monty/ }))
+
+    expect(screen.getByText('wheel open, primary feed')).toBeInTheDocument()
+  })
+
+  it('opens the action wheel from the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<DayRituals tasks={[buildTask({ due_state: 'due_today' })]} selectedDate="2026-05-08" />)
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: /Water Monty/ })).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByText('wheel open, primary water')).toBeInTheDocument()
+  })
+
+  it('renders previewed days as plain rows, not buttons', () => {
+    render(<DayRituals tasks={[buildTask({})]} selectedDate="2026-05-08" isToday={false} />)
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

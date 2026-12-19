@@ -4,12 +4,8 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 // biome-ignore lint/style/noRestrictedImports: useFilterDraft is schema-driven, not domain-aware; hooks/ owns every hook
 import { useFilterDraft } from '../../hooks/useFilterDraft'
-// biome-ignore lint/style/noRestrictedImports: useMediaQuery is app-agnostic; hooks/ owns every hook
-import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { countActive, type FilterDraft, type FilterSchema } from '../../utils/filterSchema'
 import Action from './Action'
-import Card from './Card'
-import Dialog from './Dialog'
 import Popover, { type PopoverSurface } from './Popover'
 
 type FilterForm = ReturnType<typeof useFilterDraft>
@@ -49,34 +45,16 @@ function FilterActions({ onReset, onCancel, onApply }: FilterActionsProps) {
 type FilterPanelProps = {
   schema: FilterSchema
   filters: FilterDraft
-  title: string
   renderFields: (form: FilterForm) => ReactNode
   onApply: (draft: FilterDraft) => void
   onClose: (info?: FilterCloseInfo) => void
-  mobile: boolean
 }
 
-// The panel body is identical either side of the mobile split; only the
-// chrome around it differs, so the draft lives here and both branches
-// render the same fields.
-function FilterPanel({ schema, filters, title, renderFields, onApply, onClose, mobile }: FilterPanelProps) {
+// Owns the draft, so it resets each time the popover mounts the panel.
+function FilterPanel({ schema, filters, renderFields, onApply, onClose }: FilterPanelProps) {
   const form = useFilterDraft(filters, schema)
   const fields = renderFields(form)
   const actions = <FilterActions onReset={form.reset} onCancel={onClose} onApply={() => onApply(form.draft)} />
-
-  if (mobile) {
-    return (
-      <>
-        <Card.Header divider={false}>
-          <p className="text-lg font-extrabold text-ink">{title}</p>
-        </Card.Header>
-        <Card.Body className="flex flex-col gap-3 py-1">{fields}</Card.Body>
-        <Card.Footer divider={false} className="flex items-center gap-2.5 pt-3 [&>:first-child]:mr-auto">
-          {actions}
-        </Card.Footer>
-      </>
-    )
-  }
 
   return (
     <>
@@ -98,7 +76,7 @@ export type FilterControlProps = {
 }
 
 // Generic filter chrome: trigger pill with active count, a chip-row slot,
-// and a popover (desktop) / dialog (mobile) panel that edits a draft and
+// and a popover panel that edits a draft and
 // hands it back on Apply. Domain code supplies the schema, the fields and
 // the chip row; this owns none of that vocabulary.
 export default function FilterControl({
@@ -112,7 +90,6 @@ export default function FilterControl({
   children,
 }: FilterControlProps) {
   const [open, setOpen] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 767px)')
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   const activeCount = countActive(filters, schema, hiddenAxisIds)
@@ -127,18 +104,6 @@ export default function FilterControl({
     setOpen(false)
     if (reason === 'escape') buttonRef.current?.focus()
   }
-
-  const panel = (
-    <FilterPanel
-      schema={schema}
-      filters={filters}
-      title={title}
-      renderFields={renderFields}
-      onApply={commitDraft}
-      onClose={handleClose}
-      mobile={isMobile}
-    />
-  )
 
   return (
     <div className="relative flex items-center gap-2 flex-wrap">
@@ -163,26 +128,26 @@ export default function FilterControl({
 
       {children}
 
-      {isMobile ? (
-        <Dialog open={open} onClose={handleClose} title={title}>
-          {panel}
-        </Dialog>
-      ) : (
-        <Popover
-          open={open}
+      <Popover
+        open={open}
+        onClose={handleClose}
+        anchorRef={buttonRef}
+        role="dialog"
+        label={title}
+        placement="bottom-left"
+        surface={surface}
+        autoFocus
+        modal
+        className="w-[340px] max-w-[calc(100vw-1.5rem)] p-4"
+      >
+        <FilterPanel
+          schema={schema}
+          filters={filters}
+          renderFields={renderFields}
+          onApply={commitDraft}
           onClose={handleClose}
-          anchorRef={buttonRef}
-          role="dialog"
-          label={title}
-          placement="bottom-left"
-          surface={surface}
-          autoFocus
-          modal
-          className="w-[340px] max-w-[calc(100vw-1.5rem)] p-4"
-        >
-          {panel}
-        </Popover>
-      )}
+        />
+      </Popover>
     </div>
   )
 }

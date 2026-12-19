@@ -62,30 +62,38 @@ export default function Tooltip({ placement = 'bottom', className = '', children
   // trigger also reveals the tooltip — and they bubble, which `focus`
   // doesn't.
   //
-  // A touch tap focuses the trigger and emulates mouseenter, so an ungated
-  // tooltip popped on tap and lingered over the dialog the tap opened (no
-  // pointer-leave on touch to dismiss it). The tooltip is a hover/keyboard
-  // affordance, so gate showing on real hover capability — touch devices
-  // report `hover: none`, and the trigger's aria-label still names it for
-  // SR/keyboard users on those devices.
+  // A touch tap (touchscreen laptop, iPad in landscape) fires pointerdown,
+  // then an emulated mouseenter and focusin, and never a pointer-leave, so
+  // the bubble would pop on tap and linger over whatever the tap opened.
+  // A touch pointerdown suppresses the tooltip until focus leaves.
   useEffect(() => {
     const trigger = anchorRef.current?.parentElement
     if (!trigger) return
 
-    const hide = () => setOpen(false)
+    let touched = false
+    const markTouch = (event: PointerEvent) => {
+      touched = event.pointerType !== 'mouse'
+    }
     const show = () => {
-      if (window.matchMedia('(hover: hover)').matches) setOpen(true)
+      if (!touched) setOpen(true)
+    }
+    const hide = () => setOpen(false)
+    const reset = () => {
+      touched = false
+      hide()
     }
 
+    trigger.addEventListener('pointerdown', markTouch)
     trigger.addEventListener('mouseenter', show)
     trigger.addEventListener('mouseleave', hide)
     trigger.addEventListener('focusin', show)
-    trigger.addEventListener('focusout', hide)
+    trigger.addEventListener('focusout', reset)
     return () => {
+      trigger.removeEventListener('pointerdown', markTouch)
       trigger.removeEventListener('mouseenter', show)
       trigger.removeEventListener('mouseleave', hide)
       trigger.removeEventListener('focusin', show)
-      trigger.removeEventListener('focusout', hide)
+      trigger.removeEventListener('focusout', reset)
     }
   }, [])
 

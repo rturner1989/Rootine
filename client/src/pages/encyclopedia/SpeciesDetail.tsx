@@ -77,9 +77,7 @@ export default function SpeciesDetail() {
     return (
       <>
         <Breadcrumb items={[{ label: 'Encyclopedia', to: '/encyclopedia' }, { label: species.common_name }]} />
-        <PageHeader eyebrow="Encyclopedia" compactMobile>
-          {species.common_name}
-        </PageHeader>
+        <PageHeader eyebrow="Encyclopedia">{species.common_name}</PageHeader>
         <SpeciesView
           species={species}
           media={<SpeciesImage imageUrl={species.image_url} className="w-full max-h-[300px] aspect-[2.4]" />}

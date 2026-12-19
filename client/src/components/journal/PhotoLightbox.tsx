@@ -1,17 +1,11 @@
 import { faChevronLeft, faChevronRight, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import type { ComponentProps } from 'react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { PhotoFeedItem } from '../../types/plantPhoto'
 import { formatLongDate } from '../../utils/dates'
 import Action from '../ui/Action'
-
-// Inherited from motion.img's own prop type rather than importing Motion's
-// PanInfo type by name (framer-motion doesn't export it from a stable
-// public path) — mirrors Dialog's onDragEnd typing.
-type DragEndHandler = NonNullable<ComponentProps<typeof motion.img>['onDragEnd']>
 
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
@@ -20,9 +14,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"
 function isFocusableElement(node: Element): node is Element & { focus: () => void } {
   return typeof (node as { focus?: unknown }).focus === 'function'
 }
-// One pill for every lightbox control. Opaque (not translucent) so the
-// prev/next arrows stay legible where they overlay the photo on mobile —
-// and so close/delete read the same as the arrows on the light backdrop.
+// One pill for every lightbox control. Opaque (not translucent) so
+// close/delete read the same as the prev/next arrows on the light backdrop.
 const CONTROL =
   'flex items-center justify-center rounded-full bg-paper/90 text-ink ring-1 ring-ink/10 shadow-warm-sm hover:bg-paper transition-colors'
 
@@ -123,18 +116,6 @@ export default function PhotoLightbox({
         transition: { duration: 0.2, ease: [0.33, 1, 0.68, 1] as const },
       }
 
-  const canSwipe = hasPrev || hasNext
-
-  // Swipe (touch) + drag (mouse) to step. Left past threshold → next,
-  // right → prev; velocity flick counts too. Snaps back otherwise.
-  const handleDragEnd: DragEndHandler = (_event, info) => {
-    if ((info.offset.x <= -80 || info.velocity.x <= -500) && hasNext) {
-      onNext()
-    } else if ((info.offset.x >= 80 || info.velocity.x >= 500) && hasPrev) {
-      onPrev()
-    }
-  }
-
   return createPortal(
     <AnimatePresence>
       {photo && (
@@ -191,7 +172,7 @@ export default function PhotoLightbox({
                 type="button"
                 aria-label="Previous photo"
                 onClick={onPrev}
-                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 left-2 sm:left-0 sm:-translate-x-[120%] w-10 h-10`}
+                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 left-0 -translate-x-[120%] w-10 h-10`}
               >
                 <FontAwesomeIcon icon={faChevronLeft} className="w-4 h-4" />
               </Action>
@@ -202,7 +183,7 @@ export default function PhotoLightbox({
                 type="button"
                 aria-label="Next photo"
                 onClick={onNext}
-                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 right-2 sm:right-0 sm:translate-x-[120%] w-10 h-10`}
+                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 right-0 translate-x-[120%] w-10 h-10`}
               >
                 <FontAwesomeIcon icon={faChevronRight} className="w-4 h-4" />
               </Action>
@@ -213,13 +194,7 @@ export default function PhotoLightbox({
               src={photo.image_url ?? undefined}
               alt={photo.caption || `Photo of ${photo.plant?.nickname ?? 'a plant'}`}
               draggable={false}
-              drag={canSwipe ? 'x' : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.18}
-              onDragEnd={handleDragEnd}
-              className={`max-w-full max-h-[80vh] object-contain rounded-md shadow-warm-lg select-none ${
-                canSwipe ? 'cursor-grab active:cursor-grabbing' : ''
-              }`}
+              className="max-w-full max-h-[80vh] object-contain rounded-md shadow-warm-lg select-none"
               {...imageMotion}
             />
 
