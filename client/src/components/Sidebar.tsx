@@ -12,7 +12,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useSearch, useSearchActions } from '../hooks/useSearch'
@@ -229,7 +229,20 @@ type RailSearchProps = {
   open: boolean
   onOpen: () => void
   onClose: () => void
+  anchorRef: RefObject<HTMLButtonElement | null>
   inputRef: RefObject<HTMLInputElement | null>
+}
+
+// jsdom has no checkVisibility; treat what it renders as on screen.
+function isOnScreen(element: HTMLElement): boolean {
+  return element.checkVisibility?.() ?? true
+}
+
+// Escape closes the popover (Popover listens on document), but on a
+// type="search" field the browser would also clear the query and drop the
+// page's filter. Preventing the default keeps the query.
+function keepQueryOnEscape(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key === 'Escape') event.preventDefault()
 }
 
 // The ring that marks a live query is colour, so the name says it too.
@@ -241,9 +254,8 @@ function railSearchLabel(isActive: boolean, query: string): string {
 
 // The rail has no room for a field, so its magnifier opens one in a popover.
 // The page still filters in place, as it does under the full sidebar's input.
-function RailSearch({ open, onOpen, onClose, inputRef }: RailSearchProps) {
+function RailSearch({ open, onOpen, onClose, anchorRef, inputRef }: RailSearchProps) {
   const search = useSearch()
-  const anchorRef = useRef<HTMLButtonElement>(null)
   const hasQuery = search.isActive && search.query.length > 0
   const label = railSearchLabel(search.isActive, search.query)
 
@@ -281,6 +293,7 @@ function RailSearch({ open, onOpen, onClose, inputRef }: RailSearchProps) {
           hasFilterToClear={search.hasFilterToClear}
           placeholder={search.placeholder}
           inputRef={inputRef}
+          onKeyDown={keepQueryOnEscape}
         />
       </Popover>
     </>
@@ -295,6 +308,7 @@ type RailBodyProps = {
   searchOpen: boolean
   onSearchOpen: () => void
   onSearchClose: () => void
+  searchAnchorRef: RefObject<HTMLButtonElement | null>
   searchInputRef: RefObject<HTMLInputElement | null>
 }
 
@@ -308,6 +322,7 @@ function RailBody({
   searchOpen,
   onSearchOpen,
   onSearchClose,
+  searchAnchorRef,
   searchInputRef,
 }: RailBodyProps) {
   return (
@@ -317,7 +332,13 @@ function RailBody({
       </div>
 
       <div className="flex flex-col items-center gap-2 pb-3">
-        <RailSearch open={searchOpen} onOpen={onSearchOpen} onClose={onSearchClose} inputRef={searchInputRef} />
+        <RailSearch
+          open={searchOpen}
+          onOpen={onSearchOpen}
+          onClose={onSearchClose}
+          anchorRef={searchAnchorRef}
+          inputRef={searchInputRef}
+        />
         <OrganiserTrigger size="lg" tooltipPlacement="right" />
         <NotificationsTrigger size="lg" tooltipPlacement="right" />
       </div>
@@ -381,10 +402,12 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
   const shouldAnimateReveal = isFirstRun && !shouldReduceMotion
   const fullInputRef = useRef<HTMLInputElement>(null)
   const railInputRef = useRef<HTMLInputElement>(null)
+  const railAnchorRef = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
-  // Keyed to the page it was opened on, so navigating closes it without an
-  // effect, and a page with no search scope never shows it.
+  // Keyed to the page it was opened on, and dropped as soon as the page
+  // changes, so Back and Forward never bring it back on their own.
   const [railSearchPath, setRailSearchPath] = useState<string | null>(null)
+  if (railSearchPath !== null && railSearchPath !== pathname) setRailSearchPath(null)
   const railSearchOpen = railSearchPath === pathname && searchActive
   const layout = collapsed ? LAYOUT.collapsed : LAYOUT.expanded
   const collapseRef = useRef<HTMLButtonElement>(null)
@@ -406,17 +429,25 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
     counterpart?.focus()
   }, [collapsed])
 
-  // ⌘K lands on whichever search field is on screen. Below 1200px CSS
-  // hides the full sidebar, and focusing a display:none input is a silent
-  // no-op, so a focus that didn't take means the rail is showing.
+  // ⌘K lands on whichever search field is on screen; CSS decides which
+  // body shows, so ask the browser. It never reaches past an open dialog or
+  // drawer, whose focus trap owns the keyboard.
   useEffect(() => {
     focusSearchRef.current = () => {
-      const fullInput = fullInputRef.current
-      fullInput?.focus()
-      if (fullInput && document.activeElement === fullInput) return
+      const railInput = railInputRef.current
+      if (railInput) {
+        railInput.focus()
+        return
+      }
+      if (document.querySelector('[aria-modal="true"]')) return
 
-      railInputRef.current?.focus()
-      setRailSearchPath(pathname)
+      const fullInput = fullInputRef.current
+      if (fullInput && !fullInput.disabled && isOnScreen(fullInput)) {
+        fullInput.focus()
+        return
+      }
+      const railAnchor = railAnchorRef.current
+      if (railAnchor && !railAnchor.disabled && isOnScreen(railAnchor)) setRailSearchPath(pathname)
     }
     return () => {
       focusSearchRef.current = null
@@ -451,6 +482,7 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
           searchOpen={railSearchOpen}
           onSearchOpen={() => setRailSearchPath(pathname)}
           onSearchClose={() => setRailSearchPath(null)}
+          searchAnchorRef={railAnchorRef}
           searchInputRef={railInputRef}
         />
       </div>

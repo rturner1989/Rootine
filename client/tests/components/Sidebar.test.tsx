@@ -2,7 +2,7 @@ import type { Consumer } from '@rails/actioncable'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { type ReactNode, useState } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as CableModule from '../../src/api/cable'
 import type * as ApiClientModule from '../../src/api/client'
@@ -13,6 +13,7 @@ import { OrganiserProvider } from '../../src/context/OrganiserContext'
 import { SearchProvider } from '../../src/context/SearchContext'
 import { ToastProvider } from '../../src/context/ToastContext'
 import { useRegisterSearchScope } from '../../src/hooks/useRegisterSearchScope'
+import { useSearchState } from '../../src/hooks/useSearch'
 import type { NotificationsResponse } from '../../src/types/notification'
 
 vi.mock('../../src/api/client', (): typeof ApiClientModule => ({
@@ -60,6 +61,25 @@ function wrapper({ children }: { children: ReactNode }) {
 function SearchablePage() {
   useRegisterSearchScope({ placeholder: 'Search spaces…', hasFilterToClear: false, onClearAll: () => {} })
   return null
+}
+
+function QueryProbe() {
+  const { query } = useSearchState()
+  return <output aria-label="Query">{query}</output>
+}
+
+function NavigateButtons() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate('/other')}>
+        Go elsewhere
+      </button>
+      <button type="button" onClick={() => navigate(-1)}>
+        Go back
+      </button>
+    </>
+  )
 }
 
 function pressSearchShortcut() {
@@ -214,6 +234,58 @@ describe('Sidebar', () => {
       expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
 
       fireEvent.keyDown(document, { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument())
+    })
+
+    it('ignores ⌘K / Ctrl+K while a dialog or drawer is open', () => {
+      render(
+        <>
+          <SearchablePage />
+          <Sidebar collapsed />
+          <div role="dialog" aria-modal="true" aria-label="Some dialog" />
+        </>,
+        { wrapper },
+      )
+      pressSearchShortcut()
+      expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument()
+    })
+
+    it('keeps the query when Escape closes the rail search', async () => {
+      render(
+        <>
+          <SearchablePage />
+          <QueryProbe />
+          <Sidebar collapsed />
+        </>,
+        { wrapper },
+      )
+      pressSearchShortcut()
+      const searchbox = within(await screen.findByRole('dialog', { name: 'Search' })).getByRole('searchbox')
+      fireEvent.change(searchbox, { target: { value: 'monstera' } })
+
+      const escapePress = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      searchbox.dispatchEvent(escapePress)
+
+      expect(escapePress.defaultPrevented).toBe(true)
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument())
+      expect(screen.getByRole('status', { name: 'Query' })).toHaveTextContent('monstera')
+    })
+
+    it('does not reopen the rail search when navigation returns to its page', async () => {
+      render(
+        <>
+          <SearchablePage />
+          <NavigateButtons />
+          <Sidebar collapsed />
+        </>,
+        { wrapper },
+      )
+      pressSearchShortcut()
+      expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Go elsewhere' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument())
     })
   })
