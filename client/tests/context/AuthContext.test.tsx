@@ -168,7 +168,7 @@ describe('AuthContext', () => {
       expect(localStorage.getItem(SESSION_HINT_KEY)).toBe('true')
     })
 
-    it('leaves user=null and clears the hint when the profile fetch fails after refresh', async () => {
+    it('leaves user=null but keeps the hint when the profile fetch fails after refresh', async () => {
       localStorage.setItem(SESSION_HINT_KEY, 'true')
       mockedRefreshAccessToken.mockResolvedValue('fresh-token')
       mockedRequest.mockRejectedValue(new Error('Request failed: 500'))
@@ -177,7 +177,19 @@ describe('AuthContext', () => {
       await waitFor(() => expect(result.current.loading).toBe(false))
       expect(result.current.user).toBeNull()
       expect(mockedSetAccessToken).toHaveBeenCalledWith(null)
-      expect(localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
+      expect(localStorage.getItem(SESSION_HINT_KEY)).toBe('true')
+    })
+
+    // A reload while the restore's POST /token is in flight aborts the fetch;
+    // the next page load must still try the cookie.
+    it('keeps the hint when the refresh request is aborted or never reaches the server', async () => {
+      localStorage.setItem(SESSION_HINT_KEY, 'true')
+      mockedRefreshAccessToken.mockRejectedValue(new TypeError('Failed to fetch'))
+
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      expect(result.current.user).toBeNull()
+      expect(localStorage.getItem(SESSION_HINT_KEY)).toBe('true')
     })
   })
 

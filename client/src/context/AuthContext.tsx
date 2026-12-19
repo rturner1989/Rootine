@@ -114,8 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   // Any failure (no refresh cookie, network, a drifted response) leaves the
-  // user signed out locally. The httpOnly refresh cookie is untouched, so a
-  // transient failure doesn't burn the session: signing in again recovers.
+  // user signed out locally. The httpOnly refresh cookie is untouched, and
+  // the hint only goes when the server rejects the session (401): a reload
+  // aborts this restore mid-request, and without the hint the next load
+  // would skip the restore and land on /login with a valid cookie.
   const restoreSessionOnLoad = async () => {
     try {
       await refreshAccessToken()
@@ -129,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       seedProfile(null)
       setAccessToken(null)
-      setSessionHint(false)
+      if (error instanceof UnauthorizedError) setSessionHint(false)
     }
   }
 
