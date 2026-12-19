@@ -202,8 +202,4 @@ describe('weekdayLabels', () => {
   it('returns Monday-first short labels', () => {
     expect(weekdayLabels({ locale: 'en-US' })).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
   })
-
-  it('supports narrow labels', () => {
-    expect(weekdayLabels({ locale: 'en-US', format: 'narrow' })).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-  })
 })

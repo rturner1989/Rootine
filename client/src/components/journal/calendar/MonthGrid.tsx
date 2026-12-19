@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { type CalendarCell, type CareDotVariant, weekdayLabels } from '../../../utils/calendarGrid'
 import { DOT_LABEL, dotClass } from '../../../utils/careDots'
 
-const WEEKDAY_SHORT = weekdayLabels({ format: 'short' })
+const WEEKDAY_SHORT = weekdayLabels()
 const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
 
 function hasVariant(cell: CalendarCell, variant: CareDotVariant): boolean {
