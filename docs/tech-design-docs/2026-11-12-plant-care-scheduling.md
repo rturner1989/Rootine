@@ -49,7 +49,8 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 4.2 Two ways to log care
 
-- **What:** Today logs care with one click, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated.
+- **What:** Today logs care with one click, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated. The dialog sends the picked day as `performed_on` and the server sets the time: now for today in the user's zone, noon on an earlier day (`care_log.rb` `performed_on_time`).
+- **Why the server sets the time:** the dialog used to send the device's own "now" for today, so a device clock ahead of the server was told "can't be in the future", and a backdated noon was the device's noon, not the profile zone's (backlog 098).
 - **Why:** Today is the fast triage path; Plant Detail is where a user is deliberately working on one plant (decided 2026-05-10, TICKET-049).
 - **Bad dates:** a date the server rejects (§7.2) shows inline on the dialog's "When" field, with no toast. `useFormSubmit`'s `clearFieldErrors` runs when the dialog opens, so the error doesn't survive closing and reopening (PR #123).
 
@@ -107,7 +108,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 **Other screens**
 
-- **Today:** rituals list (`User#tasks_on`) and the week's dots read `next_*_on`. Dots are cumulative: an overdue task counts on every later day until done.
+- **Today:** rituals list (`User#tasks_on`) and the week's dots both read `Plant#water_due_on?` / `#feed_due_on?`. Dots are cumulative: an overdue task counts on every later day until done.
 - **Journal calendar:** `scheduled` entries from `CareSchedule` (§5.8).
 - **House, Plant Detail, QuickDialog:** status colours, the urgent ring and "In N days" copy.
 - **Onboarding Step 4:** saves each space's environment, which reschedules its plants (§5.3).
@@ -161,9 +162,9 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 #### `POST /api/v1/plants/:plant_id/care_logs`: relied on
 
 - **Access:** a plant of the current user (`PlantScopedController`).
-- **Request:** `care_log: { care_type: "watering" | "feeding", performed_at?, notes? }`. `performed_at` defaults to now.
+- **Request:** `care_log: { care_type: "watering" | "feeding", performed_on?, notes? }`. `performed_on` is a `YYYY-MM-DD` day in the user's zone: today stamps now, an earlier day stamps noon. Omitted, the log is stamped now. A `performed_at` in the request is ignored, so no client clock sets the time.
 - **Response:** 201 with the log. The plant's anchor moves forward to `performed_at`, never back (§5.4).
-- **Errors:** 422 for a missing or unknown `care_type`, and 422 `errors.performed_at` for a date in the future or more than 12 months ago (messages in `en.yml`).
+- **Errors:** 422 for a missing or unknown `care_type`, 422 `errors.performed_at` for a day in the future or more than 12 months ago (messages in `en.yml`), and 422 `errors.performed_on` for a value that isn't a date.
 - **Side effects:** care streak, `CheckAchievementsJob`, care-due resolution.
 
 ### 7.3 Readers
@@ -187,7 +188,5 @@ Code-wrong follow-ups, not yet fixed. TICKET-081 (#123) closed the backwards anc
 the bounds running on every save and the raising backdated log; TICKET-085 (#119) closed the silent
 space move.
 
-- **Today's log uses the device clock.** For today's date `LogCareDialog` sends the device's own "now"
-  (`LogCareDialog.tsx:28`), so a device clock ahead of the server gets "can't be in the future".
-  Backlogged as 098 (`docs/tickets/v2/BACKLOG.md`).
+- ~~**Today's log uses the device clock.** For today's date `LogCareDialog` sent the device's own "now", so a device clock ahead of the server got "can't be in the future".~~ Fixed: the dialog sends `performed_on` and the server sets the time (§4.2).
 - ~~**Contradictory comments in `dashboard_controller.rb`.** Line 41 says future-day dots count only the exact due date; line 58 and the code say they're cumulative.~~ Fixed in #171.

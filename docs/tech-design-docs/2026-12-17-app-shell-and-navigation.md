@@ -172,7 +172,7 @@ species, on press).
 - **Query-string-only navigation** (House's `?view=` and `?space_id=`) never remounts or animates. Plant's space breadcrumb relies on this to keep House's current view (commit 314b545).
 - **Adding a prefetch surface** means adding it to CLAUDE.md's list on purpose; anything that can call Perenual is fetched on press, never on hover (§5.8, species doc).
 - **Onboarding and auth pages** sit outside the shell: no page transitions, and `App.tsx`'s spinner fallback.
-- **Below 1024px** every route, auth and onboarding included, shows `MinWidthNotice` instead. One CSS rule also hides anything portalled outside `#root` (dialogs, toasts), so nothing behind the notice can be tabbed to (`globals.css:271`). New layouts are fluid from 1024px with no phone variants (CLAUDE.md "Desktop-only").
+- **Below 1024px** every route, auth and onboarding included, shows `MinWidthNotice` instead. One CSS rule also hides anything portalled outside `#root` (dialogs, toasts), so nothing behind the notice can be tabbed to (`globals.css`). The width comes from the `--breakpoint-min` theme token (64rem), applied with `@variant max-min`, so the rule and any `min:` utility share one value. New layouts are fluid from 1024px with no phone variants (CLAUDE.md "Desktop-only").
 
 ## 7. Known gaps
 

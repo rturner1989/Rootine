@@ -57,7 +57,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ### 4.3 Step 0 → 1: the welcome morph
 
-- **What:** Step 0 is an editorial split with a Monstera portrait. Continue fades its copy out, morphs the card into the wizard card through a shared `layoutId="wizard-frame"`, then fades Step 1 in. Back runs the same sequence in reverse. Under reduced motion the morph and every slide snap (the app-wide `MotionConfig`), and the fades stay.
+- **What:** Step 0 is an editorial split with a Monstera portrait. Continue fades its copy out, morphs the card into the wizard card through a shared `layoutId="wizard-frame"`, then fades Step 1 in. Back runs the same sequence in reverse. Under reduced motion the morph and every slide snap (the app-wide `MotionConfig`), and the fades stay. Step 0's copy, portrait and caption then fade in at once instead of waiting `MORPH_SETTLED` (~0.8s) for a morph that doesn't play, the same as `Welcome.tsx` (backlog 110).
 - **Why:** Both ends carry the same transition so forwards and backwards stay symmetric. Both branches stay mounted during the morph so Framer can measure where it started (`utils/motion.ts:41`, `Welcome.tsx:167`, #46). The portrait's licence and visible attribution are still open (memory: project_onboarding_unsplash_asset).
 
 ### 4.4 Step 1: intent
