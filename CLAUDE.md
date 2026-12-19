@@ -67,6 +67,15 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Review skills: `/accessibility` for any UI change, `/react-best-practices` for React components and hooks, `/dhh-rails-reviewer` for Rails.
 - Source paths: `api/app/`, `client/src/`. User-visible: `client/src/{components,pages,layouts}/`, `client/src/globals.css`, user-facing copy (including `api/config/locales/`).
 - Screenshots: the `pr-screenshots` skill, images on the `pr-assets` branch.
+- Design checks (`/review-ticket` spec compliance; desktop-only, so no mobile layout checks):
+  - Colours, gradients and shadows come from the `@theme` tokens in `client/src/globals.css`; a new hand-picked hex in a component is a finding. Text uses the AA-safe `coral-deep` / `sunshine-deep`, never the fills ("Enforced by tooling").
+  - Type: Plus Jakarta Sans (`font-sans`) for UI; Fraunces (`font-display`, italic) only through `Heading`'s display and panel variants, with `text-gradient-display` on the `<em>`. Eyebrows use `eyebrow-label` ("CSS").
+  - Naming: the plants-by-room page is the House, never "Garden" ("Garden" is only the `garden_bed` space-type label).
+  - Icons: FA for chrome, emoji for identity, 💧/🌱 for care; glyphs on the `w-2.5/3/4/5` scale; icon-only buttons are `ActionIcon` ("Icon source", "Icon-only buttons").
+  - Dialogs: footer convention and title treatment ("Dialogs"); menus and wheels share the action-surface tokens ("Action surfaces").
+  - Cards handle loading / error / empty / content, loading as a skeleton ("Cards", "Loading states").
+  - Personality is visual only: no copy framed as the plant speaking ("Plant Personality").
+  - Shared shapes reuse their primitive, and the mockup's CSS was read before the JSX ("Accountability for visual work", "Reuse existing primitives").
 - Docs kept in step: the tech design docs, this file (rules, "Enforced by tooling"), README (GritQL plugin and custom cop counts, the shipped list).
 - Comments: "Comments" below names the checks that enforce them.
 - Console (read-only measuring): `./scripts/console.sh`
