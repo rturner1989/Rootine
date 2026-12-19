@@ -41,6 +41,14 @@ describe('Toggle', () => {
     expect(track).toHaveClass('focus-visible:!ring-0')
   })
 
+  // paper-edge alone is 1.3:1, so the off track keeps its outline while focused.
+  it('keeps the off outline while focused', () => {
+    render(<Toggle checked={false} onChange={() => {}} label="Care" />)
+    const track = screen.getByRole('switch')
+    expect(track).toHaveClass('focus-visible:!ring-ink-softer')
+    expect(track).not.toHaveClass('focus-visible:!ring-0')
+  })
+
   it('does not emit while disabled', () => {
     const onChange = vi.fn()
     render(<Toggle checked={false} onChange={onChange} label="Care" disabled />)

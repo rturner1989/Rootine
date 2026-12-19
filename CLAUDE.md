@@ -498,7 +498,7 @@ WCAG AA: 4.5:1 for text, 3:1 for a border, ring, dot or focus indicator that car
 - **Edge where the colour is the only signal.** The invalid-field border, the overdue mood and avatar rings, the unread notification ring, an outline coral Badge and the care dots on the journal month grid and Today's week strip take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/careDots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring, `emerald` on light fills and `paper` on the dark ones (`primary`, `danger`, `cta-card`). A control whose fill would hide that ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`), and a hidden-radio card uses an outline (`IconPicker`, the onboarding intent cards). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring, `emerald` on light fills and `paper` on the dark ones (`primary`, `danger`, `cta-card`). An `unstyled` Action that sets its own dark fill adds `focus-visible:!ring-paper`, as the selected filter chips do. A control whose fill would hide that ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`), and a hidden-radio card uses an outline (`IconPicker`, the onboarding intent cards). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 

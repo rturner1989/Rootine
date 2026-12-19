@@ -3,17 +3,18 @@ import Action from './Action'
 
 // The focus ring goes outside the track, on a wrapper, as SegmentedControl's
 // does: Action's inset emerald ring is 2.4:1 on the leaf "on" fill, under
-// WCAG 1.4.11's 3:1, so the track drops it (`!ring-0`). The paper offset
-// keeps the emerald ring 5.1:1 whatever the track's colour.
+// WCAG 1.4.11's 3:1, so the track overrides it: no ring when on, and the
+// off state's own outline kept while focused. The paper offset keeps the
+// emerald ring 5.1:1 whatever the track's colour.
 const WRAPPER =
   'inline-flex shrink-0 rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-paper'
 const TRACK =
-  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-quick focus-visible:!ring-0 disabled:opacity-60 disabled:cursor-not-allowed'
-const TRACK_ON = 'bg-leaf'
+  'relative shrink-0 w-[42px] h-[24px] rounded-full transition-colors duration-quick disabled:opacity-60 disabled:cursor-not-allowed'
+const TRACK_ON = 'bg-leaf focus-visible:!ring-0'
 // paper-edge alone sits at 1.3:1 against the paper card behind it, so
 // the off state needs its own outline to stay a visible control at all
 // (WCAG 1.4.11). The mockup omits this.
-const TRACK_OFF = 'bg-paper-edge ring-1 ring-ink-softer'
+const TRACK_OFF = 'bg-paper-edge ring-1 ring-ink-softer focus-visible:!ring-1 focus-visible:!ring-ink-softer'
 
 const KNOB =
   'absolute top-[3px] left-[3px] w-[18px] h-[18px] rounded-full bg-paper shadow-warm-sm transition-transform duration-quick motion-reduce:transition-none'

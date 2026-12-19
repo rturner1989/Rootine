@@ -6,7 +6,8 @@ import { DATE_PRESETS, JOURNAL_KINDS, type JournalFilters, KIND_EMOJI, KIND_LABE
 import PlantThumb from './PlantThumb'
 
 const CHIP_BASE = 'rounded-full text-[11px] font-bold transition-colors'
-const CHIP_SELECTED = 'bg-emerald text-paper'
+// Action's default emerald focus ring would vanish on the emerald fill.
+const CHIP_SELECTED = 'bg-emerald text-paper focus-visible:!ring-paper'
 const CHIP_IDLE = 'bg-paper-deep text-ink-soft hover:bg-paper-edge'
 
 export type FieldsProps = {

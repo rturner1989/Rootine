@@ -3,7 +3,8 @@ import Heading from '../../ui/Heading'
 import { DIFFICULTY_OPTIONS, type EncyclopediaFilterState, LIGHT_OPTIONS } from './config'
 
 const CHIP_BASE = 'rounded-full text-[11px] font-bold transition-colors inline-flex items-center gap-1 px-2.5 py-1'
-const CHIP_SELECTED = 'bg-emerald text-paper'
+// Action's default emerald focus ring would vanish on the emerald fill.
+const CHIP_SELECTED = 'bg-emerald text-paper focus-visible:!ring-paper'
 const CHIP_IDLE = 'bg-paper-deep text-ink-soft hover:bg-paper-edge'
 
 export type FieldsProps = {
