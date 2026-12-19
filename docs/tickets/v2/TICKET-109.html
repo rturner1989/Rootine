@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TICKET-109: Motion standard</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 40px; line-height: 1.6; }
+.ticket { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); overflow: hidden; }
+.header { background: #1a1a2e; color: #fff; padding: 32px 40px; }
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #666; margin-bottom: 16px; }
+section h3 { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+.plan-strip { display: flex; gap: 4px; margin: 16px 0 20px; flex-wrap: wrap; }
+.plan-step { flex: 1; min-width: 80px; padding: 10px 8px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f0f0ea; color: #888; border: 1px solid transparent; }
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+.artifact-list { display: grid; gap: 10px; margin-top: 8px; }
+.artifact { padding: 14px 18px; background: #f8faf8; border-left: 3px solid #2d6a4f; border-radius: 0 8px 8px 0; }
+.artifact .name { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 700; color: #1a1a2e; }
+.artifact .role { font-size: 14px; color: #444; margin-top: 4px; }
+.artifact .kind { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 100px; background: #1a1a2e; color: #fff; margin-right: 8px; vertical-align: middle; }
+.artifact .kind.rewrite, .artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.util { background: #6a4a8f; }
+.artifact .kind.style { background: #4a6fa5; }
+.shape { background: #1a1a2e; color: #d4d4d4; border-radius: 8px; padding: 20px 24px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.7; margin-top: 12px; overflow-x: auto; white-space: pre; }
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 3px; }
+.criterion span { font-size: 15px; }
+.tag { font-size: 11px; font-weight: 800; color: #4a6fa5; white-space: nowrap; }
+blockquote { border-left: 3px solid #2d6a4f; padding: 12px 16px; margin: 12px 0; background: #f8faf8; border-radius: 0 8px 8px 0; font-size: 14px; color: #444; }
+code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Consolas, monospace; }
+.learn { background: #fff8e8; border-left: 3px solid #f4a261; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; color: #4a3a1a; }
+.learn strong { color: #7a5a1a; }
+.rails-map { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.rails-map th { text-align: left; padding: 10px 12px; background: #1a1a2e; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.rails-map td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+.file-list { list-style: none; padding: 0; }
+.file-list li { padding: 10px 14px; background: #f8f8f5; border-radius: 6px; margin-bottom: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; }
+.file-list .action { font-family: inherit; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="ticket">
+  <div class="header">
+    <div class="id">TICKET-109</div>
+    <h1>Motion standard: one set of timings for every transition</h1>
+    <div class="badges"><span class="badge status">Open</span><span class="badge priority-high">Priority: High</span></div>
+  </div>
+
+  <section>
+    <h2>Summary</h2>
+    <p>Every animated component in the client picks its own timing today. A count on main (19 December) found about twelve different durations (0.18s, 0.2s, 0.22s, 0.25s, 0.28s, 0.3s, 0.4s, 0.5s, plus Tailwind's <code>duration-150/200/300</code>) and at least four easing curves. Some things that open and close don't animate at all: collapsing the sidebar swaps its width instantly, and tooltips pop in with no fade.</p>
+    <p>This ticket sets a small shared set of motion values (durations and easings) for CSS and for Motion, the animation library. It then brings every open/close in the app onto them, makes reduced motion consistent, and adds a rule and a lint check so new code uses the shared values.</p>
+    <p>In one sentence: <strong>one motion vocabulary, used everywhere, enforced by a check.</strong></p>
+  </section>
+
+  <section>
+    <h2>Where this fits</h2>
+    <div class="plan-strip">
+      <div class="plan-step done"><span class="num">020–105</span>v2 baseline</div>
+      <div class="plan-step done"><span class="num">107</span>Desktop-only</div>
+      <div class="plan-step current"><span class="num">109</span>Motion standard</div>
+      <div class="plan-step"><span class="num">next</span>Prototype</div>
+      <div class="plan-step"><span class="num">106 · 108</span>Table · Suspense</div>
+    </div>
+    <p><strong>What came before.</strong> TICKET-103 and PR #140 settled page transitions: the arriving page slides 24px over 200ms, the leaving page goes at once, and nothing fades (app-shell doc §4.3, §5.3). TICKET-107 made the app desktop-only and added the collapsible sidebar and the rail search popover, without collapse animation. Motion values elsewhere grew one component at a time.</p>
+    <p><strong>What this unlocks.</strong> The design prototype and the design system get real motion values to show and reuse, instead of copying whatever a component happened to pick. Later personality motion (Monstera dramatic, Cactus aloof; CLAUDE.md "Plant Personality") builds on named values instead of new magic numbers. TICKET-106's table and every new screen start from the standard.</p>
+    <p>Mental model: this is <code>config/locales/en.yml</code> for motion. Values are named once and looked up everywhere, and a check (like RuboCop's <code>Rails/I18nLocaleTexts</code>) rejects inline values.</p>
+  </section>
+
+  <section>
+    <h2>What you're building</h2>
+    <div class="artifact-list">
+      <div class="artifact"><span class="kind style">style</span><span class="name">client/src/globals.css (@theme motion tokens)</span><div class="role">The CSS side of the vocabulary: a few named durations and easings as CSS variables, so Tailwind classes (<code>duration-*</code>, <code>ease-*</code>) and the <code>@utility</code> treatments in globals.css read the same numbers. This is the single source for CSS.</div></div>
+      <div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/motion.ts</span><div class="role">The Motion side: the same named durations and easings as plain values, plus the shared transition presets components spread into <code>transition={…}</code> (for example enter, exit and the page slide). It owns no animation logic, only the numbers and presets. A unit test pins it to the CSS values, so the two can't drift.</div></div>
+      <div class="artifact"><span class="kind rewrite">sweep</span><span class="name">The 19 files importing motion/react, plus the CSS transitions</span><div class="role">Every hard-coded duration and easing moves onto the vocabulary. Values that were near-misses (0.18, 0.22, 0.25, 0.28) collapse onto the nearest token. A value that's genuinely different for a reason (the 0.01s exit Motion needs instead of 0, app-shell doc §5.3) gets a named token or stays with a comment saying why.</div></div>
+      <div class="artifact"><span class="kind extend">fill gaps</span><span class="name">Sidebar collapse, Tooltip, and any other instant open/close the audit finds</span><div class="role">The sidebar's collapse and expand animates its width, and its content swap doesn't jump. Tooltips fade in and out. Each surface listed in the audit table below either animates with the standard or is recorded as instant on purpose.</div></div>
+      <div class="artifact"><span class="kind extend">docs</span><span class="name">CLAUDE.md "Motion" section + client/biome-plugins/ (new GritQL rule)</span><div class="role">A short rule: which token to use for which job, what's instant on purpose, and how reduced motion behaves. A GritQL check fails on literal durations and easings in Motion props and on arbitrary Tailwind duration classes, with a <code>biome-ignore</code> escape that needs a reason. The rule joins the "Enforced by tooling" table.</div></div>
+      <div class="artifact"><span class="kind extend">design</span><span class="name">The private design system (link held locally)</span><div class="role">Gets a Motion section with the same tokens and a one-line "used for" each, so the prototype uses them. This lives outside the repo; the PR only notes it was done.</div></div>
+    </div>
+    <h3>The audit: surfaces that open, close or move</h3>
+    <div class="shape">Surface                          Today on main               Target
+Page change (AppLayout)          slide 0.2s easeOut, 0.01 exit   tokens, behaviour unchanged (§5.3)
+Sidebar collapse / expand        instant width swap          animate (new)
+Sidebar nav stagger              0.5s / 0.3s easeOut         tokens
+Rail search popover, Menu,
+  FilterControl, day detail      Popover's motion            tokens via Popover
+Dialog, Drawer (Organiser,
+  Notifications)                 own values                  tokens
+Tooltip                          no animation                fade (new)
+Toast + progress bar             own values                  tokens (progress length stays data)
+Accordion (House list)           duration-200                token
+SegmentedControl, FileTabs       mixed                       tokens
+RadialWheel / ActionWheel        own values                  tokens
+Wizard + onboarding steps        0.25s crossfade + others    tokens
+Lightbox                         own values                  tokens
+Ambient loops (skeleton shimmer,
+  mood breathe/pulse, overdue
+  pulse, spinners)               own long loops              out of the check; reduced motion only
+Celebrations (AchievementSplash,
+  portrait celebrate)            expressive one-offs         named "expressive" tokens or a
+                                                             reasoned allow-list entry</div>
+    <p>The table is the starting point, not the whole list: the builder confirms it against the code and adds anything missed.</p>
+  </section>
+
+  <section>
+    <h2>Requirements</h2>
+    <ol>
+      <li><strong>One vocabulary.</strong> A small fixed set of durations (around three: quick feedback such as hover and tooltips; menus and popovers; larger surfaces such as drawers, dialogs, the sidebar and page changes) and two easings (entering and leaving). Each value is defined once for CSS and once for Motion, and a test proves the two match. Suggested starting values, adjustable in the build: about 150ms, 200ms and 300ms; enter on the <code>cubic-bezier(0.33, 1, 0.68, 1)</code> curve already used in eight places; exits a little faster than entries.</li>
+      <li><strong>Every open/close animates or is instant on purpose.</strong> Each surface in the audit uses the vocabulary. Anything left instant is listed in the CLAUDE.md rule with its reason. Sidebar tab switches stay instant, as Rob approved in #134 (app-shell doc §5.3).</li>
+      <li><strong>Sidebar collapse and expand animate</strong> at the larger-surface duration. The main column follows smoothly without the page jumping, and keyboard focus still moves to the other toggle as it does today.</li>
+      <li><strong>Tooltips fade in and out</strong> at the quick duration. They still show on hover and keyboard focus, and stay hidden after a touch tap (the TICKET-107 part B behaviour).</li>
+      <li><strong>Reduced motion is consistent.</strong> With <code>prefers-reduced-motion: reduce</code>, nothing slides, scales or loops: surfaces appear and disappear instantly or with a short fade, and ambient loops stop. Today 13 components and several CSS blocks handle this separately; after this ticket every animated surface does, through the shared values or Motion's global reduced-motion setting.</li>
+      <li><strong>Page transitions keep their behaviour</strong>: same direction rules, same instant exit, no fade (app-shell doc §4.3, §5.3). Only the numbers move onto tokens.</li>
+      <li><strong>No behaviour changes</strong> beyond timing and the gaps filled. No API, cache or layout changes. Skeleton, error and empty states look the same.</li>
+      <li><strong>The check holds the line.</strong> New code with a literal duration or easing fails <code>npm run lint</code> with a message pointing at the tokens.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Acceptance criteria</h2>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> Collapsing and expanding the sidebar on a wide screen animates its width. The main column moves with it, with no jump or flash, and focus lands on the other toggle.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> Hovering a rail icon fades its tooltip in; moving away fades it out.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> Menus, popovers, dialogs, both drawers, toasts, the action wheel and the wizard steps open and close with consistent timing. Side by side, none feels slower or snappier than its peers.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> Page changes look exactly as before: forward and back slide 24px, tab switches swap instantly, nothing fades.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> With DevTools → Rendering → "Emulate prefers-reduced-motion: reduce": no slides, scales or looping animations anywhere, including the sidebar collapse, dialogs, drawers, toasts, skeleton shimmer and the wheel.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(test)</span> A unit test fails if the CSS motion tokens and the <code>utils/motion.ts</code> values disagree.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(test)</span> Mutation check: adding <code>transition={{ duration: 0.27 }}</code> to a component, or a <code>duration-[270ms]</code> class, fails <code>npm run lint</code>; removing it passes.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(test)</span> <code>git grep -nE "duration: ?0?\.[0-9]"</code> in client/src finds only <code>utils/motion.ts</code> and reasoned allow-list entries.</span></div>
+    <div class="criterion"><div class="box"></div><span><span class="tag">(UI)</span> The design system shows a Motion section with the same values (checked by Rob; it isn't in the repo).</span></div>
+    <div class="criterion"><div class="box"></div><span>Pre-commit gate passes (CLAUDE.md), with the regression browser check across every main route and a short screen recording or before/after notes for the sidebar collapse on the PR.</span></div>
+  </section>
+
+  <section>
+    <h2>Design references</h2>
+    <blockquote><strong>App-shell doc §5.3:</strong> "Every exit is <code>opacity: 0</code> over 0.01s, whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth, reduced motion) and moves to 0 over 0.2s <code>easeOut</code>, at full opacity throughout." Rob found cross-fades sluggish and overlapping slides glitchy (PR #134, #140). These are settled decisions; this ticket only renames the numbers.</blockquote>
+    <blockquote><strong>App-shell doc §5.6:</strong> the skeleton shimmer is "static under <code>prefers-reduced-motion</code>" (a TICKET-095 requirement). The same standard now applies to every loop.</blockquote>
+    <p>Neither the mockups nor the design system define motion values today; the private design prototype (link held locally) will take them from this ticket. CLAUDE.md "Action surfaces" already says Menu and RadialWheel are "cousins from the same UI kit": this ticket gives that family shared timing as well as shared colours.</p>
+    <p><strong>In scope:</strong> tokens, the sweep, the sidebar and tooltip gaps, reduced motion, the rule and the check, the design-system section. <strong>Out of scope:</strong> new personality-driven motion (second-pass personality work, CLAUDE.md "Plant Personality"); changing how page transitions behave; redesigning any surface.</p>
+  </section>
+
+  <section>
+    <h2>React concepts worth looking up</h2>
+    <div class="learn"><strong>Motion's <code>transition</code> prop and variants.</strong> Motion (formerly Framer Motion) takes timing in seconds, not milliseconds, through a <code>transition</code> object, either inline or inside named "variants". That's why the CSS tokens (ms) and the Motion module (s) need a conversion and a test that pins them together. Look up "Motion transition options" and "variants".</div>
+    <div class="learn"><strong><code>MotionConfig reducedMotion="user"</code>.</strong> A provider near the root that makes every Motion animation below it honour the OS reduced-motion setting: transforms are skipped, opacity still fades. It replaces most of the 13 per-component <code>useReducedMotion</code> checks, the way a Rails <code>around_action</code> replaces the same check copied into every action. Keep a per-component check only where reduced motion needs something different, not just "no movement".</div>
+    <div class="learn"><strong><code>AnimatePresence</code> and exit animations.</strong> React removes a component at once, so there's nothing left to animate out. <code>AnimatePresence</code> keeps the leaving element mounted until its exit finishes. It's what lets dialogs, drawers and the tooltip animate out, and why the page transition needs its 0.01s exit (Motion treats 0 as "skip", app-shell doc §5.3).</div>
+    <div class="learn"><strong>Animating width (the sidebar).</strong> Animating <code>width</code> makes the browser re-lay-out the page every frame, so it can stutter. Motion's <code>layout</code> animation or a CSS width transition on one element is usually fine for a single sidebar. Check it stays smooth with the Performance panel open rather than assuming. Tailwind v4 reads the new tokens from <code>@theme</code>, which defines CSS variables and generates the matching utility classes.</div>
+  </section>
+
+  <section>
+    <h2>Rails ↔ React mental map</h2>
+    <table class="rails-map">
+      <thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>config/locales/en.yml</code></td><td><code>@theme</code> motion tokens + <code>utils/motion.ts</code></td><td>Name a value once, look it up everywhere</td></tr>
+        <tr><td><code>Rails/I18nLocaleTexts</code> cop</td><td>GritQL literal-duration rule</td><td>Rejects inline values; escape hatch needs a reason</td></tr>
+        <tr><td><code>around_action</code></td><td><code>&lt;MotionConfig reducedMotion="user"&gt;</code></td><td>One wrapper applies the rule to everything inside</td></tr>
+        <tr><td><code>application.css</code> / Sprockets</td><td><code>globals.css</code> <code>@theme</code> + Tailwind classes</td><td>Tokens become CSS variables and utility classes</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Related files</h2>
+    <ul class="file-list">
+      <li>client/src/globals.css <span class="action">extend (@theme tokens; existing transitions and animations)</span></li>
+      <li>client/src/utils/motion.ts <span class="action">create</span></li>
+      <li>client/tests/utils/motion.test.ts <span class="action">create (CSS ↔ Motion parity)</span></li>
+      <li>client/src/App.tsx <span class="action">extend (MotionConfig, if adopted)</span></li>
+      <li>client/src/components/Sidebar.tsx, layouts/AppLayout.tsx <span class="action">extend (collapse animation; page-slide tokens)</span></li>
+      <li>client/src/components/ui/Tooltip.tsx <span class="action">extend (fade)</span></li>
+      <li>client/src/components/ui/{Dialog,Drawer,Popover,Toast,RadialWheel,DialogCard}.tsx <span class="action">sweep</span></li>
+      <li>client/src/components/{NotificationsDrawer,AchievementSplash}.tsx, plants/ActionWheel.tsx, journal/PhotoLightbox.tsx <span class="action">sweep</span></li>
+      <li>client/src/components/form/SegmentedControl.tsx, wizard/{WizardCard,WizardTransition}.tsx, onboarding/*, layouts/{Auth,Onboarding}Layout.tsx, pages/Welcome.tsx <span class="action">sweep</span></li>
+      <li>client/src/components/spaces/list/Accordion.tsx and other <code>duration-*</code> class sites <span class="action">sweep</span></li>
+      <li>client/biome-plugins/motion-tokens.grit (name to taste) <span class="action">create</span></li>
+      <li>CLAUDE.md <span class="action">extend (Motion section; Enforced-by-tooling row)</span></li>
+    </ul>
+    <p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+  </section>
+
+  <section>
+    <h2>Notes &amp; gotchas</h2>
+    <ul>
+      <li><strong>Build after TICKET-107 part C merges.</strong> It sweeps the same Sidebar and AppLayout files.</li>
+      <li><strong>Don't re-litigate page transitions.</strong> §5.3 records three rounds of Rob's feedback. Keep the 0.01s exit (Motion skips a zero exit in the browser) as a named token, not a bare number.</li>
+      <li><strong>Seconds vs milliseconds.</strong> Motion takes seconds, CSS takes ms. A stray <code>200</code> in a Motion prop is a 200-second animation; the parity test and the lint rule should both catch it.</li>
+      <li><strong>Toast progress length is data, not motion.</strong> <code>--toast-duration</code> is how long a toast lives (set per toast), not an animation timing. Leave it out of the check.</li>
+      <li><strong>Ambient loops</strong> (shimmer 1.6s, mood breathe 4s, overdue pulse, spinners) aren't open/close transitions. Keep their own timings, make sure each stops under reduced motion, and exclude them from the check with a reason.</li>
+      <li><strong>Celebrations</strong> (AchievementSplash, the portrait celebrate) are expressive on purpose. Give them named "expressive" tokens or a reasoned allow-list entry; don't flatten them to the menu speed.</li>
+      <li><strong>The React Compiler is on.</strong> Shared transition presets are module-level constants, so no memoisation is needed (CLAUDE.md "Memoisation").</li>
+      <li><strong>Not here:</strong> personality-driven motion (second-pass personality work, not ticketed); any surface redesign (prototype pass).</li>
+      <li>When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR. After merge, run <code>/sync-tech-design-doc</code> on the app-shell doc (§4.3, §5.3 now cite tokens).</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
