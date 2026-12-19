@@ -18,7 +18,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useSearch, useSearchActions } from '../hooks/useSearch'
 import { useSignOut } from '../hooks/useSignOut'
 import type { User } from '../types/user'
-import { TRANSITION } from '../utils/motion'
+import { DURATION, TRANSITION } from '../utils/motion'
 import Logo from './Logo'
 import NotificationsTrigger from './notifications/NotificationsTrigger'
 import OrganiserTrigger from './organiser/OrganiserTrigger'
@@ -410,6 +410,7 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
   if (railSearchPath !== null && railSearchPath !== pathname) setRailSearchPath(null)
   const railSearchOpen = railSearchPath === pathname && searchActive
   const layout = collapsed ? LAYOUT.collapsed : LAYOUT.expanded
+  const asideRef = useRef<HTMLElement>(null)
   const collapseRef = useRef<HTMLButtonElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
   const toggledByUserRef = useRef(false)
@@ -421,13 +422,34 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
 
   // The toggle that was pressed unmounts or hides with the body it lived
   // in, so focus follows to its counterpart instead of falling to <body>.
+  // Expanding waits for the width to finish: until then the collapse toggle
+  // sits clipped at the far edge, and its focus tooltip would float beside a
+  // button nobody can see. The timer covers a transitionend that never fires.
   useEffect(() => {
     if (!toggledByUserRef.current) return
 
     toggledByUserRef.current = false
-    const counterpart = collapsed ? expandRef.current : collapseRef.current
-    counterpart?.focus()
-  }, [collapsed])
+    if (collapsed || reduceMotion) {
+      const counterpart = collapsed ? expandRef.current : collapseRef.current
+      counterpart?.focus()
+      return
+    }
+
+    const aside = asideRef.current
+    const focusCollapse = () => collapseRef.current?.focus()
+    const fallback = setTimeout(focusCollapse, DURATION.large * 1000 + 100)
+    function focusWhenWidthSettles(event: TransitionEvent) {
+      if (event.target !== aside || event.propertyName !== 'width') return
+
+      clearTimeout(fallback)
+      focusCollapse()
+    }
+    aside?.addEventListener('transitionend', focusWhenWidthSettles)
+    return () => {
+      clearTimeout(fallback)
+      aside?.removeEventListener('transitionend', focusWhenWidthSettles)
+    }
+  }, [collapsed, reduceMotion])
 
   // ⌘K lands on whichever search field is on screen; CSS decides which
   // body shows, so ask the browser. It never reaches past an open dialog or
@@ -456,6 +478,7 @@ export default function Sidebar({ isFirstRun = false, collapsed = false, onColla
 
   return (
     <motion.aside
+      ref={asideRef}
       aria-label="Sidebar"
       className={`${layout.aside} relative z-40 shrink-0 flex flex-col h-dvh overflow-x-clip bg-paper shadow-warm-md border-r border-paper-edge/50 transition-[width] duration-large ease-enter motion-reduce:transition-none`}
       variants={revealVariants}
