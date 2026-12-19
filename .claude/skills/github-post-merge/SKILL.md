@@ -40,7 +40,9 @@ Steps:
 
    Do NOT invent next-step details that aren't in the plan or the user's prior conversation. If unsure what comes next, leave the "next" field as a TODO and ask the user.
 
-6. **Report status.** Show the user:
+6. **Outside-the-repo mirrors.** Docs in the repo were synced in the branch (CLAUDE.md gate step 5). If the change affects a Claude-artifact mirror (the design system, the prototype), say so and offer to update it. Their links live in memory and `.claude/design-links.local.md`, never in the repo.
+
+7. **Report status.** Show the user:
    - Confirmation that main is synced and the feature branch is deleted
    - The merge commit SHA + PR URL
    - The memory file path that was updated

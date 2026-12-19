@@ -244,7 +244,7 @@ A simple list with action tags (`create`, `rewrite`, `extend`, `minor tidy`). **
 - Common errors and how to recognise them
 - Scope-limiting reminders ("don't try to build X here — that's ticket N")
 - Out-of-scope items each name where they go: a ticket number, or "not planned"
-- Closing checklist: the CLAUDE.md pre-commit gate (tests → comment audit → review triad → lint last) → commit on a branch → PR
+- Closing checklist: the CLAUDE.md pre-commit gate (tests → comment audit → review triad → browser check → docs and enforcement in the same branch → lint last) → commit on a branch → PR
 
 ## Rails ↔ React mapping library
 
@@ -585,6 +585,7 @@ These are the non-negotiables. Internalise them before every ticket.
 ### Mechanics
 
 - **Mockup iframes use relative paths.** `../mockups/plantcare-ui/01-today-mobile-urgent-and-care-animation.html`.
-- **Close with a checklist.** Every ticket's Notes section ends with: *"When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → `./scripts/lint.sh` last), commit on a feature branch, then open a PR."*
+- **Close with a checklist.** Every ticket's Notes section ends with: *"When you're done: run the pre-commit gate from CLAUDE.md (tests + typecheck → comment audit → review triad → browser check → docs and enforcement: sync the tech design docs, CLAUDE.md rules and tooling table, README counts → `./scripts/lint.sh` last), commit on a feature branch, then open a PR."*
+- **Name the docs the ticket will make stale.** In Related files, list each tech design doc, CLAUDE.md section and README line the change affects, tagged `sync`, so the builder updates them in the same PR.
 - **File list is a shape hint.** Always annotate: *"If you find a cleaner split during implementation, follow your nose."*
 - **Keep it scannable.** Rob should be able to open the ticket, glance at the summary, check the mockup preview, skim the artifacts, and start building within 60 seconds.

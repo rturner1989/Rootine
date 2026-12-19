@@ -38,6 +38,8 @@ Review completed work against the ticket's acceptance criteria, the design spec,
 
    **Tests that guard rules** — for each criterion tagged *(test)* that guards a rule (access scoping, status mapping, edge case), read the assertion and ask whether it would fail if the rule broke. When doubtful, offer to verify by mutation: break the line, run the named test, restore. A test that stays green against broken code is not a test.
 
+   **Docs and enforcement** — check the branch also updated what it made stale (CLAUDE.md gate step 5): the tech design docs covering touched features, CLAUDE.md rules and the "Enforced by tooling" table for any new check, README tool counts. `grep -rn` `docs/` and CLAUDE.md for names the diff removed or renamed. Anything missing is a blocking item under Suggestions, not a post-merge chore.
+
 7. **Produce the review** — output a structured review in the terminal covering all sections below.
 
 ## Review Output Structure
