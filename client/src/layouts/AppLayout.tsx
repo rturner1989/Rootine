@@ -4,13 +4,10 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
-import Dock from '../components/Dock'
-import MobileTopBar from '../components/MobileTopBar'
 import NotificationsDrawer from '../components/NotificationsDrawer'
 import OrganiserDrawer from '../components/OrganiserDrawer'
 import AddPlantDialog from '../components/plants/AddPlantDialog'
 import Sidebar from '../components/Sidebar'
-import MobileSearchDrawer from '../components/search/MobileSearchDrawer'
 import Action from '../components/ui/Action'
 import ErrorBoundary from '../components/ui/errors/ErrorBoundary'
 import ErrorState from '../components/ui/errors/ErrorState'
@@ -19,7 +16,7 @@ import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
-import { useSearchActions } from '../hooks/useSearch'
+import { useLocalStorageState } from '../hooks/useLocalStorageState'
 import { preloadAppPages } from '../pages/appPages'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
 
@@ -30,7 +27,7 @@ function RouteFallback() {
     <Skeleton.Region label="Loading page…" className="flex flex-col gap-6 p-6">
       <Skeleton variant="line" className="h-8 w-64" />
       <Skeleton.Text lines={2} className="max-w-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Skeleton className="h-40" />
         <Skeleton className="h-40" />
         <Skeleton className="h-40" />
@@ -175,8 +172,7 @@ export default function AppLayout() {
     const timerId = setTimeout(() => preloadAppPages(), 1500)
     return () => clearTimeout(timerId)
   }, [])
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const { closeMobileDrawer: closeSearchDrawer } = useSearchActions()
+  const [sidebarCollapsed, setSidebarCollapsed] = useLocalStorageState('sidebar:collapsed', false)
 
   // Move focus to <main> on every route change so screen-reader users hear
   // the new page's context instead of dead silence after a NavLink click.
@@ -190,9 +186,7 @@ export default function AppLayout() {
       mainRef.current.scrollTop = 0
       mainRef.current.focus()
     }
-    setDrawerOpen(false)
-    closeSearchDrawer()
-  }, [location.pathname, closeSearchDrawer])
+  }, [location.pathname])
 
   useEffect(() => {
     if (!isFirstRun || !user || welcomeToastFiredRef.current) return
@@ -204,9 +198,9 @@ export default function AppLayout() {
   const animateMain = isFirstRun && !shouldReduceMotion
 
   return (
-    <div className="h-dvh flex flex-col">
+    <div className="h-dvh flex">
       {/* Skip link — first focusable element on the page. Appears on focus
-          so keyboard users can jump past the Sidebar/Dock without Tabbing
+          so keyboard users can jump past the Sidebar without Tabbing
           through every nav item first. */}
       <a
         href="#main-content"
@@ -215,8 +209,7 @@ export default function AppLayout() {
         Skip to main content
       </a>
 
-      <Sidebar isFirstRun={isFirstRun} isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      <MobileTopBar isFirstRun={isFirstRun} onMenuOpen={() => setDrawerOpen(true)} />
+      <Sidebar isFirstRun={isFirstRun} collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />
       <ProgressBar />
 
       {animateMain ? (
@@ -224,7 +217,7 @@ export default function AppLayout() {
           ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className="md:ml-[64px] desktop:ml-[260px] pt-[calc(env(safe-area-inset-top)+74px)] md:pt-0 pb-[calc(74px+clamp(2px,env(safe-area-inset-bottom),12px))] xs:pb-0 flex flex-col flex-1 min-h-0 overflow-y-auto focus:outline-none"
+          className="flex flex-col flex-1 min-w-0 overflow-y-auto focus:outline-none"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut', delay: 0.15 }}
@@ -236,16 +229,14 @@ export default function AppLayout() {
           ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className="md:ml-[64px] desktop:ml-[260px] pt-[calc(env(safe-area-inset-top)+74px)] md:pt-0 pb-[calc(74px+clamp(2px,env(safe-area-inset-bottom),12px))] xs:pb-0 flex flex-col flex-1 min-h-0 overflow-y-auto focus:outline-none"
+          className="flex flex-col flex-1 min-w-0 overflow-y-auto focus:outline-none"
         >
           <RouteTransition />
         </main>
       )}
 
-      <Dock isFirstRun={isFirstRun} />
       <NotificationsDrawer />
       <OrganiserDrawer />
-      <MobileSearchDrawer />
       <AddPlantDialog />
       <AchievementsListener />
       <AchievementSplash />

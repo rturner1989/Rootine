@@ -194,7 +194,6 @@
 
   /* Composite shadows — kept as :root vars because they read other tokens
    * and are consumed via inline style / arbitrary class. */
-  --shadow-dock: 0 12px 32px rgba(11, 58, 26, 0.14), 0 4px 12px rgba(11, 58, 26, 0.08);
   /* Primary CTA lift — emerald-tinted drop + a 1px white inset highlight
    * on the top edge. Gives Continue / Log in / Save the slight glossy
    * raise seen in the onboarding mockup. */
@@ -273,35 +272,23 @@ body {
   flex-direction: column;
 }
 
-/* In PWA standalone mode there's no URL bar to adapt to, so `dvh`'s
- * dynamic behaviour is pure overhead — and iOS miscalculates it on the
- * first paint, which shifts `justify-center` content off-centre until
- * the user swipes. `lvh` is a fixed value (the largest viewport the
- * screen ever is) and settles immediately. We override every site of
- * dvh in the app here so page-level containers benefit too — otherwise
- * the bug just moves from body/#root into page roots. This only applies
- * in PWA mode; regular mobile Safari keeps `dvh` and its correct
- * URL-bar adaptation behaviour. */
-@media (display-mode: standalone) {
-  body,
-  #root,
-  .min-h-dvh {
-    min-height: 100lvh;
-  }
-
-  .h-dvh {
-    height: 100lvh;
-  }
+/* Below the 1024px minimum the app steps aside for MinWidthNotice. Pure
+ * CSS, so resizing back past 1024px restores the app without a reload, and
+ * desktop pays nothing for it. Hiding the app (rather than covering it)
+ * keeps it out of the tab order and the accessibility tree too; portalled
+ * surfaces like dialogs and toasts live outside #root, hence the body rule. */
+.min-width-notice {
+  display: none;
 }
 
-/* Hide TanStack Query DevTools below the lg breakpoint. The panel takes
- * over most of the viewport on mobile and overlaps app chrome — it's a
- * desktop-dev tool in practice. !important beats the devtools' injected
- * styles. */
 @media (max-width: 1023px) {
-  .tsqd-open-btn-container {
-    /* biome-ignore lint/complexity/noImportantStyles: overriding the devtools' own injected inline styles */
-    display: none !important;
+  .min-width-notice {
+    display: flex;
+  }
+
+  #root > :not(.min-width-notice),
+  body > :not(#root) {
+    display: none;
   }
 }
 
@@ -890,19 +877,5 @@ input[type="search"]::-webkit-search-cancel-button {
     & > li:hover ~ li {
       transform: translateX(6px);
     }
-  }
-}
-
-/* Landscape lock — shown when a phone (short viewport) is held in
- * landscape in a regular browser tab. The installed PWA already locks
- * to portrait via manifest.json's orientation field; this handles the
- * browser-tab case where the manifest doesn't apply. */
-.landscape-lock {
-  display: none;
-}
-
-@media (max-height: 500px) and (orientation: landscape) {
-  .landscape-lock {
-    display: flex;
   }
 }

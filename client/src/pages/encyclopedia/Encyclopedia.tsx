@@ -38,13 +38,11 @@ export default function Encyclopedia() {
   const grouped = useEncyclopediaGrouped(filters, { enabled: !searching && view === 'spaces' })
 
   const clearSearch = () => setQuery('')
-  const renderResults = ({ query: drawerQuery }: { query: string }) => <SpeciesSearchResults query={drawerQuery} />
 
   useRegisterSearchScope({
     placeholder: 'Search all species…',
     hasFilterToClear: false,
     onClearAll: clearSearch,
-    renderResults,
   })
 
   const species = data?.species ?? []

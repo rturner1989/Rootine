@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { shouldRetryQuery } from './api/queryRetry'
-import LandscapeLock from './components/LandscapeLock'
+import MinWidthNotice from './components/MinWidthNotice'
 import ProtectedRoute from './components/ProtectedRoute'
 import Spinner from './components/ui/Spinner'
 import { AddPlantProvider } from './context/AddPlantContext'
@@ -48,7 +48,7 @@ function ProtectedAppLayout() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <LandscapeLock />
+      <MinWidthNotice />
       <ToastProvider>
         <AuthProvider>
           <NotificationsProvider>

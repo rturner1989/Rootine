@@ -54,44 +54,69 @@ test.describe('Primary navigation — sidebar (≥1200px)', () => {
   })
 })
 
-test.describe('Primary navigation — mobile dock (<480px)', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
+test.describe('Sidebar — collapse toggle (≥1200px)', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('dock navigates between Today, House, Journal, and Me', async ({ page }) => {
+  test('collapsing the sidebar survives a reload, and expanding brings it back', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
 
-    const dock = page.getByRole('navigation', { name: 'Bottom navigation' })
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
 
-    await dock.getByRole('link', { name: 'House' }).click()
-    await expect(page).toHaveURL(/\/house$/)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveCount(0)
 
-    await dock.getByRole('link', { name: 'Journal' }).click()
-    await expect(page).toHaveURL(/\/journal$/)
+    await page.getByRole('button', { name: 'Expand sidebar' }).click()
+    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
+  })
+})
 
-    await dock.getByRole('link', { name: 'Me' }).click()
-    await expect(page).toHaveURL(/\/me$/)
+test.describe('Sidebar — icon rail (1024–1199px)', () => {
+  test.use({ viewport: { width: 1100, height: 800 } })
 
-    await dock.getByRole('link', { name: 'Today' }).click()
-    await expect(page).toHaveURL(/\/$/)
+  test('the rail reaches search, the Organiser and Notifications', async ({ page }) => {
+    await registerUser(page, 'Robin')
+    await completeOnboarding(page)
+
+    await page.goto('/house')
+    await page.getByRole('button', { name: /^Search \(/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('searchbox')).toBeFocused()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Open organiser' }).click()
+    await expect(page.getByRole('dialog', { name: 'Organiser' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: /^Notifications/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
   })
 
-  test('Encyclopedia is not in the dock (sidebar-only on web)', async ({ page }) => {
+  test('⌘K / Ctrl+K focuses a visible search box on the rail', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
 
-    const dock = page.getByRole('navigation', { name: 'Bottom navigation' })
-    await expect(dock.getByText('Encyclopedia')).toHaveCount(0)
+    await page.goto('/house')
+    // The shortcut listens only once House has registered its search scope.
+    await expect(page.getByRole('button', { name: /^Search \(/ })).toBeEnabled()
+    await page.keyboard.press('ControlOrMeta+k')
+    const searchbox = page.getByRole('dialog', { name: 'Search' }).getByRole('searchbox')
+    await expect(searchbox).toBeVisible()
+    await expect(searchbox).toBeFocused()
   })
+})
 
-  test('dock no longer renders an Add plant FAB — Add Plant is contextual (Today empty state, plants row, House per-space CTA)', async ({
-    page,
-  }) => {
-    await registerUser(page, 'Robin')
-    await completeOnboarding(page)
+test.describe('Minimum width (below 1024px)', () => {
+  test.use({ viewport: { width: 1000, height: 800 } })
 
-    const dock = page.getByRole('navigation', { name: 'Bottom navigation' })
-    await expect(dock.getByRole('link', { name: 'Add plant' })).toHaveCount(0)
-    await expect(dock.getByRole('button', { name: 'Add plant' })).toHaveCount(0)
+  test('the notice replaces the app, and widening brings the app back without a reload', async ({ page }) => {
+    await page.goto('/login')
+    await expect(page.getByRole('heading', { name: 'Rootine is made for bigger screens.' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeHidden()
+
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await expect(page.getByRole('heading', { name: 'Rootine is made for bigger screens.' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
   })
 })

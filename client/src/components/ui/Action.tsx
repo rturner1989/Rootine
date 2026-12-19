@@ -85,8 +85,7 @@ function hasHref(props: ActionProps): props is ActionAnchorProps {
 
 export default function Action(props: ActionProps) {
   if (hasTo(props)) {
-    // onClick forwards to the rendered <Link> so it fires before navigation
-    // (Sidebar's UserCard relies on this to close the mobile drawer on tap).
+    // onClick forwards to the rendered <Link> so it fires before navigation.
     // Disabled renders a real disabled <button> instead — onClick is pulled
     // out of props before the spread, so it never reaches that branch.
     // `type` is still a no-op on the enabled path (anchor `type` is a

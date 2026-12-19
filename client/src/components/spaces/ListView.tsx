@@ -38,13 +38,8 @@ export default function ListView({
     return firstNonEmpty?.id ?? spaces[0]?.id ?? null
   })
 
-  const { query, isMobileDrawerOpen } = useSearchState()
-  // Don't filter the underlying list while the mobile drawer is open —
-  // the drawer's results pane is what the user is reading. The query
-  // clears on drawer close, which then settles the list back to its
-  // unfiltered state.
-  const effectiveQuery = isMobileDrawerOpen ? '' : query
-  const trimmedQuery = effectiveQuery.trim().toLowerCase()
+  const { query } = useSearchState()
+  const trimmedQuery = query.trim().toLowerCase()
   const hasActiveFilter = Boolean(filteredSpaceId) || trimmedQuery.length > 0
 
   const groups = groupPlantsBySpace(spaces, plants, filteredSpaceId, trimmedQuery)
@@ -68,7 +63,7 @@ export default function ListView({
         <AddSpaceRow onClick={onAddSpace} />
         {hasActiveFilter && groups.length === 0 ? (
           <p className="px-[18px] py-10 text-center text-sm text-ink-soft">
-            No spaces match {effectiveQuery ? `“${effectiveQuery}”` : 'these filters'}.
+            No spaces match {query ? `“${query}”` : 'these filters'}.
           </p>
         ) : (
           groups.map(({ space, plants: spacePlants }) => {
