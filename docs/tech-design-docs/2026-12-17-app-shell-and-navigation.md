@@ -42,15 +42,15 @@ species, on press).
 
 ### 4.1 Nav by width
 
-- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024 to 1199px the sidebar is a 64px icon rail; from 1200px the full 260px sidebar (Today, House, Journal, Encyclopedia, Me). Both carry search, the Organiser and the bell. On the rail the magnifier opens the search field in a popover, and ⌘K / Ctrl+K focuses whichever field is on screen (never past an open dialog or drawer). A toggle at the sidebar's foot collapses it to the rail at any width, kept per device in localStorage `sidebar:collapsed`; expand only shows from 1200px. The shell is a flex row, sidebar then `<main>`, and the page column caps at 1600px and centres. A route change closes the rail's search popover.
+- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024 to 1199px the sidebar is a 64px icon rail; from 1200px the full 260px sidebar (Today, House, Journal, Encyclopedia, Me). Both carry search, the Organiser and the bell. On the rail the magnifier opens the search field in a popover, and ⌘K / Ctrl+K focuses whichever field is on screen (never past an open dialog or drawer). A toggle at the sidebar's foot collapses it to the rail at any width, its width animating over the `large` motion token, kept per device in localStorage `sidebar:collapsed`; expand only shows from 1200px. The shell is a flex row, sidebar then `<main>`, and the page column caps at 1600px and centres. A route change closes the rail's search popover.
 - **Why:**
   - The web app is desktop-only (TICKET-107; CLAUDE.md "Desktop-only"). A mobile app comes later.
-  - The notice and the rail/full split are pure CSS (`globals.css:271`, `Sidebar.tsx:62`), so resizing needs no listener or first-render guess, and the hidden app stays out of the tab order and the accessibility tree (PR #178).
+  - The notice and the rail/full split are pure CSS (`globals.css:289`, `Sidebar.tsx:63`), so resizing needs no listener or first-render guess, and the hidden app stays out of the tab order and the accessibility tree (PR #178).
   - 1200px is mockup 26's rail/full split; Tailwind's `xl` (1280) would leave the rail on too many laptops (`globals.css:106`).
   - The rail used to have no search, Organiser or bell, the gap the Search and Organiser docs found; TICKET-107 fixed it (PR #178).
   - The collapse choice is per device, not account data, so it lives in localStorage (TICKET-107).
   - The 1600px cap keeps fixed column counts readable on ultra-wide monitors and changes nothing at 1440 and below (PR #180).
-  - The rail search is keyed to the page it opened on, so Back and Forward never reopen it (`Sidebar.tsx:405`, PR #178).
+  - The rail search is keyed to the page it opened on, so Back and Forward never reopen it (`Sidebar.tsx:407`, PR #178).
 
 ### 4.2 After every navigation
 
@@ -63,7 +63,7 @@ species, on press).
 
 - **What:**
   - **Every direction:** the old page goes at once. Only the arriving page moves, and nothing fades.
-  - **Forward:** the new page slides in from 24px right over 200ms, at full opacity.
+  - **Forward:** the new page slides in from 24px right over 200ms (`TRANSITION.pageEnter`, the `standard` token), at full opacity.
   - **Back:** the mirror image, from 24px left, including the browser Back button.
   - **Same depth (tab to tab):** an instant swap.
   - **Query-string change** (House's `?view=`, filters): no transition and no remount.
@@ -72,7 +72,7 @@ species, on press).
 
 ### 4.4 Waiting
 
-- **What:** A first load shows the page's shaped skeleton with one polite status ("Loading plants…"). The skeleton stays invisible for its first 150ms, then fades in over 120ms (`skeleton-reveal` on every `Skeleton.Region`, the route fallback included; `globals.css:595`), so a load that finishes inside that window goes straight to content. A refetch keeps the data on screen. A thin progress bar at the top tracks every in-flight query, appearing only after 120ms and lingering 260ms. Spinners remain only for pending actions and "load more".
+- **What:** A first load shows the page's shaped skeleton with one polite status ("Loading plants…"). The skeleton stays invisible for its first 150ms, then fades in over the `quick` motion token, 150ms (`skeleton-reveal` on every `Skeleton.Region`, the route fallback included; `globals.css:600`), so a load that finishes inside that window goes straight to content. A refetch keeps the data on screen. A thin progress bar at the top tracks every in-flight query, appearing only after 120ms and lingering 260ms. Spinners remain only for pending actions and "load more".
 - **Why:**
   - A spinner then full layout read as slow and shifted the page (TICKET-095).
   - Most loads beat 150ms, and a skeleton shown for two or three frames reads as a flicker, not as loading; slow loads still get it. Rob saw the flicker as a flash between pages (Rob, 17 Dec; PR #140, commit ddc45d9).
@@ -85,43 +85,44 @@ species, on press).
 - **What:** `routeDirection(from, to)` compares `routeDepth` of the two pathnames (`routeDepth.ts:20`). Only the two detail patterns are depth 2 (`routeDepth.ts:7`); everything else in the shell, including the `/notifications` placeholder, is depth 1. The direction is settled during render and passed through `AnimatePresence`'s `custom`.
 - **Why:**
   - Depth, not whether a link or Back was used, so browser Back from a plant still slides back (TICKET-103, Rob 17 Dec; commit 2e95756).
-  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:118`).
-  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:141`).
+  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:110`).
+  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:133`).
   - Every unlisted route counts as depth 1. Tabs are the norm and detail pages the exception, so only the few detail patterns are listed; a new page snaps by default rather than sliding the wrong way (confirmed 2026-12-17).
 
 ### 5.2 popLayout, a frozen outlet, and an inert leaving page
 
-- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one for its 0.01s exit (§5.3). `RouteTransition` passes `useOutlet()`'s element in as the `RoutePage`'s children, so the leaving copy keeps the element it was rendered with; it is `inert` once it's leaving (`AppLayout.tsx:104`).
+- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one for its `INSTANT_EXIT` (0.01s) exit (§5.3). `RouteTransition` passes `useOutlet()`'s element in as the `RoutePage`'s children, so the leaving copy keeps the element it was rendered with; it is `inert` once it's leaving (`AppLayout.tsx:96`).
 - **Why:**
   - `popLayout` so the new page takes its place at once and is never held back behind the exit (PR #134).
   - A plain `<Outlet>` re-renders with the new route straight away, so the leaving copy would show the wrong page (TICKET-103).
-  - `inert` because the leaving copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:94`; removing it fails a test, PR #134).
-  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:96`).
+  - `inert` because the leaving copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:86`; removing it fails a test, PR #134).
+  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:88`).
 
 ### 5.3 Only the arriving page moves, nothing fades; exits use 0.01, not 0
 
-- **What:** Every exit is `opacity: 0` over 0.01s, whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth, reduced motion) and moves to 0 over 0.2s `easeOut`, at full opacity throughout (`AppLayout.tsx:86`).
+- **What:** Every exit is `opacity: 0` over `INSTANT_EXIT` (0.01s), whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth) and moves to 0 over the `standard` duration (0.2s) with Motion's `easeOut`, at full opacity throughout (`TRANSITION.pageEnter` / `pageExit`, `AppLayout.tsx:78`). Under reduced motion every move is an instant swap: the page starts in place (`useReducedMotionConfig`, which follows the app-wide `MotionConfig`), because `MotionConfig` alone would paint the 24px offset for a frame before snapping it.
 - **Why:**
   - Rob found the original same-depth cross-fade sluggish: both pages faded and overlapped for 150–200ms. A sideways tab switch carries no meaning, so the old page goes at once (commit 2326618, PR #134).
   - The forward/back slides then still overlapped: the old page slid out while the new one slid in, and two pages sliding past each other read as a glitch on busy screens, Encyclopedia especially. So the old page goes at once in every direction (Rob, 17 Dec; PR #140, commit 0d5b2c7).
   - No fade-in: with the old page already gone, a fade-in showed the empty background for a frame, which Rob saw as a flash between pages. Entering at full opacity fills the space at once; a tab switch or reduced motion is therefore an instant swap rather than a fade (Rob, 17 Dec; PR #140, commit d15dcd6).
-  - Motion treats a zero duration as unset in the browser and falls back to its default, so the old page lingered about 150ms (`AppLayout.tsx:84`).
+  - Motion treats a zero duration as unset in the browser and falls back to its default, so the old page lingered about 150ms (`utils/motion.ts:19`).
+  - The slide keeps `easeOut` rather than the shared `enter` curve: it is the curve these three rounds were judged on (`utils/motion.ts:26`, TICKET-109).
 
 ### 5.4 Idle code preload and a skeleton route fallback
 
-- **What:** Signed-in pages are code-split, each defined once through `lazyPage` (`appPages.tsx:29`). `lazyPage` wraps `React.lazy` but, once the page's code has been preloaded, renders the loaded component directly; each mount makes that choice once (`appPages.tsx:10`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:25`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Today.
+- **What:** Signed-in pages are code-split, each defined once through `lazyPage` (`appPages.tsx:29`). `lazyPage` wraps `React.lazy` but, once the page's code has been preloaded, renders the loaded component directly; each mount makes that choice once (`appPages.tsx:10`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:26`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Today.
 - **Why:**
   - Without preloading, the first click on each tab waited on its chunk behind the fallback spinner before the page's own skeleton could render (commit 1f60d0b).
   - `lazyPage`, because plain `React.lazy` suspends on a page's first render even after its code has arrived, which flashed the route fallback for a frame on every first visit; Rob saw it as the page going blank on opening a species (Rob, 17 Dec; PR #140, commit 938d507).
   - The choice is made once per mount so a page that started on the lazy wrapper never swaps component type mid-life, which would remount it and drop its state (`appPages.tsx:7`, PR #140).
-  - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:23`).
+  - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:24`).
   - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.tsx:39`).
   - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17). Idle-time deferral itself first appeared in onboarding's Step 3 image preload, "without stealing frames from the entry animation" (commit 4e6118c); that fallback was 400ms, and 1500ms came with the app-page preload on 17 Dec (commit 1f60d0b).
   - A boundary per page: one page breaking mustn't take down the sidebar or the next page, and navigating away resets it without a reload (confirmed 2026-12-17; also mockup 32, whose notes wrap every region "in a top-level `ErrorBoundary`", with the full-page 500 only for errors that escape every boundary).
 
 ### 5.5 One skeleton primitive; shapes live beside their components
 
-- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Rows` (avatar, two lines and a tag: the common list-card row, `Skeleton.tsx:41`), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:99`). Widget cards don't build their own: `DialogCard` takes `loading`, keeps its real header and shimmers the body, with `skeleton` for a closer shape and `loadingLabel` for the status (`DialogCard.tsx:51`, `:133`; PR #151). Named shapes sit next to what they imitate: `spaces/rooms/RoomCardSkeleton`, `plants/RowSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
+- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Rows` (avatar, two lines and a tag: the common list-card row, `Skeleton.tsx:41`), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:99`). Widget cards don't build their own: `DialogCard` takes `loading`, keeps its real header and shimmers the body, with `skeleton` for a closer shape and `loadingLabel` for the status (`DialogCard.tsx:52`, `:135`; PR #151). Named shapes sit next to what they imitate: `spaces/rooms/RoomCardSkeleton`, `plants/RowSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
 - **Why:**
   - One primitive so no page hand-rolls grey boxes; beside the component so the two change together (TICKET-095). Which shape a card reaches for is in CLAUDE.md "Loading states" and "Cards".
   - No shadow on `Card`: a lifted placeholder reads as content that's already arrived (`Skeleton.tsx:64`, TICKET-095).
@@ -129,7 +130,7 @@ species, on press).
 
 ### 5.6 Shimmer colour and motion
 
-- **What:** `@utility skeleton-shimmer` is a 22% `ink-softer` tint (`color-mix`) with a white sweep over 1.6s, static under `prefers-reduced-motion` (`globals.css:611`).
+- **What:** `@utility skeleton-shimmer` is a 22% `ink-softer` tint (`color-mix`) with a white sweep over 1.6s, static under `prefers-reduced-motion` (`globals.css:616`). It is an ambient loop, so it keeps its own timing outside the motion tokens (CLAUDE.md "Motion").
 - **Why:**
   - The ticket's `paper-deep` base sat almost the same tone as the cards, so loading barely registered. Rob picked the 22% `ink-softer` tint (option C) from a side-by-side of three (PR #133, commit 8de1f3c).
   - Static under reduced motion is a TICKET-095 requirement. The `@utility` placement follows CLAUDE.md "CSS — no inline `style` for decorative CSS".
@@ -160,7 +161,7 @@ species, on press).
 
 ### 5.9 Clip, not hidden, on animated wrappers
 
-- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:139`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:33`).
+- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:131`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:34`).
 - **Why:** An `overflow: hidden` box can still be scrolled programmatically. Focus moving into a step mid-slide scrolled the onboarding wrapper 200px sideways and 140px down, and it never scrolled back: the wizard card sat off-centre and the progress strip was cut off. `clip` clips the same but can't scroll at all (PR #125). The page-transition wrapper took the same fix so no horizontal scrollbar appears mid-slide (PR #134, TICKET-103).
 
 ## 6. Impact on other areas
@@ -178,4 +179,4 @@ species, on press).
 - **Unlisted routes default to depth 1.** A new detail page that isn't added to `DETAIL_PATTERNS` silently gets the tab swap instead of a slide.
 - ~~**Expired Perenual image links** (backlog 104). Perenual's storage URLs are time-limited and we keep them on `Species#image_url`. `SpeciesImage` remembers a failed URL for the session, so coming back to the grid goes straight to the 🌿 fallback instead of flashing a broken image on every visit (`SpeciesImage.tsx:16`, PR #140); the link itself stays dead until 104 lands.~~ Fixed in #167: species images are copied into Active Storage.
 - **Leftover spinners** in `Timeline.tsx:105` and `Photos.tsx:154` are the "load more" indicators, kept on purpose (PR #130).
-- **The sidebar's collapse and expand snap.** The aside's width swaps classes with no transition (`Sidebar.tsx:69`); the shared motion standard (TICKET-109) is where that gets decided.
+- ~~**The sidebar's collapse and expand snap.** The aside's width swaps classes with no transition; the shared motion standard (TICKET-109) is where that gets decided.~~ Fixed in TICKET-109: the width animates over the `large` token, each body keeps a fixed width under the aside's clip so nothing reflows, and reduced motion snaps it (`Sidebar.tsx:63`).
