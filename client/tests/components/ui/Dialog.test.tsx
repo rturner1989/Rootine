@@ -80,6 +80,17 @@ describe('Dialog', () => {
       expect(onClose).toHaveBeenCalledTimes(1)
     })
 
+    it('calls onClose when the close button is clicked', () => {
+      const onClose = vi.fn()
+      render(
+        <Dialog open={true} onClose={onClose} title="Test">
+          <p>Body</p>
+        </Dialog>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Close Test' }))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
     it('calls onClose when the Escape key is pressed', () => {
       const onClose = vi.fn()
       render(
