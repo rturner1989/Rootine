@@ -244,7 +244,7 @@ not-found state at once.
 
 | Query | `staleTime` | Why |
 |---|---|---|
-| `useWeather` | 15 min (`useWeather.ts:17`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
+| `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
 | `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell, drawer or sidebar mounts. |
 | Journal list, calendar, photos | 30 s (`useJournal.ts:57`, `useJournalCalendar.ts:47`, `usePhotos.ts:52`) | No reason recorded (the journal doc gives none). Whoever next touches these hooks writes one down or drops to the default. |
 | Species search, browse, grouped | 5 min (`useSpecies.ts:32`, `useEncyclopedia.ts:34`, `:44`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |

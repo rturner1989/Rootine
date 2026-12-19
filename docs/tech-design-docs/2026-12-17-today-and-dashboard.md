@@ -1,7 +1,7 @@
 # Today and the dashboard
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-009 v1 Today (#32), TICKET-038 R2 Today rewrite (#50), TICKET-052 empty and error states plus the first-plant flow (#60), TICKET-068 calendar visual alignment (#73), streak label (#96), widget error states (commit 60c90fb), skeletons TICKET-095 (#130), card skeletons (#151, #152), baseline fixes (#165, #168, #171, #172)
+**Built in:** TICKET-009 v1 Today (#32), TICKET-038 R2 Today rewrite (#50), TICKET-052 empty and error states plus the first-plant flow (#60), TICKET-068 calendar visual alignment (#73), streak label (#96), widget error states (commit 60c90fb), skeletons TICKET-095 (#130), card skeletons (#151, #152), baseline fixes (#165, #168, #171, #172), desktop-only TICKET-107 (#179, #180)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -10,7 +10,7 @@
 
 **What it does.** Today is the home page: a greeting with the visit streak, the weather, a few
 "Heads up" nudges, the week ahead with the selected day's care rituals, and every plant as a tile.
-Care is logged from here with one tap. New users get an empty state that walks them to their first
+Care is logged from here with one click. New users get an empty state that walks them to their first
 space and plant.
 
 **How it works.**
@@ -19,7 +19,7 @@ space and plant.
   counts, the plants needing care, streaks and stats (§7).
 - The rituals list and the week's dots come from the same rule: a task counts on every day from its
   due date until it's done (§5.1).
-- Care logged from Today is one tap with no form; Plant Detail keeps the full dialog (§4.4).
+- Care logged from Today is one click with no form; Plant Detail keeps the full dialog (§4.4).
 - Picking a day in the week refetches the dashboard for that date and shows read-only rituals (§4.3).
 - "Today" is the user's calendar day in their profile time zone, computed on the server; the client
   follows the same zone and turns over at its midnight (§4.3, §5.3).
@@ -50,7 +50,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - `week/WeekCard`, `WeekStrip`, `DayRituals` ("This week");
   - `PlantsRow` ("What you've got");
   - `StartJungleDialog`.
-- **Shared plant actions:** `components/plants/QuickDialog.tsx` and `ActionWheel.tsx`, the one-tap care surfaces, both logging through `hooks/useQuickCare.ts`. §4.4
+- **Shared plant actions:** `components/plants/QuickDialog.tsx` and `ActionWheel.tsx`, the one-click care surfaces, both logging through `hooks/useQuickCare.ts`. §4.4
 
 ## 4. Front-end behaviour
 
@@ -71,36 +71,36 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 - **What:** Up to three tiles for plants with something overdue (deduplicated across water and feed), then a streak-at-risk tile when the care streak is at least 3 days and rituals remain. If neither fires, one "Find your next plant" tile links to the Encyclopedia. A plant tile opens `QuickDialog`; the streak tile scrolls to the rituals.
 - **Why:**
-  - Deduplicating stops a plant overdue for both water and feed showing twice (`Highlights.tsx:178`).
+  - Deduplicating stops a plant overdue for both water and feed showing twice (`Highlights.tsx:179`).
   - The cap of three keeps overdue tiles on one row of the desktop grid, so the card doesn't grow into a wall; the 3-day streak threshold is where a streak becomes worth protecting, since a one- or two-day streak isn't worth a nudge (confirmed 2026-12-17).
   - The discover fallback means the card always offers something useful to do, never an empty card (confirmed 2026-12-17; also commit 3ef97a2, whose Highlights comment lists a "fallback discover prompt" among the tiles).
 
 ### 4.3 This week
 
 - **What:**
-  - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:53`, #172).
-  - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:28`, #165).
+  - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:50`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:18`).
+  - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:21`, #165).
   - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard query is invalidated, because its cached tasks and dots belong to yesterday (`Today.tsx:67`, `:75`, #165).
-  - **Today's rows act:** tap opens the action wheel; on phones a right-to-left swipe past 96px (or a fast flick) logs the row's care.
+  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:90`, `:114`). The footer hint reads "click a row to log care" (`WeekCard.tsx:76`).
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
-  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame, and scrolls the selected day into view once the real chips arrive (`WeekStrip.tsx:25`, `:65`). `DayRituals` draws `Skeleton.Rows` while loading (`DayRituals.tsx:63`); on Today the page skeleton covers the first load and a picked day holds the previous rituals (§4.8), so that branch rarely shows.
+  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:22`). `DayRituals` draws `Skeleton.Rows` while loading (`DayRituals.tsx:48`); on Today the page skeleton covers the first load and a picked day holds the previous rituals (§4.8), so that branch rarely shows.
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours, not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
   - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:216`, #165).
   - **`useToday` keeps the day in state,** re-checked by a timer at the zone's midnight and on focus or visibility, because timers stall while a laptop sleeps. It isn't read from the clock during render: the React Compiler caches `todayISO(timeZone)` while the zone is unchanged, so a render-time read stayed on yesterday (`useToday.ts:5`, #169).
-  - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:51`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
-  - The swipe is right-to-left to match iOS (`DayRituals.tsx:108`). The 96px threshold is far enough that a scroll or a stray swipe won't log care, and short enough to be easy on purpose (confirmed 2026-12-17).
+  - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:37`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
+  - The web app is desktop-only (min 1024px), so the phone swipe-to-complete was removed; every action keeps a click and keyboard path, and mobile will be its own app (TICKET-107, #179).
   - The strip's days come from the weather forecast rather than the calendar: it was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17; also TICKET-038, "7-day strip with weather + care dots"). A failed forecast means no days, which is a gap (§9).
   - The placeholder chips share `CHIP_FRAME_CLASSES` with the real chips so the two can't drift; before them the strip rendered nothing until the forecast arrived (PR #152).
 
-### 4.4 One-tap care
+### 4.4 One-click care
 
-- **What:** Every Today surface logs care in one tap, timestamped now: the plant tiles and Heads up tiles open `QuickDialog` (status for water and feed, an always-open wheel, "Open full detail"), and ritual rows open the action wheel or swipe. The wheel has Water, Feed, Photo and Doctor, plus two disabled "Coming soon" spokes. Doctor goes to Plant Detail.
+- **What:** Every Today surface logs care in one click, timestamped now: the plant tiles and Heads up tiles open `QuickDialog` (status for water and feed, an always-open wheel, "Open full detail"), and ritual rows open the action wheel. The wheel has Water, Feed, Photo and Doctor, plus two disabled "Coming soon" spokes. Doctor goes to Plant Detail.
 - **Why:**
   - Today is the fast triage path; Plant Detail is where the user is deliberately on one plant, so it keeps `LogCareDialog` with date and notes. Don't route Today through the dialog; add a "+ details" modifier if that's ever wanted (memory: project_log_care_ux_split; TICKET-049). Scheduling doc §4.2 has the clock consequences.
   - The disabled spokes show what's coming without rebalancing the wheel later (`ActionWheel.tsx:13`).
-  - **Feedback waits for the server:** the swipe, the wheel and `QuickDialog` all log through `useQuickCare`. The surface closes at once; the success toast waits for the save, and a failure raises a sticky error toast with Retry. A failed swipe springs the row back. The wheel and dialog used to toast "Watered …" before the request settled and never reported a failure (#168).
+  - **Feedback waits for the server:** the wheel and `QuickDialog` both log through `useQuickCare`. The surface closes at once; the success toast waits for the save, and a failure raises a sticky error toast with Retry. The wheel and dialog used to toast "Watered …" before the request settled and never reported a failure (#168).
   - **`mutateAsync`, not per-call callbacks:** those are dropped when the caller unmounts, and the dashboard refetch can remove the row or tile that logged the care before the request settles (`useQuickCare.ts:42`).
 
 ### 4.5 Plants row
@@ -239,6 +239,6 @@ Code-wrong follow-ups found while writing this doc. Since closed: future days sa
 (#165), the wheel toasting before the save (#168), the unread dashboard fields (#171), the two streak
 names (#172), and the stale dashboard and Highlights comments (#171, #172).
 
-- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:74`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
+- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:56`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
 - **Two clocks.** `tasks_by_day` and the "Today" marker follow the profile's zone (#165, #172), but the strip's days are the forecast's local dates (`timezone: 'auto'`, the saved location's zone). When the location and the profile are in different zones, dots can land on the wrong day and the marker can fall outside the strip.
-- **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: tap opens the wheel, and the Organiser is a drawer everywhere.
+- **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: clicking a row opens the wheel, and the Organiser is a drawer everywhere.
