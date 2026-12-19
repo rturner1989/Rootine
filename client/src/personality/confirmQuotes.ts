@@ -8,7 +8,7 @@ const PERSONALITY_QUOTES: Record<Personality, string[]> = {
     'History in the making. Proceed.',
   ],
   prickly: [
-    'Really? Fine. Tap again.',
+    'Really? Fine. Click again.',
     'If you insist. Confirm.',
     "Don't waste my time. Yes or no.",
     'Make up your mind.',

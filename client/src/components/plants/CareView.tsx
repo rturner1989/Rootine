@@ -124,7 +124,7 @@ function RecentCarePanel({ plant }: CareViewProps) {
               No care <em className="italic">yet</em>
             </>
           }
-          description="Tap the wheel above to log the first watering or feeding — it'll land here."
+          description="Click the wheel above to log the first watering or feeding — it'll land here."
           headingLevel="h4"
           className="py-4"
         />
