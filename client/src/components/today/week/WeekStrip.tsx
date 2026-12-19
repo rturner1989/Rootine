@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { useToday } from '../../../hooks/useToday'
 import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
@@ -16,10 +15,8 @@ function parseLocalDate(isoDate: string): Date {
   return new Date(year, month - 1, day)
 }
 
-const STRIP_CLASSES =
-  'flex overflow-x-auto overflow-y-hidden touch-pan-x overscroll-x-contain gap-2 -mx-4 px-4 py-2 snap-x snap-mandatory sm:grid sm:grid-cols-7 sm:gap-1.5 sm:py-0 sm:overflow-visible sm:mx-0 sm:px-0'
-const CHIP_FRAME_CLASSES =
-  'shrink-0 w-[72px] sm:w-auto flex flex-col items-center gap-1.5 py-3 px-2 sm:px-1 rounded-md border-[1.5px]'
+const STRIP_CLASSES = 'grid grid-cols-7 gap-1.5'
+const CHIP_FRAME_CLASSES = 'flex flex-col items-center gap-1.5 py-3 px-1 rounded-md border-[1.5px]'
 const DAY_SLOTS = [1, 2, 3, 4, 5, 6, 7]
 
 function WeekStripSkeleton() {
@@ -51,26 +48,11 @@ export type WeekStripProps = {
 export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate }: WeekStripProps) {
   const { week, isLoading } = useWeather()
   const today = useToday()
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const selectedRef = useRef<HTMLButtonElement>(null)
-
-  // Mobile renders the strip as a horizontal scroller so each cell
-  // gets breathing room. Auto-scroll the selected day into view on
-  // mount + on selection changes so users see the day they care about
-  // without having to swipe to it. selectedDate drives the dep — the
-  // ref doesn't change identity but the row it points at does, so we
-  // re-fire whenever the user picks a different day, and once the
-  // forecast lands, since the chips don't exist while it loads.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: selectedDate and isLoading are the semantic triggers; the ref they update isn't a dep biome can detect
-  useEffect(() => {
-    if (!selectedRef.current || !scrollerRef.current) return
-    selectedRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  }, [selectedDate, isLoading])
 
   if (isLoading) return <WeekStripSkeleton />
 
   return (
-    <div ref={scrollerRef} className={STRIP_CLASSES}>
+    <div className={STRIP_CLASSES}>
       {week.map((day) => {
         const date = parseLocalDate(day.date)
         const isSelected = selectedDate === day.date
@@ -88,12 +70,11 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
         return (
           <Action
             key={day.date}
-            ref={isSelected ? selectedRef : null}
             variant="unstyled"
             onClick={() => onSelectDate?.(day.date)}
             aria-pressed={isSelected}
             aria-label={accessibleParts.join(' · ')}
-            className={`${CHIP_FRAME_CLASSES} snap-center transition-all duration-150 ${
+            className={`${CHIP_FRAME_CLASSES} transition-all duration-150 ${
               isSelected
                 ? 'bg-mint border-leaf text-ink shadow-warm-md scale-[1.04]'
                 : 'bg-paper-deep border-paper-edge text-ink hover:bg-mint/40 hover:border-leaf hover:scale-[1.02]'

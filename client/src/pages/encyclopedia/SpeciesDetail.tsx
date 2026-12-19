@@ -13,7 +13,7 @@ const STAT_PLACEHOLDERS = [1, 2, 3]
 
 function renderLoading() {
   return (
-    <Skeleton.Region label="Loading species…" className="flex flex-col gap-6 lg:gap-8">
+    <Skeleton.Region label="Loading species…" className="flex flex-col gap-8">
       <Skeleton variant="line" className="h-2.5 w-36" />
       <div className="flex flex-col gap-2">
         <Skeleton variant="line" className="h-2.5 w-24" />
@@ -23,7 +23,7 @@ function renderLoading() {
         <Skeleton className="w-full max-h-[300px] aspect-[2.4]" />
         <Skeleton variant="line" className="h-4 w-40" />
         <Skeleton.Text lines={3} />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2.5">
           {STAT_PLACEHOLDERS.map((placeholder) => (
             <Skeleton key={placeholder} className="h-14" />
           ))}
@@ -87,5 +87,5 @@ export default function SpeciesDetail() {
     )
   }
 
-  return <div className="flex flex-col gap-6 lg:gap-8 px-3 lg:px-6 py-4 lg:py-6">{renderBody()}</div>
+  return <div className="flex flex-col gap-8 px-6 py-6">{renderBody()}</div>
 }

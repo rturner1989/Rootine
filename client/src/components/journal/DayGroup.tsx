@@ -17,7 +17,7 @@ export default function DayGroup({ relativeLabel, dateLabel, entries, isFirst = 
   return (
     <section className="flex flex-col">
       <header
-        className={`sticky top-0 z-[5] flex items-center gap-2.5 px-4 lg:px-5 py-2.5 bg-paper-deep border-b border-dashed border-paper-edge ${
+        className={`sticky top-0 z-[5] flex items-center gap-2.5 px-5 py-2.5 bg-paper-deep border-b border-dashed border-paper-edge ${
           isFirst ? '' : 'border-t'
         }`}
       >

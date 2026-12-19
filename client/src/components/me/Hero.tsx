@@ -25,10 +25,7 @@ export default function Hero({ profile, onEdit }: HeroProps) {
   }
 
   return (
-    <Card
-      variant="paper-warm"
-      className="shadow-warm-md flex flex-col sm:flex-row items-center gap-5 sm:gap-6 p-5 sm:px-6"
-    >
+    <Card variant="paper-warm" className="shadow-warm-md flex flex-row items-center gap-6 py-5 px-6">
       <div className="relative shrink-0">
         <Medallion>
           {profile?.avatar_url ? (

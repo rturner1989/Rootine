@@ -23,11 +23,11 @@ const PLANT_PLACEHOLDERS = [1, 2, 3, 4]
 
 function renderLoadingBody() {
   return (
-    <Skeleton.Region label="Loading your plants…" className="flex flex-col gap-4 lg:gap-5 min-w-0">
+    <Skeleton.Region label="Loading your plants…" className="flex flex-col gap-5 min-w-0">
       <Skeleton className="h-[88px]" />
       <Skeleton.Card className="p-4 gap-3">
         <Skeleton variant="line" className="h-4 w-28" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2.5">
           {HIGHLIGHT_PLACEHOLDERS.map((placeholder) => (
             <Skeleton key={placeholder} className="h-[60px]" />
           ))}
@@ -97,7 +97,7 @@ export default function Today() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-1 gap-4 lg:gap-6 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+      <div className="flex flex-col flex-1 gap-6 px-6 py-6 overflow-x-hidden">
         <TodayHeader firstName={firstName} />
         {renderLoadingBody()}
       </div>
@@ -165,7 +165,7 @@ export default function Today() {
     }
 
     return (
-      <div className="flex flex-col gap-4 lg:gap-5 min-w-0">
+      <div className="flex flex-col gap-5 min-w-0">
         <WeatherWidget variant="strip" />
         <Highlights data={data} />
         <WeekCard
@@ -183,7 +183,7 @@ export default function Today() {
   }
 
   return (
-    <div className="flex flex-col flex-1 gap-4 lg:gap-6 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+    <div className="flex flex-col flex-1 gap-6 px-6 py-6 overflow-x-hidden">
       <TodayHeader firstName={firstName} />
       {renderBody()}
       <StartJungleDialog open={jungleWizardOpen} onClose={() => setJungleWizardOpen(false)} />

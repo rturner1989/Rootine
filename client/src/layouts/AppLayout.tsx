@@ -136,7 +136,7 @@ function RouteTransition() {
   // overflow-x-clip, not hidden: a hidden box can still be scrolled by focus
   // moving into a page mid-slide, and would never scroll back (see #125).
   return (
-    <div className="relative flex flex-col flex-1 overflow-x-clip has-[>*>.min-h-0]:min-h-0">
+    <div className="relative flex flex-col flex-1 w-full max-w-[1600px] mx-auto overflow-x-clip has-[>*>.min-h-0]:min-h-0">
       <AnimatePresence mode="popLayout" initial={false} custom={pageMotion}>
         <RoutePage key={location.pathname} pageMotion={pageMotion}>
           <Suspense fallback={<RouteFallback />}>

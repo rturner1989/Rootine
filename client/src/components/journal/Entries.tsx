@@ -70,7 +70,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   })
   const summary = isList ? journalQuery.data?.pages?.[0]?.summary : calendarQuery.data?.summary
 
-  // Stats rail is the all-plants journal's concern (desktop) — a single
+  // Stats rail is the all-plants journal's concern — a single
   // scoped plant doesn't warrant "most active plants".
   const showRail = !plantId
   const hasActiveFilter =
@@ -175,7 +175,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
       />
       <div
         className={`grid min-h-0 ${fill ? 'flex-1' : ''} transition-[grid-template-columns] duration-300 ${
-          showRail && railOpen ? 'lg:grid-cols-[1fr_260px]' : 'lg:grid-cols-[1fr_0px]'
+          showRail && railOpen ? 'grid-cols-[1fr_260px]' : 'grid-cols-[1fr_0px]'
         }`}
       >
         <div className={`min-h-0 ${fill ? 'flex flex-col overflow-hidden' : ''}`}>{renderBody()}</div>

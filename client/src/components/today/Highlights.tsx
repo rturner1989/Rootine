@@ -45,7 +45,7 @@ export default function Highlights({ data }: HighlightsProps) {
           </Card.Meta>
         </Card.Header>
         <Card.Body className="!overflow-visible !flex-none">
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <ul className="grid grid-cols-3 gap-2.5">
             {tiles.map((tile) => (
               <li key={tile.id}>
                 <HighlightTile tile={tile} onPlantTileClick={setActivePlant} />

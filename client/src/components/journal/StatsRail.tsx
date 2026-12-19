@@ -37,7 +37,7 @@ export type StatsRailProps = {
 // parent grid can animate the column 260px→0 without the padding snapping.
 export default function StatsRail({ summary }: StatsRailProps) {
   return (
-    <aside className="hidden lg:block min-h-0 overflow-hidden">
+    <aside className="min-h-0 overflow-hidden">
       <div className="w-[260px] h-full flex flex-col gap-[18px] border-l border-paper-edge bg-paper-deep p-4 overflow-y-auto overflow-x-hidden">
         {summary ? <SummaryBlocks summary={summary} /> : <LoadingBlocks />}
       </div>

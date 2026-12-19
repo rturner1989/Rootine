@@ -43,7 +43,7 @@ export default function CommunityStats({ community }: CommunityStatsProps) {
         </Heading>
       </Card.Header>
       <Card.Body className="!flex-none !overflow-visible">
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <dl className="grid grid-cols-4 gap-2.5">
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col gap-0.5 px-3 py-2 rounded-md bg-paper-deep/40">
               <dt className="eyebrow-label text-ink-softer">{stat.label}</dt>

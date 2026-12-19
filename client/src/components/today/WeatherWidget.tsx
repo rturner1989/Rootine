@@ -46,7 +46,7 @@ function StripVariant({ today, locationLabel, isDefaultLocation, week }: StripVa
         {today.advice && <p className="text-sm font-display italic text-emerald mt-1">{today.advice}</p>}
       </div>
 
-      <div className="hidden sm:flex items-stretch shrink-0">
+      <div className="flex items-stretch shrink-0">
         <span aria-hidden="true" className="w-px bg-paper-edge mx-4" />
         <div className="flex flex-col items-end justify-center gap-0.5 text-right">
           {today.overnight_low != null && (

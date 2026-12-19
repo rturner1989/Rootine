@@ -13,7 +13,7 @@ export default function MonthGridSkeleton() {
       </div>
       <div className="grid grid-cols-7 gap-1.5 px-1.5">
         {days.map((day) => (
-          <Skeleton key={day} className="min-h-[3.25rem] sm:min-h-[4.25rem]" />
+          <Skeleton key={day} className="min-h-[4.25rem]" />
         ))}
       </div>
     </div>

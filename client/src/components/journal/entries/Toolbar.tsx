@@ -26,7 +26,7 @@ const VIEW_OPTIONS: SegmentedControlOption[] = [
 // aria-hidden — the cells carry the semantics; this is a sighted reference.
 function renderLegend() {
   return (
-    <ul aria-hidden="true" className="hidden flex-wrap items-center gap-x-3 gap-y-1 md:flex">
+    <ul aria-hidden="true" className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {DOT_KINDS.map((kind) => (
         <li key={kind} className="eyebrow-label flex items-center gap-1.5 text-ink-softer">
           <span className={`h-2 w-2 rounded-full ${DOT_FILL[kind]}`} />
@@ -66,7 +66,7 @@ export type ToolbarProps = {
 // by view — List shows the filter control, Week/Month show period nav (the
 // label sits in an aria-live region so paging is announced). The right
 // region is shared: the List/Week/Month toggle, the month-only dot legend,
-// and the desktop stats-rail toggle.
+// and the stats-rail toggle.
 export default function Toolbar({
   view,
   onViewChange,
@@ -116,16 +116,14 @@ export default function Toolbar({
   }
 
   return (
-    <div className="shrink-0 flex flex-col gap-2 border-b border-paper-edge px-4 lg:px-5 py-3">
+    <div className="shrink-0 flex flex-col gap-2 border-b border-paper-edge px-5 py-3">
       <div className="flex flex-wrap items-center gap-2.5">
         {renderLeft()}
-        {/* Full-width own row on mobile (a wrapped, right-floating toggle left
-            dead space); compact + right-aligned beside the controls on desktop. */}
         <SegmentedControl
           label="Journal view"
           labelHidden
           density="equal"
-          className="w-full lg:w-64 lg:ml-auto"
+          className="w-64 ml-auto"
           value={view}
           options={VIEW_OPTIONS}
           onChange={onViewChange}
@@ -133,7 +131,7 @@ export default function Toolbar({
       </div>
       {/* Row 2: left side is the month dot legend or the list summary line
           (mutually exclusive by view, both left-aligned under the period nav);
-          right side is the desktop stats-rail toggle. Rendered in every view so
+          right side is the stats-rail toggle. Rendered in every view so
           the toolbar height matches; min-h-4 floors it when empty. */}
       <div className="flex items-center gap-2 min-h-4">
         {view === 'month' && renderLegend()}
@@ -144,7 +142,7 @@ export default function Toolbar({
             type="button"
             onClick={onRailToggle}
             aria-pressed={railOpen}
-            className="ml-auto hidden lg:inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold text-ink-soft hover:text-ink transition-colors"
+            className="ml-auto inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold text-ink-soft hover:text-ink transition-colors"
           >
             <FontAwesomeIcon
               icon={railOpen ? faChevronRight : faChevronLeft}

@@ -242,7 +242,7 @@ export default function NotificationsDrawer() {
 
   return (
     <Drawer open={open} onClose={closeDrawer} title="Notifications">
-      <header className="flex items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 shrink-0">
+      <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <AnimatePresence initial={false}>
             {headerGroup && (
@@ -303,7 +303,7 @@ export default function NotificationsDrawer() {
       </div>
 
       <div
-        className={`flex-1 min-h-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3 ${
+        className={`flex-1 min-h-0 px-3 pb-3 flex flex-col gap-3 ${
           expandedGroup ? 'overflow-hidden' : 'overflow-y-auto'
         }`}
       >

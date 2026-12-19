@@ -52,7 +52,7 @@ export default function AddPlantDialog() {
   }
 
   return (
-    <Dialog open={isOpen} onClose={close} title={TITLE} ariaLabelledBy={titleId} className="h-[80dvh] sm:h-[560px]">
+    <Dialog open={isOpen} onClose={close} title={TITLE} ariaLabelledBy={titleId} className="h-[560px]">
       <Card.Header divider={false}>
         <p id={titleId} className="text-lg font-extrabold text-ink">
           {TITLE}

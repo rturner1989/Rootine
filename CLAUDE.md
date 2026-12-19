@@ -24,6 +24,10 @@ Visual-only across all phases. Per-plant *voice* was retired 2026-05-03 — don'
 
 Deeper personality work (richer emote sets, motion, personality-driven UI states) is a deliberate second-pass concern — surface it once the v2 baseline (R-tickets / current frontend plan) lands. Keep data + UI hooks compatible: don't strip personality fields from `as_json`, don't hardcode neutral-only states in components that already branch on personality.
 
+## Desktop-only
+
+The web app is desktop-only (TICKET-107). Below 1024px `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class), no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), the sidebar's rail/full split; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
+
 ## Development Commands
 
 ```bash
@@ -285,7 +289,7 @@ Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `que
 Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant Row or RoomCard link, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
 
 - **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
-- **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, and does nothing on `(hover: none)` devices. `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
+- **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
 - **Never prefetch anything that can call Perenual on hover.** `GET /species/:id` runs `refresh_if_stale!`, and the client can't tell which species would refresh. A species card fetches on **press** instead (`usePrefetchOnPress`, pointerdown or Enter): pressing is commitment, so it spends nothing the click wouldn't.
 - **`useOpenWhenReady(query, to)`** keeps the current page on screen until the target's data is in (up to 400ms), then navigates, so the new page arrives with content rather than a blank frame or a skeleton that vanishes at once. Used on species cards; modified clicks still open a new tab.
 - **Pages render through `lazyPage`** (`pages/appPages.tsx`): plain `React.lazy` suspends on a page's first render even after its code was preloaded, which flashed the route fallback for a frame.
@@ -315,8 +319,8 @@ easy not to notice. Design: `docs/tech-design-docs/2026-12-17-app-shell-and-navi
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
    `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:144`): one page
-   breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar, dock
-   and next page alone. Don't wrap the page in another.
+   breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar and the
+   next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
    (`AppLayout.tsx:28`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
@@ -455,7 +459,7 @@ Three buckets, chosen by purpose not reusability:
 
 - **`components/ui/`** — general-purpose primitives that would survive being copy-pasted into a different React app unchanged. Action, Badge, Card, Logo.
 - **`components/form/`** — form-specific primitives encoding form UX conventions. TextInput today.
-- **`components/`** root — domain components that know about PlantCare data shapes. Sidebar, Dock, ProtectedRoute.
+- **`components/`** root — domain components that know about PlantCare data shapes. Sidebar, ProtectedRoute.
 
 Test: "would this make sense in an app that doesn't have forms?" Yes → `ui/`. No → `form/`. Touches Plant/Space/CareLog → root.
 
@@ -517,11 +521,11 @@ Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover
 
 **Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (sidebar/topbar chrome), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `warning` (edit-style sunshine hover), `danger` (delete-style coral hover), `ghost` (transparent → paper-deep hover), `ghost-danger` (transparent + coral hover, logout-flavour).
 
-**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, mobile top bar).
+**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome).
 
 Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), decorative non-interactive icon badge, button needs a child element ActionIcon doesn't support (e.g. unread-count badge over the bell).
 
-**Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for mobile/dock. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; mobile dock nav `w-5`. Genuine context tiers (dock larger than dense sidebar) are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
+**Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for large add-tile glyphs. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; add-tile plus `w-5`. Genuine context tiers are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
 
 ### `Action` with a conditional `to`
 
@@ -555,8 +559,8 @@ the value can't actually be both.
 
 App has two icon paradigms, used for different jobs. Don't mix within a category.
 
-- **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), Sidebar / MobileTopBar nav, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
-- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for opening the nav drawer (`MobileTopBar`).
+- **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), Sidebar nav, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
+- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for navigation.
 - **Emoji — identity / content.** Coloured + warm by default, personality-rich. Use for: space icons (couch, kitchen, balcony…), plant species avatars, Step 0 portrait, EmptyState illustration discs, hero-quote emotes, toast confirmations.
 - **Care-type icons (💧 water, 🌱 feed) — emoji even in chrome.** Single deliberate carve-out. The water-drop + seedling carry universal care-as-ritual meaning that FA's generic `faDroplet` loses. Applies to RadialWheel spokes, LogCareDialog care-type Segment, CareView log rows, wheel water/feed toast copy.
 
@@ -585,7 +589,7 @@ Compound action surfaces (Menu dropdown, RadialWheel) read as cousins from the s
 
 ### Forms
 
-**Use `TextInput`, never hand-rolled `<input>`.** Owns label association, hint/error slots, focus ring, `aria-invalid` wiring, iOS no-zoom 16px font-size. Pass `error` as string for invalid state + message; falsy renders optional `hint`.
+**Use `TextInput`, never hand-rolled `<input>`.** Owns label association, hint/error slots, focus ring, `aria-invalid` wiring, 16px font-size. Pass `error` as string for invalid state + message; falsy renders optional `hint`.
 
 **Multi-field error state is `{ field, message }`, not a plain string.** Border highlight + `aria-invalid` + `aria-describedby` only fire on the field that failed.
 
@@ -604,7 +608,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 
 ### Dialogs
 
-`<Dialog>` IS a Card under the hood (`MotionCard = motion.create(Card)`). Drop `Card.Header / Card.Body / Card.Footer` as direct children — never wrap in another `<Card>`. Dialog owns outer chrome (radius, padding, gap, shadow, drag handle, focus-trap, close-X).
+`<Dialog>` IS a Card under the hood (`MotionCard = motion.create(Card)`). Drop `Card.Header / Card.Body / Card.Footer` as direct children — never wrap in another `<Card>`. Dialog owns outer chrome (radius, padding, gap, shadow, focus-trap, close-X).
 
 ```jsx
 <Dialog open={open} onClose={onClose} title={title}>

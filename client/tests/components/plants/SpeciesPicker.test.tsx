@@ -97,12 +97,12 @@ describe('SpeciesPicker', () => {
     expect(onPick.mock.calls[0][0]).toMatchObject({ common_name: 'Snake Plant' })
   })
 
-  it('honours actionLabel — "tap to pick" vs "tap to add"', async () => {
+  it('honours actionLabel — "click to pick" vs "click to add"', async () => {
     const { unmount } = render(<SpeciesPicker onPick={vi.fn()} actionLabel="pick" />, { wrapper: makeWrapper() })
-    await waitFor(() => expect(screen.getByText(/Popular · tap to pick/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Popular · click to pick/)).toBeInTheDocument())
     unmount()
     render(<SpeciesPicker onPick={vi.fn()} actionLabel="add" />, { wrapper: makeWrapper() })
-    await waitFor(() => expect(screen.getByText(/Popular · tap to add/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Popular · click to add/)).toBeInTheDocument())
   })
 
   it('autoFocus places focus on the search input on mount', () => {

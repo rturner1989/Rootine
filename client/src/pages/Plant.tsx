@@ -75,16 +75,13 @@ const CARE_RING_PLACEHOLDERS = [1, 2, 3, 4]
 
 function renderLoading() {
   return (
-    <Skeleton.Region
-      label="Loading this plant…"
-      className="flex flex-col gap-6 lg:gap-8 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden"
-    >
+    <Skeleton.Region label="Loading this plant…" className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">
       <Skeleton variant="line" className="h-2.5 w-40" />
-      <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-10 gap-4">
+      <div className="flex flex-row items-center justify-center gap-10">
         <div className="shrink-0 w-[440px] h-[440px] rounded-full border-2 border-dashed border-paper-edge flex items-center justify-center">
           <Skeleton variant="round" className="w-[150px] h-[150px]" />
         </div>
-        <div className="flex flex-col items-center lg:items-start gap-3 w-full max-w-md">
+        <div className="flex flex-col items-start gap-3 w-full max-w-md">
           <Skeleton variant="line" className="h-8 w-3/5" />
           <Skeleton variant="line" className="h-3.5 w-2/5" />
           <div className="flex gap-2 mt-2">
@@ -93,7 +90,7 @@ function renderLoading() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3">
+      <div className="grid grid-cols-4 gap-3">
         {CARE_RING_PLACEHOLDERS.map((placeholder) => (
           <Skeleton key={placeholder} className="h-24" />
         ))}
@@ -247,13 +244,13 @@ export default function Plant() {
   const breadcrumbItems = breadcrumbItemsWithGaps.filter((item): item is BreadcrumbItem => item !== null)
 
   return (
-    <div className="flex flex-col gap-6 lg:gap-8 px-3 lg:px-6 py-4 lg:py-6 overflow-x-hidden">
+    <div className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb items={breadcrumbItems} />
         {overflowMenu}
       </div>
 
-      <header className="flex flex-col items-center lg:flex-row lg:items-center lg:justify-center lg:gap-10 gap-4">
+      <header className="flex flex-row items-center justify-center gap-10">
         <div className="shrink-0">
           <RadialWheel
             size="lg"
@@ -278,7 +275,7 @@ export default function Plant() {
           />
         </div>
 
-        <div className="flex flex-col items-center lg:items-start gap-2 text-center lg:text-left max-w-md">
+        <div className="flex flex-col items-start gap-2 max-w-md">
           {personalityQuote && (
             <Quote scheme="coral" size="lg">
               {personalityQuote}

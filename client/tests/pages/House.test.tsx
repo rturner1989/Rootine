@@ -78,7 +78,7 @@ describe('House loading', () => {
     const { container } = renderHouse('/house?view=list')
 
     expect(loadingStatus()).toBeDefined()
-    expect(container.querySelector('.grid-cols-\\[40px_1fr_140px_24px\\]')).not.toBeNull()
+    expect(container.querySelector('.grid-cols-\\[40px_1fr_160px_24px\\]')).not.toBeNull()
   })
 
   it('swaps the placeholders for the rooms, and keeps them on screen through a refetch', async () => {

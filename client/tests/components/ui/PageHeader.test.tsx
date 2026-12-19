@@ -36,12 +36,12 @@ describe('PageHeader', () => {
   it('uses the display heading variant by default', () => {
     render(<PageHeader>Browse your plants</PageHeader>)
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading.className).toMatch(/text-\[34px\]/)
+    expect(heading.className).toMatch(/text-\[40px\]/)
   })
 
   it('honours an alternate headingVariant prop', () => {
     render(<PageHeader headingVariant="display-lg">Hi, Rob</PageHeader>)
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading.className).toMatch(/text-\[44px\]/)
+    expect(heading.className).toMatch(/text-\[54px\]/)
   })
 })
