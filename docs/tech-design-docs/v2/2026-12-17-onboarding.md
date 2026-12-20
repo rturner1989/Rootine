@@ -78,7 +78,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
   - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:128`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:44`).
-  - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1k).
+  - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).
 
 ### 4.6 Step 3: plants
@@ -109,7 +109,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.9 First-run reveal
 
 - **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar and main area in, and shows a "Welcome, <name>" toast.
-- **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). The written trail partly supports this: the flag is `plantcare_tour_pending`, named for the planned post-onboarding tour whose completion the UI spec also kept in localStorage (`docs/specs/2026-04-09-plantcare-ui-design.md`, driver.js row), and PR #30 built the reveal as its consumer. Neither says why localStorage over a server field. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
+- **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). The written trail partly supports this: the flag is `plantcare_tour_pending`, named for the planned post-onboarding tour whose completion the UI spec also kept in localStorage (`docs/tech-design-docs/v1/2026-04-09-plantcare-ui-design.md`, driver.js row), and PR #30 built the reveal as its consumer. Neither says why localStorage over a server field. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
 
 ### 4.10 Start your jungle (Today)
 

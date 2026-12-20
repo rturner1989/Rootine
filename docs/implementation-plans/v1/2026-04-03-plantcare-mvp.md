@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rails 8, PostgreSQL, Redis, Sidekiq, React 18, Vite, TanStack Query, React Router, Tailwind CSS, ActiveStorage, Docker Compose.
 
-**Spec:** `docs/superpowers/specs/2026-04-03-plantcare-design.md`
+**Spec:** `docs/tech-design-docs/v1/2026-04-03-plantcare-design.md`
 
 ---
 

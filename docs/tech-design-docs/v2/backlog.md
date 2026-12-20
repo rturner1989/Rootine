@@ -10,7 +10,7 @@ regenerate the table.
 - **Fan-in:** files outside the feature that use its hooks, models or endpoints.
 - **Tacit:** decisions living only in memory, CLAUDE.md, comments or fix commits. Rated by hand.
 
-The April specs (`docs/specs/2026-04-*`) predate most of the v2 build, so Partial coverage from them
+The April specs (`docs/tech-design-docs/v1/2026-04-*` and `v2/2026-04-23-plantcare-design-v2.md`) predate most of the v2 build, so Partial coverage from them
 is probably out of date.
 
 ## Top band

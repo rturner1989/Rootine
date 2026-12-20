@@ -4,7 +4,6 @@
 **Status:** Approved for planning
 **Branch:** expansion off `feat-encyclopedia-frontend` (#92)
 **Related:** memory `project_auto_layout_suggestions` (this is the Encyclopedia slice of that idea)
-**Note:** planning artifact — kept local, NOT committed to the repo (per Rob's preference on superpowers docs).
 
 ## Problem
 

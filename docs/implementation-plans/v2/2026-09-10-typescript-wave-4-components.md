@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4, TanStack Query 5, Motion 12, Tailwind v4, Vitest 4.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Spec:** `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
 **Prior waves:** #97 (toolchain), #98 (data layer + Zod), #99 (51 primitives). This branch stacks on #99.
 
 ## Global Constraints

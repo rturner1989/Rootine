@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, Vitest 4, Playwright 1.59, React Testing Library, React 19.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Spec:** `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
 **Prior waves:** #97 toolchain, #98 data layer + Zod, #99 primitives, #100 domain components, #101 pages and app shell. This branch stacks on #101.
 
 ## Global Constraints

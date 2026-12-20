@@ -151,8 +151,8 @@ commit 2  bundle update (targeted, conservative)                 → bundler-aud
 <section>
   <h2>Design references</h2>
   <p>No mockup; this is infrastructure.</p>
-  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/2026-11-12-auth-and-sessions.md</code> (lands with PR #108). §5.9 explains why the RemoteIp advisory hits our rate limits, and §9 lists the related <code>trusted_proxies</code> gap. This ticket doesn't change <code>trusted_proxies</code>; that stays with the production-config work.</p>
-  <a class="plan-link" href="../../tech-design-docs/2026-11-12-auth-and-sessions.md">Open the auth doc ↗</a>
+  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/v2/2026-11-12-auth-and-sessions.md</code> (lands with PR #108). §5.9 explains why the RemoteIp advisory hits our rate limits, and §9 lists the related <code>trusted_proxies</code> gap. This ticket doesn't change <code>trusted_proxies</code>; that stays with the production-config work.</p>
+  <a class="plan-link" href="../../tech-design-docs/v2/2026-11-12-auth-and-sessions.md">Open the auth doc ↗</a>
   <blockquote>"Brakeman + bundler-audit in CI for Rails projects" (global CLAUDE.md, Security). The check exists and works. It just hasn't been able to run.</blockquote>
 </section>
 

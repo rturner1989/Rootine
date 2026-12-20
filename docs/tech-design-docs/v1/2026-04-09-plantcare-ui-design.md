@@ -9,7 +9,7 @@
 This spec **extends** — does not replace — the existing planning artifacts:
 
 - [`2026-04-03-plantcare-design.md`](./2026-04-03-plantcare-design.md) — Technical spec: data models, API endpoints, auth, feature phasing. Still authoritative for backend concerns.
-- [`../plans/2026-04-03-plantcare-mvp.md`](../plans/2026-04-03-plantcare-mvp.md) — Implementation plan: Tasks 1–21. Backend tasks 1–11 complete. Frontend tasks 12–21 should be re-scoped against this design spec before execution.
+- [`../implementation-plans/v1/2026-04-03-plantcare-mvp.md`](../implementation-plans/v1/2026-04-03-plantcare-mvp.md) — Implementation plan: Tasks 1–21. Backend tasks 1–11 complete. Frontend tasks 12–21 should be re-scoped against this design spec before execution.
 
 No technical decisions from the April 3rd spec are overridden. Data model additions: `CareLog.source` field and `Room.default_light/temperature/humidity` fields, documented in §16.
 

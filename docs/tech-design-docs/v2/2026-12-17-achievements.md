@@ -3,7 +3,7 @@
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
 **Built in:** TICKET-038 (#50), cable fix (#52), plant-delete cascade in TICKET-052 (#60, `84685c2`), TICKET-043 opt-out (#78, `7353cb0`), MilestoneNotifier removed (#82), broadcast validation (`150a97e`), TICKET-086 event cascade (#120), anniversary milestones and user time zones (#165), journal refresh on unlock (#168), achievement drawer rows (#169), one dispatcher and the list endpoint removed (#171), streak naming (#172)
 
-Supersedes `docs/achievements.md`, which now points here. Its catalogue had drifted from the code.
+Supersedes `docs/achievements.md` (since removed). Its catalogue had drifted from the code.
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4 and 5.

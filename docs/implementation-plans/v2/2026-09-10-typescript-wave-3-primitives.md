@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4 (types only, no new schemas), Motion (Framer) 12, Tailwind v4, Vitest 4.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Spec:** `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
 **Prior waves:** wave 1 PR #97 (toolchain), wave 2 PR #98 (data layer + Zod). This branch stacks on wave 2.
 
 ## Global Constraints

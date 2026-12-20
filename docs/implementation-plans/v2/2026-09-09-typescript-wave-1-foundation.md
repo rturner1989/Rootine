@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Vite 8, Vitest 4, Playwright 1.59, Biome 2.4, React 19.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Spec:** `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
 
 **Branch:** `refactor/typescript-foundation` (already created)
 
@@ -472,7 +472,7 @@ Insert immediately **before** the `### Tests` section:
 ### TypeScript
 
 Migration in progress — `allowJs` is on, so `.jsx` and `.tsx` coexist until wave 6 lands.
-Plan: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`.
+Plan: `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`.
 
 **`.tsx` only when the file contains JSX.** Hooks that return JSX-free values stay `.ts`,
 even in `hooks/`. Utils, types, config → `.ts`.
@@ -616,8 +616,8 @@ Type-checking is a new gate rather than a Biome feature: Biome lints TypeScript 
 but performs no type inference. `tsc --noEmit` runs after Biome in `lint.sh` and in CI,
 because Biome's auto-fix rewrites type-only imports.
 
-Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
-Plan: `docs/superpowers/plans/2026-09-09-typescript-wave-1-foundation.md`
+Design: `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
+Plan: `docs/implementation-plans/v2/2026-09-09-typescript-wave-1-foundation.md`
 
 ## Test plan
 

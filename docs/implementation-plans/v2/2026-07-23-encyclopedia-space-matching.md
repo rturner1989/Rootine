@@ -1,7 +1,6 @@
 # Encyclopedia Space Matching — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
-> **Not committed** — planning artifact, kept local per Rob's preference on superpowers docs.
 
 **Goal:** A "By space" view in the Encyclopedia that groups browsable species into per-space sections, showing which species suit each of the user's rooms by light + humidity.
 

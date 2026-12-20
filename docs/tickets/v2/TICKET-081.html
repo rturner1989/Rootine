@@ -165,12 +165,12 @@ code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13p
 
 <section>
   <h2>Design references</h2>
-  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/2026-11-12-plant-care-scheduling.md</code>. It lands with PR #108. It covers anchoring (§5.4), the status thresholds (§5.5), the impact on Today, the calendar and notifications (§6), and the gaps this ticket fixes (§9, items 1, 2, 3 and 5). Its other decisions are settled; this ticket doesn't revisit the modifier values or the thresholds.</p>
-  <a class="plan-link" href="../../tech-design-docs/2026-11-12-plant-care-scheduling.md">Open the scheduling doc ↗</a>
+  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/v2/2026-11-12-plant-care-scheduling.md</code>. It lands with PR #108. It covers anchoring (§5.4), the status thresholds (§5.5), the impact on Today, the calendar and notifications (§6), and the gaps this ticket fixes (§9, items 1, 2, 3 and 5). Its other decisions are settled; this ticket doesn't revisit the modifier values or the thresholds.</p>
+  <a class="plan-link" href="../../tech-design-docs/v2/2026-11-12-plant-care-scheduling.md">Open the scheduling doc ↗</a>
   <blockquote>"Each <code>CareLog</code> sets the matching anchor to its <code>performed_at</code> … Re-anchoring on every log is simple and corrects itself as soon as care is logged." (§5.4). This ticket keeps the self-correcting re-anchor and adds the forward-only guard.</blockquote>
   <div class="mockup-preview">
-    <div class="label">Mockup 35 — Log care dialog <a href="../../mockups/plantcare-ui/v2/35-log-care-v1.html" target="_blank">Open ↗</a></div>
-    <iframe src="../../mockups/plantcare-ui/v2/35-log-care-v1.html" title="Mockup 35 log care dialog"></iframe>
+    <div class="label">Mockup 35 — Log care dialog</div>
+    <p style="margin:0;padding:12px 14px;font-size:13px;line-height:1.5;color:#5b6b5f;background:#f3eee2;border-radius:8px">Mockup <code>v2/35-log-care-v1.html</code> was removed with <code>docs/mockups</code> on 20 December 2026. It is in git history (last present at <code>1fc5f63</code>).</p>
   </div>
   <blockquote><strong>Scope:</strong> only the date field's error state. Mockup 35 also shows seven care types, an amount field and a photo. Those are deferred until <code>CareLog</code> grows (see the LogCareDialog follow-ups) and aren't part of this ticket.</blockquote>
 </section>

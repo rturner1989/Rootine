@@ -1,7 +1,7 @@
 # API client and Zod boundary
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-002 fetch wrapper, field errors (`d82539f`), named error classes (`35683b4`), TypeScript wave 2 (#98), query key registry (#83, #85, #94), `writeProfile` (#137), retry policy (#168), session expiry (#170), shared refresh, `RequestRejectedError` and multi-message fields (#172). Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
+**Built in:** TICKET-002 fetch wrapper, field errors (`d82539f`), named error classes (`35683b4`), TypeScript wave 2 (#98), query key registry (#83, #85, #94), `writeProfile` (#137), retry policy (#168), session expiry (#170), shared refresh, `RequestRejectedError` and multi-message fields (#172). Design: `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.
@@ -135,7 +135,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 
 - **What:** `staleTime` is 2 minutes for every query, and `retry` is `shouldRetryQuery`: one retry for a network error or a 5xx, none for a 4xx class or a schema failure (#168). Hooks override `staleTime` where their feature needs it; their docs say why. Queries that are prefetched are built once with `queryOptions` (`plantQuery`, `speciesQuery`, `journalCalendarQuery`).
 - **Why:**
-  - Returning to a page within a couple of minutes renders the cached data at once and refetches quietly in the background, so loading states only matter on an empty cache (TICKET-009; TICKET-007 calls it "fine for most things"). The frontend plan set 2 minutes (`docs/plans/2026-04-10-plantcare-frontend.md`), replacing the MVP plan's 30 seconds. Why 2 minutes rather than 30 seconds: The move from 30 seconds to 2 minutes keeps revisited pages calm, with cable updates and invalidation keeping what matters fresh (confirmed 2026-12-17).
+  - Returning to a page within a couple of minutes renders the cached data at once and refetches quietly in the background, so loading states only matter on an empty cache (TICKET-009; TICKET-007 calls it "fine for most things"). The frontend plan set 2 minutes (`docs/implementation-plans/v1/2026-04-10-plantcare-frontend.md`), replacing the MVP plan's 30 seconds. Why 2 minutes rather than 30 seconds: The move from 30 seconds to 2 minutes keeps revisited pages calm, with cable updates and invalidation keeping what matters fresh (confirmed 2026-12-17).
   - One retry rides out a brief network blip without holding up the error state (confirmed 2026-12-17). A 4xx or a payload that fails its schema comes back the same the second time, so retrying it only delayed the error state; the plain `retry: 1` did that until #168 (`queryRetry.ts:11`).
   - Shared `queryOptions`: CLAUDE.md "Prefetch" and the app shell doc §5.8.
 

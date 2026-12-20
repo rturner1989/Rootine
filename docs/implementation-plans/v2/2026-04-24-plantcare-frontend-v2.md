@@ -1,6 +1,8 @@
 # PlantCare Frontend v2 Implementation Plan
 
-> **Supersedes:** `docs/plans/2026-04-10-plantcare-frontend.md` (2026-04-10 plan). Backend tasks 1–11 from that plan remain complete and merged. Frontend tasks 12–21 are retired in favour of this doc.
+> **Supersedes:** `docs/implementation-plans/v1/2026-04-10-plantcare-frontend.md` (2026-04-10 plan). Backend tasks 1–11 from that plan remain complete and merged. Frontend tasks 12–21 are retired in favour of this doc.
+>
+> **Mockups:** the numbered mockups this plan cites (17–36) were removed with `docs/mockups` on 20 December 2026, when the v3 design was signed off. They are in git history, last present at `1fc5f63`.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL — use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to work task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
@@ -10,7 +12,7 @@
 
 The 2026-04-10 plan's frontend half started drifting toward a generic plant-app feel. TICKET-010 (House) paused mid-PR when it became obvious the screens needed a shared layout grammar, collection-first framing, and a unified motion/tab vocabulary before any more regions landed.
 
-The 2026-04-23/24 design pivot (`docs/specs/2026-04-23-plantcare-design-v2.md`) resolved that. Seven regions, indie tone, warm paper palette, file-tab + segment primitives, radial wheel, weekly/monthly calendar, outdoor-plant weather pills, intent-adaptive onboarding. Twenty mockups (17–36) render every region at desktop + mobile side-by-side as the frozen visual contract.
+The 2026-04-23/24 design pivot (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md`) resolved that. Seven regions, indie tone, warm paper palette, file-tab + segment primitives, radial wheel, weekly/monthly calendar, outdoor-plant weather pills, intent-adaptive onboarding. Twenty mockups (17–36) render every region at desktop + mobile side-by-side as the frozen visual contract.
 
 Implementation has been PAUSED since 2026-04-22. This plan resumes it, with two non-negotiable additions:
 

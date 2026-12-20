@@ -8,8 +8,8 @@
 
 **Tech Stack:** TypeScript 7, Zod 4, TanStack Query 5, React 19, Vitest 4.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`
-**Prior wave:** `docs/superpowers/plans/2026-09-09-typescript-wave-1-foundation.md` (merged as PR #97)
+**Spec:** `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`
+**Prior wave:** `docs/implementation-plans/v2/2026-09-09-typescript-wave-1-foundation.md` (merged as PR #97)
 
 ## Global Constraints
 

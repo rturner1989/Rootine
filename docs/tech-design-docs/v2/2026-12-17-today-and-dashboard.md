@@ -122,7 +122,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - The milestones port the v2 mockup (`StreakStat.tsx:15`, mockup 17).
   - **One name per number:** the ring and the Organiser card both say "Visit streak", and the care count is "Care streak" on Me and in the journal. The ring said "Day streak" while the Organiser said "Visit streak" for the same number (PR #96); Rob settled on "Visit streak" everywhere on 17 Dec (#172).
   - The loading placeholder replaced a "0", which read as a lost streak rather than one on its way (`StreakStat.tsx:59`, PR #152).
-  - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
+  - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
   - Greenwich gives the widgets something to render before a location exists (`user.rb:94`).
   - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt (confirmed 2026-12-17). Changing or clearing a saved location is Me's location row, which shares `useWeatherLocation` with this button (#167; Me doc).
   - Browsers refuse geolocation on insecure origins with a fake denial (`useWeatherLocation.ts:21`, commit b8f1b0b).
@@ -171,7 +171,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.4 Vitality excludes unknown
 
 - **What:** Each plant contributes a water and a feed score: healthy 100, due soon 75, due today 50, overdue 25. `unknown` is skipped. No plants is 0.
-- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17). The steps are a deliberate Phase 1 simplification of the v2 spec's 0–100 per-plant health score rolled up from mood history, photo cadence and overdue incidents, with vitality as its average (`docs/specs/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives). That richer score stays as future work (Rob, 17 Dec; noted in the spec).
+- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:85`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17). The steps are a deliberate Phase 1 simplification of the v2 spec's 0–100 per-plant health score rolled up from mood history, photo cadence and overdue incidents, with vitality as its average (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives). That richer score stays as future work (Rob, 17 Dec; noted in the spec).
 
 ## 6. Impact on other areas
 
