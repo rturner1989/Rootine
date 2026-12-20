@@ -12,7 +12,6 @@ export type StreakStatProps = {
   className?: string
 }
 
-// Direct port of the v2 mockup `.progress-ring.streak` (docs/mockups/plantcare-ui/v2/17-today-density-v1.html).
 // Coral ring fills toward the next milestone (7 → 30 → 100 → 365).
 // Reuses the ProgressRing primitive established in onboarding so the
 // shape stays consistent across surfaces.
