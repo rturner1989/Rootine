@@ -64,7 +64,7 @@ docker compose up                   # Start everything
 
 ## Design docs
 
-- Design docs: docs/tech-design-docs/v3/ for new ones; `v2/` holds the docs for the v2 app as shipped and the backlog of undocumented shipped features (`v2/backlog.md`); `v1/` and `v2/` also hold the earlier specs
+- Design docs: docs/tech-design-docs/ (`v3/` for new docs; `v2/` for the docs that cover the v2 code still in the app, which `/sync-tech-design-doc` and `/review-tech-design-doc` keep reading until a v3 doc replaces them, and the backlog of undocumented shipped features, `v2/backlog.md`; `v1/` and `v2/` also hold the earlier specs)
 - One folder per kind of doc, and nothing under `docs/superpowers/`: a skill that defaults to `docs/superpowers/plans/` or `docs/superpowers/specs/` writes its plan to `docs/implementation-plans/v3/` and its design to `docs/tech-design-docs/v3/` instead.
 - Plans: docs/implementation-plans/v3/ (the only plans folder; `v1/` and `v2/` hold the plans for built work)
 - Tickets: `/ticket` → docs/tickets/v3/TICKET-NNN.html (v1 and v2 are archives)
