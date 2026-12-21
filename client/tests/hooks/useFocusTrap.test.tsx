@@ -8,8 +8,10 @@ function Trap({ active = true, containerTabIndex }: { active?: boolean; containe
   useFocusTrap(ref, active)
   return (
     <div ref={ref} tabIndex={containerTabIndex}>
+      <p tabIndex={-1}>Opening text</p>
       <button type="button">First</button>
       <button type="button">Middle</button>
+      <p tabIndex={-1}>Later text</p>
       <button type="button">Last</button>
     </div>
   )
@@ -44,6 +46,34 @@ describe('useFocusTrap', () => {
     last.focus()
     fireEvent.keyDown(document, { key: 'Tab' })
     expect(last).toHaveFocus()
+  })
+
+  it('keeps Shift+Tab inside when focus sits on text before the first control', () => {
+    render(<Trap />)
+    screen.getByText('Opening text').focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus()
+  })
+
+  it('lets Shift+Tab step back normally from text that follows a control', () => {
+    render(<Trap />)
+    const text = screen.getByText('Later text')
+    text.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(text).toHaveFocus()
+  })
+
+  it('leaves focus alone when it is in a surface opened on top', () => {
+    render(
+      <>
+        <Trap />
+        <button type="button">Upper surface</button>
+      </>,
+    )
+    const upper = screen.getByRole('button', { name: 'Upper surface' })
+    upper.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(upper).toHaveFocus()
   })
 
   it('treats focus on the container itself as before the first (Shift+Tab → last)', () => {

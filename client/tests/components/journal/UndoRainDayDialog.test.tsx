@@ -38,12 +38,43 @@ describe('UndoRainDayDialog', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove rainy day' }))
     expect(screen.getByRole('button', { name: 'Removing…' })).toBeDisabled()
-    await userEvent.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
 
     settle()
     expect(await screen.findByText('Rainy day removed')).toBeInTheDocument()
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('leaves another day’s confirm open and usable when an earlier undo finishes', async () => {
+    let settle: () => void = () => {}
+    mockedRequest.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = () => resolve(undefined)
+      }),
+    )
+    const onClose = vi.fn()
+    const dialogFor = (rainDayId: number) => (
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <UndoRainDayDialog rainDayId={rainDayId} onClose={onClose} />
+        </ToastProvider>
+      </QueryClientProvider>
+    )
+    const queryClient = new QueryClient()
+    const { rerender } = render(dialogFor(31))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove rainy day' }))
+
+    rerender(dialogFor(32))
+    expect(screen.getByRole('button', { name: 'Remove rainy day' })).toBeEnabled()
+
+    settle()
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(31))
+    expect(onClose).not.toHaveBeenCalledWith(32)
+  })
+
+  it('starts focus on Cancel, so a held Enter cannot remove the day', async () => {
+    renderDialog()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus())
   })
 
   it('stays open and ready to retry when the server fails', async () => {

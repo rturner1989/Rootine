@@ -121,6 +121,10 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     setRainDayToUndo(entry.rain_day_id)
   }
 
+  function closeUndoRain(closedRainDayId: number | null) {
+    setRainDayToUndo((openRainDayId) => (openRainDayId === closedRainDayId ? null : openRainDayId))
+  }
+
   // Paging unmounts the anchored day button, so drop any open popover first.
   // Step moves by week or month depending on the active view.
   function changePeriod(delta: number) {
@@ -204,7 +208,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         onUndoRain={askToUndoRain}
       />
 
-      <UndoRainDayDialog rainDayId={rainDayToUndo} onClose={() => setRainDayToUndo(null)} />
+      <UndoRainDayDialog rainDayId={rainDayToUndo} onClose={closeUndoRain} />
     </div>
   )
 }

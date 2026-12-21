@@ -154,6 +154,8 @@ export type EntryProps = {
 
 function Entry({ entry, onUndoRain }: EntryProps) {
   const primaryLine = primaryLineFor(entry)
+  // A rainy day's line ends in its millimetres, which the undo is judged by, so
+  // it's never cut short.
   const secondaryLine = secondaryFor(entry)
 
   return (
@@ -161,7 +163,11 @@ function Entry({ entry, onUndoRain }: EntryProps) {
       <div className="shrink-0">{renderLeft(entry)}</div>
       <div className="flex-1 min-w-32">
         <p className="text-sm font-medium text-ink">{primaryLine}</p>
-        {secondaryLine && <p className="mt-0.5 text-xs text-ink-soft line-clamp-2">{secondaryLine}</p>}
+        {secondaryLine && (
+          <p className={`mt-0.5 text-xs text-ink-soft ${entry.kind === 'rain' ? '' : 'line-clamp-2'}`}>
+            {secondaryLine}
+          </p>
+        )}
       </div>
       <time dateTime={entry.occurred_at} className="shrink-0 text-xs text-ink-softer tabular-nums">
         {formatTime(entry.occurred_at)}

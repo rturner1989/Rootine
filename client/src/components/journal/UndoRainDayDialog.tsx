@@ -4,7 +4,7 @@ import ConfirmDialog from '../ui/ConfirmDialog'
 
 export type UndoRainDayDialogProps = {
   rainDayId: number | null
-  onClose: () => void
+  onClose: (rainDayId: number | null) => void
 }
 
 export default function UndoRainDayDialog({ rainDayId, onClose }: UndoRainDayDialogProps) {
@@ -22,22 +22,21 @@ export default function UndoRainDayDialog({ rainDayId, onClose }: UndoRainDayDia
     }
   }
 
-  // One dialog serves every rainy day, so it can't be reopened for another
-  // while this undo is running: the first reply would close the second.
-  function handleClose() {
-    if (!undoRainDay.isPending) onClose()
-  }
+  // The dialog can be closed while an undo runs, and opened for another day.
+  // `onClose` names its day so the first reply can't close the second confirm.
+  const isUndoingThisDay = undoRainDay.isPending && undoRainDay.variables === rainDayId
 
   return (
     <ConfirmDialog
       open={rainDayId != null}
-      onClose={handleClose}
+      onClose={() => onClose(rainDayId)}
       onConfirm={handleConfirm}
       title="It didn't rain here?"
       message="This removes the rainy day and its waterings, and puts each plant's schedule back as it was."
       confirmLabel="Remove rainy day"
       loadingLabel="Removing…"
-      loading={undoRainDay.isPending}
+      loading={isUndoingThisDay}
+      initialFocus="cancel"
     />
   )
 }
