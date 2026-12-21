@@ -33,6 +33,8 @@ The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `Min
 The v3 design was signed off on 20 December 2026 in the private prototype (link held locally, never in repo text). It replaces the v2 screens: the house is the home screen, and house, room and plant share one layout. Until a screen is rebuilt, the sections below still describe the v2 code that is in the app.
 
 - **One tech design doc per feature, written just before that feature is built.** Not up front.
+- **The prototype follows every visual decision.** A tech design doc, ticket or review that changes what a person sees (a new control, a changed state or label, a new row) updates the private prototype in the same piece of work, and the before and after are shown to Rob. The prototype stays the design source only while it matches what has been decided; the doc says which decisions were visual, or that none were.
+- **Deferred work is tracked in `docs/tech-design-docs/v3/carried-forward.md`.** Read it before writing a v3 tech design doc: rows naming your feature are in your scope. Delete a row when your doc covers it, and add one for anything your doc leaves for later. A doc's own "Out of scope" is not enough, because only someone who opens that doc reads it.
 - **The build order lives in memory**, with the rest of the current state.
 
 Rules for new v3 screens, from the prototype's decision log:
@@ -102,6 +104,13 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Browser checks: "Browser checks" below. Parallel work: "Parallel agents and worktrees" below.
 - Memory: `~/.claude/projects/-Users-rob-Development-PlantCare/memory/`; progress lives in the "START HERE" entry of `MEMORY.md`. Outside-repo mirrors: the private design system and prototype.
 - Merge `origin/main` into the branch and re-run the checks before every push: CI tests the merge.
+- Stacked PRs: v3 work ships as a stack, one branch and PR per ticket, so each PR shows only its own change.
+  - Each branch is made from the one below it, and its PR's base is that branch, not `main`. The bottom of a stack is based on `main`. A ticket that does not depend on the layer above the bottom branches from the layer it does depend on, as a side branch.
+  - Keep a layer in step by merging the layer below into it (and `origin/main` into the bottom), then re-running the checks. Never rebase a pushed layer: that needs a force push.
+  - A fix to a lower layer is made on that layer and merged up through each layer above it.
+  - Merge bottom-up, each on Rob's word. Merged branches are deleted automatically and GitHub retargets the next PR to `main`.
+  - Each PR body says where it sits: "Stack: 2 of 5, on #NNN", with the list of layers.
+  - GitHub's `gh stack` extension is not used: it keeps layers in step by rebasing.
 
 ## Private artifacts stay off GitHub
 
@@ -228,14 +237,14 @@ Not for presence checks. `ENV['CI'].present?` asks "is this set at all" — a di
 
 Shape: `<resource> : <selector-parts…> [: v<N>]`. Resource = snake_case domain noun matching Rails model where one exists, singular. External sources flatten into resource (`perenual_search`, not `perenual:search`). Version suffix added on first breaking payload change, never speculatively.
 
-Server (`Rails.cache`) — colon-delimited strings: `"species:popular:v1"`, `"user:42:dashboard:v1"`.
+Server (`Rails.cache`) — colon-delimited strings: `"species:popular:v2"`, `"user:42:dashboard:v1"`.
 Client (TanStack Query) — flat array tuples: `['species', 'popular']`, `['species', 'search', query]`. Never nested arrays. Never mix the two formats.
 
 Rules: resource first always; one key per consumer (writer doesn't own the namespace, the resource does); bump don't chain (schema change → `:v2`, never `:v1:new`).
 
 ### Server-side caches hold serialised `as_json` — bump the key when the shape changes
 
-`Rails.cache` entries that store `as_json` output (`species:popular:v1`, `species:<id>:community:v1`)
+`Rails.cache` entries that store `as_json` output (`species:popular:v2`, `species:<id>:community:v1`)
 outlive a deploy. The client now hard-`parse`s every response, so a cache entry written
 before an `as_json` change **throws** at the boundary instead of degrading — a blank error
 state served from cache until the TTL expires.
