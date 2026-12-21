@@ -17,9 +17,8 @@
 @import "@fontsource/fraunces/800-italic.css";
 
 /* ---------------------------------------------------------------------- *
- * Design tokens — v2 canonical set per docs/specs/2026-04-23-plantcare-design-v2.md
- * §5 and verified against the :root blocks of mockups 17–36 (mockup 21 is
- * the cleanest reference). Single source of truth for colour, radius, blur,
+ * Design tokens — v2 canonical set per docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md
+ * §5. Single source of truth for colour, radius, blur,
  * font, and shadow.
  *
  * Token naming contract under @theme:
@@ -753,7 +752,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 /* Right-placement drawer — floating glass panel inset from the right
- * edge (Mac-notification-centre style, mockups 17 + 30): 340px wide with
+ * edge (Mac-notification-centre style): 340px wide with
  * a 14px gutter on top/right/bottom. Used by the Notifications and
  * Organiser drawers.
  *

@@ -163,8 +163,8 @@ PATCH /profile/password   (success)
 
 <section>
   <h2>Design references</h2>
-  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/2026-11-12-auth-and-sessions.md</code>. It lands with PR #108. It covers the token model (§5.1), the stateless access tokens this ticket deliberately leaves alone (§5.4), one token row per device (§5.6), cable auth (§5.7) and password reset (§5.8). This ticket fixes §9's first gap and the "older reset links" gap. Rotation (§9, second gap) stays out.</p>
-  <a class="plan-link" href="../../tech-design-docs/2026-11-12-auth-and-sessions.md">Open the auth doc ↗</a>
+  <p><strong>Tech design doc:</strong> <code>docs/tech-design-docs/v2/2026-11-12-auth-and-sessions.md</code>. It lands with PR #108. It covers the token model (§5.1), the stateless access tokens this ticket deliberately leaves alone (§5.4), one token row per device (§5.6), cable auth (§5.7) and password reset (§5.8). This ticket fixes §9's first gap and the "older reset links" gap. Rotation (§9, second gap) stays out.</p>
+  <a class="plan-link" href="../../tech-design-docs/v2/2026-11-12-auth-and-sessions.md">Open the auth doc ↗</a>
   <blockquote>"httpOnly cookies for refresh tokens, never localStorage · Short-lived access tokens (15 min) with auto-refresh · Require current password for password changes" (global CLAUDE.md, Security). This ticket adds the missing half: changing the credential retires the old sessions.</blockquote>
   <p>No mockup. The only visible change is the toast copy.</p>
 </section>

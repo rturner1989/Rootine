@@ -2,13 +2,13 @@
 
 Plant care assistant app. Rails 8 API + React frontend. Learning project for React — user drives frontend, can hand off to Claude for support, scaffolding, or unblocking. Also a shippable product.
 
-Current ticket / plan / phase state lives in memory (`project_frontend_progress.md`) and the active plan in `docs/plans/`. Don't hardcode it here — it rots.
+Current ticket / plan / phase state lives in memory (`project_frontend_progress.md`) and the active plan in `docs/implementation-plans/v3/`. Don't hardcode it here — it rots.
 
 ## Stack
 
 Rails 8 API (PostgreSQL, Redis, Sidekiq) + React (JavaScript, Vite, TanStack Query, Tailwind v4, Biome, Playwright). Custom JWT auth (access in memory, refresh in httpOnly cookie). pg_search on Species. Perenual API for species data (100/day, cached).
 
-Monorepo: `api/`, `client/`, `scripts/`, `docker-compose.yml`. Controller layout discoverable via `ls api/app/controllers/api/v1/`; models via `ls api/app/models/`; mockups under `docs/mockups/plantcare-ui/{v1,v2}/`; plans under `docs/plans/`.
+Monorepo: `api/`, `client/`, `scripts/`, `docker-compose.yml`. Controller layout discoverable via `ls api/app/controllers/api/v1/`; models via `ls api/app/models/`; plans under `docs/implementation-plans/`. The design source is the private prototype (see "v3 design" and Workflow › Designs).
 
 ## Plant Scheduling
 
@@ -28,6 +28,25 @@ Deeper personality work (richer emote sets, motion, personality-driven UI states
 
 The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), and no `min:` / `max-min:` either: `--breakpoint-min` (1024px) exists for the MinWidthNotice rule, and below it nothing else renders, no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), the sidebar's rail/full split; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
 
+## v3 design
+
+The v3 design was signed off on 20 December 2026 in the private prototype (link held locally, never in repo text). It replaces the v2 screens: the house is the home screen, and house, room and plant share one layout. Until a screen is rebuilt, the sections below still describe the v2 code that is in the app.
+
+- **One tech design doc per feature, written just before that feature is built.** Not up front.
+- **The build order lives in memory**, with the rest of the current state.
+
+Rules for new v3 screens, from the prototype's decision log:
+
+- **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
+- **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
+- **One back chip, top-left, at every level.**
+- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge.
+- **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
+- **A care action's weight comes from being due**, not from its position in a row.
+- **No emoji in v3 screens.** The "Icon source" rules below describe v2 code.
+- **Personality is told by a narrator, in the third person.** Never by the plant ("Plant Personality").
+- **Fit, health state and schedules come from the server** ("Server owns business calculations"). The prototype's numbers are sample content.
+
 ## Development Commands
 
 ```bash
@@ -45,14 +64,15 @@ docker compose up                   # Start everything
 
 ## Design docs
 
-- Design docs: docs/tech-design-docs/ (backlog of undocumented shipped features: `backlog.md`)
-- Plans: docs/plans/, docs/superpowers/plans/
-- Tickets: `/ticket` → docs/tickets/v2/TICKET-NNN.html
+- Design docs: docs/tech-design-docs/ (`v3/` for new docs; `v2/` for the docs that cover the v2 code still in the app, which `/sync-tech-design-doc` and `/review-tech-design-doc` keep reading until a v3 doc replaces them, and the backlog of undocumented shipped features, `v2/backlog.md`; `v1/` and `v2/` also hold the earlier specs)
+- One folder per kind of doc, and nothing under `docs/superpowers/`: a skill that defaults to `docs/superpowers/plans/` or `docs/superpowers/specs/` writes its plan to `docs/implementation-plans/v3/` and its design to `docs/tech-design-docs/v3/` instead.
+- Plans: docs/implementation-plans/v3/ (the only plans folder; `v1/` and `v2/` hold the plans for built work)
+- Tickets: `/ticket` → docs/tickets/v3/TICKET-NNN.html (v1 and v2 are archives)
 - Default branch: main
 - Checks: ./scripts/run_tests.sh && (cd client && npm run typecheck) && ./scripts/lint.sh
 - Pre-commit gate: see "Pre-commit gate (every ticket)" below
-- Scope source: conversation; product specs in docs/specs/, docs/superpowers/specs/
-- Designs: docs/mockups/plantcare-ui/{v1,v2}/
+- Scope source: conversation; earlier product and feature specs in docs/tech-design-docs/v1/ and v2/ (an archive: new design work is a tech design doc)
+- Designs: the private design prototype, v3 page (link held locally, see Workflow › Designs)
 
 ## Workflow
 
@@ -61,8 +81,8 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Tests: `./scripts/run_tests.sh` (both), `./scripts/run_tests.sh api` / `client` for one side. Client runs vitest plus the Playwright specs the change touches.
 - Typecheck: `cd client && npm run typecheck`
 - Lint: `./scripts/lint.sh` auto-fixes (RuboCop -A, Biome, Brakeman, bundler-audit, npm audit, the custom checks). CI runs `./scripts/lint.sh --check`. What each tool enforces: "Enforced by tooling".
-- Tickets: `docs/tickets/v2/TICKET-NNN.html`, three digits, next number after the highest file there.
-- Designs: the private design prototype once it's signed off (link in `.claude/design-links.local.md`, never in repo text; see "Private artifacts stay off GitHub"). Until then, the mockups in `docs/mockups/plantcare-ui/v2/` (`v1/` for older screens).
+- Tickets: `docs/tickets/v3/TICKET-NNN.html`, three digits. Numbering carries on across folders: the next number is one after the highest in `v2/` and `v3/` together (v2 ends at TICKET-109). `docs/tickets/v1/` and `v2/` are archives of built work; don't add to them.
+- Designs: the private design prototype, v3 page, signed off 20 December 2026 (link in `.claude/design-links.local.md`, never in repo text; see "Private artifacts stay off GitHub"). Its decision log and v2-to-v3 gap list sit on the same page. The `docs/mockups/` folder was removed on sign-off: old tickets name the mockup they used, and the files are in git history.
 - Front end: React (tickets carry the React concepts and Rails ↔ React map sections).
 - Review skills: `/accessibility` for any UI change, `/react-best-practices` for React components and hooks, `/dhh-rails-reviewer` for Rails.
 - Source paths: `api/app/`, `client/src/`. User-visible: `client/src/{components,pages,layouts}/`, `client/src/globals.css`, user-facing copy (including `api/config/locales/`).
@@ -75,7 +95,7 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
   - Dialogs: footer convention and title treatment ("Dialogs"); menus and wheels share the action-surface tokens ("Action surfaces").
   - Cards handle loading / error / empty / content, loading as a skeleton ("Cards", "Loading states").
   - Personality is visual only: no copy framed as the plant speaking ("Plant Personality").
-  - Shared shapes reuse their primitive, and the mockup's CSS was read before the JSX ("Accountability for visual work", "Reuse existing primitives").
+  - Shared shapes reuse their primitive, and the prototype screen's markup and styles were read before the JSX ("Accountability for visual work", "Reuse existing primitives").
 - Docs kept in step: the tech design docs, this file (rules, "Enforced by tooling"), README (GritQL plugin and custom cop counts, the shipped list).
 - Comments: "Comments" below names the checks that enforce them.
 - Console (read-only measuring): `./scripts/console.sh`
@@ -127,7 +147,7 @@ Read by the global `/browser-check` skill on every run.
 - Dev console: `./scripts/console.sh`; one-off runner: `docker compose exec api bin/rails runner '…'`
 - Prove the DB: `docker compose exec api bin/rails runner 'puts ActiveRecord::Base.connection.current_database'` prints `plantcare_development`
 - Mail inbox: http://localhost:3000/letter_opener (dev only; reset emails land here via Sidekiq)
-- Tickets: `docs/tickets/v2/TICKET-NNN.html`, design docs in `docs/tech-design-docs/`, PRs via `gh`
+- Tickets: `docs/tickets/v3/TICKET-NNN.html` (older ones in `v2/` and `v1/`), design docs in `docs/tech-design-docs/v3/` (older ones in `v2/` and `v1/`), PRs via `gh`
 - Two devices: device A on `localhost:5173`, device B on `127.0.0.1:5173`. Cookies are per host, so both are real sessions the extension drives in one Chrome.
 - Credentials: Claude may sign in with throwaway test accounts it creates through the console (passwords in a scratchpad file, never in chat). Never real accounts.
 - The dev server and API follow the checkout: after a branch switch that changes `Gemfile.lock`, rebuild before checking (see Dependencies).
@@ -155,13 +175,13 @@ Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's ca
 
 ### Accountability for visual work
 
-When a ticket references a mockup, **read the mockup's CSS before writing JSX** — not just the rendered iframe. Eyeballing loses class names, custom properties, exact spacing, shared styles between mockups.
+When a ticket references a prototype screen, **read that screen's markup and styles in the prototype's source before writing JSX**, not just the rendered page. Eyeballing loses class names, custom properties, exact spacing, and the styles screens share.
 
 **Before extracting or implementing a UI primitive, check if a sibling page already has the same shape.** Today + House + Plant Detail share the page-header shape. Today + House list share search row + filter chip. Extract once, share.
 
 **Mid-level dev's reading test:** primitive name recognisable from its job, slot/prop API obvious within 30s, consumer site reads like a layout not CSS. If any answer is no, fix the abstraction before moving on.
 
-Pre-flight before page-level JSX rewrite: open mockup HTML → grep head/chrome/section CSS → cross-reference shared sections → identify primitive name + slot API → then write JSX.
+Pre-flight before page-level JSX rewrite: open the prototype screen's source → read its head, chrome and section styles → cross-reference shared sections → identify primitive name + slot API → then write JSX.
 
 ### Reuse existing primitives before building new ones
 
@@ -327,7 +347,7 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 ### Adding a page
 
 A signed-in page touches five places. Miss one and it still works, just worse in a way that's
-easy not to notice. Design: `docs/tech-design-docs/2026-12-17-app-shell-and-navigation.md`.
+easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-navigation.md`.
 
 1. **Define it with `lazyPage`** in `pages/appPages.tsx` and add it to the `appPages` list
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
@@ -779,7 +799,7 @@ Rules: contexts in `context/` not `components/`; errors in `errors/` named after
 ### TypeScript
 
 The migration is complete: `allowJs` is off and no `.js` / `.jsx` is left under `client/src` or
-`client/tests`. Design: `docs/superpowers/specs/2026-09-09-typescript-migration-design.md`.
+`client/tests`. Design: `docs/tech-design-docs/v2/2026-09-09-typescript-migration-design.md`.
 
 **`.tsx` only when the file contains JSX.** Hooks that return JSX-free values stay `.ts`,
 even in `hooks/`. Utils, types, config → `.ts`.

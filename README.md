@@ -99,7 +99,7 @@ The pre-commit hook (lefthook) runs Biome, the test-layout and comment checks, a
 ```
 api/           Rails 8 API
 client/        React frontend (Vite)
-docs/          Plans, mockups, design specs
+docs/          Tech design docs, tickets, implementation plans
 scripts/       Docker dev helpers
 CLAUDE.md      AI collaboration instructions (project + code style)
 ```

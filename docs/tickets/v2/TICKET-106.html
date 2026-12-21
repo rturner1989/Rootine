@@ -155,12 +155,12 @@ code { background: #f0f0ea; padding: 2px 6px; border-radius: 4px; font-size: 13p
 <section>
 <h2>Design references</h2>
 <div class="mockup-preview">
-  <div class="label">Mockup 21 · House (List view section) <a href="../../mockups/plantcare-ui/v2/21-house-v1.html" target="_blank">Open ↗</a></div>
-  <iframe src="../../mockups/plantcare-ui/v2/21-house-v1.html" loading="lazy"></iframe>
+  <div class="label">Mockup 21 · House (List view section)</div>
+  <p style="margin:0;padding:12px 14px;font-size:13px;line-height:1.5;color:#5b6b5f;background:#f3eee2;border-radius:8px">Mockup <code>v2/21-house-v1.html</code> was removed with <code>docs/mockups</code> on 20 December 2026. It is in git history (last present at <code>1fc5f63</code>).</p>
 </div>
 <blockquote>"List view. Flat plant list grouped by space. Desktop uses table columns (plant · space · next care · mood) with sortable headers. Mobile collapses to rows with avatar · name + species · next-care · mood dot. … Rows clickable → Plant Detail. … Sticky space-group headers on scroll." (mockup 21, design notes)</blockquote>
 <p>The mockup's mobile half (rows collapsing to avatar · name · next care · mood dot) is out of scope: the web app is desktop-only per TICKET-107.</p>
-<blockquote>"Sortable (by room, by urgency, by name, by date added)" (<code>docs/specs/2026-04-09-plantcare-ui-design.md:373</code>)</blockquote>
+<blockquote>"Sortable (by room, by urgency, by name, by date added)" (<code>docs/tech-design-docs/v1/2026-04-09-plantcare-ui-design.md:373</code>)</blockquote>
 <p><strong>Decided with Rob, 17 Dec:</strong> TanStack Table, set up for both client and server sorting. Grouped by space by default with a flat toggle. Server mode built and tested but unused until pagination.</p>
 <p><strong>In scope:</strong> the kit, the List view on it, the five columns above, grouping toggle, sticky group headers. <strong>Out of scope:</strong> long-press radial wheel on rows (not built anywhere on House yet; it belongs with the Plant Detail wheel work), the "Skipping, rain" outdoor note (Phase 2 weather), column hiding, filters in the header, pagination and <code>?sort=</code> on <code>GET /plants</code> (the pagination ticket, when volumes justify it), the Rooms view (unchanged).</p>
 <p><strong>Numbers:</strong> the local database's busiest user has 7 plants, so client mode is plenty today; the pagination rule's trigger (100+ records, measured slowness) is far off.</p>
