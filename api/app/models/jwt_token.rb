@@ -11,8 +11,10 @@ class JwtToken
   end
 
   def self.decode(token)
-    decoded = JWT.decode(token, SECRET, true, algorithm: 'HS256')
-    decoded.first.symbolize_keys
+    payload, = JWT.decode(token, SECRET, true, algorithm: 'HS256', required_claims: ['exp'])
+    return unless payload.is_a?(Hash)
+
+    payload.symbolize_keys
   rescue JWT::DecodeError
     nil
   end
