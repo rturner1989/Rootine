@@ -32,6 +32,16 @@ class JwtTokenTest < ActiveSupport::TestCase
     assert_nil JwtToken.decode(signed_token(user_id: @user.id, exp: 5.minutes.from_now.to_i, nbf: 1.minute.from_now.to_i))
   end
 
+  test 'a correctly signed token with no exp returns nil' do
+    assert_nil JwtToken.decode(signed_token(user_id: @user.id))
+  end
+
+  test 'a correctly signed token whose payload is not an object returns nil' do
+    [[1, 2], 'abc', 7, nil].each do |payload|
+      assert_nil JwtToken.decode(signed_token(payload)), "expected nil for #{payload.inspect}"
+    end
+  end
+
   # JWT.encode refuses a malformed claim, so the token is assembled by hand, as a forger holding the secret would.
   private def signed_token(payload)
     segments = [{ alg: 'HS256' }, payload].map { |part| Base64.urlsafe_encode64(part.to_json, padding: false) }
