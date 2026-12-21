@@ -6,6 +6,7 @@ import { request } from '../../../src/api/client'
 import Entries from '../../../src/components/journal/Entries'
 import type { JournalCalendarResponse } from '../../../src/types/journal'
 import { gridRange } from '../../../src/utils/calendarGrid'
+import { EMPTY_KIND_COUNTS } from '../../helpers/journal'
 
 vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
 
@@ -17,7 +18,7 @@ const EMPTY_RESPONSE = {
   summary: {
     entry_count: 0,
     plant_count: 0,
-    kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+    kind_counts: EMPTY_KIND_COUNTS,
     top_plants: [],
     streak: { days: 0 },
   },

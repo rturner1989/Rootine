@@ -16,7 +16,10 @@ class JournalStream
   PHOTO = 'photo'
   ACHIEVEMENT = 'achievement'
   ACQUISITION = 'acquisition'
-  KINDS = [*CareSchedule::CARE_KINDS, PHOTO, ACHIEVEMENT, ACQUISITION].freeze
+  # Nothing writes these yet. They are listed so that filtering to one finds
+  # nothing: a kind missing from KINDS drops the filter and returns everything.
+  UNWRITTEN_KINDS = %w[note measurement problem repotted cutting pruned treated rain].freeze
+  KINDS = [*CareSchedule::CARE_KINDS, PHOTO, ACHIEVEMENT, ACQUISITION, *UNWRITTEN_KINDS].freeze
   CARE_KIND_BY_TYPE = { CareLog::WATERING => CareSchedule::WATER, CareLog::FEEDING => CareSchedule::FEED }.freeze
 
   attr_reader :limit
@@ -173,7 +176,8 @@ class JournalStream
       feed: care_by_type[CareLog::FEEDING] || 0,
       photo: photo_scope.count,
       achievement: achievement_scope.count,
-      acquisition: acquisition_scope.count
+      acquisition: acquisition_scope.count,
+      **UNWRITTEN_KINDS.to_h { |kind| [kind.to_sym, 0] }
     }
   end
 
@@ -203,7 +207,8 @@ class JournalStream
       kind: kind,
       occurred_at: log.performed_at,
       plant: plant_payload(log.plant),
-      notes: log.notes
+      notes: log.notes,
+      narration: log.narration
     }
   end
 

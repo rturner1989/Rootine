@@ -35,7 +35,7 @@ function buildPreviewEntries(plant: JournalPlant): JournalEntry[] {
   const at = (offsetMs: number) => new Date(now + offsetMs).toISOString()
 
   return [
-    { kind: 'feed', id: 'preview-feed', occurred_at: at(0), plant, notes: null },
+    { kind: 'feed', id: 'preview-feed', occurred_at: at(0), plant, notes: null, narration: null },
     {
       kind: 'photo',
       id: 'preview-photo',
@@ -44,7 +44,7 @@ function buildPreviewEntries(plant: JournalPlant): JournalEntry[] {
       caption: 'New leaf unfurling',
       image_url: null,
     },
-    { kind: 'water', id: 'preview-water', occurred_at: at(-3 * DAY_MS), plant, notes: null },
+    { kind: 'water', id: 'preview-water', occurred_at: at(-3 * DAY_MS), plant, notes: null, narration: null },
     {
       kind: 'achievement',
       id: 'preview-achievement',

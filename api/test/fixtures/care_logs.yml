@@ -10,15 +10,18 @@
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #  plant_id     :bigint           not null
+#  rain_day_id  :bigint
 #
 # Indexes
 #
 #  index_care_logs_on_plant_id                   (plant_id)
 #  index_care_logs_on_plant_id_and_performed_at  (plant_id,performed_at)
+#  index_care_logs_on_rain_day_id_and_plant_id   (rain_day_id,plant_id) UNIQUE WHERE (rain_day_id IS NOT NULL)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (plant_id => plants.id)
+#  fk_rails_...  (rain_day_id => rain_days.id)
 #
 recent_watering:
   plant: sir_plantalot

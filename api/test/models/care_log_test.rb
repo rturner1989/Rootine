@@ -253,4 +253,17 @@ class CareLogTest < ActiveSupport::TestCase
     assert_not log.valid?
     assert log.errors[:narration].present?
   end
+
+  test 'a log a person made says so and has no rainfall' do
+    json = @plant.care_logs.create!(care_type: CareLog::WATERING).as_json
+
+    assert_equal ['user', nil], json.values_at(:source, :rainfall_mm)
+  end
+
+  test 'a log that belongs to a rainy day says rain, with the millimetres as a JSON number' do
+    rain_day = users(:john).rain_days.create!(fell_on: Date.yesterday, rainfall_mm: 6.8, occurred_at: Date.yesterday.noon)
+    log = @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: rain_day.occurred_at, rain_day: rain_day)
+
+    assert_equal ['rain', 6.8], JSON.parse(log.to_json).values_at('source', 'rainfall_mm')
+  end
 end

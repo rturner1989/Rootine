@@ -92,6 +92,38 @@ class Api::V1::Plants::CareLogsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ['Unmoved.', nil, nil], response.parsed_body.pluck('narration')
   end
 
+  test 'index says who watered' do
+    log = @plant.care_logs.first
+    log.update!(rain_day: create_rain_day(log.performed_at.to_date))
+
+    get api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user), as: :json
+
+    sources = response.parsed_body.to_h { |json| [json['id'], json.values_at('source', 'rainfall_mm')] }
+    assert_equal ['rain', 6.8], sources[log.id]
+    assert_equal [['user', nil]], sources.except(log.id).values
+  end
+
+  test 'index loads every rainy day in one query' do
+    [1, 2, 3].each { |days| water_by_rain(days.days.ago) }
+
+    assert_queries_match(/FROM "rain_days"/, count: 1) do
+      get api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user), as: :json
+    end
+
+    assert_equal(3, response.parsed_body.count { |log| log['source'] == 'rain' })
+  end
+
+  test 'create ignores a source, rainfall or rainy day sent by the client' do
+    rain_day = create_rain_day(Date.yesterday)
+
+    post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+      params: { care_log: { care_type: 'watering', source: 'rain', rainfall_mm: 9, rain_day_id: rain_day.id } }, as: :json
+
+    assert_response :created
+    assert_equal ['user', nil], response.parsed_body.values_at('source', 'rainfall_mm')
+    assert_nil CareLog.find(response.parsed_body['id']).rain_day_id
+  end
+
   test 'create rejects a narration over the limit with a field error' do
     assert_no_difference('CareLog.count') do
       post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
@@ -177,6 +209,15 @@ class Api::V1::Plants::CareLogsControllerTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       assert response.parsed_body['errors']['performed_on'].present?, "expected a field error for #{value.inspect}"
     end
+  end
+
+  private def create_rain_day(date)
+    @user.rain_days.create!(fell_on: date, rainfall_mm: 6.8, occurred_at: date.noon)
+  end
+
+  private def water_by_rain(time)
+    rain_day = create_rain_day(time.to_date)
+    @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: rain_day.occurred_at, rain_day: rain_day)
   end
 
   private def post_performed_on(day)

@@ -101,7 +101,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** `as_json(stats: true)` adds `stats`. Profile, avatar, login, register and onboarding completion pass it. Counts and streaks read counter columns; vitality (Today doc §5.4) walks the plants.
 - **Why:**
-  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:288`; commit 7353cb0).
+  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:290`; commit 7353cb0).
   - The auth payloads gained stats so Me isn't blank after login (commit 8508c9a; auth doc §4.4).
 
 ### 5.3 The avatar is its own resource
@@ -113,8 +113,8 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** JPEG, PNG, WebP or HEIC, up to 5MB, checked by `AttachedImageValidator`. `avatar_url` is a Rails proxy path.
 - **Why:**
-  - 5MB, smaller than a photo's 10MB: an avatar only renders at 120px (`user.rb:82`).
-  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:279`).
+  - 5MB, smaller than a photo's 10MB: an avatar only renders at 120px (`user.rb:84`).
+  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:281`).
 
 ### 5.5 Deleting the account re-authenticates
 
@@ -172,6 +172,6 @@ All authenticated, scoped to `current_user`. Each success returns the profile be
 - ~~**Location can't be changed or cleared.** Me has no location control, and Today's button disappears once one is saved. Decided fix (Rob, 2026-12-17): a location row on Me (use my location / clear). Planned, not built.~~ Fixed in #167.
 - ~~**`timezone` is never written.** It's permitted, but no client sends it; all 3,766 local users are `UTC`. The plan listed it under Profile.~~ Fixed in #165.
 - **Comment drift:**
-  - ~~`user.rb:51` says intent drives Today, notifications and the species filter. Nothing reads it after onboarding (§4.3).~~ Fixed in #171.
+  - ~~`user.rb:53` says intent drives Today, notifications and the species filter. Nothing reads it after onboarding (§4.3).~~ Fixed in #171.
   - ~~`LocationButton.tsx:16` says it POSTs; it PATCHes, and it bypasses `useUpdateProfile`.~~ Fixed in #167.
   - `Me.tsx:16` restates NotificationsCard's unexported field type, and NotificationsCard's `disabled` prop is never passed.

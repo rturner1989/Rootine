@@ -29,7 +29,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 | Term | Meaning |
 | ---- | ------- |
-| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. |
+| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. The API also knows eight more that nothing writes yet (§7.1). |
 | Logged vs scheduled | Logged: something happened (filled dot with a 1px rim in a darker shade of its colour, `DOT_EDGE`). Scheduled: care is due (hollow ring in that darker shade), or overdue (coral, pulsing). The fills are under 3:1 on the calendar grounds and the dot is the only thing that shows the kind, so the rim carries WCAG 1.4.11's 3:1; the legend swatches sit beside their labels and match the logged dot. |
 | Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
 
@@ -112,14 +112,14 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - An acquisition is a date, so its time is midnight. A page whose cursor falls later that same day still includes it; only a cursor at exactly midnight has passed it.
 - **Why:**
   - A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
-  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:126`, PR #127).
+  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:129`, PR #127).
 
 ### 5.3 The calendar gets compact, unpaginated events
 
 - **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. The client buckets the events by local day.
 - **Why:**
-  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:55`).
-  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:55`).
+  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:58`).
+  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:58`).
 
 ### 5.4 Photos share one feed
 
@@ -166,7 +166,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 ### 7.1 `GET /api/v1/journal`
 
 - **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
-- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` (care), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
+- **Kinds nothing writes yet:** `kinds` and `kind_counts` also take `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated` and `rain`. Their counts are zero and filtering to one finds nothing (v3 server foundations §6.1). A name outside the list is dropped, so a filter of only unknown names returns everything.
 
 <details><summary>Example response</summary>
 
@@ -175,12 +176,13 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   "entries": [
     { "id": "water-512", "kind": "water", "occurred_at": "2026-12-16T08:12:03.418Z",
       "plant": { "id": 627, "nickname": "Monty", "species": { "id": 3, "common_name": "Snake Plant", "personality": "chill" } },
-      "notes": null }
+      "notes": null, "narration": "Unmoved." }
   ],
   "next_cursor": "2026-12-16T08:12:03.418Z",
   "summary": {
     "entry_count": 41, "plant_count": 4,
-    "kind_counts": { "water": 30, "feed": 6, "photo": 3, "achievement": 2, "acquisition": 0 },
+    "kind_counts": { "water": 30, "feed": 6, "photo": 3, "achievement": 2, "acquisition": 0,
+      "note": 0, "measurement": 0, "problem": 0, "repotted": 0, "cutting": 0, "pruned": 0, "treated": 0, "rain": 0 },
     "top_plants": [{ "id": 627, "nickname": "Monty", "image_url": null, "count": 14 }],
     "streak": { "days": 5 }
   }
