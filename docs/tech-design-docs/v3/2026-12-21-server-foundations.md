@@ -100,7 +100,9 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 ### 6.1 Client schemas accept the new fields
 
 - **What:** The plant, space, user, care log and journal schemas gain the fields in §9. Nothing reads `health_state`, `care_due`, `left_to_rain`, `home_view` or `pinned_entry_kinds` yet.
-- **Deploy order: server first, then client.** A new field is required in its schema, so a new client against the old server fails on every plant, space and user response. The reverse is safe, with two gaps until an open tab is reloaded: an old client shows the Journal's error state once the feed holds a kind it does not know, and counts a rain note in the bell without showing it.
+- **Order of release, two rules that pull opposite ways:**
+  - *A new field:* server first. It is required in its schema, so a new client against the old server fails on every plant, space and user response.
+  - *A new journal kind or bell kind:* client first. Kinds are a closed list on the client and responses are parsed strictly, so the Journal shows its error state the moment the feed holds a kind it does not know. The rain job writes rain rows with no client involved, so the change in §6.2 and §6.4 must be live before the rain job or the entry endpoints are.
 - **Knock-on:** type-checked test fixtures for these shapes need the new fields.
 
 ### 6.2 The current Journal shows new kinds as plain rows
@@ -230,7 +232,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.8 An entry's photo is an ordinary plant photo
 
-- **What:** A photo sent with an entry is saved as a plant photo linked to that entry, in one transaction with it: a rejected image saves neither. The feed shows it inside the entry, not as a second photo row.
+- **What:** A photo sent with an entry is saved as a plant photo linked to that entry, in one transaction with it: a rejected image saves neither. The feed shows it inside the entry, not as a second photo row, and it is not counted or put on the calendar as a `photo` either: one entry is one row, one count, one event.
   - The photo takes the entry's own time, whenever it is added or replaced, so the Photos tab keeps its order.
   - A replacement makes a new photo and deletes the old one.
   - Deleting the entry deletes the photo. Deleting the photo leaves the entry.
@@ -535,7 +537,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
   - A `rain` row has `plant: null`, a `plants` list and a `rain_day_id`. Its time is noon on the day the rain fell. `rainfall_mm` is a number, never a string.
   - `water` and `feed` rows gain `narration`.
   - `summary.kind_counts` gains one key per new kind; `rain` counts rainy days. `plant_count` and `top_plants` ignore rain.
-  - A photo that belongs to an entry no longer appears as its own `photo` row.
+  - A photo that belongs to an entry does not appear as its own `photo` row, nor in `kind_counts.photo` or the calendar's events.
 
 <details>
 <summary>Example response</summary>
