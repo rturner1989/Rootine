@@ -115,7 +115,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 6.4 The space form has an "Open to rain" switch
 
-- **What:** The existing space form shows the switch for an outdoor space. Its starting position comes from the server: the saved space when editing, the chosen preset when adding. It is sent only once the person has touched it, so an untouched greenhouse is still closed by the server's rule. Indoor spaces do not show it.
+- **What:** The existing space form shows the switch for an outdoor space. Its starting position comes from the server: the saved space when editing, the chosen preset when adding, open with no preset. The form always sends the position it shows, so what the person sees is what is saved; changing the icon afterwards does not move it. Indoor spaces do not show it.
 - **Why:** Rain must be correctable from the day it starts. Without these two controls a covered balcony would be marked watered on every wet day, and read healthy while dry, until the v3 room and journal screens exist.
 
 ### 6.5 The bell shows a rainy day
@@ -175,7 +175,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.4 "Open to rain" is a property of the space
 
-- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:64` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins; whether one was sent is judged by its presence in the request, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:141`), so they need no rule.
+- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:64` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins, and the app's form always sends one; the icon rule is for the migration and for any caller that leaves it out. Whether one was sent is judged by its presence, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:141`), so they need no rule.
 - **Why:** A greenhouse is outdoors and rain cannot reach it. A flag, not a category, also covers a covered balcony.
 
 ### 8.5 The rain job
@@ -206,8 +206,8 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.6 A wet forecast holds the watering
 
-- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water is due today or one day overdue. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. After that it has expired by itself.
-  - **Decided once each morning.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. A space made, or opened to rain, after the job ran has no hold that day.
+- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water was due on the marked date or the day before. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. After that hour the mark has expired by itself.
+  - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. If the plant is still due once the hold ends, the next reminder run sends a fresh one. In the Americas a reminder can arrive at night and be removed at 5am.
   - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:156`), and tomorrow the rain may not have come.
 - **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:129`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
