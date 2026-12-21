@@ -25,6 +25,8 @@ function userFixture(overrides: Partial<User> = {}): User {
     notify_care_reminders: true,
     notify_achievements: true,
     joined_on: '2026-01-01',
+    home_view: 'house',
+    pinned_entry_kinds: [],
     ...overrides,
   }
 }

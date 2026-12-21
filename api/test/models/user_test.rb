@@ -150,6 +150,17 @@ class UserTest < ActiveSupport::TestCase
     assert_includes user.errors[:onboarding_intent], 'is not included in the list'
   end
 
+  test 'every home view and every pinnable entry kind can be saved' do
+    user = users(:john)
+    User::HOME_VIEW_LABELS.each_key do |home_view|
+      user.update!(home_view: home_view)
+      assert_equal home_view.to_s, user.reload.home_view
+    end
+
+    user.update!(pinned_entry_kinds: User::PINNABLE_ENTRY_KINDS)
+    assert_equal %w[repotted cutting pruned treated], user.reload.pinned_entry_kinds
+  end
+
   test 'onboarding_step_reached defaults to 0' do
     assert_equal 0, User.new.onboarding_step_reached
   end

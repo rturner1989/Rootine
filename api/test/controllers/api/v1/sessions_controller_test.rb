@@ -19,6 +19,16 @@ class Api::V1::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert json['user'].key?('stats'), 'login payload must include stats'
   end
 
+  test 'login carries the view preferences' do
+    @user.update!(home_view: 'simple', pinned_entry_kinds: ['cutting'])
+
+    post api_v1_session_path, params: { session: { email: 'john@doe.com', password: 'greenthumb99' } }, as: :json
+
+    assert_response :ok
+    assert_equal 'simple', response.parsed_body['user']['home_view']
+    assert_equal ['cutting'], response.parsed_body['user']['pinned_entry_kinds']
+  end
+
   test 'login with invalid password returns unauthorized' do
     post api_v1_session_path, params: { session: { email: 'john@doe.com', password: 'wrong' } }, as: :json
 

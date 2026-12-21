@@ -9,6 +9,7 @@
 #  current_care_streak_days  :integer          default(0), not null
 #  current_login_streak_days :integer          default(0), not null
 #  email                     :string           not null
+#  home_view                 :string           default("house"), not null
 #  last_care_logged_on       :date
 #  last_login_on             :date
 #  latitude                  :decimal(9, 6)
@@ -23,6 +24,7 @@
 #  onboarding_intent         :string
 #  onboarding_step_reached   :integer          default(0), not null
 #  password_digest           :string           not null
+#  pinned_entry_kinds        :string           default([]), not null, is an Array
 #  plants_count              :integer          default(0), not null
 #  timezone                  :string           default("UTC")
 #  created_at                :datetime         not null
@@ -55,6 +57,13 @@ class User < ApplicationRecord
     sick_plant: 'My plant is sick',
     browsing: 'Just browsing'
   }.freeze
+
+  HOME_VIEW_LABELS = {
+    house: 'House',
+    simple: 'Simple'
+  }.freeze
+
+  PINNABLE_ENTRY_KINDS = %w[repotted cutting pruned treated].freeze
 
   # Common passwords that satisfy the length + letter + digit rules but are
   # still trivially guessable. Stored in a Set for O(1) lookup and compared
@@ -116,12 +125,17 @@ class User < ApplicationRecord
   # strings (e.g. "garbage") should fail validation.
   enum :onboarding_intent, USER_INTENT_LABELS.keys.index_with(&:to_s), validate: { allow_nil: true }
 
+  enum :home_view, HOME_VIEW_LABELS.keys.index_with(&:to_s), prefix: true, validate: true
+
+  normalizes :pinned_entry_kinds, with: ->(kinds) { kinds.uniq }
+
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
   validates :onboarding_step_reached, numericality: { greater_than_or_equal_to: 0, only_integer: true }
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, if: -> { new_record? || !password.nil? }
   validate :password_composition, if: -> { password.present? }
   validate :password_not_common, if: -> { password.present? }
+  validates :pinned_entry_kinds, inclusion: { in: PINNABLE_ENTRY_KINDS }
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }
   validate :timezone_must_exist, if: :will_save_change_to_timezone?
 
@@ -327,7 +341,9 @@ class User < ApplicationRecord
       location_is_default: location[:default],
       notify_care_reminders: notify_care_reminders,
       notify_achievements: notify_achievements,
-      joined_on: created_at.to_date
+      joined_on: created_at.to_date,
+      home_view: home_view,
+      pinned_entry_kinds: pinned_entry_kinds
     }
     payload[:stats] = stats if options[:stats]
     payload

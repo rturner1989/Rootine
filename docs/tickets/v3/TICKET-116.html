@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-116: View preferences on the profile</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-116</div><h1>View preferences on the profile</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The app remembers two choices for each person: whether home opens on the house or the simple view, and which of the four optional journal kinds they keep pinned. Both are read and saved through the profile, like the notification switches. Nothing on screen uses them yet, so nothing a person sees changes.</p>
+<p>In one sentence: <strong>give the v3 screens somewhere to keep two view choices before those screens exist.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step done"><span class="num">112</span>Feed fields</div><div class="plan-step "><span class="num">113</span>Client learns new kinds</div><div class="plan-step "><span class="num">later</span>Rain job, the hold, journal entries, milestones, room fit</div><div class="plan-step current"><span class="num">116</span>View preferences (side branch)</div></div>
+<p><strong>What came before:</strong> only the server foundations design doc (PR #193). This is a side branch made straight from that doc's branch, because it needs nothing from TICKET-110 to 113 and nothing in the stack needs it.</p>
+<p><strong>What this unlocks:</strong> the Simple view reads and sets the home view, and the v3 journal and Me read and set the pinned kinds. <code>carried-forward.md</code> already lists that work.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">migration</span><span class="name">api/db/migrate/…</span><div class="role">Adds <code>users.home_view</code> (string, default <code>house</code>, never null) and <code>users.pinned_entry_kinds</code> (string array, default empty, never null). The first array column in the schema. Existing users take the defaults, so there is nothing to backfill.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb</span><div class="role">Owns both lists of allowed values, checks them, drops repeats from the pinned kinds, and ships both fields on every user.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/controllers/api/v1/profiles_controller.rb</span><div class="role">Accepts both fields on the existing update. No new endpoint.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/config/locales/en.yml</span><div class="role">The message for a kind that cannot be pinned.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/user.ts</span><div class="role">Both fields join the user schema, as required fields. Nothing reads them yet.</div></div>
+</div>
+<div class="shape">PATCH /profile      home_view            pinned_entry_kinds
+
+  a known value     saved                saved, repeats dropped
+  an unknown one    422                  422, nothing saved
+  null              422                  treated as not sent
+  empty list        (not a list)         clears it
+  left out          unchanged            unchanged</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Every response that carries the user includes <code>home_view</code> and <code>pinned_entry_kinds</code>. The second is always a list, never null (§9.7).</li>
+<li><code>home_view</code> is <code>house</code> or <code>simple</code>, and starts as <code>house</code>. Anything else, null included, is a 422 with a field error (§8.12, §11).</li>
+<li><code>pinned_entry_kinds</code> holds any of <code>repotted</code>, <code>cutting</code>, <code>pruned</code> and <code>treated</code>, and starts empty. An empty list clears it. One unknown kind refuses the whole update.</li>
+<li>Null for the pinned kinds is treated as if the field was not sent. A request that carries nothing else is therefore an empty request, which this endpoint already answers with a 400.</li>
+<li>A kind sent twice is stored once. The order sent is kept.</li>
+<li>The four kinds and the two views are each named once on the server.</li>
+<li><strong>Access:</strong> unchanged. The profile is always the signed-in person's own.</li>
+<li><strong>Cache:</strong> no new query key. The existing profile update writes its response into the one profile cache.</li>
+<li><strong>States:</strong> no screen changes, so there are no new loading, error or empty states.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A new account and an existing one both read <code>house</code> and an empty list. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Saving <code>simple</code> and two kinds returns them, and a later <code>GET</code> returns the same. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An unknown view is a 422 with an error under <code>home_view</code>. Null is the same. Neither changes the saved view. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An empty list, sent as JSON, clears the pinned kinds. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Null for the pinned kinds, sent beside another field, saves the other field and leaves the kinds alone. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>One unknown kind among good ones is a 422 with an error under <code>pinned_entry_kinds</code>, and none of the list is saved. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A kind sent twice is saved once, and the order sent is kept. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Login, registration and the profile all carry both fields. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The client schema refuses a user without either field, a view it does not know, and a kind it does not know. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The migration rolls back and forward, and <code>schema.rb</code> changes only by the two columns and the version. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §6.1 (release order), §8.12, §8.13, §9.7, §10.</p>
+<blockquote>Both are saved through the existing profile update; an empty list clears the pinned kinds. (§8.12)</blockquote>
+<p><strong>No visual decisions:</strong> nothing on screen changes, so the prototype is untouched and the PR needs no screenshots.</p>
+<p><strong>Not in this ticket:</strong> any control that sets these, and the simple view itself (the Simple view, Me and journal steps); the journal entry kinds as records (the journal entries layer).</p>
+<p>No plan document: the ticket is small enough to build from. The two React sections are left out because the client change is the response schema only.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/*_add_view_preferences_to_users.rb <span class="action">create</span></li>
+<li>api/app/models/user.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/profiles_controller.rb <span class="action">extend</span></li>
+<li>api/config/locales/en.yml <span class="action">extend</span></li>
+<li>client/src/types/user.ts <span class="action">extend</span></li>
+<li>api/test/, client/tests/ and the captured profile and login payloads <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-12-17-profile-and-me.md <span class="action">sync</span></li>
+<li>other v2 docs that cite a line of user.rb <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Release order: the server goes out before the client.</strong> The client requires both fields on the user, and the user comes with every login and session restore, so a new client against the old server could not sign anyone in. An old client ignores the new fields (§6.1).</li>
+<li><strong>Don't copy onboarding intent's <code>allow_nil</code>.</strong> Its column takes null and this one does not, so null would pass validation and then fail in the database as a 500 (§11).</li>
+<li><strong>A list containing only null arrives empty.</strong> Rails drops nulls from inside a JSON list before the controller sees it, so <code>[null]</code> clears the pinned kinds like <code>[]</code> does.</li>
+<li><strong>Test the empty list as JSON.</strong> A form-encoded request cannot carry an empty list, so a test without <code>as: :json</code> proves nothing.</li>
+<li><strong>The journal entries layer defines these kinds too.</strong> When it adds its own list of kinds, one of the two should be built from the other.</li>
+<li><strong>Other branches add lines to <code>user.rb</code> and <code>schema.rb</code>.</strong> Expect a small conflict in the schema version when this and the stack meet.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code> and <code>/dhh-rails-reviewer</code> (no accessibility, React or browser check: no screen or component changes), <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>docs/v3-server-foundations</code>.</p></section>
+</div>
+</body>
+</html>

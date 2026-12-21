@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -196,6 +196,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
     t.integer "current_care_streak_days", default: 0, null: false
     t.integer "current_login_streak_days", default: 0, null: false
     t.string "email", null: false
+    t.string "home_view", default: "house", null: false
     t.date "last_care_logged_on"
     t.date "last_login_on"
     t.decimal "latitude", precision: 9, scale: 6
@@ -210,6 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
     t.string "onboarding_intent"
     t.integer "onboarding_step_reached", default: 0, null: false
     t.string "password_digest", null: false
+    t.string "pinned_entry_kinds", default: [], null: false, array: true
     t.integer "plants_count", default: 0, null: false
     t.string "timezone", default: "UTC"
     t.datetime "updated_at", null: false

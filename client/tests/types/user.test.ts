@@ -21,6 +21,21 @@ describe('userSchema', () => {
     expect(userSchema.safeParse({ ...profileFixture, onboarding_intent: 'collector' }).success).toBe(false)
   })
 
+  it('parses a user with nothing pinned', () => {
+    expect(userSchema.safeParse({ ...profileFixture, pinned_entry_kinds: [] }).success).toBe(true)
+  })
+
+  it.each([
+    ['no home view', { home_view: undefined }],
+    ['a null home view', { home_view: null }],
+    ['a home view outside User::HOME_VIEW_LABELS', { home_view: 'garden' }],
+    ['no pinned kinds', { pinned_entry_kinds: undefined }],
+    ['null pinned kinds', { pinned_entry_kinds: null }],
+    ['a pinned kind outside User::PINNABLE_ENTRY_KINDS', { pinned_entry_kinds: ['repotted', 'note'] }],
+  ])('rejects a user with %s', (_case, fields) => {
+    expect(userSchema.safeParse({ ...profileFixture, ...fields }).success).toBe(false)
+  })
+
   it('rejects stats missing the care streak Me shows', () => {
     const { care_streak_days: _careStreakDays, ...statsWithoutCareStreak } = profileFixture.stats
     expect(userSchema.safeParse({ ...profileFixture, stats: statsWithoutCareStreak }).success).toBe(false)
