@@ -18,7 +18,7 @@
 - One small rain job handles each person early in their own morning: it waters their outdoor plants from the rain that fell yesterday, and holds today's watering when rain is forecast. Everything else reads what the job wrote, so no page waits on the weather provider.
 - A written journal entry is one new record with a kind. Care logs and photos keep their own tables; all are merged into the feed as today.
 - Every change is additive. The only changes to screens in use are small ones that stop the current Journal, Today and care history misreading the new data (§6).
-- **Rough size:** about the achievements build (a model, a job, catalogue entries, feed changes, tests) done twice: once for rain, once for journal entries. Nothing has to land first.
+- **Rough size:** about the achievements build (a model, a job, catalogue entries, feed changes, tests) done twice: once for rain, once for journal entries. No other work has to land first; the order within it is in §6.1.
 
 **Wondering what else this touches?** §7: Today, the Journal, the bell, care history, existing data.
 
@@ -99,11 +99,11 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 6.1 Client schemas accept the new fields
 
-- **What:** The plant, space, user, care log and journal schemas gain the fields in §9. Nothing reads `health_state`, `care_due`, `left_to_rain`, `home_view` or `pinned_entry_kinds` yet.
-- **Order of release, two rules that pull opposite ways:**
-  - *A new field:* server first. It is required in its schema, so a new client against the old server fails on every plant, space and user response.
-  - *A new journal kind or bell kind:* client first. Kinds are a closed list on the client and responses are parsed strictly, so the Journal shows its error state the moment the feed holds a kind it does not know. The rain job writes rain rows with no client involved, so the change in §6.2 and §6.4 must be live before the rain job or the entry endpoints are.
-- **Knock-on:** type-checked test fixtures for these shapes need the new fields.
+- **What:** The plant, space, user, care log and journal schemas gain the fields in §9. Nothing reads the new plant or user fields yet.
+- **Order of release.** Two rules pull opposite ways, and the journal feed is caught by both:
+  - *A new field needs the server first.* It is required in its schema, so a new client against the old server fails to read the response.
+  - *A new journal or bell kind needs the client first.* Kinds are a closed list on the client, so the Journal shows its error state the moment the feed holds one it does not know. The rain job writes rain rows with no client involved.
+  - So the feed ships in three steps: the server adds the feed's new fields (`narration`, the new summary counts, all zero) while nothing can yet create a new kind; then the client change in §6.2 and §6.4; then the rain job and the entry endpoints.
 
 ### 6.2 The current Journal shows new kinds as plain rows
 
@@ -193,13 +193,13 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **The person is told, and can undo it.** The rainfall figure is a weather model's estimate, so some rainy days will be wrong, and a plant wrongly marked watered reads healthy while dry.
   - Each rainy day puts one note in the bell: the date, how many plants, how much rain. Not created with care reminders off.
   - "It didn't rain here" undoes the whole day in one transaction. Its waterings are deleted. A plant whose last-watered date is still that rain's goes back to the later of the date that watering remembered and its most recent remaining watering; a later rain watering that had remembered the undone one takes over what it remembered. `recovering_since` set by that rain is cleared, and the bell note goes.
-  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:59`) does not apply to it.
+  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:59`) does not apply.
   - The rainy day is kept, marked as dismissed, so the job cannot record it again. It no longer appears anywhere. A water reminder the rain had cleared comes back at the next reminder run.
-- **Why a job of its own, at a local hour:** the reminder job runs once at 07:00 UTC, which is 23:00 the evening before in Los Angeles. Kept apart, a weather failure cannot stop reminders: each person is handled on their own, and an error for one is logged and skipped.
+- **Why a job of its own, at a local hour:** the reminder job runs once at 07:00 UTC, 23:00 the evening before in Los Angeles. Kept apart, a weather failure cannot stop reminders: an error for one person is logged and skipped.
 - **Why nothing else calls the provider:** its timeouts add up to 8 seconds (`open_meteo_client.rb:21`).
 - **Limits:**
   - One attempt a day. If the request fails, that person gets no hold and that day's rain is not recorded; nothing retries.
-  - "Rain" is the provider's daily precipitation figure, snow included as its water.
+  - "Rain" is the provider's daily precipitation figure, snow included.
   - A person whose time zone differs from their saved location's (signed in while abroad): rain is still recorded, up to a day late. The hold only applies while the location's date is also theirs, so it may cover part of their day or none.
   - Undo is for the whole day. A single pot the rain missed is fixed by watering it.
   - A plant moved outdoors after the rain still gets the watering.
@@ -228,7 +228,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - Text, height, new leaves and photo can change afterwards; an empty value clears a field. Kind and plant cannot: delete and write again.
   - A `problem` may be empty: worth recording before there are words for it.
   - Deleting a plant deletes its entries. Whole-house notes go with the account.
-- **Why:** One record keeps the feed and edit and delete to a single shape. Fixing kind and plant keeps a "first measurement" from becoming something else. Height is optional because "I noticed a new leaf" arrives without a ruler.
+- **Why:** One record keeps the feed, edit and delete to one shape. Fixing kind and plant keeps a "first measurement" from becoming something else. Height is optional: "I noticed a new leaf" arrives without a ruler.
 
 ### 8.8 An entry's photo is an ordinary plant photo
 
@@ -293,7 +293,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **No new hook, query key or mutation in this step:** nothing calls the new endpoints yet. The v3 screen that first does adds its key to the registry and invalidates by default.
 - **The current Journal's rows extend the existing row component** and its maps, not a second component. Those rows keep that page's emoji; v3 screens use none.
 - **Narration is third person,** never the plant speaking.
-- **Four firsts in the codebase:** a system-written record that can be undone, a job that handles each person at their own local hour, an array column, and one feed row standing for many records. None is a standard yet; `carried-forward.md` lists them for promotion on second use.
+- **Four firsts in the codebase:** a system-written record that can be undone, a job run at each person's local hour, an array column, and one feed row for many records. None is a standard yet; `carried-forward.md` lists them for promotion on second use.
 - **Docs kept in step.** Each ticket syncs the v2 design docs whose behaviour it changes.
 
 ## 9. APIs
