@@ -735,3 +735,16 @@ All additive. No existing column changes.
 | `plant_photos` | `journal_entry_id`, nullable, foreign key, indexed | Null for every existing photo. |
 | `users` | `home_view` string, default `house`, not null | Existing users take the default. |
 | `users` | `pinned_entry_kinds` string array, default empty, not null | First array column in the schema. |
+
+## 11. Notes for the tickets
+
+Raised by the last review pass and left for the ticket that builds each part to settle against the code. None changes a decision above.
+
+| Part | Note |
+| ---- | ---- |
+| "Open to rain" switch (§6.4) | Spaces are created in four places: the space form, the Add space wizard, the onboarding step and the first-plants dialog. Each must either show the switch or send the chosen preset's value. As §6.4 reads, only the space form is covered, and a covered balcony made through the wizard would start open. |
+| Community watering figure (§8.5) | "Unmoved by rain" is too strong. Keeping the gaps that end in a person's watering still records a short rain-to-person gap. Decide between measuring only between a person's own consecutive waterings, and saying what shifts. The on-schedule percentage reads water status, which rain also resets. |
+| The hold after a space is reopened (§8.6) | The mark on a space is never cleared, so a space closed and reopened the same day is held again. Clear the mark when a space is closed to rain, or reword the limit. |
+| A plant added on a rainy day (§8.5) | "Existed that day" would water a plant at noon that was added at 18:00. Require it to have been created before the watering's time. |
+| `home_view` sent as null (§8.13, §9.7) | Onboarding intent's validation allows nil and this column does not. Declare it without `allow_nil`, so null is a 422. |
+| Rain note when reminders are switched off (§8.5) | Not creating it is half the rule. Its type also joins the care-reminder entry in `User::MUTED_NOTIFICATION_TYPES`, so existing rain notes are hidden and uncounted with the other care rows. |
