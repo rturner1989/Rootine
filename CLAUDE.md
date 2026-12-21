@@ -33,6 +33,7 @@ The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `Min
 The v3 design was signed off on 20 December 2026 in the private prototype (link held locally, never in repo text). It replaces the v2 screens: the house is the home screen, and house, room and plant share one layout. Until a screen is rebuilt, the sections below still describe the v2 code that is in the app.
 
 - **One tech design doc per feature, written just before that feature is built.** Not up front.
+- **The prototype follows every visual decision.** A tech design doc, ticket or review that changes what a person sees (a new control, a changed state or label, a new row) updates the private prototype in the same piece of work, and the before and after are shown to Rob. The prototype stays the design source only while it matches what has been decided; the doc says which decisions were visual, or that none were.
 - **Deferred work is tracked in `docs/tech-design-docs/v3/carried-forward.md`.** Read it before writing a v3 tech design doc: rows naming your feature are in your scope. Delete a row when your doc covers it, and add one for anything your doc leaves for later. A doc's own "Out of scope" is not enough, because only someone who opens that doc reads it.
 - **The build order lives in memory**, with the rest of the current state.
 
