@@ -75,7 +75,7 @@ Everything here that a later doc must pick up is also a row in `carried-forward.
 **Changed interfaces**
 
 - Every response that carries a plant (`GET /plants`, `GET /plants/:id`, plant create and update, `GET /dashboard`): three new fields, `health_state`, `care_due`, `left_to_rain` (§9.1).
-- Every response that carries a space, and `POST` / `PATCH /spaces`: new field `open_to_rain` (§9.2).
+- Every response that carries a space, `POST` / `PATCH /spaces`, and each space preset: new field `open_to_rain` (§9.2).
 - `GET /dashboard`: plants left to the rain leave its needs-water list and today's tasks (§9.2).
 - `GET` and `POST /plants/:plant_id/care_logs`: each log carries `narration`, `source` and `rainfall_mm`; create accepts `narration`; rain waterings appear in the list (§9.1, §9.2).
 - `GET /journal`, `GET /journal/calendar`: eight new kinds, new entry shapes, new summary counts, `narration` on care rows (§9.4).
@@ -115,7 +115,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 6.4 The space form has an "Open to rain" switch
 
-- **What:** The existing space form shows the switch for an outdoor space and sends it on create and edit. Indoor spaces do not show it.
+- **What:** The existing space form shows the switch for an outdoor space. Its starting position comes from the server: the saved space when editing, the chosen preset when adding. It is sent only once the person has touched it, so an untouched greenhouse is still closed by the server's rule. Indoor spaces do not show it.
 - **Why:** Rain must be correctable from the day it starts. Without these two controls a covered balcony would be marked watered on every wet day, and read healthy while dry, until the v3 room and journal screens exist.
 
 ### 6.5 The bell shows a rainy day
@@ -175,7 +175,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.4 "Open to rain" is a property of the space
 
-- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:64` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins; whether one was sent is judged by its presence in the request, never by comparing it with the default.
+- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:64` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins; whether one was sent is judged by its presence in the request, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:141`), so they need no rule.
 - **Why:** A greenhouse is outdoors and rain cannot reach it. A flag, not a category, also covers a covered balcony.
 
 ### 8.5 The rain job
@@ -206,7 +206,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.6 A wet forecast holds the watering
 
-- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected" for today, and its water is due today or one day overdue. The mark is a date on the space, so it expires by itself.
+- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water is due today or one day overdue. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. After that it has expired by itself.
   - **Decided once each morning.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. A space made, or opened to rain, after the job ran has no hold that day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. If the plant is still due once the hold ends, the next reminder run sends a fresh one. In the Americas a reminder can arrive at night and be removed at 5am.
   - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:156`), and tomorrow the rain may not have come.
@@ -379,6 +379,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 #### `POST /api/v1/spaces`, `PATCH /api/v1/spaces/:id`, and every response that carries a space: Changed
 
 - **Request:** `space[open_to_rain]`, boolean, optional. Left out, a new space starts closed if its icon is the greenhouse and open otherwise (§8.4). Changing the icon later does not change it.
+- **Presets:** `GET /api/v1/spaces/presets` gains `open_to_rain` on each preset (false for Greenhouse), for the form to show.
 - **Response:** `open_to_rain` on the space, as in §9.1's example. "Rain expected today" is not exposed: it reaches clients as `left_to_rain` on each plant.
 - **Errors:** as today, plus `422` for `open_to_rain` sent as null.
 
@@ -724,7 +725,7 @@ All additive. No existing column changes.
 | ----- | ------ | --------------- |
 | `plants` | `recovering_since` datetime, nullable | No backfill: nothing is recovering on day one. |
 | `spaces` | `open_to_rain` boolean, default true, not null | Backfill to false where `icon = 'greenhouse'` (none in development today): the same rule new spaces follow (§8.4). |
-| `spaces` | `rain_expected_on` date, nullable | Written by the rain job. A past date means no hold, so it is never cleared. |
+| `spaces` | `rain_expected_on` date, nullable | Written by the rain job. In force that day and until the job's hour the next morning (§8.6); older dates mean no hold, so it is never cleared. |
 | `users` | `rain_checked_on` date, nullable | The last day the rain job attempted this person, written whatever the outcome. |
 | `rain_days` | New: `user_id` (not null, foreign key), `fell_on` date not null, `rainfall_mm` decimal(5,1) not null, `occurred_at` datetime not null, `dismissed_at` datetime, timestamps | Unique on `(user_id, fell_on)`: one rainy day per person per day, undone ones included. Index on `(user_id, occurred_at)`, which the feed pages on. Removed with the account, after its spaces. |
 | `care_logs` | `rain_day_id`, nullable, foreign key | Set on rain waterings only; it is what `source` and `rainfall_mm` are read from. Unique on `(rain_day_id, plant_id)` where set, so a re-run cannot water a plant twice. |
