@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Space } from '../../../src/types/space'
 
-const { archiveSpace, onComplete, spaces } = vi.hoisted(() => ({
+const { archiveSpace, createSpace, onComplete, spaces } = vi.hoisted(() => ({
   archiveSpace: vi.fn(),
+  createSpace: vi.fn(),
   onComplete: vi.fn(),
   spaces: { current: [] as Space[] },
 }))
@@ -12,15 +13,16 @@ vi.mock('../../../src/hooks/useSpaces', () => ({
   useSpaces: () => ({ data: spaces.current, isSuccess: true }),
   useSpacePresets: () => ({
     data: [
-      { name: 'Living Room', icon: 'couch', category: 'indoor' },
-      { name: 'Kitchen', icon: 'kitchen', category: 'indoor' },
+      { name: 'Living Room', icon: 'couch', category: 'indoor', open_to_rain: true },
+      { name: 'Kitchen', icon: 'kitchen', category: 'indoor', open_to_rain: true },
+      { name: 'Greenhouse', icon: 'greenhouse', category: 'outdoor', open_to_rain: false },
     ],
     error: null,
     isSuccess: true,
   }),
   useArchiveSpace: () => ({ mutateAsync: archiveSpace }),
   useUnarchiveSpace: () => ({ mutateAsync: vi.fn() }),
-  useCreateSpace: () => ({ mutateAsync: vi.fn() }),
+  useCreateSpace: () => ({ mutateAsync: createSpace }),
   useDeleteSpace: () => ({ mutate: vi.fn() }),
 }))
 
@@ -39,6 +41,7 @@ function buildSpace(overrides: Partial<Space>): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     archived_at: null,
     plants_count: 0,
     created_at: '2026-12-01T00:00:00Z',
@@ -49,6 +52,7 @@ function buildSpace(overrides: Partial<Space>): Space {
 describe('Step2Spaces', () => {
   beforeEach(() => {
     archiveSpace.mockReset().mockImplementation((id: number) => Promise.resolve({ id }))
+    createSpace.mockReset().mockImplementation((data: Partial<Space>) => Promise.resolve(data))
     onComplete.mockReset()
   })
 
@@ -80,6 +84,66 @@ describe('Step2Spaces', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
     await waitFor(() => expect(archiveSpace).toHaveBeenCalledWith(2))
+  })
+
+  it("saves a preset with the preset's open to rain value", async () => {
+    spaces.current = []
+    render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Greenhouse/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    await waitFor(() =>
+      expect(createSpace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Greenhouse', open_to_rain: false })),
+    )
+  })
+
+  it('saves a custom space with the value its form showed', async () => {
+    spaces.current = []
+    render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+
+    fireEvent.click(screen.getByText('+ Name a space of your own'))
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Porch' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Outdoor' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Open to rain' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add space' }))
+    expect(await screen.findByRole('checkbox', { name: /Porch/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    await waitFor(() =>
+      expect(createSpace).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Porch', category: 'outdoor', open_to_rain: false }),
+      ),
+    )
+  })
+
+  it('lets the custom form win over the preset of the same name', async () => {
+    spaces.current = []
+    render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+
+    fireEvent.click(screen.getByText('+ Name a space of your own'))
+    const dialog = within(await screen.findByRole('dialog'))
+    fireEvent.click(dialog.getByText('Greenhouse'))
+    fireEvent.click(dialog.getByRole('switch', { name: 'Open to rain' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Add space' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    await waitFor(() =>
+      expect(createSpace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Greenhouse', open_to_rain: true })),
+    )
+  })
+
+  it('refuses a custom name that an unselected space already has', async () => {
+    spaces.current = [buildSpace({ id: 1, name: 'Porch' })]
+    render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Porch/ }))
+
+    fireEvent.click(screen.getByText('+ Name a space of your own'))
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Porch' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add space' }))
+
+    expect(await screen.findByText(/"Porch" is already in your list/)).toBeInTheDocument()
   })
 
   it('shows no reason line when no space holds plants', () => {

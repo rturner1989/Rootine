@@ -194,7 +194,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 **Deletes**
 
 - **Plant and space deletes:** these destroy the plant's events, both care-due and plant-sourced achievements, with their notifications (PR #120; plants doc §5.3).
-- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:151`).
+- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:158`).
 - **Account delete:** this destroys every Noticed event the user's notifications belong to, user-level achievement events included, before the notifications go (`user.rb:136`, #169).
 
 **Other screens**

@@ -68,6 +68,56 @@ class Api::V1::SpacesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test 'create without open to rain follows the icon' do
+    post api_v1_spaces_path,
+      headers: auth_headers(@user),
+      params: { space: { name: 'Glasshouse', icon: 'greenhouse', category: 'outdoor' } },
+      as: :json
+
+    assert_response :created
+    assert_equal false, response.parsed_body['open_to_rain']
+  end
+
+  test 'create keeps the open to rain value it was sent' do
+    post api_v1_spaces_path,
+      headers: auth_headers(@user),
+      params: { space: { name: 'Roofless', icon: 'greenhouse', category: 'outdoor', open_to_rain: true } },
+      as: :json
+
+    assert_response :created
+    assert_equal true, response.parsed_body['open_to_rain']
+  end
+
+  test 'update changes open to rain' do
+    patch api_v1_space_path(@space),
+      headers: auth_headers(@user),
+      params: { space: { open_to_rain: false } },
+      as: :json
+
+    assert_response :ok
+    assert_equal false, response.parsed_body['open_to_rain']
+    assert_not @space.reload.open_to_rain
+  end
+
+  test 'a null open to rain is refused on create and update' do
+    post api_v1_spaces_path,
+      headers: auth_headers(@user),
+      params: { space: { name: 'Patio', icon: 'patio', open_to_rain: nil } },
+      as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors'].key?('open_to_rain')
+
+    patch api_v1_space_path(@space),
+      headers: auth_headers(@user),
+      params: { space: { open_to_rain: nil } },
+      as: :json
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors'].key?('open_to_rain')
+    assert @space.reload.open_to_rain
+  end
+
   test 'update space' do
     patch api_v1_space_path(@space),
       headers: auth_headers(@user),

@@ -333,7 +333,7 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:89`). Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:86`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 

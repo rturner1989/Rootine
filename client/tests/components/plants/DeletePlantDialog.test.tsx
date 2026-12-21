@@ -18,6 +18,7 @@ function spaceFixture(overrides: Partial<Space> = {}): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     archived_at: null,
     plants_count: 0,
     created_at: '2026-01-01T00:00:00Z',

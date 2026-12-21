@@ -32,6 +32,7 @@ function buildSpace(overrides: Partial<Space>): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     archived_at: '2026-12-01T00:00:00Z',
     plants_count: 0,
     created_at: '2026-11-01T00:00:00Z',

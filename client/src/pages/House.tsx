@@ -55,7 +55,11 @@ export default function House() {
   const [storedView, setStoredView] = useState(() => sessionStorage.getItem(VIEW_STORAGE_KEY))
   const view = resolveView(urlView, storedView)
   const filteredSpaceId = searchParams.get('space_id') ? Number(searchParams.get('space_id')) : null
-  const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null })
+  const [dialogState, setDialogState] = useState<{ open: boolean; space: Space | null; key: number }>({
+    open: false,
+    space: null,
+    key: 0,
+  })
   const [addState, setAddState] = useState({ open: false, key: 0 })
   const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null; key: number }>({
     open: false,
@@ -173,7 +177,7 @@ export default function House() {
   }
 
   function openEditDialog(space: Space): void {
-    setDialogState({ open: true, space })
+    setDialogState((prev) => ({ open: true, space, key: prev.key + 1 }))
   }
 
   function closeDialog(): void {
@@ -306,7 +310,7 @@ export default function House() {
       />
 
       <SpaceFormDialog
-        key={dialogState.space?.id ?? 'new'}
+        key={`edit-${dialogState.key}`}
         open={dialogState.open}
         onClose={closeDialog}
         onEdit={handleEditSpace}

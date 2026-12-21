@@ -12,6 +12,7 @@
       "light_level": "medium",
       "temperature_level": "average",
       "humidity_level": "average",
+      "open_to_rain": true,
       "archived_at": null,
       "plants_count": 5,
       "created_at": "2026-05-13T10:04:17.463Z"
@@ -70,6 +71,7 @@
       "light_level": "medium",
       "temperature_level": "average",
       "humidity_level": "average",
+      "open_to_rain": true,
       "archived_at": null,
       "plants_count": 5,
       "created_at": "2026-05-13T10:04:17.463Z"

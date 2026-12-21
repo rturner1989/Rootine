@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -153,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.string "icon"
     t.string "light_level", default: "medium", null: false
     t.string "name", null: false
+    t.boolean "open_to_rain", default: true, null: false
     t.integer "plants_count", default: 0, null: false
     t.string "temperature_level", default: "average", null: false
     t.datetime "updated_at", null: false

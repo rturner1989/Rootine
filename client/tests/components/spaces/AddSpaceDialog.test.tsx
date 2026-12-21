@@ -15,7 +15,9 @@ vi.mock('../../../src/hooks/useAddPlant', (): { useAddPlant: () => Pick<ReturnTy
 vi.mock(
   '../../../src/hooks/useSpaces',
   (): { useSpacePresets: () => Pick<ReturnType<typeof useSpacePresets>, 'data'> } => ({
-    useSpacePresets: () => ({ data: [] }),
+    useSpacePresets: () => ({
+      data: [{ name: 'Greenhouse', icon: 'greenhouse', category: 'outdoor', open_to_rain: false }],
+    }),
   }),
 )
 
@@ -53,6 +55,20 @@ describe('AddSpaceDialog', () => {
     expect(await screen.findByText(/Greenhouse added/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Add a plant/ }))
     expect(openAddPlant).toHaveBeenCalledWith({ defaultSpaceId: 42 })
+  })
+
+  it('starts a greenhouse closed to rain and saves it that way', async () => {
+    const onAdd = vi.fn().mockResolvedValue({ id: 42, name: 'Greenhouse', icon: 'greenhouse' })
+    renderDialog({ onAdd })
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Greenhouse'))
+    expect(screen.getByRole('switch', { name: 'Open to rain' })).toHaveAttribute('aria-checked', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add space/ }))
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ category: 'outdoor', open_to_rain: false }))
+    expect(await screen.findByText(/Greenhouse added/)).toBeInTheDocument()
   })
 
   it('blocks a duplicate name with an inline error', () => {

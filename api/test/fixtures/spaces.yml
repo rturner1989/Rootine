@@ -9,6 +9,7 @@
 #  icon              :string
 #  light_level       :string           default("medium"), not null
 #  name              :string           not null
+#  open_to_rain      :boolean          default(TRUE), not null
 #  plants_count      :integer          default(0), not null
 #  temperature_level :string           default("average"), not null
 #  created_at        :datetime         not null
