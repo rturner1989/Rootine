@@ -22,6 +22,7 @@ const LIVING_ROOM = {
   light_level: 'medium',
   temperature_level: 'average',
   humidity_level: 'average',
+  open_to_rain: true,
   archived_at: null,
   plants_count: 0,
   created_at: '2026-01-01T00:00:00Z',
@@ -221,6 +222,33 @@ describe('dialogs', () => {
     } finally {
       consoleError.mockRestore()
     }
+  })
+})
+
+describe('editing a space', () => {
+  afterEach(() => mockedRequest.mockReset())
+
+  it('opens at the saved value again after a cancelled change', async () => {
+    const balcony = { ...LIVING_ROOM, name: 'Balcony', icon: 'balcony', category: 'outdoor', open_to_rain: false }
+    mockedRequest.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/v1/spaces') return [balcony]
+      if (path.startsWith('/api/v1/spaces') || path === '/api/v1/plants') return []
+      return new Promise(() => {})
+    })
+    renderHouse()
+
+    async function openEdit() {
+      await userEvent.click(await screen.findByRole('button', { name: 'Balcony actions' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: /Edit/ }))
+      return screen.findByRole('switch', { name: 'Open to rain' })
+    }
+
+    await userEvent.click(await openEdit())
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    expect(await openEdit()).toHaveAttribute('aria-checked', 'false')
   })
 })
 

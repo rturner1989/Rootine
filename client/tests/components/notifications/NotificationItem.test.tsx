@@ -92,6 +92,31 @@ describe('NotificationItem', () => {
     expect(screen.queryByText('🌱')).not.toBeInTheDocument()
   })
 
+  it('shows a rainy day as rain, and opens its link', async () => {
+    const onClose = vi.fn()
+    renderItem(
+      {
+        ...CARE_DUE,
+        id: 3,
+        kind: 'rain_day',
+        title: 'Rain watered 3 plants',
+        meta: 'Thu 10 Dec · 6.8 mm',
+        url: '/journal',
+        params: { rain_day_id: 31, fell_on: '2026-12-10', plant_count: 3, rainfall_mm: 6.8 },
+      },
+      onClose,
+    )
+
+    expect(screen.getByText('Rain')).toBeInTheDocument()
+    expect(screen.getByText(/Thu 10 Dec · 6\.8 mm/)).toBeInTheDocument()
+    expect(screen.getByText('🌧️')).toBeInTheDocument()
+    expect(screen.queryByText('🌱')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('Rain watered 3 plants'))
+    expect(navigate).toHaveBeenCalledWith('/journal')
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('shows a care row under its plant', () => {
     renderItem(CARE_DUE, vi.fn())
 

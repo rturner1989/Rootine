@@ -11,6 +11,7 @@ type SpaceWriteData = {
   light_level?: string
   temperature_level?: string
   humidity_level?: string
+  open_to_rain?: boolean
 }
 
 export function useSpaces({ enabled = true, scope = 'active' }: { enabled?: boolean; scope?: string } = {}) {

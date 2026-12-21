@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Space } from '../../../src/types/space'
 
@@ -16,6 +16,7 @@ function buildSpace(overrides: Partial<Space> = {}): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     archived_at: null,
     plants_count: 3,
     created_at: '2026-12-01T00:00:00Z',
@@ -59,5 +60,30 @@ describe('SpaceFormDialog — reschedule hint', () => {
     render(<SpaceFormDialog open onClose={vi.fn()} onEdit={vi.fn()} space={buildSpace({ plants_count: 1 })} />)
     pickLight('Low')
     expect(screen.getByText(HINT)).toHaveTextContent('for the plant in this space')
+  })
+})
+
+describe('SpaceFormDialog — open to rain', () => {
+  const rainSwitch = () => screen.getByRole('switch', { name: 'Open to rain' })
+
+  it('starts at the saved value, and saves what it shows', async () => {
+    const onEdit = vi.fn()
+    const balcony = buildSpace({ icon: 'balcony', category: 'outdoor', open_to_rain: false })
+    render(<SpaceFormDialog open onClose={vi.fn()} onEdit={onEdit} space={balcony} />)
+    expect(rainSwitch()).toHaveAttribute('aria-checked', 'false')
+    expect(rainSwitch()).toHaveAccessibleDescription(/Rain waters the plants here/)
+
+    fireEvent.click(rainSwitch())
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith(1, expect.objectContaining({ open_to_rain: true })))
+  })
+
+  it('is not shown for an indoor space', () => {
+    render(<SpaceFormDialog open onClose={vi.fn()} onEdit={vi.fn()} space={buildSpace()} />)
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Outdoor' }))
+    expect(rainSwitch()).toHaveAttribute('aria-checked', 'true')
   })
 })

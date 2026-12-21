@@ -28,8 +28,17 @@ export default function useFocusTrap(containerRef: RefObject<HTMLElement | null>
       const first = focusables[0]
       const last = focusables[focusables.length - 1]
       const focused = document.activeElement
+      // Focus can sit on the container or on text a script focused, not only
+      // on a control. Checked within this container alone: with two surfaces
+      // open, the lower trap must not pull focus out of the upper one.
+      const nothingBeforeFocused =
+        focused != null &&
+        container.contains(focused) &&
+        !Array.from(focusables).some(
+          (focusable) => focused.compareDocumentPosition(focusable) & Node.DOCUMENT_POSITION_PRECEDING,
+        )
 
-      if (event.shiftKey && (focused === first || focused === container)) {
+      if (event.shiftKey && nothingBeforeFocused) {
         event.preventDefault()
         last.focus()
       } else if (!event.shiftKey && focused === last) {

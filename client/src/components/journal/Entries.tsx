@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useJournal } from '../../hooks/useJournal'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../hooks/useJournalCalendar'
 import { useLocalStorageState } from '../../hooks/useLocalStorageState'
+import type { RainJournalEntry } from '../../types/journal'
 import type { CalendarCell } from '../../utils/calendarGrid'
 import { addDays, addMonths, gridRange, startOfWeek, weekRange } from '../../utils/calendarGrid'
 import { isoDateKey } from '../../utils/dateKey'
@@ -13,6 +14,7 @@ import Toolbar from './entries/Toolbar'
 import { type CalendarFilters, dateRangeSummaryLabel, readJournalFilters } from './filter/config'
 import StatsRail from './StatsRail'
 import Timeline from './Timeline'
+import UndoRainDayDialog from './UndoRainDayDialog'
 
 // "8 – 14 Sep 2025", widening to "29 Sep – 5 Oct 2025" when the week spans
 // two months.
@@ -54,6 +56,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   const [view, setView] = useState('month')
   const [cursor, setCursor] = useState(() => new Date())
   const [selected, setSelected] = useState<DaySelection | null>(null)
+  const [rainDayToUndo, setRainDayToUndo] = useState<number | null>(null)
   const anchorRef = useRef<HTMLElement | null>(null)
   const [railOpen, setRailOpen] = useLocalStorageState('journal:stats-rail:v1', true)
   const isList = view === 'list'
@@ -111,6 +114,17 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     if (reason === 'escape') trigger?.focus()
   }
 
+  // The confirm lives out here because the row that asks for it may sit in the
+  // day popover, which closes first: two modals would fight over Tab.
+  function askToUndoRain(entry: RainJournalEntry) {
+    setSelected(null)
+    setRainDayToUndo(entry.rain_day_id)
+  }
+
+  function closeUndoRain(closedRainDayId: number | null) {
+    setRainDayToUndo((openRainDayId) => (openRainDayId === closedRainDayId ? null : openRainDayId))
+  }
+
   // Paging unmounts the anchored day button, so drop any open popover first.
   // Step moves by week or month depending on the active view.
   function changePeriod(delta: number) {
@@ -129,7 +143,9 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   }
 
   function renderBody() {
-    if (isList) return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} />
+    if (isList) {
+      return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} onUndoRain={askToUndoRain} />
+    }
 
     return (
       <CalendarBody
@@ -142,6 +158,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         onOpenDay={openDay}
         periodLabel={periodLabel}
         fill={fill}
+        onUndoRain={askToUndoRain}
       />
     )
   }
@@ -188,7 +205,10 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         anchorRef={anchorRef}
         filters={calendarFilters}
         scheduled={scheduledForSelected}
+        onUndoRain={askToUndoRain}
       />
+
+      <UndoRainDayDialog rainDayId={rainDayToUndo} onClose={closeUndoRain} />
     </div>
   )
 }

@@ -67,6 +67,14 @@ class Api::V1::JournalControllerTest < ActionDispatch::IntegrationTest
     assert_equal ['water'], kinds
   end
 
+  test 'index filtered to a kind with no entries yet is empty, with a full set of counts' do
+    get api_v1_journal_path(kinds: 'note'), headers: auth_headers(@john), as: :json
+
+    assert_response :ok
+    assert_empty response.parsed_body['entries']
+    assert_equal JournalStream::KINDS, response.parsed_body.dig('summary', 'kind_counts').keys
+  end
+
   test 'index applies the limit param and returns a cursor when capped' do
     35.times do |i|
       @sir.care_logs.create!(care_type: 'watering', performed_at: (i + 30).days.ago)

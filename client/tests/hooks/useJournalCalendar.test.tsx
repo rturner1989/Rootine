@@ -6,6 +6,7 @@ import { request } from '../../src/api/client'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../src/hooks/useJournalCalendar'
 import type { JournalCalendarResponse, JournalCalendarSummary } from '../../src/types/journal'
 import { gridRange } from '../../src/utils/calendarGrid'
+import { EMPTY_KIND_COUNTS } from '../helpers/journal'
 
 // useJournalCalendar only reads `request` — the mock omits setAccessToken/getAccessToken.
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
@@ -26,7 +27,7 @@ const lastUrl = (): string => (mockedRequest.mock.calls.at(-1)?.[0] as string) ?
 const EMPTY_SUMMARY = {
   entry_count: 0,
   plant_count: 0,
-  kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+  kind_counts: EMPTY_KIND_COUNTS,
   top_plants: [],
   streak: { days: 0 },
 } satisfies JournalCalendarSummary

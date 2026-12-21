@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../../src/api/client'
 import DayDetail from '../../../../src/components/journal/calendar/DayDetail'
 import type { JournalCalendarSummary, JournalEntry, JournalIndexResponse } from '../../../../src/types/journal'
+import { EMPTY_KIND_COUNTS } from '../../../helpers/journal'
 
 vi.mock('../../../../src/api/client', () => ({
   request: vi.fn(),
@@ -14,7 +15,7 @@ const mockedRequest = vi.mocked(request)
 const EMPTY_SUMMARY = {
   entry_count: 0,
   plant_count: 0,
-  kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+  kind_counts: EMPTY_KIND_COUNTS,
   top_plants: [],
   streak: { days: 0 },
 } satisfies JournalCalendarSummary
@@ -28,6 +29,7 @@ function waterEntry(nickname: string): JournalEntry {
     occurred_at: new Date(2026, 11, 14, 12).toISOString(),
     plant: { id: 1, nickname, species: null },
     notes: null,
+    narration: null,
   }
 }
 
@@ -35,7 +37,7 @@ function renderDay() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <DayDetail date={DAY} filters={{ plantIds: [], kinds: [] }} />
+      <DayDetail date={DAY} filters={{ plantIds: [], kinds: [] }} onUndoRain={vi.fn()} />
     </QueryClientProvider>,
   )
 }

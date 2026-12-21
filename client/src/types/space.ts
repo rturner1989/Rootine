@@ -41,6 +41,7 @@ export const spaceSchema = z.object({
   light_level: lightLevelSchema,
   temperature_level: temperatureLevelSchema,
   humidity_level: humidityLevelSchema,
+  open_to_rain: z.boolean(),
   archived_at: z.string().nullable(),
   plants_count: z.number(),
   created_at: z.string(),
@@ -54,6 +55,7 @@ export const spacePresetSchema = z.object({
   name: z.string(),
   icon: spaceIconSchema,
   category: spaceCategorySchema,
+  open_to_rain: z.boolean(),
 })
 
 export type SpacePreset = z.infer<typeof spacePresetSchema>

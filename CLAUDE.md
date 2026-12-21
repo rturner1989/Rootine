@@ -105,7 +105,8 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Memory: `~/.claude/projects/-Users-rob-Development-PlantCare/memory/`; progress lives in the "START HERE" entry of `MEMORY.md`. Outside-repo mirrors: the private design system and prototype.
 - Merge `origin/main` into the branch and re-run the checks before every push: CI tests the merge.
 - Stacked PRs: v3 work ships as a stack, one branch and PR per ticket, so each PR shows only its own change.
-  - Each branch is made from the one below it, and its PR's base is that branch, not `main`. The bottom of a stack is based on `main`. A ticket that does not depend on the layer above the bottom branches from the layer it does depend on, as a side branch.
+  - Each branch is made from the one below it, and its PR's base is that branch, not `main`. The bottom of a stack is based on `main`.
+  - One line, no side branches. A ticket built in parallel may be built on the layer it needs, but before its PR opens the top of the stack is merged into it, the checks and pre-review are re-run, and its PR's base is that top layer. A standalone fix that is not part of the stack goes straight to `main` as its own PR.
   - Keep a layer in step by merging the layer below into it (and `origin/main` into the bottom), then re-running the checks. Never rebase a pushed layer: that needs a force push.
   - A fix to a lower layer is made on that layer and merged up through each layer above it.
   - Merge bottom-up, each on Rob's word. Merged branches are deleted automatically and GitHub retargets the next PR to `main`.
@@ -333,7 +334,7 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:89`). Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:86`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 

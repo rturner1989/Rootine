@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { useAddPlant } from '../../hooks/useAddPlant'
+import { useOpenToRain } from '../../hooks/useOpenToRain'
 import { useSpacePresets } from '../../hooks/useSpaces'
 import type { Space, SpaceCategory, SpaceIcon, SpacePreset } from '../../types/space'
 import { getSpaceEmoji, SPACE_ICON_OPTIONS } from '../../utils/spaceIcons'
@@ -9,6 +10,7 @@ import TextInput from '../form/TextInput'
 import Action from '../ui/Action'
 import WizardDialog, { type WizardStep } from '../wizard/WizardDialog'
 import IconPicker from './IconPicker'
+import OpenToRainField from './OpenToRainField'
 import PresetOptions from './PresetOptions'
 import SpaceEnvFields, { initEnv, type SpaceEnv } from './SpaceEnvFields'
 
@@ -18,6 +20,7 @@ type AddSpacePayload = {
   name: string
   category: SpaceCategory
   icon: SpaceIcon
+  open_to_rain: boolean
 } & SpaceEnv
 
 type AddSpaceDialogProps = {
@@ -41,6 +44,7 @@ export default function AddSpaceDialog({ open, onClose, onAdd, existingNames = E
   const [env, setEnv] = useState<SpaceEnv>(() => initEnv(null))
 
   const { data: presets = [] } = useSpacePresets({ enabled: open })
+  const { openToRain, setOpenToRain } = useOpenToRain({ icon, presets })
   const trimmed = name.trim()
   const availablePresets = presets.filter((preset) => !existingNames.has(preset.name))
   const nameError = trimmed && existingNames.has(trimmed) ? `"${trimmed}" is already in your list.` : null
@@ -53,7 +57,7 @@ export default function AddSpaceDialog({ open, onClose, onAdd, existingNames = E
 
   async function handleComplete(): Promise<Space | null> {
     try {
-      return await onAdd({ name: trimmed, category, icon, ...env })
+      return await onAdd({ name: trimmed, category, icon, open_to_rain: openToRain, ...env })
     } catch {
       toast.error("Couldn't add space")
       return null
@@ -86,6 +90,7 @@ export default function AddSpaceDialog({ open, onClose, onAdd, existingNames = E
               { value: 'outdoor', label: 'Outdoor' },
             ]}
           />
+          <OpenToRainField category={category} checked={openToRain} onChange={setOpenToRain} />
           <IconPicker value={icon} onChange={setIcon} />
         </>
       ),

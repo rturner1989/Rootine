@@ -50,7 +50,11 @@ Rails.application.routes.draw do
           resources :plant_photos, only: [:index, :create, :destroy]
         end
       end
-      resources :species, only: [:index, :show]
+      resources :species, only: [:index, :show] do
+        # Not `scope module: :species`: an Api::V1::Species module would hide
+        # the Species model from every controller in the namespace.
+        resource :suitability, only: [:show], controller: 'species_suitability'
+      end
 
       resource :dashboard, only: [:show], controller: 'dashboard'
       resource :weather, only: [:show], controller: 'weather'

@@ -16,6 +16,16 @@ describe('plantSchema', () => {
     expect(plantSchema.safeParse(broken).success).toBe(false)
   })
 
+  it('rejects a health state outside Plant#health_state', () => {
+    const broken = { ...plantsFixture[0], health_state: 'wilting' }
+    expect(plantSchema.safeParse(broken).success).toBe(false)
+  })
+
+  it('rejects a care_due kind that cannot be scheduled', () => {
+    const broken = { ...plantsFixture[0], care_due: ['photo'] }
+    expect(plantSchema.safeParse(broken).success).toBe(false)
+  })
+
   it('rejects a plant missing its space, which the House groups by', () => {
     const { space: _space, ...withoutSpace } = plantsFixture[0]
     expect(plantSchema.safeParse(withoutSpace).success).toBe(false)

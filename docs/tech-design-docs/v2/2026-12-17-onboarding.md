@@ -68,7 +68,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.5 Step 2: spaces
 
 - **What:**
-  - Preset tiles (indoor and outdoor) come from the server, plus a Custom group. The custom-space dialog hides the environment fields.
+  - Preset tiles (indoor and outdoor) come from the server, plus a Custom group. The custom-space dialog hides the environment fields, and shows the "Open to rain" switch for an outdoor space. A preset tile has no switch: Continue sends the preset's own value (spaces doc §5.7). The form also offers the preset names; a space added there keeps what the form showed. It refuses a name any saved space already has, selected or not, because Continue would reuse that space and drop the form's values.
   - Selection starts as the user's active spaces, so going back shows what they chose before.
   - Continue needs at least one space. It creates new selections, unarchives re-selected archived ones, and archives anything active that was unselected, all in parallel.
   - A space that holds plants can't be unselected. Its tile is `aria-disabled`, with a visible reason.
@@ -77,7 +77,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
   - Unselecting archives rather than deletes, so re-selecting brings back the same space (commit 37f0ba5).
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
   - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:128`).
-  - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:44`).
+  - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:46`).
   - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).
 
@@ -129,7 +129,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - String-backed so reordering the keys can't corrupt stored values (#40).
   - Labels stay a Ruby constant until translation is needed (#40; memory: project_i18n_strategy).
-  - `validate: { allow_nil: true }` turns a bad value into a 422 instead of a 500, and nil means "not picked yet" (`api/app/models/user.rb:126`).
+  - `validate: { allow_nil: true }` turns a bad value into a 422 instead of a 500, and nil means "not picked yet" (`api/app/models/user.rb:128`).
 
 ### 5.3 Identity and wizard behaviour are split
 

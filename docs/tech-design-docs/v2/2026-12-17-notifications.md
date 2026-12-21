@@ -29,7 +29,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 | Term | Meaning |
 | ---- | ------- |
 | Event / notification | Noticed splits one occurrence (`noticed_events`: type, params, record) from each recipient's copy (`noticed_notifications`: the read stamp). Every event here has exactly one recipient. |
-| `kind` | The string the client switches on, derived from the notifier class: `care_due_water`, `care_due_feed`, `achievement`. |
+| `kind` | The string the client switches on, derived from the notifier class: `care_due_water`, `care_due_feed`, `achievement`. The client also knows `rain_day`, which nothing sends yet (v3 server foundations §6.5). |
 | Family | A client grouping of kinds (Care, Achievements) shared by the drawer and the Me switches (`client/src/utils/notificationFamilies.ts`). |
 | Read | The person clicked the row, or used Mark all as read. The bell counts unread. |
 | Visible | Unread, or read within the last 7 days, and not in a muted family. |
@@ -38,8 +38,8 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **Notifiers:** `ApplicationNotifier`, `CareDueNotifier` (with `CareDue::WaterNotifier` / `FeedNotifier`), `AchievementNotifier` (`api/app/notifiers/`). §5.2
 - **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). §5.3, §5.5
-- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:298`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant, and `User#destroy_notification_events` (`user.rb:145`). §5.4, §5.6, §6
-- **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:113–120`, `:271`, `:285`). §5.5
+- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:298`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant, and `User#destroy_notification_events` (`user.rb:147`). §5.4, §5.6, §6
+- **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:115–122`, `:273`, `:287`). §5.5
 - **API:** `GET /notifications`, `PATCH /notifications/:id`, `PATCH /notifications/read_all`, plus the two `notify_*` fields on `PATCH /profile`. §7
 - **Realtime:** `NotificationsChannel` and `AchievementsChannel` on one cable consumer mounted at `/api/v1/cable`. §5.7
 - **Client:** `NotificationsProvider` (drawer state, cable subscription), `useNotifications`, `NotificationsTrigger` (bell), `NotificationsDrawer`, `NotificationItem`, `NotificationsCard` on Me. §4
@@ -66,7 +66,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - **Mac-notification-centre style:** the page stays visible behind the drawer (TICKET-044).
   - **Counts from the server:** counting the loaded page made every count wrong past 20 rows, while the bell already showed the server total (#169).
-  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`user.rb:291`, PR #105).
+  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`user.rb:293`, PR #105).
   - **No dismiss:** mockup 30 draws a ✕ on every row. It was built, reviewed on screen and cut, because the row is already clickable and resolved care-due rows now clear themselves. Don't rebuild it from the mockup (PR #105; memory: project_organiser_vs_notifications_scope).
   - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17). The cap was set in PR #49, whose description says "capped at 5 per group" without a reason.
   - **One bulk request for mark-all:** it used to loop one `PATCH` per loaded unread row (TICKET-044's plan, "with max ~20 items per page that's fine"), which never reached rows past the first 20. The bulk route is TICKET-044's named follow-up, built as a singular nested resource with an `update` action so it stays standard CRUD (CLAUDE.md, standard CRUD actions; #169).
@@ -75,9 +75,9 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:**
   - Clicking marks the row read and navigates to its `url`, closing the drawer. Care-due rows open the plant; every achievement row opens `/journal?kinds=achievement`, user-level ones included (#169). A row without a `url` (no current notifier) leaves the drawer open.
-  - Achievement rows look like the Journal's achievement entry: the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow. Care rows show 🌱 under the plant's nickname (`NotificationItem.tsx:31`, #169).
+  - Achievement rows look like the Journal's achievement entry: the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow. A rainy day sits in the Care group as 🌧️ on a sky disc under a "Rain" eyebrow, with its date and millimetres. Care rows show 🌱 under the plant's nickname (`NotificationItem.tsx:31`, #169).
 - **Why:**
-  - Closing follows navigation, not the click. A row with nowhere to go used to shut the drawer in the middle of working through it (`NotificationItem.tsx:63`, PR #105).
+  - Closing follows navigation, not the click. A row with nowhere to go used to shut the drawer in the middle of working through it (`NotificationItem.tsx:73`, PR #105).
   - **The Journal, not the plant:** every achievement has a home there, including user-level ones with no plant to open (`achievement_notifier.rb:28`).
   - **Distinct achievement rows:** they used to fall back to a "Plant" eyebrow and a 🌱 avatar, because achievement params carry no `plant_nickname` (#169).
 
@@ -150,10 +150,10 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - The index, its counts, the unread count and mark-all-read all read through it.
   - The scope deletes nothing. `NotificationsPurgeJob` (daily, 03:30 UTC) deletes notifications read more than `READ_RETENTION` (90 days) ago, together with their events. Unread rows are never purged (#169).
 - **Why:**
-  - **From `read_at`:** counting from creation meant something read on day six vanished the next morning (`user.rb:109`; memory: project_organiser_vs_notifications_scope).
+  - **From `read_at`:** counting from creation meant something read on day six vanished the next morning (`user.rb:111`; memory: project_organiser_vs_notifications_scope).
   - **Unread never rolls off:** an achievement fires once, so ageing it out unread means it's never seen. Care-due fires again anyway (PR #105).
-  - **Muting hides existing rows too:** a switch that leaves the drawer unchanged reads as broken. Hiding rather than deleting means unmuting restores them (`user.rb:263`, PR #78).
-  - **One scope:** the badge must not count rows the drawer won't show (`user.rb:268`).
+  - **Muting hides existing rows too:** a switch that leaves the drawer unchanged reads as broken. Hiding rather than deleting means unmuting restores them (`user.rb:265`, PR #78).
+  - **One scope:** the badge must not count rows the drawer won't show (`user.rb:270`).
   - **The purge:** the window hid read rows but the table grew forever. It deletes the event, not just the notification, because a surviving care-due event tells the sweeper the plant already has its row (§5.4; `notifications_purge_job.rb:6`, #169).
 
 ### 5.6 Achievements notify through the catalogue
@@ -194,8 +194,8 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 **Deletes**
 
 - **Plant and space deletes:** these destroy the plant's events, both care-due and plant-sourced achievements, with their notifications (PR #120; plants doc §5.3).
-- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:151`).
-- **Account delete:** this destroys every Noticed event the user's notifications belong to, user-level achievement events included, before the notifications go (`user.rb:145`, #169).
+- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:158`).
+- **Account delete:** this destroys every Noticed event the user's notifications belong to, user-level achievement events included, before the notifications go (`user.rb:147`, #169).
 
 **Other screens**
 
@@ -209,7 +209,7 @@ All three endpoints require auth and are scoped through `current_user`.
 
 ### 7.1 `GET /api/v1/notifications`
 
-- **Response:** `{ unread_count, week_count, kind_counts, notifications }`. `notifications` is up to 20 visible notifications, newest first (`PAGE_SIZE`). The counts cover every visible notification, not just the page (`User#notification_counts`, `user.rb:285`, #169):
+- **Response:** `{ unread_count, week_count, kind_counts, notifications }`. `notifications` is up to 20 visible notifications, newest first (`PAGE_SIZE`). The counts cover every visible notification, not just the page (`User#notification_counts`, `user.rb:287`, #169):
   - `week_count`: visible notifications created within `NOTIFICATION_WINDOW`.
   - `kind_counts`: `{ <kind>: { total, unread } }`, omitting kinds with nothing visible.
 - There's no pagination yet: CLAUDE.md "Pagination", and notifications are the first candidate (memory: project_pagination_gap).
@@ -248,7 +248,7 @@ All three endpoints require auth and are scoped through `current_user`.
 
 - **Request:** no body. `Notifications::ReadAllController#update`, a singular nested resource, marks every visible unread notification read. Rows in a muted family are left alone, the same as everywhere else.
 - **Response:** `{ unread_count }`.
-- **Routing:** declared before `resources :notifications`, or the path would route to `update` with id `read_all` (`routes.rb:73`).
+- **Routing:** declared before `resources :notifications`, or the path would route to `update` with id `read_all` (`routes.rb:77`).
 
 ### 7.4 Preferences
 

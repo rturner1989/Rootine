@@ -5,7 +5,7 @@ module Api
     module Plants
       class CareLogsController < PlantScopedController
         def index
-          logs = @plant.care_logs.chronological
+          logs = @plant.care_logs.includes(:rain_day).chronological
           logs = logs.where(care_type: params[:care_type]) if params[:care_type].present?
 
           render json: logs
@@ -22,7 +22,7 @@ module Api
         end
 
         private def care_log_params
-          params.expect(care_log: [:care_type, :performed_on, :notes])
+          params.expect(care_log: [:care_type, :performed_on, :notes, :narration])
         end
       end
     end

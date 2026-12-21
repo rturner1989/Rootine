@@ -270,8 +270,8 @@ code {
 <p>In one sentence: <strong>give the v3 screens somewhere to keep two view choices before those screens exist.</strong></p></section>
 
 <section><h2>Where this fits</h2>
-<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step done"><span class="num">112</span>Feed fields</div><div class="plan-step "><span class="num">113</span>Client learns new kinds</div><div class="plan-step "><span class="num">later</span>Rain job, the hold, journal entries, milestones, room fit</div><div class="plan-step current"><span class="num">116</span>View preferences (side branch)</div></div>
-<p><strong>What came before:</strong> only the server foundations design doc (PR #193). This is a side branch made straight from that doc's branch, because it needs nothing from TICKET-110 to 113 and nothing in the stack needs it.</p>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step done"><span class="num">112</span>Feed fields</div><div class="plan-step "><span class="num">113</span>Client learns new kinds</div><div class="plan-step "><span class="num">later</span>Rain job, the hold, journal entries, milestones, room fit</div><div class="plan-step current"><span class="num">116</span>View preferences</div></div>
+<p><strong>What came before:</strong> only the server foundations design doc (PR #193). It was built straight from that doc's branch, because it needs nothing from the other tickets, then joined the stack on top of TICKET-115.</p>
 <p><strong>What this unlocks:</strong> the Simple view reads and sets the home view, and the v3 journal and Me read and set the pinned kinds. <code>carried-forward.md</code> already lists that work.</p></section>
 
 <section><h2>What you're building</h2>
@@ -346,7 +346,7 @@ code {
 <li><strong>The journal entries layer defines these kinds too.</strong> When it adds its own list of kinds, one of the two should be built from the other.</li>
 <li><strong>Other branches add lines to <code>user.rb</code> and <code>schema.rb</code>.</strong> Expect a small conflict in the schema version when this and the stack meet.</li>
 </ul>
-<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code> and <code>/dhh-rails-reviewer</code> (no accessibility, React or browser check: no screen or component changes), <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>docs/v3-server-foundations</code>.</p></section>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code> and <code>/dhh-rails-reviewer</code> (no accessibility, React or browser check: no screen or component changes), <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-115-species-suitability</code>.</p></section>
 </div>
 </body>
 </html>

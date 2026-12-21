@@ -64,12 +64,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
   create_table "care_logs", force: :cascade do |t|
     t.string "care_type", null: false
     t.datetime "created_at", null: false
+    t.string "narration"
     t.string "notes"
     t.datetime "performed_at", null: false
     t.bigint "plant_id", null: false
     t.datetime "updated_at", null: false
+    t.bigint "rain_day_id"
     t.index ["plant_id", "performed_at"], name: "index_care_logs_on_plant_id_and_performed_at"
     t.index ["plant_id"], name: "index_care_logs_on_plant_id"
+    t.index ["rain_day_id", "plant_id"], name: "index_care_logs_on_rain_day_id_and_plant_id", unique: true, where: "(rain_day_id IS NOT NULL)"
   end
 
   create_table "noticed_events", force: :cascade do |t|
@@ -125,11 +128,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
     t.datetime "last_watered_at"
     t.string "nickname", null: false
     t.text "notes"
+    t.datetime "recovering_since"
     t.bigint "space_id", null: false
     t.bigint "species_id"
     t.datetime "updated_at", null: false
     t.index ["space_id"], name: "index_plants_on_space_id"
     t.index ["species_id"], name: "index_plants_on_species_id"
+  end
+
+  create_table "rain_days", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "dismissed_at"
+    t.date "fell_on", null: false
+    t.datetime "occurred_at", null: false
+    t.decimal "rainfall_mm", precision: 5, scale: 1, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "fell_on"], name: "index_rain_days_on_user_id_and_fell_on", unique: true
+    t.index ["user_id", "occurred_at"], name: "index_rain_days_on_user_id_and_occurred_at"
   end
 
   create_table "refresh_tokens", force: :cascade do |t|
@@ -151,6 +167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
     t.string "icon"
     t.string "light_level", default: "medium", null: false
     t.string "name", null: false
+    t.boolean "open_to_rain", default: true, null: false
     t.integer "plants_count", default: 0, null: false
     t.string "temperature_level", default: "average", null: false
     t.datetime "updated_at", null: false
@@ -222,10 +239,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "care_logs", "plants"
+  add_foreign_key "care_logs", "rain_days"
   add_foreign_key "password_reset_tokens", "users"
   add_foreign_key "plant_photos", "plants"
   add_foreign_key "plants", "spaces"
   add_foreign_key "plants", "species"
+  add_foreign_key "rain_days", "users"
   add_foreign_key "refresh_tokens", "users"
   add_foreign_key "spaces", "users"
 end

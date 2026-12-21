@@ -12,6 +12,7 @@
       "light_level": "medium",
       "temperature_level": "average",
       "humidity_level": "average",
+      "open_to_rain": true,
       "archived_at": null,
       "plants_count": 5,
       "created_at": "2026-05-13T10:04:17.463Z"
@@ -48,6 +49,8 @@
     "calculated_feeding_days": 60,
     "water_status": "healthy",
     "feed_status": "healthy",
+    "health_state": "thriving",
+    "care_due": [],
     "days_until_water": 14,
     "days_until_feed": 60,
     "last_watered_at": "2026-12-17T12:58:37.589Z",
@@ -68,6 +71,7 @@
       "light_level": "medium",
       "temperature_level": "average",
       "humidity_level": "average",
+      "open_to_rain": true,
       "archived_at": null,
       "plants_count": 5,
       "created_at": "2026-05-13T10:04:17.463Z"
@@ -77,6 +81,8 @@
     "calculated_feeding_days": null,
     "water_status": "unknown",
     "feed_status": "unknown",
+    "health_state": "thriving",
+    "care_due": [],
     "days_until_water": null,
     "days_until_feed": null,
     "last_watered_at": null,

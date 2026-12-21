@@ -83,6 +83,31 @@ class SpaceTest < ActiveSupport::TestCase
     end
   end
 
+  test 'only the greenhouse preset starts closed to rain' do
+    closed = Space::PRESETS.reject { |preset| preset[:open_to_rain] }
+
+    assert_equal ['Greenhouse'], closed.pluck(:name)
+  end
+
+  test 'a new space starts closed to rain only with the greenhouse icon' do
+    assert_not @user.spaces.create!(name: 'Glasshouse', icon: 'greenhouse').reload.open_to_rain
+    assert @user.spaces.create!(name: 'Patio', icon: 'patio').reload.open_to_rain
+    assert @user.spaces.create!(name: 'No icon').reload.open_to_rain
+  end
+
+  test 'a value that was given wins over the icon, even when it matches the default' do
+    assert @user.spaces.create!(name: 'Roofless', icon: 'greenhouse', open_to_rain: true).reload.open_to_rain
+    assert_not @user.spaces.create!(name: 'Covered', icon: 'patio', open_to_rain: false).reload.open_to_rain
+  end
+
+  test 'changing the icon later leaves open to rain alone' do
+    space = @user.spaces.create!(name: 'Patio', icon: 'patio')
+
+    space.update!(icon: 'greenhouse')
+
+    assert space.reload.open_to_rain
+  end
+
   test 'a space with plants cannot be archived' do
     space = spaces(:living_room)
 

@@ -13,7 +13,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-116",
@@ -28,7 +29,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "photo-76",
@@ -59,7 +61,8 @@
           "personality": "prickly"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-104",
@@ -74,7 +77,8 @@
           "personality": "chill"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-103",
@@ -89,7 +93,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-102",
@@ -104,7 +109,8 @@
           "personality": "chill"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-101",
@@ -119,7 +125,8 @@
           "personality": "chill"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-100",
@@ -134,7 +141,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-99",
@@ -149,7 +157,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-96",
@@ -164,7 +173,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-93",
@@ -179,7 +189,8 @@
           "personality": "chill"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-89",
@@ -194,7 +205,8 @@
           "personality": "prickly"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-88",
@@ -209,7 +221,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-87",
@@ -224,7 +237,8 @@
           "personality": "prickly"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-84",
@@ -239,7 +253,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-83",
@@ -254,7 +269,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-82",
@@ -269,7 +285,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-78",
@@ -284,7 +301,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-77",
@@ -299,7 +317,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "achievement-334",
@@ -322,7 +341,8 @@
           "personality": "chill"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-74",
@@ -337,7 +357,8 @@
           "personality": "prickly"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-73",
@@ -352,7 +373,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-72",
@@ -367,7 +389,8 @@
           "personality": "stoic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "water-71",
@@ -382,7 +405,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": null
+      "notes": null,
+      "narration": null
     },
     {
       "id": "feed-65",
@@ -397,7 +421,8 @@
           "personality": "dramatic"
         }
       },
-      "notes": "something"
+      "notes": "something",
+      "narration": null
     },
     {
       "id": "feed-64",
@@ -412,7 +437,8 @@
           "personality": "chill"
         }
       },
-      "notes": "another something"
+      "notes": "another something",
+      "narration": null
     },
     {
       "id": "water-63",
@@ -427,7 +453,8 @@
           "personality": "chill"
         }
       },
-      "notes": "something"
+      "notes": "something",
+      "narration": null
     },
     {
       "id": "photo-29",
@@ -455,7 +482,15 @@
       "feed": 37,
       "photo": 6,
       "achievement": 3,
-      "acquisition": 0
+      "acquisition": 0,
+      "note": 0,
+      "measurement": 0,
+      "problem": 0,
+      "repotted": 0,
+      "cutting": 0,
+      "pruned": 0,
+      "treated": 0,
+      "rain": 0
     },
     "top_plants": [
       {

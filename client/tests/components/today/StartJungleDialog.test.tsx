@@ -8,9 +8,10 @@ import type { Space, SpacePreset } from '../../../src/types/space'
 import type { Species } from '../../../src/types/species'
 
 const PRESETS: SpacePreset[] = [
-  { name: 'Living Room', icon: 'couch', category: 'indoor' },
-  { name: 'Kitchen', icon: 'kitchen', category: 'indoor' },
-  { name: 'Bedroom', icon: 'bed', category: 'indoor' },
+  { name: 'Living Room', icon: 'couch', category: 'indoor', open_to_rain: true },
+  { name: 'Kitchen', icon: 'kitchen', category: 'indoor', open_to_rain: true },
+  { name: 'Bedroom', icon: 'bed', category: 'indoor', open_to_rain: true },
+  { name: 'Greenhouse', icon: 'greenhouse', category: 'outdoor', open_to_rain: false },
 ]
 
 // speciesSchema requires the full Species#as_json field set.
@@ -56,6 +57,7 @@ function fullSpace(partial: Partial<Space>): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     plants_count: 0,
     created_at: new Date().toISOString(),
     ...partial,
@@ -152,6 +154,15 @@ describe('StartJungleDialog', () => {
     expect(createdSpaces[0].icon).toBe('couch')
     expect(createdSpaces[0].category).toBe('indoor')
     await screen.findByText(/Step 2 of 3/)
+  })
+
+  it("saves the preset's open to rain value", async () => {
+    renderWizard()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Greenhouse/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue$/ }))
+
+    await waitFor(() => expect(createdSpaces).toHaveLength(1))
+    expect(createdSpaces[0].open_to_rain).toBe(false)
   })
 
   it('preserves preset selection when navigating back from species step', async () => {

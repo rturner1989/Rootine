@@ -41,6 +41,8 @@ class User < ApplicationRecord
   has_many :plants, through: :spaces
   has_many :care_logs, through: :plants
   has_many :plant_photos, through: :plants
+  # After spaces: destroying those removes the care logs that point here.
+  has_many :rain_days, dependent: :destroy
   has_many :refresh_tokens, dependent: :destroy
   has_many :password_reset_tokens, dependent: :destroy
   has_many :notifications, as: :recipient, class_name: 'Noticed::Notification', dependent: :destroy

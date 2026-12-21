@@ -31,8 +31,7 @@ export type ToggleProps = Omit<
   className?: string
 }
 
-// Binary on/off switch. `role="switch"` rather than a checkbox: the
-// change applies immediately, there's no form to submit. Needs a `label`
+// Binary on/off switch, `role="switch"` rather than a checkbox. Needs a `label`
 // — knob position is the only other signal, so without one a screen
 // reader announces "switch, on" and nothing else.
 export default function Toggle({

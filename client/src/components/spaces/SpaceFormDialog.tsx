@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
+import { useOpenToRain } from '../../hooks/useOpenToRain'
 import { useSpacePresets } from '../../hooks/useSpaces'
 import type { Space, SpaceCategory, SpaceIcon, SpacePreset } from '../../types/space'
 import { pluralize } from '../../utils/pluralize'
@@ -11,6 +12,7 @@ import Action from '../ui/Action'
 import Card from '../ui/Card'
 import Dialog from '../ui/Dialog'
 import IconPicker from './IconPicker'
+import OpenToRainField from './OpenToRainField'
 import PresetOptions from './PresetOptions'
 import SpaceEnvFields, { initEnv, type SpaceEnv } from './SpaceEnvFields'
 
@@ -20,6 +22,7 @@ export type SpaceFormPayload = {
   name: string
   category: SpaceCategory
   icon: SpaceIcon
+  open_to_rain: boolean
 } & Partial<SpaceEnv>
 
 // Step2Spaces' onAdd is synchronous (queues the custom space locally,
@@ -36,10 +39,9 @@ type SpaceFormDialogProps = {
   showEnvironment?: boolean
 }
 
-// Caller resets state by re-keying the component on the editing target
-// (e.g. <SpaceFormDialog key={space?.id ?? 'new'} … />). Per React's
-// modern idiom, key-driven remount avoids the open/space sync useEffect
-// that would otherwise leak state between Add and Edit modes.
+// Caller resets state by giving the component a new key each time it opens.
+// It stays mounted while closed, so a key that only follows the space would
+// bring a cancelled change back when the same space is edited again.
 //
 // `showEnvironment` defaults true. Onboarding's Step2 passes false
 // because Step4Environment walks env per-space afterwards — env
@@ -73,6 +75,7 @@ export default function SpaceFormDialog({
       : null
 
   const { data: presets = [] } = useSpacePresets({ enabled: !isEdit })
+  const { openToRain, setOpenToRain } = useOpenToRain({ icon, presets, space })
   const availablePresets = isEdit ? [] : presets.filter((preset) => !existingNames.has(preset.name))
 
   function applyPreset(preset: SpacePreset) {
@@ -98,6 +101,7 @@ export default function SpaceFormDialog({
         name: trimmed,
         category,
         icon: icon as SpaceIcon,
+        open_to_rain: openToRain,
         ...(showEnvironment ? env : {}),
       }
       if (isEdit && space) {
@@ -150,6 +154,8 @@ export default function SpaceFormDialog({
               { value: 'outdoor', label: 'Outdoor' },
             ]}
           />
+
+          <OpenToRainField category={category} checked={openToRain} onChange={setOpenToRain} />
 
           <IconPicker value={icon} onChange={setIcon} />
 

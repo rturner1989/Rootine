@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
 import Timeline from '../../../src/components/journal/Timeline'
 import type { JournalCalendarSummary, JournalIndexResponse } from '../../../src/types/journal'
+import { EMPTY_KIND_COUNTS } from '../../helpers/journal'
 
 vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
 
@@ -13,7 +14,7 @@ const mockedRequest = vi.mocked(request)
 const EMPTY_SUMMARY = {
   entry_count: 0,
   plant_count: 0,
-  kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+  kind_counts: EMPTY_KIND_COUNTS,
   top_plants: [],
   streak: { days: 0 },
 } satisfies JournalCalendarSummary
@@ -26,6 +27,7 @@ const ONE_ENTRY = {
       occurred_at: new Date().toISOString(),
       plant: { id: 1, nickname: 'Monty', species: null },
       notes: null,
+      narration: null,
     },
   ],
   next_cursor: null,
@@ -37,7 +39,11 @@ function renderTimeline() {
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <Timeline filters={{ plantIds: [], kinds: [], dateFrom: null, dateTo: null }} hasActiveFilter={false} />
+        <Timeline
+          filters={{ plantIds: [], kinds: [], dateFrom: null, dateTo: null }}
+          hasActiveFilter={false}
+          onUndoRain={vi.fn()}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   )

@@ -24,6 +24,7 @@ function spaceFixture(overrides: Partial<Space> = {}): Space {
     light_level: 'medium',
     temperature_level: 'average',
     humidity_level: 'average',
+    open_to_rain: true,
     archived_at: null,
     plants_count: 0,
     created_at: '2026-01-01T00:00:00Z',
@@ -71,6 +72,8 @@ function plantFixture(overrides: Partial<Plant> = {}): Plant {
     calculated_feeding_days: null,
     water_status: 'healthy',
     feed_status: 'healthy',
+    health_state: 'thriving',
+    care_due: [],
     days_until_water: 5,
     days_until_feed: 14,
     last_watered_at: null,
@@ -94,12 +97,15 @@ function mockFetch(url: string, init?: RequestInit) {
     if (rejectPerformedAt) {
       return Response.json({ errors: { performed_at: [rejectPerformedAt] } }, { status: 422 })
     }
-    // careLogSchema requires created_at too — the server stamps it, the
-    // client never sends it, so the fixture adds it back onto the echo.
+    // careLogSchema requires created_at and narration too: the client never
+    // sends either, so the fixture adds them back onto the echo.
     return Response.json({
       id: 1,
       performed_at: '2026-05-01T09:00:00Z',
       created_at: '2026-05-01T00:00:00Z',
+      narration: null,
+      source: 'user',
+      rainfall_mm: null,
       ...postedBody.care_log,
     })
   }

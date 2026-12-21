@@ -6,26 +6,34 @@
 #
 #  id           :bigint           not null, primary key
 #  care_type    :string           not null
+#  narration    :string
 #  notes        :string
 #  performed_at :datetime         not null
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #  plant_id     :bigint           not null
+#  rain_day_id  :bigint
 #
 # Indexes
 #
 #  index_care_logs_on_plant_id                   (plant_id)
 #  index_care_logs_on_plant_id_and_performed_at  (plant_id,performed_at)
+#  index_care_logs_on_rain_day_id_and_plant_id   (rain_day_id,plant_id) UNIQUE WHERE (rain_day_id IS NOT NULL)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (plant_id => plants.id)
+#  fk_rails_...  (rain_day_id => rain_days.id)
 #
 class CareLog < ApplicationRecord
   belongs_to :plant
+  belongs_to :rain_day, optional: true
 
   WATERING = 'watering'
   FEEDING = 'feeding'
+  SOURCE_USER = 'user'
+  SOURCE_RAIN = 'rain'
+  NARRATION_MAX_LENGTH = 255
   CARE_TYPES = [WATERING, FEEDING].freeze
   PLANT_ANCHORS = { WATERING => :last_watered_at, FEEDING => :last_fed_at }.freeze
 
@@ -39,6 +47,7 @@ class CareLog < ApplicationRecord
   validates :performed_at,
             comparison: { greater_than_or_equal_to: -> { Plant::ANCHOR_LOOKBACK.ago }, message: :older_than_lookback },
             allow_nil: true
+  validates :narration, length: { maximum: NARRATION_MAX_LENGTH }
   validate :performed_on_is_a_date
 
   before_validation :set_performed_at, on: :create
@@ -52,8 +61,15 @@ class CareLog < ApplicationRecord
       care_type: care_type,
       performed_at: performed_at,
       notes: notes,
+      narration: narration,
+      source: source,
+      rainfall_mm: rain_day&.rainfall_mm&.to_f,
       created_at: created_at
     }
+  end
+
+  def source
+    rain_day ? SOURCE_RAIN : SOURCE_USER
   end
 
   private def set_performed_at
@@ -83,7 +99,10 @@ class CareLog < ApplicationRecord
     current_anchor = plant.public_send(anchor)
     return if current_anchor && current_anchor > performed_at
 
-    plant.update!(anchor => performed_at)
+    plant_updates = { anchor => performed_at }
+    # Read before the anchor moves: afterwards nothing says the plant was late.
+    plant_updates[:recovering_since] = performed_at if care_type == WATERING && plant.water_overdue_on?(performed_at.to_date)
+    plant.update!(plant_updates)
   end
 
   private def check_care_logged_achievements

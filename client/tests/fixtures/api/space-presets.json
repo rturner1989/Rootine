@@ -2,61 +2,73 @@
   {
     "name": "Living Room",
     "icon": "couch",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Kitchen",
     "icon": "kitchen",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Bedroom",
     "icon": "bed",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Bathroom",
     "icon": "bath",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Office",
     "icon": "desk",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Hallway",
     "icon": "hallway",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Study",
     "icon": "study",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Conservatory",
     "icon": "conservatory",
-    "category": "indoor"
+    "category": "indoor",
+    "open_to_rain": true
   },
   {
     "name": "Patio",
     "icon": "patio",
-    "category": "outdoor"
+    "category": "outdoor",
+    "open_to_rain": true
   },
   {
     "name": "Balcony",
     "icon": "balcony",
-    "category": "outdoor"
+    "category": "outdoor",
+    "open_to_rain": true
   },
   {
     "name": "Garden bed",
     "icon": "garden_bed",
-    "category": "outdoor"
+    "category": "outdoor",
+    "open_to_rain": true
   },
   {
     "name": "Greenhouse",
     "icon": "greenhouse",
-    "category": "outdoor"
+    "category": "outdoor",
+    "open_to_rain": false
   }
 ]

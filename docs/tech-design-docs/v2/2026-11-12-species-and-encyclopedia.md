@@ -34,11 +34,11 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 
 ## 3. What exists
 
-- **Catalogue reads:** `Species.popular_payload`, `.browse`, `.browse_facets`, `.browse_grouped_by_spaces` (`api/app/models/species.rb:123–177`). §5.3–5.5
-- **Perenual sourcing:** `Species.search_with_api`, `.find_or_fetch_from_api`, `#refresh_if_stale!` (`species.rb:190–250`), on top of `PerenualClient` (`api/app/clients/perenual_client.rb`), which shares the `ApplicationClient` Faraday base. §5.1–5.2
+- **Catalogue reads:** `Species.popular_payload`, `.browse`, `.browse_facets`, `.browse_grouped_by_spaces` (`api/app/models/species.rb:116–164`). §5.3–5.5
+- **Perenual sourcing:** `Species.search_with_api`, `.find_or_fetch_from_api`, `#refresh_if_stale!` (`species.rb:176–238`), on top of `PerenualClient` (`api/app/clients/perenual_client.rb`), which shares the `ApplicationClient` Faraday base. §5.1–5.2
 - **Images:** the `Species::RemoteImage` concern (`api/app/models/species/remote_image.rb`), `CopySpeciesImageJob`, `RemoteImageClient` and `rake species:copy_images`. §5.10
-- **Community stats:** `Species#community_stats` (`species.rb:276`). §5.6
-- **Endpoint:** `GET /api/v1/species` with four read modes, and `GET /api/v1/species/:id` (or `lookup?perenual_id=`). §7
+- **Community stats:** `Species#community_stats` (`species.rb:279`). §5.6
+- **Endpoints:** `GET /api/v1/species` with four read modes, `GET /api/v1/species/:id` (or `lookup?perenual_id=`), and `GET /api/v1/species/:species_id/suitability`, which no screen calls yet. §7
 - **Client:** `/encyclopedia` (grid, filters, By space view, search) and `/encyclopedia/species/:id`; the onboarding and Add Plant species picker. Query keys live under `species` in `client/src/api/queryKeys.ts`, the Perenual lookup's included (`queryKeys.species.perenual(perenualId)`, `['species', 'perenual', id]`).
 
 ## 4. Front-end behaviour
@@ -62,7 +62,7 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 
 ### 5.1 Local first, Perenual second, persist on open
 
-- **What:** Search returns up to 10 local matches (pg_search on common and scientific name, prefix plus trigram), then Perenual results, capped at 20 (`species.rb:190`). Results already among the local matches are dropped by `external_id`; the rest that we already hold are swapped for their stored rows in one `where(external_id: …)` (#171). Opening a hit persists it as a `Species`.
+- **What:** Search returns up to 10 local matches (pg_search on common and scientific name, prefix plus trigram), then Perenual results, capped at 20 (`species.rb:176`). Results already among the local matches are dropped by `external_id`; the rest that we already hold are swapped for their stored rows in one `where(external_id: …)` (#171). Opening a hit persists it as a `Species`.
 - **Why:** Local rows carry community data and link by id. Previously a term with any local match never reached Perenual, so plants outside the catalogue couldn't be found (`cc7e715`).
 
 ### 5.2 Spending the Perenual budget carefully
@@ -72,7 +72,7 @@ one, find which of their rooms suit it, and search the wider Perenual library.
   - Search is filtered to indoor plants, and "(group)" cultivar rollups are dropped.
   - Every client failure returns `[]` or `nil`, never an exception. `PerenualClient` sets a 3-second open and 8-second read timeout, so a hung Perenual lands in the same path (`perenual_client.rb:9`, #167).
   - Searches and `perenual_id` lookups are throttled to 30 per IP per 15 minutes; past that the API answers 429 (`config/initializers/rack_attack.rb:74`, #163).
-  - If details fail when a hit is opened, we save a fallback row built from the search summary, with default 7-day watering and 30-day feeding (`species.rb:226`).
+  - If details fail when a hit is opened, we save a fallback row built from the search summary, with default 7-day watering and 30-day feeding (`species.rb:212`).
 - **Why:**
   - The free tier is 100 calls a day, and one details call per opened species used it up fast. When details hit a 429, onboarding used to get stuck on a 404 (`a21fff8`).
   - The fallback row has no `details_synced_at`, so it counts as stale and refreshes itself on its next open (§5.8).
@@ -83,18 +83,19 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 
 ### 5.3 The popular list
 
-- **What:** `POPULAR_NAMES` holds six beginner-friendly, iconic species. The seed flags matching rows `popular`, and the bare index serves them, cached an hour as `species:popular:v2` (`species.rb:91`). Changing `Species#as_json` means bumping that key (CLAUDE.md "Server-side caches"): it moved to `v2` when `image_url` started serving our copy (#167). A popular species' image copy also deletes the entry.
+- **What:** `POPULAR_NAMES` holds six beginner-friendly, iconic species. The seed flags matching rows `popular`, and the bare index serves them, cached an hour as `species:popular:v2` (`species.rb:92`). Changing `Species#as_json` means bumping that key (CLAUDE.md "Server-side caches"): it moved to `v2` when `image_url` started serving our copy (#167). A popular species' image copy also deletes the entry.
 - **Why:** These are empty-state picks for the species picker (`species.rb:55`). The cache exists because on a cold cache the fetch landed after the 220ms step animation and the results popped in (`4a3e1d7`). Room for up to 10, and a usage-driven "popular", are noted in memory (popular species expand).
 
 ### 5.4 Browse ranks by growers, filters in Ruby
 
 - **What:** Browse loads the whole local catalogue, filters by pet-safe, difficulty and light, and sorts by distinct grower count, then name. Light filters in Ruby because it's a derived value, not a column.
-- **Why:** The catalogue is small, so in-memory filtering is fine until pagination is needed (`species.rb:135`). That's tied to the encyclopedia rework, and the approach is set in CLAUDE.md "Pagination".
+- **Why:** The catalogue is small, so in-memory filtering is fine until pagination is needed (`species.rb:132`). That's tied to the encyclopedia rework, and the approach is set in CLAUDE.md "Pagination".
 
 ### 5.5 Matching species to a user's spaces
 
 - **What:**
-  - A species fits a space when its suggested light is at most the space's light, and its humidity is within one step of the space's (`species.rb:173`).
+  - A species fits a space when its suggested light is at most the space's light, and its humidity is within one step of the space's.
+  - `Species#suitability_for` holds that rule (`species.rb:255`). It gives a space a tier and says what is off: nothing off is `fits`, one condition off is `could_work`, both off is `would_struggle`. Grouping keeps the species whose tier is `fits` (TICKET-115).
   - Temperature isn't used.
   - The ranks are their own constants, not taken from `Space::*_MODIFIERS`.
   - Only the user's active spaces are grouped.
@@ -102,6 +103,7 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 - **Why:**
   - More light than needed is fine, but humidity fails both ways: a fern dries out, a cactus rots.
   - Every species suggests `average` temperature, so it can't tell species apart (spec 2026-07-23, §Match rule).
+  - The grouped view and the suitability endpoint read one rule, because two definitions of fit would drift (server foundations doc §8.10).
   - The modifiers are schedule multipliers, and ranking by hash order would be fragile (`species.rb:84`).
 
 ### 5.6 Community figures with a privacy floor
@@ -109,18 +111,18 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 - **What:** `community_stats` returns grower count, median days between waterings, typical light and kept-on-schedule %, or `nil` below 5 growers. It's cached 24 hours as `species:<id>:community:v1`. The median runs in Postgres, and plants with no trackable schedule are left out of the on-schedule figure entirely.
 - **Why:**
   - Below 5 growers the numbers describe one or two identifiable people, not a pattern (`species.rb:51`, PR #89).
-  - An encyclopedia tolerates day-old figures (`species.rb:274`).
+  - An encyclopedia tolerates day-old figures (`species.rb:277`).
   - The median needs every watering log, which shouldn't be pulled into Ruby (`11b370b`).
   - Counting `:unknown` plants as on schedule inflated the figure with plants nobody cares for. This was caught in review (PR #89).
 
 ### 5.7 Pet safety is three-state
 
 - **What:** `poisonous_to_pets` is nullable, and `pet_safe` is true, false or `nil`. The UI shows `nil` as "Unknown", and the pet-safe filter matches only `false`, never `nil`. Perenual's `0/1` is cast before branching.
-- **Why:** An unknown species must never be presented as safe for pets (`species.rb:136`, PR #89). Ruby treats `0` as truthy, so an uncast non-toxic `0` read as toxic (`c8f3790`).
+- **Why:** An unknown species must never be presented as safe for pets (`species.rb:129`, PR #89). Ruby treats `0` as truthy, so an uncast non-toxic `0` read as toxic (`c8f3790`).
 
 ### 5.8 Perenual species refresh after 7 days
 
-- **What:** Opening a Perenual species whose details are older than 7 days, or never synced, re-fetches and overwrites its attributes. `popular`, `image_source_url` and the id are kept. On failure it shows what we have (`species.rb:240`). Seed rows have no `external_id` and never refresh. When a refresh changes `watering_frequency_days` or `feeding_frequency_days`, the species' plants run `Plant#recalculate_schedule!` (`species.rb:119`, `:314`, #165).
+- **What:** Opening a Perenual species whose details are older than 7 days, or never synced, re-fetches and overwrites its attributes. `popular`, `image_source_url` and the id are kept. On failure it shows what we have (`species.rb:224`). Seed rows have no `external_id` and never refresh. When a refresh changes `watering_frequency_days` or `feeding_frequency_days`, the species' plants run `Plant#recalculate_schedule!` (`species.rb:114`, `:333`, #165).
 - **Why:**
   - `details_synced_at` is the cache, so no second cache layer is needed (TICKET-057, #63).
   - `Plant` only recalculates when its own species or space changes, so a new base frequency would otherwise leave every plant on the old interval (confirmed 2026-11-12, #165).
@@ -195,6 +197,13 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 ```
 
 </details>
+
+### 7.3 `GET /api/v1/species/:species_id/suitability`
+
+- **Access:** authenticated; only the current user's active spaces.
+- **Response:** `{ spaces: [{ space, fit, light, humidity }] }`, best tier first, then by name ignoring case (§5.5). `light` is `ok` or `too_dark`; `humidity` is `ok`, `too_dry` or `too_humid`. No spaces gives an empty list.
+- **Errors:** 404 `{ error: 'Not found' }` for a species not in the local catalogue.
+- **Side effects:** none. Unlike §7.2 it never calls Perenual, so a stale species stays stale.
 
 ## 8. Schema
 
