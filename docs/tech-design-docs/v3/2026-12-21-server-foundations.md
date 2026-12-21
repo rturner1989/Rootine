@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-115 (room fit); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-115 (room fit); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -34,8 +34,8 @@
 | Term | Meaning |
 | ---- | ------- |
 | Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:86`). `unknown` means no schedule or no last date. |
-| Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:85`). |
-| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:241`). |
+| Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:97`). |
+| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:243`). |
 
 ## 4. Scope
 
@@ -99,15 +99,15 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **Order of release.** Two rules pull opposite ways, and the journal feed is caught by both:
   - *A new field needs the server first.* It is required in its schema, so a new client against the old server fails to read the response.
   - *A new journal or bell kind needs the client first.* Kinds are a closed list on the client, so the Journal shows its error state the moment the feed holds one it does not know. The rain job writes rain rows with no client involved.
-  - So the feed ships in three steps: the server adds the feed's new fields (`narration`, the new summary counts, all zero) and the care log's `source` and `rainfall_mm` (always `user` and null), with the `rain_days` table and `care_logs.rain_day_id` they are read from, while nothing can yet create a new kind; then the client change in §6.2 and §6.5; then the rain job and the entry endpoints.
+  - So the feed ships in three steps: the server adds the feed's new fields (`narration`, the new summary counts, all zero) and the care log's `source` and `rainfall_mm` (always `user` and null), with the `rain_days` table and `care_logs.rain_day_id` they are read from, while nothing can yet create a new kind. It also accepts the new kinds in `kinds`, and returns nothing for them: a name it does not know drops the filter and returns everything. Then the client change in §6.2 and §6.5; then the rain job and the entry endpoints.
 
 ### 6.2 The current Journal shows new kinds as plain rows
 
 - **What:** The Journal timeline draws each new kind as one line: an icon, a short sentence, the plant and the time. A measurement reads its height and new leaves; a rainy day reads its millimetres and the plants it watered. No new filters, no calendar dots, no editing.
-- **Undo on a rainy day:** its row carries "It didn't rain here", behind a confirm that waits for the server like the app's delete confirms. Afterwards the journal, plants, Today and the bell are refetched.
-- **How the types split:** the kinds a row can have and the kinds the page filters on become two lists. Today one list (`client/src/components/journal/filter/config.ts:11`) drives the filter chips, the web address check, the stats tiles and the calendar dots, and several maps are typed to cover every kind.
-  - Rows and calendar events accept every kind: the row's maps (`journal/Entry.tsx:5`) grow.
-  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx:70`) and calendar dots (`utils/calendarGrid.ts:25`) keep to today's five.
+- **Undo on a rainy day:** its row carries "It didn't rain here", behind a confirm that waits for the server like the app's delete confirms. Afterwards the journal, plants, Today, the bell and the profile are refetched; the profile because its vitality figure reads each plant's water status. From the calendar's day popover, the popover closes before the confirm opens.
+- **How the types split:** the kinds a row can have (`JournalKind`) and the kinds the page filters on (`FILTER_KINDS`, `client/src/components/journal/filter/config.ts`) are two lists.
+  - Rows and calendar events accept every kind: the row's maps (`journal/Entry.tsx:7`) grow.
+  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx`) and calendar dots (`utils/calendarGrid.ts`) keep to today's five.
 
 ### 6.3 Plant care history names rain
 
@@ -186,7 +186,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - a **rainy day** is recorded: the date and the millimetres. One per person per date, enforced by the database;
   - every plant in those spaces that existed that day (`created_at`) gets a watering dated noon that day where the location is, and never later than now, due or not, so its schedule restarts. With no such plant, nothing is recorded;
   - that watering is a care log belonging to the rainy day, so plant care history stays the one record of when soil was watered. It moves the anchor and can set `recovering_since`, like any watering, and remembers the last-watered date it replaced;
-  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:176`) counts a person's own logs only. The community watering figure measures gaps between all waterings and keeps only those that end in a person's own, so rain neither shortens nor stretches it;
+  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:178`) counts a person's own logs only. The community watering figure measures gaps between all waterings and keeps only those that end in a person's own, so rain neither shortens nor stretches it;
   - the rainy day, its waterings and its bell note are saved together or not at all.
 
   **2. Today's forecast sets the hold.** If the chance of rain is 60% or more, each of those spaces is marked "rain expected" for that date (§8.6). The two steps are independent: if saving step 1 fails, step 2 still runs.
@@ -246,7 +246,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - Rain's care logs are left out of everything the feed builds from care logs: `water` rows, counts, plant activity, calendar events. Filtering to waterings shows only the person's own.
   - Rain counts in the summary's total and its own kind count, one per rainy day shown. A day that is not shown is not counted, and has no calendar event.
 - **Why:** Whole-account milestones are already hidden from a plant's view the same way (`api/app/models/journal_stream.rb:10`).
-- **Known fault, not made worse:** the feed pages on a timestamp (`journal_stream.rb:190`), so two rows with the same time can lose one at a page boundary. It exists today: a watering and a feed logged for one past day both land at noon (`care_log.rb:75`), as a rainy day does. Left for the journal doc.
+- **Known fault, not made worse:** the feed pages on a timestamp (`journal_stream.rb:194`), so two rows with the same time can lose one at a page boundary. It exists today: a watering and a feed logged for one past day both land at noon (`care_log.rb:87`), as a rainy day does. Left for the journal doc.
 
 ### 8.10 Room fit reuses the one fit rule
 
@@ -285,7 +285,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **Controllers have REST actions only** (`CrudControllerActions` cop): entries are create, update, destroy; room fit is the `show` of a species' suitability, a singular resource like the dashboard; undoing a rainy day is its `destroy`.
 - **Suitability's controller is not nested in a `Species` module.** The project nests with `scope module:` (`api/config/routes.rb:44`), but a module named `Species` in the API namespace would hide the `Species` model from every controller beside it. The route names its controller directly, which a singular resource needs anyway.
 - **Foreign keys are looked up, never assigned from the request.** `plant_id` is expected, then dropped, and the plant comes from the user's own plants (`ForeignKeyInParams` cop). A miss is a 404; a rule broken on the user's own record is a 422 with field errors.
-- **Fixed sets and thresholds are named once, on the model that owns them.** Home view is a string-backed enum with a labels constant, declared to validate like onboarding intent (`api/app/models/user.rb:117`), so a bad value is a 422, not an error; entry kind is a constant list with an inclusion check, like care type. The 60%, 5 mm, 5am and 3 days are constants.
+- **Fixed sets and thresholds are named once, on the model that owns them.** Home view is a string-backed enum with a labels constant, declared to validate like onboarding intent (`api/app/models/user.rb:119`), so a bad value is a 422, not an error; entry kind is a constant list with an inclusion check, like care type. The 60%, 5 mm, 5am and 3 days are constants.
 - **Validation messages are locale symbols** (`LocaleValidationMessage` cop).
 - **No new rate limit, cache or cache key.**
 - **Tests never reach the weather provider:** the rain job's client is swappable, as the weather controller's is. Fixtures gain a person with a saved location and an outdoor space; none exists today.
@@ -746,4 +746,5 @@ Raised by the last review pass and left for the ticket that builds each part to 
 | The hold after a space is reopened (§8.6) | The mark on a space is never cleared, so a space closed and reopened the same day is held again. Clear the mark when a space is closed to rain, or reword the limit. |
 | A plant added on a rainy day (§8.5) | "Existed that day" would water a plant at noon that was added at 18:00. Require it to have been created before the watering's time. |
 | `home_view` sent as null (§8.13, §9.7) | Onboarding intent's validation allows nil and this column does not. Declare it without `allow_nil`, so null is a 422. |
+| Where a rain note leads (§6.5, §9.2) | The doc sends every rain note to the Journal. The prototype opens the plant when the rain watered only one. The link comes from the server, so the rain job's ticket settles it. |
 | Rain note when reminders are switched off (§8.5) | Not creating it is half the rule. Its type also joins the care-reminder entry in `User::MUTED_NOTIFICATION_TYPES`, so existing rain notes are hidden and uncounted with the other care rows. |

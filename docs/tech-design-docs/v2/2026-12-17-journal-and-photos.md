@@ -29,7 +29,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 | Term | Meaning |
 | ---- | ------- |
-| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. |
+| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. Eight more can appear as a row but nothing writes them yet (§4.6): `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated`, `rain`. |
 | Logged vs scheduled | Logged: something happened (filled dot with a 1px rim in a darker shade of its colour, `DOT_EDGE`). Scheduled: care is due (hollow ring in that darker shade), or overdue (coral, pulsing). The fills are under 3:1 on the calendar grounds and the dot is the only thing that shows the kind, so the rim carries WCAG 1.4.11's 3:1; the legend swatches sit beside their labels and match the logged dot. |
 | Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
 
@@ -46,7 +46,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:** `/journal` shows every plant, with a desktop-only stats rail. Plant Detail embeds the same component scoped to that plant: no stats rail, no plant filter, and an Add photo button on its Photos tab. Month is the default view.
 - **Why:**
   - Sharing the component was a deliberate choice over a separate plant journal (TICKET-060, #66).
-  - "Most active plants" means nothing for one plant, and the streak is user-wide (TICKET-061; `Entries.tsx:76`).
+  - "Most active plants" means nothing for one plant, and the streak is user-wide (TICKET-061; `Entries.tsx:79`).
   - Month as default was your call when the timeline and calendar merged (TICKET-064 ticket).
   - Uploads happen per plant, because a photo belongs to one (`tests/pages/journal.spec.ts:115`).
 
@@ -56,12 +56,13 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - Week and Month ignore the date filter, because the visible window is the date range.
   - Photos ignores kinds.
   - The filter opens as a popover.
-- **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:48`).
+  - Only the first five kinds can be filtered by (`FILTER_KINDS`, `filter/config.ts`). A newer kind in the address is ignored.
+- **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:50`).
 
 ### 4.3 Calendar reading rules
 
 - **What:**
-  - **Dots per day show which kinds happened, not how many.** Logged beats scheduled for the same kind, and overdue beats scheduled. Achievement and acquisition share one milestone dot.
+  - **Dots per day show which kinds happened, not how many.** Logged beats scheduled for the same kind, and overdue beats scheduled. Achievement and acquisition share one milestone dot. Written entries and rainy days draw no dot, though opening the day lists them.
   - **The overdue trail:** a coral band runs from the missed day up to today, and today carries an "N overdue" badge.
   - **Clicking a day** opens that day's details in an anchored popover. It opens toward the viewport centre, and `Popover`'s portal mode then flips it to the other side of the day or shifts it inside an 8px margin once its size is known, re-measuring as the day's entries load, so a lower-row day in a short window keeps its header on screen.
   - **Week view** lists each day's entries and due care.
@@ -69,7 +70,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **Why:**
   - The calendar shows which kinds occurred, not counts.
   - The urgent state should surface.
-  - The mockup has no separate acquisition colour (`calendarGrid.ts:11`, `:47`, `:75`, `:121`).
+  - The mockup has no separate acquisition colour (`calendarGrid.ts:11`, `:49`, `:77`, `:123`).
   - Day details use exact local-day bounds, so they match the day the dots were bucketed into, whatever the server's timezone (`DayDetail.tsx:9`).
   - A bounded window must show every entry, like the calendar's dots (§5.3). One default page stopped at 30 and silently cut a busy week or day short. Showing loading until the last page lands stops a partial window reading as complete (`useJournalWindow.ts:4`, PR #126).
 
@@ -94,6 +95,17 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:57`).
   - The general rule is CLAUDE.md "Mutation cache pattern".
 
+### 4.6 Written entries and rainy days
+
+- **What:**
+  - Written entries and rainy days draw as plain rows (`Entry.tsx`) in List, Week and the day details. The stats rail counts them in its total and does not list them.
+  - A rainy day's row has "It didn't rain here". It opens a confirm that waits for the server, then the journal, plants, Today, notifications and profile refetch (`useUndoRainDay`). From the day popover, the popover closes first.
+  - Nothing sends these rows yet, and the undo endpoint does not exist yet (v3 server foundations §8.5, §9.2).
+- **Why:**
+  - The client rejects a journal kind it does not know, and one unknown row puts the whole Journal in its error state. So it learns every kind before the server can send one (v3 server foundations §6.1).
+  - The confirm belongs to `Entries`, not the row, because closing the popover removes the row that asked.
+- **Known limit:** after an undo in List or Week, keyboard focus returns to the page, because the button it came from is gone.
+
 ## 5. Decisions and justifications
 
 ### 5.1 One query object over four sources
@@ -112,14 +124,14 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - An acquisition is a date, so its time is midnight. A page whose cursor falls later that same day still includes it; only a cursor at exactly midnight has passed it.
 - **Why:**
   - A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
-  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:126`, PR #127).
+  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:129`, PR #127).
 
 ### 5.3 The calendar gets compact, unpaginated events
 
 - **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. The client buckets the events by local day.
 - **Why:**
-  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:55`).
-  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:55`).
+  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:58`).
+  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:58`).
 
 ### 5.4 Photos share one feed
 
@@ -166,7 +178,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 ### 7.1 `GET /api/v1/journal`
 
 - **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
-- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` (care), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
+- **Kinds nothing writes yet:** `kinds` and `kind_counts` also take `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated` and `rain`. Their counts are zero and filtering to one finds nothing (v3 server foundations §6.1). A name outside the list is dropped, so a filter of only unknown names returns everything.
 
 <details><summary>Example response</summary>
 
@@ -175,12 +188,13 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   "entries": [
     { "id": "water-512", "kind": "water", "occurred_at": "2026-12-16T08:12:03.418Z",
       "plant": { "id": 627, "nickname": "Monty", "species": { "id": 3, "common_name": "Snake Plant", "personality": "chill" } },
-      "notes": null }
+      "notes": null, "narration": "Unmoved." }
   ],
   "next_cursor": "2026-12-16T08:12:03.418Z",
   "summary": {
     "entry_count": 41, "plant_count": 4,
-    "kind_counts": { "water": 30, "feed": 6, "photo": 3, "achievement": 2, "acquisition": 0 },
+    "kind_counts": { "water": 30, "feed": 6, "photo": 3, "achievement": 2, "acquisition": 0,
+      "note": 0, "measurement": 0, "problem": 0, "repotted": 0, "cutting": 0, "pruned": 0, "treated": 0, "rain": 0 },
     "top_plants": [{ "id": 627, "nickname": "Monty", "image_url": null, "count": 14 }],
     "streak": { "days": 5 }
   }
@@ -217,6 +231,6 @@ and day details, and TICKET-089 (#127) made acquisitions appear by capturing `ac
 - ~~**Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.~~ Fixed in #168.
 - **Comment and code drift:**
   - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
-  - `calendarGrid.ts:138` describes features that now exist;
+  - `calendarGrid.ts:140` describes features that now exist;
   - two components keep their own copies of the kind emoji and dot maps.
 - **Not built yet:** weather on calendar days (TICKET-063, waiting on historical weather data); a Milestones tab; caption editing.

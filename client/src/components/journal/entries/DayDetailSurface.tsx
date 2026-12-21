@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { ScheduledCareItem } from '../../../types/journal'
+import type { RainJournalEntry, ScheduledCareItem } from '../../../types/journal'
 import type { CalendarCell } from '../../../utils/calendarGrid'
 import Popover, { type PopoverPlacement } from '../../ui/Popover'
 import DayDetail from '../calendar/DayDetail'
@@ -17,9 +17,17 @@ export type DayDetailSurfaceProps = {
   anchorRef: RefObject<HTMLElement | null>
   filters: CalendarFilters
   scheduled: ScheduledCareItem[]
+  onUndoRain: (entry: RainJournalEntry) => void
 }
 
-export default function DayDetailSurface({ selected, onClose, anchorRef, filters, scheduled }: DayDetailSurfaceProps) {
+export default function DayDetailSurface({
+  selected,
+  onClose,
+  anchorRef,
+  filters,
+  scheduled,
+  onUndoRain,
+}: DayDetailSurfaceProps) {
   const date = selected?.cell.date
   const dateLabel = date ? date.toLocaleDateString(undefined, LONG_DATE) : undefined
   const open = selected != null
@@ -33,12 +41,11 @@ export default function DayDetailSurface({ selected, onClose, anchorRef, filters
       portal
       placement={selected?.placement ?? 'bottom-left'}
       surface="panel"
-      autoFocus
       modal
       role="dialog"
       label={dateLabel}
     >
-      {selected && date && <DayDetail date={date} filters={filters} scheduled={scheduled} />}
+      {selected && date && <DayDetail date={date} filters={filters} scheduled={scheduled} onUndoRain={onUndoRain} />}
     </Popover>
   )
 }

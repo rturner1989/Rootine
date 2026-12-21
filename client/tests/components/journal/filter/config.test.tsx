@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   applyFilters,
   EMPTY_DRAFT,
-  JOURNAL_KINDS,
+  FILTER_KINDS,
   KIND_DOT,
   KIND_EMOJI,
   KIND_LABEL,
@@ -39,6 +39,11 @@ describe('readJournalFilters', () => {
   it('drops kinds that are not in the known vocabulary', () => {
     const params = new URLSearchParams('kinds=water,bogus,photo')
     expect(readJournalFilters(params).kinds).toEqual(['water', 'photo'])
+  })
+
+  it('drops kinds a row can have but the page has no filter for', () => {
+    expect(readJournalFilters(new URLSearchParams('kinds=rain')).kinds).toEqual([])
+    expect(readJournalFilters(new URLSearchParams('kinds=water,rain,note')).kinds).toEqual(['water'])
   })
 
   it('treats a missing date bound as null rather than undefined', () => {
@@ -104,7 +109,7 @@ describe('journal kind vocabulary', () => {
   })
 
   it('has an emoji, a label and a dot for every kind', () => {
-    for (const kind of JOURNAL_KINDS) {
+    for (const kind of FILTER_KINDS) {
       expect(KIND_EMOJI[kind]).toBeTruthy()
       expect(KIND_LABEL[kind]).toBeTruthy()
       expect(KIND_DOT[kind]).toMatch(/^bg-/)

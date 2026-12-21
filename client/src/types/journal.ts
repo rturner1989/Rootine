@@ -2,7 +2,21 @@ import { z } from 'zod'
 import { personalitySchema } from './species'
 
 // JournalStream::KINDS
-export const journalKindSchema = z.enum(['water', 'feed', 'photo', 'achievement', 'acquisition'])
+export const journalKindSchema = z.enum([
+  'water',
+  'feed',
+  'photo',
+  'achievement',
+  'acquisition',
+  'note',
+  'measurement',
+  'problem',
+  'repotted',
+  'cutting',
+  'pruned',
+  'treated',
+  'rain',
+])
 export type JournalKind = z.infer<typeof journalKindSchema>
 
 // JournalStream#plant_payload — a slim plant projection shared by every
@@ -24,7 +38,35 @@ const careJournalEntryBaseSchema = z.object({
   occurred_at: z.string(),
   plant: journalPlantSchema.nullable(),
   notes: z.string().nullable(),
+  narration: z.string().nullable(),
 })
+
+// plant is null for a note about the whole house.
+const writtenJournalEntrySchema = z.object({
+  kind: z.enum(['note', 'measurement', 'problem', 'repotted', 'cutting', 'pruned', 'treated']),
+  id: z.string(),
+  entry_id: z.number(),
+  occurred_at: z.string(),
+  plant: journalPlantSchema.nullable(),
+  body: z.string().nullable(),
+  height_cm: z.number().nullable(),
+  new_leaves: z.number().nullable(),
+  image_url: z.string().nullable(),
+  photo_id: z.number().nullable(),
+})
+
+// One row per rainy day, so its plants are a list and plant is always null.
+const rainJournalEntrySchema = z.object({
+  kind: z.literal('rain'),
+  id: z.string(),
+  rain_day_id: z.number(),
+  occurred_at: z.string(),
+  plant: z.null(),
+  plants: z.array(journalPlantSchema),
+  rainfall_mm: z.number(),
+})
+
+export type RainJournalEntry = z.infer<typeof rainJournalEntrySchema>
 
 // Entry shape varies by kind (notes for care, caption/image_url for photo,
 // label/emoji for achievement) — a discriminated union matches the real
@@ -54,6 +96,8 @@ export const journalEntrySchema = z.discriminatedUnion('kind', [
     emoji: z.string(),
     plant: journalPlantSchema.nullable(),
   }),
+  writtenJournalEntrySchema,
+  rainJournalEntrySchema,
 ])
 
 export type JournalEntry = z.infer<typeof journalEntrySchema>
@@ -105,6 +149,14 @@ export const journalCalendarSummarySchema = z.object({
     photo: z.number(),
     achievement: z.number(),
     acquisition: z.number(),
+    note: z.number(),
+    measurement: z.number(),
+    problem: z.number(),
+    repotted: z.number(),
+    cutting: z.number(),
+    pruned: z.number(),
+    treated: z.number(),
+    rain: z.number(),
   }),
   top_plants: z.array(journalCalendarTopPlantSchema),
   streak: z.object({ days: z.number() }),

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-112: Journal feed fields and rainy days</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-112</div><h1>Journal feed fields and rainy days</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The journal feed starts sending the fields the v3 journal needs: the narrator's line on care rows, and a count for each of the eight kinds still to come. Care logs say who did the watering, a person or the rain, and there is a table for the rainy days that answer is read from.</p>
+<p>Nothing can create a rainy day or a new kind of entry yet, so every new count is zero and every log says "user". Nobody sees a difference.</p>
+<p>In one sentence: <strong>send the new fields while they are still empty, so the client can learn them before they hold anything.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step current"><span class="num">112</span>Feed fields</div><div class="plan-step "><span class="num">4</span>Client learns new kinds</div><div class="plan-step "><span class="num">5</span>Rain job + undo</div><div class="plan-step "><span class="num">6</span>The hold</div><div class="plan-step "><span class="num">7</span>Journal entries</div><div class="plan-step "><span class="num">8</span>Growth milestones</div></div>
+<p><strong>What came before:</strong> TICKET-110 (PR #194) added <code>narration</code> to care logs. TICKET-111 (PR #195) added "Open to rain" to spaces. This branch is stacked on it.</p>
+<p><strong>What this unlocks:</strong> layer 4 teaches the client to draw the new kinds. Layer 5, the rain job, then writes the first rainy days into the table made here.</p>
+<p><strong>Why it is its own step:</strong> two release rules pull opposite ways (§6.1). A new <em>field</em> needs the server first, because the client requires it. A new <em>kind</em> needs the client first, because the client refuses a kind it does not know and the Journal would show its error state. So fields go out now, and kinds follow once the client is ready.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">migration</span><span class="name">api/db/migrate/…</span><div class="role">Creates <code>rain_days</code> and adds <code>care_logs.rain_day_id</code>, with the indexes in §10. Additive; nothing to backfill.</div></div>
+<div class="artifact"><span class="kind component">model</span><span class="name">api/app/models/rain_day.rb</span><div class="role">One rainy day for one person: the date, the millimetres, the moment it is shown at, and whether it was dismissed. It owns the waterings that rain did.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/care_log.rb</span><div class="role">May belong to a rainy day. Ships <code>source</code> (<code>user</code> or <code>rain</code>) and <code>rainfall_mm</code>, both read from that link and never stored twice.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/journal_stream.rb</span><div class="role">Knows the eight new kind names. Counts each as zero, adds <code>narration</code> to water and feed rows, and returns nothing when asked for a kind that has no entries yet.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb</span><div class="role">Has rainy days, removed with the account.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/controllers/api/v1/plants/care_logs_controller.rb</span><div class="role">Loads each log’s rainy day along with it, so a long history does not run one query per row.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/{journal,careLog}.ts</span><div class="role">The new fields join the response schemas. Nothing reads them yet.</div></div>
+</div>
+<div class="shape">User ── rain_days ── care_logs ── plant
+          (one per     (one per plant
+           date)        it watered)
+
+care log   rain_day_id empty  →  source "user"   rainfall_mm null
+           rain_day_id set    →  source "rain"   rainfall_mm 6.8</div>
+<p><strong>Placeholder note:</strong> the zero counts are placeholders. Layers 5 and 7 each replace their own with a real count. Don't build queries for tables or rows that do not exist yet.</p></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Water and feed rows in <code>GET /journal</code> carry <code>narration</code>: the text, or null.</li>
+<li><code>summary.kind_counts</code>, in the journal and the calendar, has thirteen keys: today's five with their real counts, and <code>note</code>, <code>measurement</code>, <code>problem</code>, <code>repotted</code>, <code>cutting</code>, <code>pruned</code>, <code>treated</code> and <code>rain</code> at zero (§9.4). <code>entry_count</code> is unchanged.</li>
+<li>Both endpoints accept the eight names in <code>kinds</code>. Asking only for new kinds returns no entries and no events. Asking for a new kind together with an old one returns the old one's.</li>
+<li>No response contains a row or calendar event of a new kind.</li>
+<li>Every care log carries <code>source</code> and <code>rainfall_mm</code>. A person's log says <code>user</code> and null. A log linked to a rainy day says <code>rain</code> and the millimetres, as a number, never a string.</li>
+<li><code>source</code>, <code>rainfall_mm</code> and the rainy day cannot be set through the API. A request that sends them creates an ordinary log.</li>
+<li>One rainy day per person per date, and one watering per plant per rainy day. The database enforces both (§10).</li>
+<li>Deleting an account removes its rainy days. Deleting a plant or a space that rain watered works, and leaves the rainy day.</li>
+<li><strong>Access:</strong> unchanged. Logs are reached through the signed-in user's plant; anyone else's is a 404.</li>
+<li><strong>Cache:</strong> no new query key and no change to what refetches.</li>
+<li><strong>States:</strong> no screen changes, so there are no new loading, error or empty states.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A water row and a feed row each carry their log’s narration, and null when there is none. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>kind_counts</code> has exactly thirteen keys in both endpoints, the eight new ones zero, and <code>entry_count</code> still equals their sum. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>kinds=note</code> returns no entries and no events. Today it returns everything (113 of 113 for one development account). <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>kinds=water,note</code> returns the waterings. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A person’s log says <code>user</code> and null; a log linked to a rainy day says <code>rain</code> and <code>6.8</code> as a JSON number. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Posting <code>source</code>, <code>rainfall_mm</code> or <code>rain_day_id</code> has no effect. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A second rainy day for the same person and date is refused, by the model and by the database. The same date for another person is allowed. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A second watering of the same plant for the same rainy day is refused by the database. Two ordinary logs for one plant are still allowed. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An account, a space and a plant with rain waterings can each be deleted. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Listing care logs runs the same number of queries however many rain waterings there are. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In development after the migration, every existing care log says <code>user</code>, and one account’s journal total is the same as before. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The Journal (list, week, month) and a plant’s care history load and look as they did, with no console errors. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §6.1 (release order), §8.9 (the feed), §9.2 (care logs), §9.4 (journal), §10 (schema).</p>
+<blockquote>The server adds the feed's new fields (narration, the new summary counts, all zero) and the care log's source and rainfall_mm, with the rain_days table and care_logs.rain_day_id they are read from, while nothing can yet create a new kind. (§6.1)</blockquote>
+<p><strong>No visual decisions:</strong> nothing on screen changes, so the prototype is untouched and the PR needs no screenshots.</p>
+<p><strong>In scope:</strong> empty fields, the table and the link. <strong>Not in this ticket:</strong></p>
+<ul>
+<li>Drawing any new kind, "Watered by rain" in plant history, the bell note: layer 4.</li>
+<li>Writing rainy days, their <code>rain</code> rows in the feed, keeping rain out of the <code>water</code> rows and counts, undo, <code>previous_last_watered_at</code>, <code>rain_checked_on</code>: layer 5.</li>
+<li>Written entries and their counts: layer 7.</li>
+</ul>
+<p>No plan document: the ticket is small enough to build from. The two React sections are left out because the client change is response schemas only.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/*_create_rain_days.rb <span class="action">create</span></li>
+<li>api/app/models/rain_day.rb <span class="action">create</span></li>
+<li>api/app/models/{care_log,journal_stream,user}.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/plants/care_logs_controller.rb <span class="action">extend</span></li>
+<li>client/src/types/{journal,careLog}.ts <span class="action">extend</span></li>
+<li>api/test/, client/tests/ and the captured journal and care log payloads <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-12-17-journal-and-photos.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-11-12-plant-care-scheduling.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>An unknown kind currently means "no filter".</strong> <code>JournalStream</code> drops names it does not know, and an empty list is then treated as none given. Adding the eight names fixes them. A made-up name still returns everything, as today; that is left alone.</li>
+<li><strong>A decimal turns into a string in JSON.</strong> Rails sends 6.8 as <code>"6.8"</code> unless it is converted, and the client expects a number.</li>
+<li><strong>Order matters when an account is deleted.</strong> Waterings point at the rainy day, so spaces, and the plants and logs in them, have to go first (§10).</li>
+<li><strong>The per-plant unique index covers linked logs only.</strong> Ordinary logs have no rainy day and must stay unlimited.</li>
+<li><strong>A rain log made in a test still runs the care log hooks:</strong> it counts towards the streak and care count. Skipping them for rain is layer 5's work.</li>
+<li><strong>Migrating on the development database shuffles <code>schema.rb</code>.</strong> Keep only this ticket's lines. The running API also needs to reload before it sees new columns: touch the model.</li>
+<li><strong>Release order:</strong> the server goes out before the client (§6.1).</li>
+<li><strong>§11</strong> has no note for this layer.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/browser-check</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. <code>/accessibility</code> and <code>/react-best-practices</code> do not apply: no component or hook changes. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-111-open-to-rain</code>.</p></section>
+</div>
+</body>
+</html>

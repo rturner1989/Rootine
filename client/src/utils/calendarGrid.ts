@@ -22,7 +22,9 @@ export type DotKind = (typeof DOT_KINDS)[number]
 // members — kept as a runtime array here for the .includes() check below.
 export const CARE_KINDS: readonly ScheduledCareKind[] = ['water', 'feed']
 
-const DOT_KIND_BY_EVENT_KIND: Record<JournalKind, DotKind> = {
+// Kinds missing here (written entries, rain) have no dot in the legend, so
+// they draw none.
+const DOT_KIND_BY_EVENT_KIND: Partial<Record<JournalKind, DotKind>> = {
   water: 'water',
   feed: 'feed',
   photo: 'photo',

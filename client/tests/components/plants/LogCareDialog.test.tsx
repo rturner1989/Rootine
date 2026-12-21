@@ -104,6 +104,8 @@ function mockFetch(url: string, init?: RequestInit) {
       performed_at: '2026-05-01T09:00:00Z',
       created_at: '2026-05-01T00:00:00Z',
       narration: null,
+      source: 'user',
+      rainfall_mm: null,
       ...postedBody.care_log,
     })
   }

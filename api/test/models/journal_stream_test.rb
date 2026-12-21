@@ -206,6 +206,40 @@ class JournalStreamTest < ActiveSupport::TestCase
     assert_equal 0, counts[:achievement]
   end
 
+  test 'summary kind_counts has a key per kind, zero for the ones nothing writes yet' do
+    summary = stream.summary
+    counts = summary[:kind_counts]
+
+    assert_equal JournalStream::KINDS, counts.keys.map(&:to_s)
+    assert_equal 13, counts.size
+    assert_equal [0], counts.values_at(:note, :measurement, :problem, :repotted, :cutting, :pruned, :treated, :rain).uniq
+    assert_equal summary[:entry_count], counts.values.sum
+    assert_operator counts[:water], :>, 0
+  end
+
+  test 'filtering to a kind nothing writes yet finds nothing, not everything' do
+    JournalStream::UNWRITTEN_KINDS.each do |kind|
+      filtered = stream(kinds: [kind])
+
+      assert_empty filtered.entries, kind
+      assert_empty filtered.calendar_events, kind
+      assert_equal 0, filtered.summary[:entry_count], kind
+    end
+  end
+
+  test 'filtering to an unwritten kind and a written one returns the written one' do
+    assert_equal ['water'], stream(kinds: %w[water note]).entries.pluck(:kind).uniq
+  end
+
+  test 'care rows carry their narration, or nil' do
+    @spike.care_logs.create!(care_type: 'watering', performed_at: 1.day.ago, narration: 'Unmoved.')
+    @spike.care_logs.create!(care_type: 'feeding', performed_at: 2.days.ago)
+
+    entries = stream(plant_ids: [@spike.id], kinds: %w[water feed]).entries
+
+    assert_equal([['water', 'Unmoved.'], ['feed', nil]], entries.map { |entry| entry.values_at(:kind, :narration) })
+  end
+
   test 'summary top_plants ranks plants by entry count, highest first' do
     create_photo(plant: @sir, taken_at: 1.day.ago)
     create_photo(plant: @sir, taken_at: 2.days.ago)

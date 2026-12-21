@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import StatsRail from '../../../src/components/journal/StatsRail'
 import type { JournalCalendarSummary } from '../../../src/types/journal'
+import { EMPTY_KIND_COUNTS } from '../../helpers/journal'
 
 const SUMMARY = {
   entry_count: 6,
@@ -37,5 +38,24 @@ describe('StatsRail', () => {
 
     expect(screen.getByText('6')).toBeInTheDocument()
     expect(screen.getByText('Fern')).toBeInTheDocument()
+  })
+
+  it('counts new kinds in the total without listing them', () => {
+    render(
+      <MemoryRouter>
+        <StatsRail
+          summary={{
+            entry_count: 7,
+            plant_count: 0,
+            kind_counts: { ...EMPTY_KIND_COUNTS, water: 2, rain: 4, note: 1 },
+            top_plants: [],
+            streak: { days: 0 },
+          }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('7')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Water2'])
   })
 })
