@@ -156,15 +156,16 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   | `struggling` | water is overdue |
   | `thirsty` | water is due today |
   | `recovering` | it was watered late within the last 3 days, counting the day of watering |
-  | `watchful` | water is due within 2 days, or feed is due today or overdue |
+  | `watchful` | water is due soon (below), or feed is due today or overdue |
   | `thriving` | anything else, including a plant with no schedule |
 
-- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". The thresholds reuse the existing statuses, so health never disagrees with the due dates beside it.
+  - **"Due soon" scales with the plant.** It is the last quarter of the plant's watering schedule, rounded down, and never more than 2 days: 2 days on a 14-day plant, 1 day on a 5 or 7-day plant, none at all on a 3-day plant, which goes from `thriving` to `thirsty`.
+- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". A fixed 2 days, which the existing `due_soon` status uses (`api/app/models/plant.rb:41`), would leave a well-watered plant on a 2-day schedule never `thriving`; the shortest schedule the catalogue can produce is 2 days. The existing status is unchanged.
 
 ### 8.2 Recovering means it was rescued
 
 - **What:** A new `recovering_since` on the plant is set to the watering's time when a watering, by a person or by rain, moves the water anchor and its day is at least one day after the plant was due. It is never cleared; it ages out after 3 days. Watering on the due day does not set it, and neither does editing a plant's last-watered date.
-- **Why:** A watering overwrites the anchor, so afterwards nothing can tell the plant had been waiting. On-time watering must not count: with the two-day `watchful` window, a plant on a 5-day schedule always watered on its due day would never read `thriving`.
+- **Why:** A watering overwrites the anchor, so afterwards nothing can tell the plant had been waiting. On-time watering must not count, or a plant on a short schedule that is always watered on its due day would rarely read `thriving`.
 
 ### 8.3 The server says what a plant needs today
 
@@ -237,13 +238,13 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - A replacement makes a new photo and deletes the old one.
   - Deleting the entry deletes the photo. Deleting the photo leaves the entry.
   - Whole-house notes cannot carry a photo.
-- **Why:** Photos stay one table with one feed, so the Photos tab needs no change. A plant photo must belong to a plant.
+- **Why:** Photos stay one table with one feed. A plant photo must belong to a plant.
 
 ### 8.9 The feed gains eight kinds
 
 - **What:** `GET /journal` and the calendar accept and return `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated` and `rain`. A whole-house note is hidden when the feed is filtered to plants.
   - **Rain is one row per rainy day**, read from the rainy-day record: its millimetres and the plants it watered that still exist. Filtered to plants, it lists only those. A day with no plants left to list is not shown.
-  - Rain's care logs are left out of everything the feed builds from care logs: the `water` rows, the counts, the plant activity and the calendar's events. Filtering to waterings shows only the person's own.
+  - Rain's care logs are left out of everything the feed builds from care logs: `water` rows, counts, plant activity, calendar events. Filtering to waterings shows only the person's own.
   - Rain counts in the summary's total and its own kind count, one per rainy day shown. A day that is not shown is not counted, and has no calendar event.
 - **Why:** Whole-account milestones are already hidden from a plant's view the same way (`api/app/models/journal_stream.rb:10`).
 - **Known fault, not made worse:** the feed pages on a timestamp (`journal_stream.rb:190`), so two rows with the same time can lose one at a page boundary. It exists today: a watering and a feed logged for one past day both land at noon (`care_log.rb:71`), as a rainy day does. Left for the journal doc.
