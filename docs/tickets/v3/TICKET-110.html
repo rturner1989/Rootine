@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-110: Plant health state, care due and care log narration</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-110</div><h1>Plant health state, care due and care log narration</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The server gives every plant one health state and says which care it needs today, so the v3 screens never work out either. It also remembers when a neglected plant was last rescued, and a care log can hold the narrator's line apart from what the person typed.</p>
+<p>In one sentence: <strong>ask the server how a plant is doing and what it needs today, and get one answer to each.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<p>Step 1 of the v3 build, "server foundations", is a stack of eight pull requests plus two side branches. This is the first.</p>
+<div class="plan-strip"><div class="plan-step current"><span class="num">110</span>Health state, care due</div><div class="plan-step "><span class="num">2</span>Open to rain</div><div class="plan-step "><span class="num">3</span>Feed fields</div><div class="plan-step "><span class="num">4</span>Client learns new kinds</div><div class="plan-step "><span class="num">5</span>Rain job + undo</div><div class="plan-step "><span class="num">6</span>The hold</div><div class="plan-step "><span class="num">7</span>Journal entries</div><div class="plan-step "><span class="num">8</span>Growth milestones</div></div>
+<p><strong>What came before:</strong> the design was agreed on the <code>docs/v3-server-foundations</code> branch (PR #193), which this branch is stacked on. TICKET-081 settled the calendar-day due dates this ticket reads.</p>
+<p><strong>What this unlocks:</strong> the rain job sets <code>recovering_since</code> through the same path as a logged watering, the hold subtracts water from <code>care_due</code>, and the journal feed ships <code>narration</code>. Later, every v3 screen draws a plant from <code>health_state</code>.</p>
+<p><strong>Side branches, off the layer they depend on:</strong> species suitability, and the two view preferences.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">migration</span><span class="name">api/db/migrate/…</span><div class="role">Two nullable columns: <code>plants.recovering_since</code> and <code>care_logs.narration</code>. No backfill: nothing is recovering on the day it ships, and existing logs have no narration.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/plant.rb</span><div class="role">Owns the health rules and the "needs today" list, beside the statuses they are built from. Both ship in <code>as_json</code>, so every response that carries a plant gets them.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/care_log.rb</span><div class="role">When a watering moves the plant&#39;s last-watered date, notes whether the plant had been waiting. Also holds and returns the narration.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/controllers/api/v1/plants/care_logs_controller.rb</span><div class="role">Accepts <code>narration</code> on create. Nothing else new is accepted.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/plant.ts, careLog.ts</span><div class="role">The client&#39;s response schemas learn the new fields. No screen reads them yet.</div></div>
+</div>
+<div class="shape">health_state: first match wins
+
+  water overdue ............................ struggling
+  water due today .......................... thirsty
+  rescued within the last 3 days ........... recovering
+  water due soon, or feed due / overdue .... watchful
+  anything else, no schedule included ...... thriving
+
+"due soon" = last quarter of the schedule, rounded down, at most 2 days
+  1 to 3-day plant  0 days    4 to 7-day plant  1 day    8 days and up  2 days</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Every response that carries a plant includes <code>health_state</code>, never null, following the table above (§8.1).</li>
+<li>Water decides whether a plant is in trouble. A plant that is only behind on feed is <code>watchful</code>, never <code>thirsty</code> or <code>struggling</code>.</li>
+<li>Every response that carries a plant includes <code>care_due</code>: <code>water</code>, <code>feed</code>, both or neither, each listed when it is due today or overdue (§8.3).</li>
+<li>A watering that moves the last-watered date, on a day after the plant was due, marks the plant as rescued at the watering's time. It counts as recovering for 3 days, including the day of the watering (§8.2).</li>
+<li>Watering on the due day, feeding, a backdated watering older than the last one, and editing the last-watered date never mark a rescue.</li>
+<li>A care log can carry a <code>narration</code> of up to 255 characters, returned on create and in the list. <code>notes</code> keeps only the person's own words.</li>
+<li>The existing <code>water_status</code> and <code>feed_status</code> values and thresholds do not change.</li>
+<li><strong>Access:</strong> unchanged. Plants and logs are found through the signed-in user; anyone else's is a 404.</li>
+<li><strong>Screens:</strong> nothing a person sees changes, so the design source needs no update.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Each of the five states is returned for a plant that meets its rule, and an earlier rule beats a later one: a rescued plant that is due again today reads <code>thirsty</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with feed overdue and water healthy reads <code>watchful</code>, with <code>care_due</code> of <code>["feed"]</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The "due soon" window is 0 days on 1, 2 and 3-day schedules, 1 day on 5 and 7-day schedules, and 2 days on 14 and 30-day schedules. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with no schedule reads <code>thriving</code> with an empty <code>care_due</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Watering one day late marks a rescue; watering on the due day does not. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant rescued today is <code>recovering</code> today and for the next two days, and not on the day after that. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A feeding, an older backdated watering and an edit of the last-watered date each leave <code>recovering_since</code> alone. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The day a watering counts for is the person&#39;s day, not the UTC day. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>narration</code> is saved and returned apart from <code>notes</code>; 256 characters is a 422 with an error under <code>narration</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Plant list, plant detail, plant create and update, and the dashboard all carry the two new fields. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>On development data, every plant&#39;s state agrees with its water and feed statuses. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Today, House, Plant detail and the Log care dialog load and work as before, with no response-shape error in the console. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a></p>
+<p>Settled there: §8.1 to §8.3 (rules), §9.1 (API), §10 (columns), §8.13 (conventions).</p>
+<blockquote>Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". (§8.1)</blockquote>
+<blockquote>A watering overwrites the anchor, so afterwards nothing can tell the plant had been waiting. (§8.2)</blockquote>
+<p><strong>In §9.1 but not in this ticket:</strong> <code>left_to_rain</code> ships with the hold (layer 6), which writes the date it is worked out from; <code>open_to_rain</code> with layer 2; <code>source</code> and <code>rainfall_mm</code> with the feed fields (layer 3).</p>
+<p>No implementation plan: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/*_add_health_and_narration_columns.rb <span class="action">create</span></li>
+<li>api/app/models/plant.rb <span class="action">extend</span></li>
+<li>api/app/models/care_log.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/plants/care_logs_controller.rb <span class="action">extend</span></li>
+<li>api/test/models/{plant,care_log}_test.rb <span class="action">extend</span></li>
+<li>api/test/controllers/api/v1/{plants,dashboard,plants/care_logs}_controller_test.rb <span class="action">extend</span></li>
+<li>client/src/types/{plant,careLog}.ts <span class="action">extend</span></li>
+<li>client/tests/fixtures/api/{plants-index,dashboard,care-logs-index}.json <span class="action">extend</span></li>
+<li>client/tests/types/{plant,careLog}.test.ts <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-11-12-plant-care-scheduling.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-11-12-plants.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The doc was corrected while writing this ticket.</strong> It said the shortest schedule the catalogue can produce is 2 days. A Perenual watering range of "1-2" days gives 1 (<code>perenual_client.rb:96</code>). The rule needs no change: a 1-day plant goes from <code>thriving</code> to <code>thirsty</code>.</li>
+<li><strong>Work out the rescue before the date moves.</strong> Once the last-watered date is overwritten, the due date it was late against is gone.</li>
+<li><strong>Leave the three client copies of "mood" alone</strong> (<code>plants/Row.tsx</code>, <code>plants/CareRingsRow.tsx</code>, <code>today/PlantsRow.tsx</code>). They go when each screen is rebuilt; see <code>carried-forward.md</code>.</li>
+<li><strong>Release order:</strong> the new fields are required in the client schemas, so the server goes out first (§6.1).</li>
+<li><strong>Conventions that apply (§8.13):</strong> rules live on models; thresholds are named constants; narration is third person, never the plant speaking; client schemas are parsed, never transformed.</li>
+<li><strong>§11:</strong> none of its notes belongs to this ticket.</li>
+<li><strong>Not planned:</strong> growth or problem reports changing health state (<code>carried-forward.md</code>).</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/browser-check</code> for the screens in use, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. <code>/accessibility</code> and <code>/react-best-practices</code> have nothing to review: no component or hook changes. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>docs/v3-server-foundations</code>.</p></section>
+</div>
+</body>
+</html>

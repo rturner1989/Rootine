@@ -41,6 +41,13 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[total_plants total_spaces], json['stats'].keys.sort
   end
 
+  test 'its plant lists carry health_state and care_due' do
+    get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
+
+    wilty = response.parsed_body['plants_needing_water'].find { |plant| plant['nickname'] == 'Wilty' }
+    assert_equal ['struggling', %w[water feed]], wilty.values_at('health_state', 'care_due')
+  end
+
   test 'returns overdue plants in plants_needing_water' do
     get api_v1_dashboard_path, headers: auth_headers(@user), as: :json
 

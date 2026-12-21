@@ -10,6 +10,7 @@
 #  last_watered_at          :datetime
 #  nickname                 :string           not null
 #  notes                    :text
+#  recovering_since         :datetime
 #  created_at               :datetime         not null
 #  updated_at               :datetime         not null
 #  space_id                 :bigint           not null

@@ -1,7 +1,7 @@
 # Plant care scheduling
 
 **Author:** Rob · **Date:** 2026-11-12 · **Status:** As-built
-**Built in:** MVP plan 2026-04-03 (`ScheduleCalculator` task, since folded into `Plant`), TICKET-045 (#46), TICKET-048 (#57), TICKET-049 (#59), TICKET-062 (#68), notification lifecycle (#105), TICKET-081 (#123), TICKET-085 (#119)
+**Built in:** MVP plan 2026-04-03 (`ScheduleCalculator` task, since folded into `Plant`), TICKET-045 (#46), TICKET-048 (#57), TICKET-049 (#59), TICKET-062 (#68), notification lifecycle (#105), TICKET-081 (#123), TICKET-085 (#119), TICKET-110 (health state)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 5, 7 and 9.
@@ -30,13 +30,14 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 | Anchor | `plants.last_watered_at` / `last_fed_at`: the last care, from which the next due date counts. |
 | Base frequency | `species.watering_frequency_days` (required, > 0) and `feeding_frequency_days` (nullable). |
 | Status | `water_status` / `feed_status`: `overdue`, `due_today`, `due_soon`, `healthy`, or `unknown` when there's no anchor or interval. |
+| Health state | `health_state`: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering`. One value per plant, never null (§5.9). |
 
 ## 3. What exists
 
-- **Calculation:** `Plant#calculate_schedule`, a `before_save` (`api/app/models/plant.rb:309`). §5.1–5.3
+- **Calculation:** `Plant#calculate_schedule`, a `before_save` (`api/app/models/plant.rb:377`). §5.1–5.3
 - **Modifiers:** `Space::LIGHT_MODIFIERS`, `TEMPERATURE_MODIFIERS`, `HUMIDITY_MODIFIERS` (`api/app/models/space.rb:48`). Validation reads their `.keys`. §5.1
-- **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:83–139`). §5.5
-- **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:70`), plus anchors editable directly on the plant. §5.4
+- **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:86–159`). §5.5
+- **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:85`), plus anchors editable directly on the plant. §5.4
 - **Readers:** `GET /dashboard` (Today rituals and week dots), `GET /journal/calendar` via `CareSchedule` (`api/app/models/care_schedule.rb`), and `NotificationsSweeperJob`. §6, §7
 - **Client:** reads the fields above; `client/src/utils/careStatus.ts` formats `days_until_*` only. §4
 
@@ -73,20 +74,20 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 5.3 Stored, and recalculated when inputs change
 
-- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:246`). A change to a space's environment re-saves every plant in it (`space.rb:101`, `Plant#recalculate_schedule!`).
-- **Why:** Storing rather than computing on read: reason not recorded. The space callback exists because `should_recalculate?` only watches the plant's own columns (`plant.rb:246`, TICKET-045 #46).
+- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:313`). A change to a space's environment re-saves every plant in it (`space.rb:101`, `Plant#recalculate_schedule!`).
+- **Why:** Storing rather than computing on read: reason not recorded. The space callback exists because `should_recalculate?` only watches the plant's own columns (`plant.rb:313`, TICKET-045 #46).
 - The space re-save runs in `after_update`, inside the space's transaction: one plant that fails to save rolls back the environment change. The anchor bounds only run when an anchor changes (§5.4), so a long-neglected plant no longer trips this.
 
 ### 5.4 Anchored on last care; no adaptive interval
 
-- **What:** Each `CareLog` moves the matching anchor forward to its `performed_at`. A log older than the current anchor is recorded, and shows in the journal, but leaves the anchor alone (`care_log.rb:70`). Edit Plant can also set the anchors directly, backwards included. A new plant with no water date is anchored on creation time (`plant.rb:258`).
+- **What:** Each `CareLog` moves the matching anchor forward to its `performed_at`. A log older than the current anchor is recorded, and shows in the journal, but leaves the anchor alone (`care_log.rb:85`). Edit Plant can also set the anchors directly, backwards included. A new plant with no water date is anchored on creation time (`plant.rb:325`).
 - **Why:** Re-anchoring on every log is simple and corrects itself as soon as care is logged. Forward-only, so backfilling an older watering into the journal can't pull the schedule back; Edit Plant moving it backwards is the user correcting the record (decided 2026-11-12, PR #123). An interval that slides toward the user's actual habits is deliberately Phase 2 (decided 2026-05-08).
-- **Anchor bounds:** an anchor must be in the past and no more than `Plant::ANCHOR_LOOKBACK` (12 months) ago (`plant.rb:57`). This clamps absurd input from the date pickers (commit `52f43c0`). The bounds run only when that anchor changes: they guard input, not age, so a plant left unwatered for a year can still be renamed or rescheduled by its space (PR #123). `CareLog` validates `performed_at` against the same bounds (`care_log.rb:40`).
+- **Anchor bounds:** an anchor must be in the past and no more than `Plant::ANCHOR_LOOKBACK` (12 months) ago (`plant.rb:61`). This clamps absurd input from the date pickers (commit `52f43c0`). The bounds run only when that anchor changes: they guard input, not age, so a plant left unwatered for a year can still be renamed or rescheduled by its space (PR #123). `CareLog` validates `performed_at` against the same bounds (`care_log.rb:42`).
 
 ### 5.5 Status thresholds
 
 - **What:** `due_soon` is up to 2 days out for water and 3 for feed. Below zero is `overdue`; zero is `due_today`.
-- **One clock:** `days_until_*` counts calendar days, `next_*_on - Date.current` (`plant.rb:117`). Card status, Today's rituals, the week dots, the calendar and the sweeper all agree: a plant on a 1-day interval watered at 23:00 is due today at 08:00 everywhere. It used to count elapsed 24-hour periods and disagreed with the rituals (decided 2026-11-12, PR #123).
+- **One clock:** `days_until_*` counts calendar days, `next_*_on - Date.current` (`plant.rb:137`). Card status, Today's rituals, the week dots, the calendar and the sweeper all agree: a plant on a 1-day interval watered at 23:00 is due today at 08:00 everywhere. It used to count elapsed 24-hour periods and disagreed with the rituals (decided 2026-11-12, PR #123).
 - **Why:** Starting heuristics, tuned like the modifiers (confirmed 2026-11-12).
 
 ### 5.6 The server owns the numbers
@@ -101,8 +102,14 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 5.8 Overdue on the calendar
 
-- **What:** The journal calendar projects upcoming care forward at its interval. An overdue task appears once, on today, carrying `overdue_since`, and does not recur (`plant.rb:224`).
+- **What:** The journal calendar projects upcoming care forward at its interval. An overdue task appears once, on today, carrying `overdue_since`, and does not recur (`plant.rb:291`).
 - **Why:** The next date can't be known until care is logged. Overdue care is outstanding now, so today collects it, the same way Today's rituals do (TICKET-062, #68).
+
+### 5.9 One health state, and what is due today
+
+- **What:** `Plant#health_state` gives the first that matches: `struggling` (water overdue), `thirsty` (water due today), `recovering` (rescued within the last 3 days), `watchful` (water due within the last quarter of the schedule, 2 days at most, or feed due today or overdue), else `thriving`. `Plant#care_due` lists `water` and `feed` when each is due today or overdue.
+- **Rescued:** a watering logged on a day after the plant was due sets `plants.recovering_since` to its `performed_at`, in the same save that moves the anchor. Watering on the due day, feeding, an older backdated log and Edit Plant never set it. It is never cleared; it ages out.
+- **Why:** The v3 screens need one answer the client does not derive. The reasoning is in the v3 server foundations doc, §8.1 to §8.3. No current screen reads either field.
 
 ## 6. Impact on other areas
 
@@ -115,7 +122,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 **Background behaviour**
 
-- **Care-due notifications:** `NotificationsSweeperJob` runs at 07:00 UTC and notifies on `overdue` / `due_today`. Changing an anchor resolves the notification when the status is no longer due (`plant.rb:270`, #105). "Due today" is approximate for distant time zones (`api/config/schedule.yml`).
+- **Care-due notifications:** `NotificationsSweeperJob` runs at 07:00 UTC and notifies on `overdue` / `due_today`. Changing an anchor resolves the notification when the status is no longer due (`plant.rb:338`, #105). "Due today" is approximate for distant time zones (`api/config/schedule.yml`).
 - **Streaks and achievements:** every `CareLog` bumps the user's care streak and queues `CheckAchievementsJob`.
 
 **Existing data**
@@ -129,7 +136,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 #### `GET /api/v1/plants`, `GET /api/v1/plants/:id`: relied on
 
 - **Access:** the current user's plants, through `current_user`.
-- **Response:** schedule fields on each plant. `*_status` is a symbol serialised as a string. `days_until_*`, `calculated_*_days` and `last_*_at` are `null` when there's no species, no anchor, or no feeding cycle.
+- **Response:** schedule fields on each plant. `*_status` is a symbol serialised as a string. `days_until_*`, `calculated_*_days` and `last_*_at` are `null` when there's no species, no anchor, or no feeding cycle. `health_state` is never null and `care_due` is always an array (§5.9).
 
 <details><summary>Example response (schedule fields only)</summary>
 
@@ -142,6 +149,8 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
   "calculated_feeding_days": 34,
   "water_status": "due_soon",
   "feed_status": "healthy",
+  "health_state": "watchful",
+  "care_due": [],
   "days_until_water": 2,
   "days_until_feed": 19,
   "last_watered_at": "2026-11-06T08:12:00.000Z",
@@ -162,9 +171,9 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 #### `POST /api/v1/plants/:plant_id/care_logs`: relied on
 
 - **Access:** a plant of the current user (`PlantScopedController`).
-- **Request:** `care_log: { care_type: "watering" | "feeding", performed_on?, notes? }`. `performed_on` is a `YYYY-MM-DD` day in the user's zone: today stamps now, an earlier day stamps noon. Omitted, the log is stamped now. A `performed_at` in the request is ignored, so no client clock sets the time.
-- **Response:** 201 with the log. The plant's anchor moves forward to `performed_at`, never back (§5.4).
-- **Errors:** 422 for a missing or unknown `care_type`, 422 `errors.performed_at` for a day in the future or more than 12 months ago (messages in `en.yml`), and 422 `errors.performed_on` for a value that isn't a date.
+- **Request:** `care_log: { care_type: "watering" | "feeding", performed_on?, notes?, narration? }`. `narration` is the narrator's line for the action, up to 255 characters, kept apart from the person's own `notes`; no current screen sends it. `performed_on` is a `YYYY-MM-DD` day in the user's zone: today stamps now, an earlier day stamps noon. Omitted, the log is stamped now. A `performed_at` in the request is ignored, so no client clock sets the time.
+- **Response:** 201 with the log, `narration` included. The plant's anchor moves forward to `performed_at`, never back (§5.4).
+- **Errors:** 422 for a missing or unknown `care_type`, 422 `errors.performed_at` for a day in the future or more than 12 months ago (messages in `en.yml`), 422 `errors.performed_on` for a value that isn't a date, and 422 `errors.narration` for one that is too long.
 - **Side effects:** care streak, `CheckAchievementsJob`, care-due resolution.
 
 ### 7.3 Readers
@@ -179,8 +188,8 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 | ----- | ------------------- | --------------------------- |
 | `species` | `watering_frequency_days`, `feeding_frequency_days` | Watering not null and > 0; feeding nullable (no feeding cycle) |
 | `spaces` | `light_level`, `temperature_level`, `humidity_level` | Not null, defaults `medium` / `average` / `average`; validated against the modifier keys |
-| `plants` | `calculated_watering_days`, `calculated_feeding_days`, `last_watered_at`, `last_fed_at`, `species_id` | All nullable; anchors validated to the last 12 months when they change |
-| `care_logs` | `care_type`, `performed_at` | `care_type` in `CareLog::CARE_TYPES`; `performed_at` required, not in the future, within the last 12 months |
+| `plants` | `calculated_watering_days`, `calculated_feeding_days`, `last_watered_at`, `last_fed_at`, `recovering_since`, `species_id` | All nullable; anchors validated to the last 12 months when they change |
+| `care_logs` | `care_type`, `performed_at`, `narration` | `care_type` in `CareLog::CARE_TYPES`; `performed_at` required, not in the future, within the last 12 months; `narration` nullable, 255 characters at most |
 
 ## 9. Known gaps
 

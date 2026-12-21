@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -64,6 +64,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
   create_table "care_logs", force: :cascade do |t|
     t.string "care_type", null: false
     t.datetime "created_at", null: false
+    t.string "narration"
     t.string "notes"
     t.datetime "performed_at", null: false
     t.bigint "plant_id", null: false
@@ -125,6 +126,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
     t.datetime "last_watered_at"
     t.string "nickname", null: false
     t.text "notes"
+    t.datetime "recovering_since"
     t.bigint "space_id", null: false
     t.bigint "species_id"
     t.datetime "updated_at", null: false

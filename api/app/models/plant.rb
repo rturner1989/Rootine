@@ -12,6 +12,7 @@
 #  last_watered_at          :datetime
 #  nickname                 :string           not null
 #  notes                    :text
+#  recovering_since         :datetime
 #  created_at               :datetime         not null
 #  updated_at               :datetime         not null
 #  space_id                 :bigint           not null
@@ -40,6 +41,7 @@ class Plant < ApplicationRecord
   DUE_STATUSES = [:overdue, :due_today].freeze
   WATER_DUE_SOON_DAYS = 2
   FEED_DUE_SOON_DAYS = 3
+  RECOVERING_DAYS = 3
   OVERDUE = 'overdue'
   DUE_TODAY = 'due_today'
   SCHEDULED = 'scheduled'
@@ -113,6 +115,23 @@ class Plant < ApplicationRecord
     end
   end
 
+  # Water decides whether a plant is in trouble; one that is only behind on
+  # feed is watchful.
+  def health_state
+    return :struggling if water_status == :overdue
+    return :thirsty if water_status == :due_today
+    return :recovering if recovering?
+    return :watchful if water_due_soon_for_schedule? || feed_status.in?(DUE_STATUSES)
+
+    :thriving
+  end
+
+  def care_due
+    { CareSchedule::WATER => water_status, CareSchedule::FEED => feed_status }
+      .select { |_kind, status| status.in?(DUE_STATUSES) }
+      .keys
+  end
+
   # Calendar days, not elapsed hours, so a card's status agrees with
   # next_*_on and everything built on it (rituals, week dots, calendar).
   def days_until_water
@@ -163,6 +182,10 @@ class Plant < ApplicationRecord
     next_feed_on.present? && next_feed_on <= date
   end
 
+  def water_overdue_on?(date)
+    next_water_on.present? && next_water_on < date
+  end
+
   # Care due-dates for `kind` (one of CareSchedule::CARE_KINDS) falling within [from, to],
   # as { date:, state: } hashes — the forward-looking layer of the journal
   # calendar. An upcoming cadence recurs forward by its interval (a forecast
@@ -207,6 +230,8 @@ class Plant < ApplicationRecord
       calculated_feeding_days: calculated_feeding_days,
       water_status: water_status,
       feed_status: feed_status,
+      health_state: health_state,
+      care_due: care_due,
       days_until_water: days_until_water,
       days_until_feed: days_until_feed,
       last_watered_at: last_watered_at,
@@ -214,6 +239,18 @@ class Plant < ApplicationRecord
       acquired_at: acquired_at,
       created_at: created_at
     }
+  end
+
+  private def recovering?
+    recovering_since.present? && recovering_since.to_date > Date.current - RECOVERING_DAYS
+  end
+
+  # Narrower than the due_soon status: a fixed two days would leave a
+  # well-watered plant on a 1 or 2-day schedule never thriving.
+  private def water_due_soon_for_schedule?
+    return false unless days_until_water
+
+    days_until_water <= [calculated_watering_days / 4, WATER_DUE_SOON_DAYS].min
   end
 
   # State and label describe the task as it stands today, whichever day is

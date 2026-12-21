@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** None yet
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -33,8 +33,8 @@
 
 | Term | Meaning |
 | ---- | ------- |
-| Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:84`). `unknown` means no schedule or no last date. |
-| Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:81`). |
+| Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:86`). `unknown` means no schedule or no last date. |
+| Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:85`). |
 | Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:241`). |
 
 ## 4. Scope
@@ -99,7 +99,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **Order of release.** Two rules pull opposite ways, and the journal feed is caught by both:
   - *A new field needs the server first.* It is required in its schema, so a new client against the old server fails to read the response.
   - *A new journal or bell kind needs the client first.* Kinds are a closed list on the client, so the Journal shows its error state the moment the feed holds one it does not know. The rain job writes rain rows with no client involved.
-  - So the feed ships in three steps: the server adds the feed's new fields (`narration`, the new summary counts, all zero) while nothing can yet create a new kind; then the client change in §6.2 and §6.5; then the rain job and the entry endpoints.
+  - So the feed ships in three steps: the server adds the feed's new fields (`narration`, the new summary counts, all zero) and the care log's `source` and `rainfall_mm` (always `user` and null), with the `rain_days` table and `care_logs.rain_day_id` they are read from, while nothing can yet create a new kind; then the client change in §6.2 and §6.5; then the rain job and the entry endpoints.
 
 ### 6.2 The current Journal shows new kinds as plain rows
 
@@ -134,7 +134,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 **Background behaviour**
 
-- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:301`).
+- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:338`).
 - **Open-Meteo:** one more request a day for each person who has a saved location and a plant in an open outdoor space.
 - **Community watering figure** (`api/app/models/species.rb:324`): unmoved by rain (§8.5).
 
@@ -159,8 +159,8 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   | `watchful` | water is due soon (below), or feed is due today or overdue |
   | `thriving` | anything else, including a plant with no schedule |
 
-  - **"Due soon" scales with the plant.** It is the last quarter of the plant's watering schedule, rounded down, and never more than 2 days: 2 days on a 14-day plant, 1 day on a 5 or 7-day plant, none at all on a 3-day plant, which goes from `thriving` to `thirsty`.
-- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". A fixed 2 days, which the existing `due_soon` status uses (`api/app/models/plant.rb:41`), would leave a well-watered plant on a 2-day schedule never `thriving`; the shortest schedule the catalogue can produce is 2 days. The existing status is unchanged.
+  - **"Due soon" scales with the plant.** It is the last quarter of the plant's watering schedule, rounded down, and never more than 2 days: 2 days on a 14-day plant, 1 day on a 5 or 7-day plant, none at all on a plant of 3 days or fewer, which goes from `thriving` to `thirsty`.
+- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". A fixed 2 days, which the existing `due_soon` status uses (`api/app/models/plant.rb:42`), would leave a well-watered plant on a 1 or 2-day schedule never `thriving`. Schedules that short are real: a Perenual watering range of "1-2" days gives 1 (`api/app/clients/perenual_client.rb:96`). The existing status is unchanged.
 
 ### 8.2 Recovering means it was rescued
 
@@ -194,7 +194,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **The person is told, and can undo it.** The rainfall figure is a weather model's estimate, so some rainy days will be wrong.
   - Each rainy day puts one note in the bell: the date, how many plants, how much rain. Not created with care reminders off.
   - "It didn't rain here" undoes the whole day in one transaction. Its waterings are deleted. A plant whose last-watered date is still that rain's goes back to the later of the date that watering remembered and its most recent remaining watering; a later rain watering that had remembered the undone one takes over what it remembered. `recovering_since` set by that rain is cleared, and the bell note goes.
-  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:59`) does not apply.
+  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:61`) does not apply.
   - The rainy day is kept, marked as dismissed, so the job cannot record it again. It no longer appears anywhere. A water reminder the rain had cleared comes back at the next reminder run.
 - **Why a job of its own, at a local hour:** the reminder job runs once a day at 07:00 UTC for everyone (`api/config/schedule.yml:8`), 23:00 the evening before in Los Angeles. Kept apart, a weather failure cannot stop reminders: an error for one person is logged and skipped.
 - **Why nothing else calls the provider:** its timeouts add up to 8 seconds (`open_meteo_client.rb:21`).
@@ -209,7 +209,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water was due on the marked date or the day before. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. After that hour the mark has expired by itself.
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. If the plant is still due once the hold ends, the next reminder run sends a fresh one. In the Americas a reminder can arrive at night and be removed at 5am.
-  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:156`), and tomorrow the rain may not have come.
+  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:175`), and tomorrow the rain may not have come.
 - **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:129`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
@@ -246,7 +246,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - Rain's care logs are left out of everything the feed builds from care logs: `water` rows, counts, plant activity, calendar events. Filtering to waterings shows only the person's own.
   - Rain counts in the summary's total and its own kind count, one per rainy day shown. A day that is not shown is not counted, and has no calendar event.
 - **Why:** Whole-account milestones are already hidden from a plant's view the same way (`api/app/models/journal_stream.rb:10`).
-- **Known fault, not made worse:** the feed pages on a timestamp (`journal_stream.rb:190`), so two rows with the same time can lose one at a page boundary. It exists today: a watering and a feed logged for one past day both land at noon (`care_log.rb:71`), as a rainy day does. Left for the journal doc.
+- **Known fault, not made worse:** the feed pages on a timestamp (`journal_stream.rb:190`), so two rows with the same time can lose one at a page boundary. It exists today: a watering and a feed logged for one past day both land at noon (`care_log.rb:75`), as a rainy day does. Left for the journal doc.
 
 ### 8.10 Room fit reuses the one fit rule
 
@@ -308,7 +308,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **Response:** three new fields; nothing removed.
   - `health_state`: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering`. Never null.
   - `care_due`: array holding `water`, `feed`, both or neither.
-  - `left_to_rain`: boolean.
+  - `left_to_rain`: boolean. Ships with the hold (§8.6), which writes the date it is worked out from; until then `care_due` is simply what is due.
   - `space` gains `open_to_rain` (§9.2).
 
 <details>

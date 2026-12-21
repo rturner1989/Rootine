@@ -51,6 +51,25 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert json['water_status'].present?
   end
 
+  test 'index, show, create and update carry health_state and care_due' do
+    @plant.update!(last_watered_at: 8.days.ago)
+
+    get api_v1_plants_path, headers: auth_headers(@user), as: :json
+    listed = response.parsed_body.find { |plant| plant['id'] == @plant.id }
+    assert_equal ['struggling', ['water']], listed.values_at('health_state', 'care_due')
+
+    get api_v1_plant_path(@plant), headers: auth_headers(@user), as: :json
+    assert_equal ['struggling', ['water']], response.parsed_body.values_at('health_state', 'care_due')
+
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { last_watered_at: Time.current.iso8601 } }, as: :json
+    assert_equal ['thriving', []], response.parsed_body.values_at('health_state', 'care_due')
+
+    post api_v1_plants_path, headers: auth_headers(@user),
+      params: { plant: { space_id: @space.id, species_id: @species.id, nickname: 'New Plant' } }, as: :json
+    assert_equal ['thriving', []], response.parsed_body.values_at('health_state', 'care_due')
+  end
+
   test 'create with species calculates schedule from space env' do
     @space.update!(light_level: 'bright', temperature_level: 'warm', humidity_level: 'average')
 

@@ -459,6 +459,98 @@ class PlantTest < ActiveSupport::TestCase
     assert_not Noticed::Notification.exists?(water_due.id)
   end
 
+  test 'health_state follows water first: struggling when overdue, thirsty when due today' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      assert_equal :struggling, scheduled_plant(last_watered_at: 8.days.ago, every: 7).health_state
+      assert_equal :thirsty, scheduled_plant(last_watered_at: 7.days.ago, every: 7).health_state
+    end
+  end
+
+  test 'health_state treats overdue feed as watchful, never as trouble' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: Time.current, every: 7)
+      plant.update_columns(last_fed_at: 31.days.ago, calculated_feeding_days: 30)
+
+      assert_equal :watchful, plant.health_state
+      assert_equal ['feed'], plant.care_due
+
+      plant.update_columns(last_fed_at: 30.days.ago)
+
+      assert_equal :watchful, plant.health_state
+
+      plant.update_columns(last_fed_at: 29.days.ago)
+
+      assert_equal :thriving, plant.health_state
+      assert_equal [], plant.care_due
+    end
+  end
+
+  test 'health_state turns watchful in the last quarter of the schedule, two days at most' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      { 1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 1, 7 => 1, 8 => 2, 14 => 2, 30 => 2 }.each do |every, window|
+        plant = scheduled_plant(last_watered_at: Time.current, every: every)
+
+        plant.update_columns(last_watered_at: (every - window - 1).days.ago)
+        assert_equal :thriving, plant.health_state, "#{every}-day plant, #{window + 1} days before it is due"
+        next if window.zero?
+
+        plant.update_columns(last_watered_at: (every - window).days.ago)
+        assert_equal :watchful, plant.health_state, "#{every}-day plant, #{window} days before it is due"
+      end
+    end
+  end
+
+  test 'health_state is recovering for three days counting the rescue, then ages out' do
+    rescued_at = Time.zone.local(2026, 6, 10, 23, 30)
+    plant = scheduled_plant(last_watered_at: rescued_at, every: 14)
+    plant.update_columns(recovering_since: rescued_at)
+
+    { 10 => :recovering, 11 => :recovering, 12 => :recovering, 13 => :thriving }.each do |day, state|
+      travel_to(Time.zone.local(2026, 6, day, 23, 45)) { assert_equal state, plant.health_state, "10 June rescue, on the #{day}th" }
+    end
+  end
+
+  test 'health_state puts due water ahead of recovering, and recovering ahead of watchful' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 2.days.ago, every: 2)
+      plant.update_columns(recovering_since: 2.days.ago)
+
+      assert_equal :thirsty, plant.health_state
+
+      plant.update_columns(calculated_watering_days: 4, calculated_feeding_days: 1, last_fed_at: 5.days.ago)
+
+      assert_equal :recovering, plant.health_state
+    end
+  end
+
+  test 'a plant with no schedule is thriving with nothing due' do
+    plant = @space.plants.create!(nickname: 'Mystery')
+
+    assert_equal :thriving, plant.health_state
+    assert_equal [], plant.care_due
+  end
+
+  test 'care_due lists water and feed when each is due today or overdue' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = scheduled_plant(last_watered_at: 7.days.ago, every: 7)
+      plant.update_columns(last_fed_at: 31.days.ago, calculated_feeding_days: 30)
+
+      assert_equal %w[water feed], plant.care_due
+
+      plant.update_columns(last_fed_at: Time.current)
+
+      assert_equal ['water'], plant.care_due
+    end
+  end
+
+  test 'editing the last-watered date never marks a rescue' do
+    plant = scheduled_plant(last_watered_at: 20.days.ago, every: 7)
+
+    plant.update!(last_watered_at: Time.current)
+
+    assert_nil plant.reload.recovering_since
+  end
+
   private def scheduled_plant(last_watered_at:, every:)
     plant = @space.plants.create!(nickname: 'Cadence', species: @species)
     plant.update_columns(last_watered_at: last_watered_at, calculated_watering_days: every)

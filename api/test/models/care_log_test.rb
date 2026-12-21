@@ -200,4 +200,57 @@ class CareLogTest < ActiveSupport::TestCase
     assert Noticed::Notification.exists?(water_due.id)
     assert_equal :overdue, @plant.reload.water_status
   end
+
+  test 'watering a day late marks the rescue at the watering\'s time, and on the due day does not' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      @plant.update!(last_watered_at: 7.days.ago)
+      @plant.care_logs.create!(care_type: CareLog::WATERING)
+
+      assert_nil @plant.reload.recovering_since
+
+      @plant.update!(last_watered_at: 8.days.ago)
+      @plant.care_logs.create!(care_type: CareLog::WATERING)
+
+      assert_equal Time.current, @plant.reload.recovering_since
+    end
+  end
+
+  test 'a late watering logged for an earlier day marks the rescue on that day' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      @plant.update!(last_watered_at: 12.days.ago)
+      @plant.care_logs.create!(care_type: CareLog::WATERING, performed_on: 2.days.ago.to_date)
+
+      assert_equal Time.zone.local(2026, 6, 8, 12), @plant.reload.recovering_since
+    end
+  end
+
+  test 'feeding and an older backdated watering leave recovering_since alone' do
+    @plant.update!(last_watered_at: 20.days.ago)
+
+    @plant.care_logs.create!(care_type: CareLog::FEEDING)
+    @plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: 25.days.ago)
+
+    assert_nil @plant.reload.recovering_since
+  end
+
+  test 'late is judged by the day in the current zone, not the UTC day' do
+    Time.use_zone('Pacific/Kiritimati') do
+      travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+        assert_equal Date.new(2026, 6, 9), Time.current.utc.to_date
+        @plant.update!(last_watered_at: Time.zone.local(2026, 6, 2, 20))
+        @plant.care_logs.create!(care_type: CareLog::WATERING)
+
+        assert_equal Time.current, @plant.reload.recovering_since
+      end
+    end
+  end
+
+  test 'narration can be 255 characters and no longer' do
+    assert @plant.care_logs.new(care_type: CareLog::WATERING, narration: 'x' * 255).valid?
+
+    log = @plant.care_logs.new(care_type: CareLog::WATERING, narration: 'x' * 256)
+
+    assert_not log.valid?
+    assert log.errors[:narration].present?
+  end
 end
