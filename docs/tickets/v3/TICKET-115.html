@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-115: Which rooms suit a species</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-115</div><h1>Which rooms suit a species</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>A new endpoint takes a species and answers for each of the signed-in person's rooms: it fits, it could work, or it would struggle, and what is off (too dark, too dry, too humid). The yes-or-no check the Encyclopedia already uses is rebuilt on the same answer, so the app has one definition of fit.</p>
+<p>In one sentence: <strong>"would it be happy here?", answered room by room, by the server.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step current"><span class="num">115, side branch on 111</span>Room fit</div><div class="plan-step"><span class="num">Layers 3 to 8</span>Feed, rain, journal, milestones</div></div>
+<p><strong>What came before:</strong> TICKET-110 (health state) and TICKET-111 (open to rain). This is a side branch on TICKET-111, not a layer of the main stack: it needs <code>open_to_rain</code>, which is part of every space in the response, and nothing above that layer. No layer above needs this one.</p>
+<p><strong>What this unlocks:</strong> the v3 Find a plant screen and species page, which are designed later. Until then nothing in the client calls it.</p>
+<p><strong>Mental model:</strong> <code>resource :dashboard</code>, one thing with only a <code>show</code>, but hanging off a species.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/species.rb</span><div class="role">Owns the rule. Gives the verdict for one space (the tier and what is off) and the ranked list for many. The existing yes-or-no check asks the verdict instead of doing its own sums.</div></div>
+<div class="artifact"><span class="kind page">controller</span><span class="name">api/app/controllers/api/v1/species_suitability_controller.rb</span><div class="role">Finds the species in the local catalogue, hands it the signed-in person's unarchived spaces and renders the answer. Holds no rule.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/config/routes.rb</span><div class="role">A singular <code>suitability</code> under species, with <code>show</code> only, naming its controller directly.</div></div>
+</div>
+<div class="shape">light      ok        the space has at least the light the species needs
+           too_dark  it has less
+
+humidity   ok        within one step (dry, average, humid)
+           too_dry   the space is two steps drier
+           too_humid the space is two steps more humid
+
+both ok     fits
+one off     could_work
+both off    would_struggle</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li><code>GET /api/v1/species/:species_id/suitability</code> returns <code>{ "spaces": [...] }</code>, each item holding <code>space</code>, <code>fit</code>, <code>light</code> and <code>humidity</code> as in §9.6.</li>
+<li>Light and humidity are judged as in the table above. More light than needed is fine. Temperature is not used (§8.10).</li>
+<li>Spaces come back best tier first, then by name ignoring case.</li>
+<li>"Fits" has one definition. The Encyclopedia's grouping by space gives the same results as before.</li>
+<li><strong>Access:</strong> signed in, else a 401. Only the person's own spaces, and only those not archived.</li>
+<li><strong>Errors:</strong> a species that is not in the local catalogue is a 404 with <code>{ "error": "Not found" }</code>.</li>
+<li><strong>States:</strong> no spaces is a 200 with an empty list.</li>
+<li>It reads local data only: it never calls Perenual and never refreshes a stale species.</li>
+<li><strong>Cache:</strong> none on the server, and no client query key yet.</li>
+<li><strong>Visual changes:</strong> none. Nothing here changes what a person sees, so the prototype needs no change.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Every pairing of light need and room light is <code>ok</code> or <code>too_dark</code> as the table says. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Every pairing of humidity need and room humidity is <code>ok</code>, <code>too_dry</code> or <code>too_humid</code> as the table says. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>None off is <code>fits</code>, either one off is <code>could_work</code>, both off is <code>would_struggle</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A species with no recorded needs is judged as medium light and average humidity, as it is today. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Better tiers come first; within a tier, "attic" comes before "Bathroom". <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Archived spaces and another person's spaces are not in the list. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A person with no spaces gets <code>{ "spaces": [] }</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An unknown species is a 404 with the agreed body; signed out is a 401. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A stale Perenual species is answered with no Perenual call, and is still stale afterwards. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The existing grouped browse tests pass without being edited. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A real request returns the shape in §9.6, with every space field. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.10, §8.13, §9.6.</p>
+<blockquote>The existing yes-or-no check becomes "the tier is <code>fits</code>", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. (§8.10)</blockquote>
+<p><strong>Not in this ticket:</strong> any screen, client hook, schema or query key. No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/app/models/species.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/species_suitability_controller.rb <span class="action">create</span></li>
+<li>api/config/routes.rb <span class="action">extend</span></li>
+<li>api/test/models/species_suitability_test.rb <span class="action">create</span></li>
+<li>api/test/controllers/api/v1/species_suitability_controller_test.rb <span class="action">create</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-11-12-species-and-encyclopedia.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Do not nest the controller in a <code>Species</code> module.</strong> The project's usual <code>scope module:</code> would create <code>Api::V1::Species</code>, which hides the <code>Species</code> model from every controller beside it (§8.13).</li>
+<li><strong>Do not copy the lookup from species <code>show</code>.</strong> That one refreshes from Perenual, which spends the shared daily quota.</li>
+<li><strong>Do not change <code>Species#as_json</code>.</strong> The popular list caches it, so a new field would need a new cache key.</li>
+<li><strong>The ranks stay apart from <code>Space</code>'s modifiers.</strong> Those are schedule multipliers, not an order.</li>
+<li><strong>Rules live on the model.</strong> No service object.</li>
+<li><strong>The screens that call this</strong> are tracked in <code>carried-forward.md</code>, against Find a plant and the species page.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh api</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Accessibility, React review, browser check and screenshots do not apply: there is no front-end change. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-111-open-to-rain</code>.</p></section>
+</div>
+</body>
+</html>

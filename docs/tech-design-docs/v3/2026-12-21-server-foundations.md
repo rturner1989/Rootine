@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-115 (room fit); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -136,7 +136,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 - **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:338`).
 - **Open-Meteo:** one more request a day for each person who has a saved location and a plant in an open outdoor space.
-- **Community watering figure** (`api/app/models/species.rb:324`): unmoved by rain (§8.5).
+- **Community watering figure** (`api/app/models/species.rb:360`): unmoved by rain (§8.5).
 
 **Existing data and users**
 
@@ -255,8 +255,8 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - humidity is `ok` within one step, else `too_dry` or `too_humid`;
   - both fine is `fits`, one off is `could_work`, both off is `would_struggle`.
 
-  The existing yes-or-no check (`api/app/models/species.rb:165`) becomes "the tier is `fits`", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. Rooms come back best first, then by name ignoring case. Warmth stays out.
-- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:265`).
+  The existing yes-or-no check (`api/app/models/species.rb:166`) becomes "the tier is `fits`", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. Rooms come back best first, then by name ignoring case. Warmth stays out.
+- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:284`).
 - **Also:** it reads the local species only and never refreshes from Perenual, so it is safe to prefetch. A species found through Perenual search becomes local when its page is first opened (`api/app/controllers/api/v1/species_controller.rb:12`).
 
 ### 8.11 Two growth milestones, once per plant
