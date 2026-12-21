@@ -18,6 +18,7 @@ class Api::V1::Spaces::PresetsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Space::PRESETS.first[:name], json.first['name']
     assert_equal Space::PRESETS.first[:icon], json.first['icon']
     assert_equal Space::PRESETS.first[:category], json.first['category']
+    assert_equal Space::PRESETS.first[:open_to_rain], json.first['open_to_rain']
   end
 
   test 'index returns both indoor and outdoor categories' do

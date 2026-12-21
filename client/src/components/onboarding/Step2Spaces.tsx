@@ -30,7 +30,7 @@ const CATEGORY_LABELS: Record<SpaceCategory, { emoji: string; label: string }> =
 
 const CATEGORIES: SpaceCategory[] = ['indoor', 'outdoor']
 
-type PendingCustomSpace = { name: string; category: SpaceCategory; icon: SpaceIcon }
+type PendingCustomSpace = { name: string; category: SpaceCategory; icon: SpaceIcon; open_to_rain: boolean }
 
 type Step2SpacesProps = {
   onBack: () => void
@@ -68,7 +68,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
   const [selectedSpaces, setSelectedSpaces] = useState<string[]>([])
   const [hydrated, setHydrated] = useState(false)
   const [pendingCustom, setPendingCustom] = useState<PendingCustomSpace[]>([])
-  const [customDialogOpen, setCustomDialogOpen] = useState(false)
+  const [customDialog, setCustomDialog] = useState({ open: false, key: 0 })
   const toast = useToast()
 
   const { data: presets = [], error: presetsError, isSuccess: presetsLoaded } = useSpacePresets()
@@ -92,7 +92,9 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
   const customSpaces = presetsLoaded ? customSpaceNames(presets, allSpaces, pendingCustom) : []
   const customIconByName = iconsByName(allSpaces, pendingCustom)
 
-  const selectedSpaceSet = new Set(selectedSpaces)
+  // Unselected spaces count too: Continue reuses a saved space by name, which
+  // would drop whatever the custom form showed.
+  const takenNames = new Set([...selectedSpaces, ...allSpaces.map((space) => space.name)])
 
   // Unselecting archives the space, and the server refuses to archive one
   // that holds plants, so these stay selected.
@@ -114,9 +116,9 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     )
   }
 
-  function handleAddCustom({ name, category, icon }: SpaceFormPayload) {
+  function handleAddCustom({ name, category, icon, open_to_rain }: SpaceFormPayload) {
     setSelectedSpaces((prev) => [...prev, name])
-    setPendingCustom((prev) => [...prev, { name, category, icon }])
+    setPendingCustom((prev) => [...prev, { name, category, icon, open_to_rain }])
   }
 
   const pendingCustomNames = new Set(pendingCustom.map((entry) => entry.name))
@@ -160,14 +162,13 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
           if (existing) {
             return existing.archived_at ? unarchiveSpace.mutateAsync(existing.id) : Promise.resolve(existing)
           }
-          const preset = presets.find((entry) => entry.name === spaceName)
-          const pending = pendingByName.get(spaceName)
-          const category = preset?.category ?? pending?.category ?? 'indoor'
-          const icon = preset?.icon ?? pending?.icon ?? null
+          // The custom form offers preset names too, and what it showed wins.
+          const chosenSpace = pendingByName.get(spaceName) ?? presets.find((entry) => entry.name === spaceName)
           return createSpace.mutateAsync({
             name: spaceName,
-            icon,
-            category,
+            icon: chosenSpace?.icon ?? null,
+            category: chosenSpace?.category ?? 'indoor',
+            open_to_rain: chosenSpace?.open_to_rain,
           })
         })
 
@@ -251,7 +252,11 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
               </p>
             )}
 
-            <Tile dashed onClick={() => setCustomDialogOpen(true)} className="self-center">
+            <Tile
+              dashed
+              onClick={() => setCustomDialog((prev) => ({ open: true, key: prev.key + 1 }))}
+              className="self-center"
+            >
               + Name a space of your own
             </Tile>
           </div>
@@ -266,10 +271,11 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
       </form>
 
       <SpaceFormDialog
-        open={customDialogOpen}
-        onClose={() => setCustomDialogOpen(false)}
+        key={customDialog.key}
+        open={customDialog.open}
+        onClose={() => setCustomDialog((prev) => ({ ...prev, open: false }))}
         onAdd={handleAddCustom}
-        existingNames={selectedSpaceSet}
+        existingNames={takenNames}
         showEnvironment={false}
       />
     </>

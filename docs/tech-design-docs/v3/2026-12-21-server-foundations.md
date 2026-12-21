@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -48,7 +48,7 @@
 - **Growth milestones:** first measurement and first new leaf, each once per plant.
 - **Room fit:** a species' fit for each of a person's rooms, in three tiers, with what is off.
 - **Preferences:** home view, pinned optional entry kinds.
-- **Screens in use:** client schemas for the new fields; plain rows for new kinds in the current Journal, with undo on a rainy day; an "Open to rain" switch on the space form; a "Watered by rain" label in plant care history.
+- **Screens in use:** client schemas for the new fields; plain rows for new kinds in the current Journal, with undo on a rainy day; an "Open to rain" switch in the space dialogs; a "Watered by rain" label in plant care history.
 
 ### Out of scope
 
@@ -113,9 +113,9 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 - **What:** A care log whose `source` is `rain` reads "Watered by rain" with its millimetres, in place of "Watered".
 
-### 6.4 The space form has an "Open to rain" switch
+### 6.4 The space dialogs have an "Open to rain" switch
 
-- **What:** The existing space form shows the switch for an outdoor space. Its starting position comes from the server: the saved space when editing, the chosen preset when adding, open with no preset. The form always sends the position it shows, so what the person sees is what is saved; changing the icon afterwards does not move it. Indoor spaces do not show it.
+- **What:** The Add space wizard and the space form show the switch for an outdoor space. Its starting position comes from the server: the saved space when editing, the preset that has the chosen icon when adding. Picking another icon puts it back to that starting position, even after the person has moved it, and returning to the icon they moved it on brings their choice back, as the prototype does. The dialogs always send the position they show, so what the person sees is what is saved. Indoor spaces do not show it. Onboarding and the first-plants dialog have no switch for a preset; they send the preset's value.
 - **Why:** Rain must be correctable from the day it starts. Without these two controls a covered balcony would be marked watered on every wet day, and read healthy while dry, until the v3 room and journal screens exist.
 
 ### 6.5 The bell shows a rainy day
@@ -175,7 +175,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.4 "Open to rain" is a property of the space
 
-- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:64` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins, and the app's form always sends one; the icon rule is for the migration and for any caller that leaves it out. Whether one was sent is judged by its presence, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:141`), so they need no rule.
+- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:68` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins, and the app's form always sends one; the icon rule is for the migration and for any caller that leaves it out. Whether one was sent is judged by its presence, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:155`), so they need no rule.
 - **Why:** A greenhouse is outdoors and rain cannot reach it. A flag, not a category, also covers a covered balcony.
 
 ### 8.5 The rain job
@@ -742,7 +742,6 @@ Raised by the last review pass and left for the ticket that builds each part to 
 
 | Part | Note |
 | ---- | ---- |
-| "Open to rain" switch (§6.4) | Spaces are created in four places: the space form, the Add space wizard, the onboarding step and the first-plants dialog. Each must either show the switch or send the chosen preset's value. As §6.4 reads, only the space form is covered, and a covered balcony made through the wizard would start open. |
 | Community watering figure (§8.5) | "Unmoved by rain" is too strong. Keeping the gaps that end in a person's watering still records a short rain-to-person gap. Decide between measuring only between a person's own consecutive waterings, and saying what shifts. The on-schedule percentage reads water status, which rain also resets. |
 | The hold after a space is reopened (§8.6) | The mark on a space is never cleared, so a space closed and reopened the same day is held again. Clear the mark when a space is closed to rain, or reword the limit. |
 | A plant added on a rainy day (§8.5) | "Existed that day" would water a plant at noon that was added at 18:00. Require it to have been created before the watering's time. |

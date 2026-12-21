@@ -163,7 +163,7 @@ function StepFirstSpace({ form, onFormChange, createdSpace, onAdded, onCancel }:
         onAdded(createdSpace)
         return
       }
-      let payload: { name: string; icon: string; category: string }
+      let payload: { name: string; icon: string; category: string; open_to_rain?: boolean }
       if (customMode) {
         const trimmed = customName.trim()
         if (!trimmed) throw new ValidationError({ name: 'Pick a name for your space.' })
@@ -178,6 +178,7 @@ function StepFirstSpace({ form, onFormChange, createdSpace, onAdded, onCancel }:
           name: chosenPreset.name,
           icon: chosenPreset.icon,
           category: chosenPreset.category,
+          open_to_rain: chosenPreset.open_to_rain,
         }
       }
       // Archived, not deleted, so it can be restored from House's archived

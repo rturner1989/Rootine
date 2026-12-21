@@ -11,6 +11,7 @@
 #  icon              :string
 #  light_level       :string           default("medium"), not null
 #  name              :string           not null
+#  open_to_rain      :boolean          default(TRUE), not null
 #  plants_count      :integer          default(0), not null
 #  temperature_level :string           default("average"), not null
 #  created_at        :datetime         not null
@@ -32,6 +33,9 @@ class Space < ApplicationRecord
   has_many :plants, dependent: :destroy
 
   ICONS = %w[couch kitchen bed bath desk hallway study conservatory patio balcony garden_bed greenhouse].freeze
+
+  # Outdoor by category, but rain cannot reach them.
+  SHELTERED_ICONS = %w[greenhouse].freeze
 
   CATEGORY_LABELS = {
     indoor: 'Indoor',
@@ -74,7 +78,7 @@ class Space < ApplicationRecord
     { name: 'Balcony', icon: 'balcony', category: 'outdoor' },
     { name: 'Garden bed', icon: 'garden_bed', category: 'outdoor' },
     { name: 'Greenhouse', icon: 'greenhouse', category: 'outdoor' }
-  ].freeze
+  ].map { |preset| preset.merge(open_to_rain: SHELTERED_ICONS.exclude?(preset[:icon])) }.freeze
 
   enum :category, CATEGORY_LABELS.keys.index_with(&:to_s)
 
@@ -87,7 +91,11 @@ class Space < ApplicationRecord
   validates :light_level, inclusion: { in: LIGHT_MODIFIERS.keys }
   validates :temperature_level, inclusion: { in: TEMPERATURE_MODIFIERS.keys }
   validates :humidity_level, inclusion: { in: HUMIDITY_MODIFIERS.keys }
+  validates :open_to_rain, inclusion: { in: [true, false] }
   validate :must_be_empty_to_archive, if: :archiving?
+
+  # The column defaults to true, so its value can't say whether one was given.
+  before_validation :set_open_to_rain_from_icon, on: :create, unless: :open_to_rain_came_from_user?
 
   # When a space's env shifts, every plant that lives in it needs a fresh
   # schedule — the modifier hashes flow through Plant#calculate_schedule
@@ -124,10 +132,15 @@ class Space < ApplicationRecord
       light_level: light_level,
       temperature_level: temperature_level,
       humidity_level: humidity_level,
+      open_to_rain: open_to_rain,
       archived_at: archived_at,
       plants_count: plants_count,
       created_at: created_at
     }
+  end
+
+  private def set_open_to_rain_from_icon
+    self.open_to_rain = SHELTERED_ICONS.exclude?(icon)
   end
 
   private def env_changed?

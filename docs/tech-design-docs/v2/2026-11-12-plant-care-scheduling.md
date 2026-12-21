@@ -35,7 +35,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 ## 3. What exists
 
 - **Calculation:** `Plant#calculate_schedule`, a `before_save` (`api/app/models/plant.rb:377`). §5.1–5.3
-- **Modifiers:** `Space::LIGHT_MODIFIERS`, `TEMPERATURE_MODIFIERS`, `HUMIDITY_MODIFIERS` (`api/app/models/space.rb:48`). Validation reads their `.keys`. §5.1
+- **Modifiers:** `Space::LIGHT_MODIFIERS`, `TEMPERATURE_MODIFIERS`, `HUMIDITY_MODIFIERS` (`api/app/models/space.rb:50`). Validation reads their `.keys`. §5.1
 - **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:86–159`). §5.5
 - **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:85`), plus anchors editable directly on the plant. §5.4
 - **Readers:** `GET /dashboard` (Today rituals and week dots), `GET /journal/calendar` via `CareSchedule` (`api/app/models/care_schedule.rb`), and `NotificationsSweeperJob`. §6, §7
@@ -74,7 +74,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 5.3 Stored, and recalculated when inputs change
 
-- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:313`). A change to a space's environment re-saves every plant in it (`space.rb:101`, `Plant#recalculate_schedule!`).
+- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:313`). A change to a space's environment re-saves every plant in it (`space.rb:104`, `Plant#recalculate_schedule!`).
 - **Why:** Storing rather than computing on read: reason not recorded. The space callback exists because `should_recalculate?` only watches the plant's own columns (`plant.rb:313`, TICKET-045 #46).
 - The space re-save runs in `after_update`, inside the space's transaction: one plant that fails to save rolls back the environment change. The anchor bounds only run when an anchor changes (§5.4), so a long-neglected plant no longer trips this.
 
