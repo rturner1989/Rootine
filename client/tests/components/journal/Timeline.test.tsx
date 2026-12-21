@@ -39,7 +39,11 @@ function renderTimeline() {
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <Timeline filters={{ plantIds: [], kinds: [], dateFrom: null, dateTo: null }} hasActiveFilter={false} />
+        <Timeline
+          filters={{ plantIds: [], kinds: [], dateFrom: null, dateTo: null }}
+          hasActiveFilter={false}
+          onUndoRain={vi.fn()}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   )

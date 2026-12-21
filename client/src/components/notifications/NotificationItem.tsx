@@ -39,6 +39,16 @@ function rowAppearance(notification: AppNotification) {
       body: stringParam(notification, 'label') ?? notification.meta,
     }
   }
+  if (notification.kind === 'rain_day') {
+    return {
+      avatar: '🌧️',
+      avatarClass: 'bg-sky',
+      eyebrow: 'Rain',
+      eyebrowClass: 'text-sky-deep',
+      detail: notification.meta,
+      body: notification.title,
+    }
+  }
   return {
     avatar: '🌱',
     avatarClass: 'bg-[image:var(--gradient-paper)]',

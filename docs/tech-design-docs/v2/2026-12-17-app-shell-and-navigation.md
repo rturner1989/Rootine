@@ -144,7 +144,7 @@ species, on press).
 
 - **What:** `usePrefetchOnIntent(query)` returns `onPointerEnter` (mouse pointers only) and `onFocus` handlers that call `prefetchQuery` (`usePrefetchOnIntent.ts:17`). `usePrefetchOnPress(query)` returns `onPointerDown` and `onKeyDown` (Enter) handlers instead (`usePrefetchOnIntent.ts:31`). The surfaces:
   - plant detail (`plantQuery`, the plant record only) from plant `Row`s in House's list view and `RoomCard` plant links;
-  - the journal month view's previous and next months, once the visible month has settled and isn't placeholder data (`Entries.tsx:68`);
+  - the journal month view's previous and next months, once the visible month has settled and isn't placeholder data (`Entries.tsx:71`);
   - species detail (`speciesQuery`) from an Encyclopedia `SpeciesCard`, on press. The same card's click goes through `useOpenWhenReady(query, to)`: it keeps the grid on screen until the record is in, up to 400ms, then navigates. Modified and non-primary clicks are left to the browser, and a Perenual search result that isn't saved yet has no query, so it navigates normally (`SpeciesCard.tsx:49`, `useOpenWhenReady.ts:14`).
 - **Why:**
   - The rules and the list live in CLAUDE.md "Prefetch — selective, on intent"; the reasons follow.
@@ -178,5 +178,5 @@ species, on press).
 
 - **Unlisted routes default to depth 1.** A new detail page that isn't added to `DETAIL_PATTERNS` silently gets the tab swap instead of a slide.
 - ~~**Expired Perenual image links** (backlog 104). Perenual's storage URLs are time-limited and we keep them on `Species#image_url`. `SpeciesImage` remembers a failed URL for the session, so coming back to the grid goes straight to the 🌿 fallback instead of flashing a broken image on every visit (`SpeciesImage.tsx:16`, PR #140); the link itself stays dead until 104 lands.~~ Fixed in #167: species images are copied into Active Storage.
-- **Leftover spinners** in `Timeline.tsx:105` and `Photos.tsx:154` are the "load more" indicators, kept on purpose (PR #130).
+- **Leftover spinners** in `Timeline.tsx:108` and `Photos.tsx:154` are the "load more" indicators, kept on purpose (PR #130).
 - ~~**The sidebar's collapse and expand snap.** The aside's width swaps classes with no transition; the shared motion standard (TICKET-109) is where that gets decided.~~ Fixed in TICKET-109: the width animates over the `large` token, each body keeps a fixed width under the aside's clip so nothing reflows, and reduced motion snaps it (`Sidebar.tsx:63`).

@@ -142,6 +142,17 @@ describe('groupEventsByDay', () => {
     const map = groupEventsByDay(events)
     expect(map.get('2025-09-01')).toEqual(['water'])
   })
+
+  it('draws no dot for a written entry or a rainy day', () => {
+    const map = groupEventsByDay([
+      { occurred_at: '2025-09-01T12:00:00', kind: 'rain' },
+      { occurred_at: '2025-09-01T10:00:00', kind: 'measurement' },
+      { occurred_at: '2025-09-02T10:00:00', kind: 'note' },
+      { occurred_at: '2025-09-02T09:00:00', kind: 'feed' },
+    ])
+    expect(map.has('2025-09-01')).toBe(false)
+    expect(map.get('2025-09-02')).toEqual(['feed'])
+  })
 })
 
 describe('groupScheduledByDay', () => {

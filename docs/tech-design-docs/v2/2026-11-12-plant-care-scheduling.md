@@ -172,7 +172,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 - **Access:** a plant of the current user (`PlantScopedController`).
 - **Request:** `care_log: { care_type: "watering" | "feeding", performed_on?, notes?, narration? }`. `narration` is the narrator's line for the action, up to 255 characters, kept apart from the person's own `notes`; no current screen sends it. `performed_on` is a `YYYY-MM-DD` day in the user's zone: today stamps now, an earlier day stamps noon. Omitted, the log is stamped now. A `performed_at` in the request is ignored, so no client clock sets the time.
-- **Response:** 201 with the log, `narration` included. Every log also carries `source` (`user` or `rain`) and `rainfall_mm` (a number, or null). Both are read from the log's rainy day and can't be sent; nothing writes a rainy day yet, so today they are always `user` and null. The plant's anchor moves forward to `performed_at`, never back (§5.4).
+- **Response:** 201 with the log, `narration` included. Every log also carries `source` (`user` or `rain`) and `rainfall_mm` (a number, or null). Both are read from the log's rainy day and can't be sent; nothing writes a rainy day yet, so today they are always `user` and null. The plant page's Recent care reads "Watered by rain · 6.8 mm" for a `rain` log (`CareView.tsx`). The plant's anchor moves forward to `performed_at`, never back (§5.4).
 - **Errors:** 422 for a missing or unknown `care_type`, 422 `errors.performed_at` for a day in the future or more than 12 months ago (messages in `en.yml`), 422 `errors.performed_on` for a value that isn't a date, and 422 `errors.narration` for one that is too long.
 - **Side effects:** care streak, `CheckAchievementsJob`, care-due resolution.
 

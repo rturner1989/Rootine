@@ -1,5 +1,6 @@
 import { useInfiniteScrollSentinel } from '../../hooks/useInfiniteScrollSentinel'
 import { useJournal } from '../../hooks/useJournal'
+import type { RainJournalEntry } from '../../types/journal'
 import { groupEntriesByDay } from '../../utils/journalGrouping'
 import Action from '../ui/Action'
 import EmptyState from '../ui/EmptyState'
@@ -14,6 +15,7 @@ export type TimelineProps = {
   filters: JournalFilters
   hasActiveFilter: boolean
   fill?: boolean
+  onUndoRain: (entry: RainJournalEntry) => void
 }
 
 // The day-grouped event feed — the List view of the Journal entries surface
@@ -22,7 +24,7 @@ export type TimelineProps = {
 // and the empty / error / loading states. `filters` (URL filters with any
 // locked plant already merged) and `hasActiveFilter` come down from the
 // surface, which reads the URL once for every view.
-export default function Timeline({ filters, hasActiveFilter, fill = false }: TimelineProps) {
+export default function Timeline({ filters, hasActiveFilter, fill = false, onUndoRain }: TimelineProps) {
   const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useJournal(filters)
   const entries = data?.pages.flatMap((page) => page.entries) ?? []
   const sentinelRef = useInfiniteScrollSentinel({ hasNextPage, isFetchingNextPage, fetchNextPage })
@@ -97,6 +99,7 @@ export default function Timeline({ filters, hasActiveFilter, fill = false }: Tim
             dateLabel={group.dateLabel}
             entries={group.entries}
             isFirst={index === 0}
+            onUndoRain={onUndoRain}
           />
         ))}
         <div ref={sentinelRef} aria-hidden="true" className="h-px" />

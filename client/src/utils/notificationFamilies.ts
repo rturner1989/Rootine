@@ -19,7 +19,7 @@ export const NOTIFICATION_FAMILIES: Record<'care' | 'achievement', NotificationF
     label: 'Care',
     icon: '💧',
     tint: 'bg-sky/20 text-sky-deep',
-    kinds: ['care_due_water', 'care_due_feed'],
+    kinds: ['care_due_water', 'care_due_feed', 'rain_day'],
   },
   achievement: {
     label: 'Achievements',

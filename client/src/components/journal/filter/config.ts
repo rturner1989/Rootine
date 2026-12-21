@@ -4,13 +4,15 @@
 // straight from here.
 
 import type { SetURLSearchParams } from 'react-router-dom'
-import type { JournalKind } from '../../../types/journal'
 import { DOT_FILL } from '../../../utils/careDots'
 import { emptyDraft, type FilterDraft, type FilterSchema, readFilters, writeFilters } from '../../../utils/filterSchema'
 
-export const JOURNAL_KINDS: JournalKind[] = ['water', 'feed', 'photo', 'achievement', 'acquisition']
+// The kinds a person can filter by and see counted: fewer than a row can have
+// (types/journal's JournalKind). A new kind joins here only with its own chip.
+export const FILTER_KINDS = ['water', 'feed', 'photo', 'achievement', 'acquisition'] as const
+export type FilterKind = (typeof FILTER_KINDS)[number]
 
-export const KIND_LABEL: Record<JournalKind, string> = {
+export const KIND_LABEL: Record<FilterKind, string> = {
   water: 'Water',
   feed: 'Feed',
   photo: 'Photos',
@@ -18,7 +20,7 @@ export const KIND_LABEL: Record<JournalKind, string> = {
   acquisition: 'Acquisitions',
 }
 
-export const KIND_EMOJI: Record<JournalKind, string> = {
+export const KIND_EMOJI: Record<FilterKind, string> = {
   water: '💧',
   feed: '🌱',
   photo: '📸',
@@ -27,7 +29,7 @@ export const KIND_EMOJI: Record<JournalKind, string> = {
 }
 
 // The month grid's colours (careDots) where the kind has one there.
-export const KIND_DOT: Record<JournalKind, string> = {
+export const KIND_DOT: Record<FilterKind, string> = {
   water: DOT_FILL.water,
   feed: DOT_FILL.feed,
   photo: DOT_FILL.photo,
@@ -44,10 +46,10 @@ export const DATE_PRESETS: DatePreset[] = [
   { id: 'all', label: 'All time', days: null },
 ]
 
-const journalKindSet = new Set<string>(JOURNAL_KINDS)
+const filterKindSet = new Set<string>(FILTER_KINDS)
 
-function isJournalKind(value: number | string): value is JournalKind {
-  return typeof value === 'string' && journalKindSet.has(value)
+function isFilterKind(value: number | string): value is FilterKind {
+  return typeof value === 'string' && filterKindSet.has(value)
 }
 
 export const JOURNAL_FILTER_SCHEMA: FilterSchema = [
@@ -58,7 +60,7 @@ export const JOURNAL_FILTER_SCHEMA: FilterSchema = [
     cast: 'number',
     isValid: (id) => typeof id === 'number' && id > 0,
   },
-  { id: 'kinds', param: 'kinds', type: 'multi', isValid: isJournalKind },
+  { id: 'kinds', param: 'kinds', type: 'multi', isValid: isFilterKind },
   { id: 'date', type: 'range', fromKey: 'dateFrom', toKey: 'dateTo', fromParam: 'date_from', toParam: 'date_to' },
 ]
 
@@ -111,7 +113,7 @@ export function dateRangeSummaryLabel(dateFrom: string | null, dateTo: string | 
 
 export type JournalFilters = {
   plantIds: number[]
-  kinds: JournalKind[]
+  kinds: FilterKind[]
   dateFrom: string | null
   dateTo: string | null
 }

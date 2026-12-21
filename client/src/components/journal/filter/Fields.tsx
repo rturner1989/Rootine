@@ -2,7 +2,7 @@ import type { Plant } from '../../../types/plant'
 import DateInput from '../../form/DateInput'
 import Action from '../../ui/Action'
 import Heading from '../../ui/Heading'
-import { DATE_PRESETS, JOURNAL_KINDS, type JournalFilters, KIND_EMOJI, KIND_LABEL, presetRange } from './config'
+import { DATE_PRESETS, FILTER_KINDS, type JournalFilters, KIND_EMOJI, KIND_LABEL, presetRange } from './config'
 import PlantThumb from './PlantThumb'
 
 const CHIP_BASE = 'rounded-full text-[11px] font-bold transition-colors'
@@ -66,7 +66,7 @@ function Fields({ plants, draft, toggleValue, setValue, hidePlants = false, hide
             Event types
           </Heading>
           <div className="flex flex-wrap gap-1">
-            {JOURNAL_KINDS.map((kind) => {
+            {FILTER_KINDS.map((kind) => {
               const selected = draft.kinds.includes(kind)
               return (
                 <Action

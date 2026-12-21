@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-113: Client learns the new journal kinds</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-113</div><h1>Client learns the new journal kinds</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The current Journal can draw eight more kinds of row: written notes, measurements, problems, four plant jobs, and rainy days. A rainy day can be undone from its row. A plant's care history says when it was the rain that watered it, and the bell can show a rainy day.</p>
+<p>The server sends none of this yet, so nothing changes for anyone until the rain job ships. These are plain rows on the current pages; the v3 journal draws them properly later.</p>
+<p>In one sentence: <strong>teach the client every new kind before the server can send one, so the Journal never breaks on a rainy morning.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step done"><span class="num">112</span>Feed fields</div><div class="plan-step current"><span class="num">113</span>Client learns new kinds</div><div class="plan-step "><span class="num">5</span>Rain job + undo</div><div class="plan-step "><span class="num">6</span>The hold</div><div class="plan-step "><span class="num">7</span>Journal entries</div><div class="plan-step "><span class="num">8</span>Growth milestones</div></div>
+<p><strong>What came before:</strong> TICKET-112 (PR #196) sent the new fields: <code>source</code> and <code>rainfall_mm</code> on care logs, and a count per kind. This branch is stacked on it.</p>
+<p><strong>What this unlocks:</strong> layer 5, the rain job, which writes the first rainy days, their bell notes, and the endpoint the undo button calls. Then layer 7, written entries.</p>
+<p><strong>Why it comes first:</strong> the client refuses a journal kind it does not know, and the whole Journal shows its error state (§6.1). The rain job writes with nobody watching, so the client has to be ready before it runs.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/journal.ts</span><div class="role">Accepts the eight new row shapes: written entries (§9.3) and a rainy day (§9.4), and all thirteen kinds on calendar events.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/journal/filter/config.ts</span><div class="role">Keeps the five kinds a person can filter by, under a type of their own. Today one list does two jobs: what a row can be, and what the page filters on.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/journal/Entry.tsx</span><div class="role">The one row component gains a sentence, a second line, an icon and a colour for each new kind. A rainy day also gets its undo button.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/journal/UndoRainDayDialog.tsx</span><div class="role">Asks "It didn’t rain here?" and waits for the server before it closes. Built on the existing confirm dialog.</div></div>
+<div class="artifact"><span class="kind util">hook</span><span class="name">client/src/hooks/useUndoRainDay.ts</span><div class="role">Sends the undo, then refreshes everything rain had touched.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/plants/CareView.tsx</span><div class="role">Recent care reads "Watered by rain · 6.8 mm" for a watering the rain did.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/notifications/NotificationItem.tsx</span><div class="role">Draws a rain note as rain, not as a plant that needs something. The Care group in <code>notificationFamilies.ts</code> takes the new kind.</div></div>
+</div>
+<table class="rails-map"><thead><tr><th>Kind</th><th>First line</th><th>Second line</th><th>Icon</th></tr></thead><tbody><tr><td><code>note</code></td><td>Wrote about Monty, or Wrote an entry</td><td>the text</td><td>📝</td></tr><tr><td><code>measurement</code></td><td>Measured Monty</td><td>42.5 cm · 2 new leaves · the text</td><td>📏</td></tr><tr><td><code>problem</code></td><td>Something looks wrong with Monty</td><td>the text</td><td>🩺</td></tr><tr><td><code>repotted</code></td><td>Repotted Monty</td><td>the text</td><td>📝</td></tr><tr><td><code>cutting</code></td><td>Took a cutting from Monty</td><td>the text</td><td>📝</td></tr><tr><td><code>pruned</code></td><td>Pruned Monty</td><td>the text</td><td>📝</td></tr><tr><td><code>treated</code></td><td>Treated Monty</td><td>the text</td><td>📝</td></tr><tr><td><code>rain</code>, one plant</td><td>Rain watered Olive</td><td>6.8 mm</td><td>🌧</td></tr><tr><td><code>rain</code>, several</td><td>Rain watered 3 plants</td><td>Olive, Basil, Bay · 6.8 mm</td><td>🌧</td></tr></tbody></table>
+<div class="shape">Entries                     ← holds "which rainy day is being undone"
+├── List   → DayGroup → Entry ─┐
+├── Week   → Entry ────────────┤ "It didn’t rain here"
+├── Month  → day popover       │
+│             └── Entry ───────┘ closes the popover first
+└── UndoRainDayDialog       ← one, outside the popover</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Every new kind draws as one row in List, Week and the month's day popover, on the Journal page and on a plant's Journal tab, with the words and icon in the table above.</li>
+<li>Parts that are missing leave no gap: a measurement may have only a height or only leaves, any text may be empty, and one leaf reads "1 new leaf".</li>
+<li>A rainy day's row carries a button, "It didn’t rain here". It opens a confirm titled "It didn’t rain here?" saying "This removes the rainy day and its waterings, and puts each plant’s schedule back as it was.", with the button "Remove rainy day".</li>
+<li>From the day popover, the popover closes and the confirm opens.</li>
+<li>The confirm waits for the server. On success it closes and a toast says "Rainy day removed". On failure it stays open, can be tried again, and a toast says it could not be removed.</li>
+<li><strong>Cache:</strong> after an undo, the journal, plants, Today, the bell and the profile refetch. The profile because its vitality figure reads each plant's water status, as after logging care. No new query key.</li>
+<li>Filter chips, the web address check, the stats list and the calendar dots keep to today's five kinds. <code>?kinds=rain</code> in the address is ignored. New kinds count in the stats total only.</li>
+<li>A care log from the rain reads "Watered by rain · 6.8 mm" with the rain icon. A person's own reads as before.</li>
+<li>A <code>rain_day</code> notification sits in the bell's Care group: "Rain", its date and millimetres, then "Rain watered 3 plants". Clicking it goes where its link says.</li>
+<li><strong>States:</strong> loading, error and empty are unchanged. The only new waiting state is the confirm's button while the server works.</li>
+<li><strong>Access:</strong> no new rule here. The server decides whose rainy day it is (layer 5).</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A feed holding one row of every new kind loads and draws each with its own words and icon. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A measurement with only a height, only leaves, one leaf, and all three parts each reads correctly. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A rainy day names its plant when there is one, and counts and lists them when there are several. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Only a rainy day’s row has the undo button. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Undo sends one request for that rainy day, and the journal, plants, Today, bell and profile refetch. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>When the undo fails, the confirm stays open with its button ready and a toast says so. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A calendar with events of the new kinds loads, and they add no dots. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An address with <code>?kinds=rain</code> opens the Journal unfiltered; <code>?kinds=water,rain</code> filters to water. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The stats list still shows only today’s five kinds; the total is the server’s. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Recent care reads "Watered by rain · 6.8 mm" for rain, and "Watered" for a person. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A rain note is in the Care group with the rain icon, and opens its link. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With rainy-day responses forced in the page, the row looks right in List, Week, the day popover and a plant’s Journal tab, and the popover is wide enough for its button. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>By keyboard, from the day popover: undo opens the confirm with focus inside it, and Escape closes it with focus back on that day. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With real data, the Journal, care history and bell look as they did, with no console errors. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Before and after images are in the PR for the journal row, care history and the bell. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §6.1 to §6.3, §6.5, §9.2 to §9.4.</p>
+<p><strong>The private prototype</strong> (v3 page, link held locally) already shows the rainy-day row, its undo and confirm, "Watered by rain" and the bell's rain note. The words above are taken from it.</p>
+<p><strong>Where the current pages differ from it, on purpose:</strong></p>
+<ul>
+<li>Icons are emoji, as on the rest of these pages. The prototype uses drawn icons, and a seedling for a measurement; here 🌱 already means Feed, so a measurement is 📏.</li>
+<li>The prototype has no journal row for a problem. "Something looks wrong with Monty" follows its button, "Something looks wrong".</li>
+</ul>
+<p><strong>In scope:</strong> plain rows and the undo. <strong>Not in this ticket:</strong></p>
+<ul>
+<li>The undo endpoint, rainy days and bell notes themselves: layer 5.</li>
+<li>Writing, editing or deleting an entry on the server: layer 7. On screen: the v3 journal.</li>
+<li>Filters and calendar dots for the new kinds, narration on a row: the v3 journal (<code>carried-forward.md</code>).</li>
+<li>An entry's photo inside its row. It still shows in Photos.</li>
+</ul></section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Lifting state up.</strong> The undo button is deep inside a row, but the confirm cannot live there: in the month view that row sits in a popover, and closing the popover would take the confirm with it. So "which rainy day is being undone" belongs to the nearest parent that stays on screen, and the row only reports the click.</div>
+<div class="learn"><strong>Mutations and invalidation (TanStack Query).</strong> A mutation sends a change and knows nothing about what is cached. Afterwards you mark the affected queries stale by key prefix, and those on screen refetch. Missing one fails quietly: the page shows the old value until something else refreshes it.</div>
+<div class="learn"><strong>Discriminated unions (TypeScript).</strong> A journal row is one of several shapes, told apart by <code>kind</code>. Inside a <code>switch</code> on it, TypeScript knows which fields exist. A map typed to cover every kind will not compile until each new one is handled, so let those errors be the to-do list.</div></section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>button_to</code> with <code>method: :delete</code></td><td><code>useUndoRainDay</code> behind a confirm</td><td>The dialog waits for the reply</td></tr>
+<tr><td><code>turbo_stream</code> after a change</td><td><code>invalidateQueries</code></td><td>Stale queries on screen refetch</td></tr>
+<tr><td>Partial chosen by record type</td><td><code>Entry</code>, switching on <code>kind</code></td><td>One row component</td></tr>
+<tr><td><code>flash[:notice]</code></td><td><code>useToast()</code></td><td></td></tr>
+</tbody></table></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/types/journal.ts <span class="action">extend</span></li>
+<li>client/src/components/journal/filter/config.ts <span class="action">extend</span></li>
+<li>client/src/components/journal/{Entry,DayGroup,Timeline,WeekAgenda,Entries}.tsx <span class="action">extend</span></li>
+<li>client/src/components/journal/calendar/DayDetail.tsx, entries/{CalendarBody,DayDetailSurface}.tsx <span class="action">extend</span></li>
+<li>client/src/components/journal/UndoRainDayDialog.tsx <span class="action">create</span></li>
+<li>client/src/hooks/useUndoRainDay.ts <span class="action">create</span></li>
+<li>client/src/utils/{calendarGrid,notificationFamilies}.ts <span class="action">extend</span></li>
+<li>client/src/components/journal/StatsRail.tsx <span class="action">minor tidy</span></li>
+<li>client/src/components/plants/CareView.tsx <span class="action">extend</span></li>
+<li>client/src/components/notifications/NotificationItem.tsx <span class="action">extend</span></li>
+<li>client/tests/, mirroring the above <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{journal-and-photos,plant-care-scheduling,notifications}.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The day popover has had nothing to click until now.</strong> <code>DayDetail.tsx</code> says so in a comment and moves focus itself because of it. The undo button makes that untrue.</li>
+<li><strong>The popover is at most 20rem wide.</strong> Icon, words, time and undo will not fit on one line there.</li>
+<li><strong>A day with only rain has no dot</strong> in the month grid, though opening it shows the row. That is the agreed stopgap.</li>
+<li><strong>Undo is for the whole day,</strong> also from one plant's Journal tab. The confirm says "each plant".</li>
+<li><strong>The confirm is not red.</strong> The prototype uses the ordinary primary button.</li>
+<li><strong>A rainy day is dated noon</strong> where the saved location is. Someone in another time zone sees another hour.</li>
+<li><strong>The server cannot send any of this yet.</strong> Test with made-up payloads; in the browser, answer the request in the page and say in the report that it was forced.</li>
+<li><strong>Release order:</strong> client before the rain job. A tab left open on the old client would still fail on the first rainy day, until it is reloaded.</li>
+<li><strong>Standards that apply here (§8.13):</strong> extend the existing row and its maps, reuse the confirm dialog, no new primitive, schemas validate and never transform, and <code>JournalEntry</code> keeps meaning any row of the feed.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the standard tier: <code>./scripts/run_tests.sh client</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code>, <code>/react-best-practices</code>, <code>/browser-check</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. <code>/dhh-rails-reviewer</code> does not apply: no backend change. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-112-journal-feed-fields</code>.</p></section>
+</div>
+</body>
+</html>

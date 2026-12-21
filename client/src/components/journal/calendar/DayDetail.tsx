@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useJournalWindow } from '../../../hooks/useJournalWindow'
-import type { ScheduledCareItem } from '../../../types/journal'
+import type { RainJournalEntry, ScheduledCareItem } from '../../../types/journal'
 import Skeleton from '../../ui/Skeleton'
 import Entry from '../Entry'
 import EntrySkeleton from '../EntrySkeleton'
@@ -19,13 +19,14 @@ export type DayDetailProps = {
   date: Date
   filters: CalendarFilters
   scheduled?: ScheduledCareItem[]
+  onUndoRain: (entry: RainJournalEntry) => void
 }
 
-export default function DayDetail({ date, filters, scheduled = [] }: DayDetailProps) {
+export default function DayDetail({ date, filters, scheduled = [], onUndoRain }: DayDetailProps) {
   const dateLabel = date.toLocaleDateString(undefined, LONG_DATE)
-  // The popover content is read-only (no focusable children), so the
-  // Popover's autoFocus finds nothing — move focus into the dialog here so
-  // keyboard + SR users land inside it, not stranded on the day button.
+  // Focus starts on the details themselves, so keyboard + SR users land inside
+  // the dialog and hear the date first. Popover's autoFocus would skip to the
+  // first control, which can be a rainy day's undo.
   const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     rootRef.current?.focus()
@@ -62,7 +63,7 @@ export default function DayDetail({ date, filters, scheduled = [] }: DayDetailPr
           <ScheduledRow key={`${item.kind}-${item.plant_id}-${item.state}`} item={item} />
         ))}
         {entries.map((entry) => (
-          <Entry key={entry.id} entry={entry} />
+          <Entry key={entry.id} entry={entry} onUndoRain={onUndoRain} />
         ))}
       </ul>
     )
