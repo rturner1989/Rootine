@@ -270,8 +270,8 @@ code {
 <p>In one sentence: <strong>"would it be happy here?", answered room by room, by the server.</strong></p></section>
 
 <section><h2>Where this fits</h2>
-<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step current"><span class="num">115, side branch on 111</span>Room fit</div><div class="plan-step"><span class="num">Layers 3 to 8</span>Feed, rain, journal, milestones</div></div>
-<p><strong>What came before:</strong> TICKET-110 (health state) and TICKET-111 (open to rain). This is a side branch on TICKET-111, not a layer of the main stack: it needs <code>open_to_rain</code>, which is part of every space in the response, and nothing above that layer. No layer above needs this one.</p>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110</span>Health state, care due</div><div class="plan-step done"><span class="num">111</span>Open to rain</div><div class="plan-step current"><span class="num">115</span>Room fit</div><div class="plan-step"><span class="num">Layers 3 to 8</span>Feed, rain, journal, milestones</div></div>
+<p><strong>What came before:</strong> TICKET-110 (health state) and TICKET-111 (open to rain). It was built on TICKET-111, then joined the stack on top of TICKET-113: it needs <code>open_to_rain</code>, which is part of every space in the response, and nothing above that layer. No layer above needs this one.</p>
 <p><strong>What this unlocks:</strong> the v3 Find a plant screen and species page, which are designed later. Until then nothing in the client calls it.</p>
 <p><strong>Mental model:</strong> <code>resource :dashboard</code>, one thing with only a <code>show</code>, but hanging off a species.</p></section>
 
@@ -347,7 +347,7 @@ both off    would_struggle</div></section>
 <li><strong>Rules live on the model.</strong> No service object.</li>
 <li><strong>The screens that call this</strong> are tracked in <code>carried-forward.md</code>, against Find a plant and the species page.</li>
 </ul>
-<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh api</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Accessibility, React review, browser check and screenshots do not apply: there is no front-end change. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-111-open-to-rain</code>.</p></section>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh api</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Accessibility, React review, browser check and screenshots do not apply: there is no front-end change. Commit, run <code>/code-review high</code> on the final diff, then open a PR based on <code>ticket-113-client-learns-new-kinds</code>.</p></section>
 </div>
 </body>
 </html>
