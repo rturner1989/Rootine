@@ -96,6 +96,8 @@ function createdPlant(plant: Record<string, unknown>) {
     calculated_feeding_days: 60,
     water_status: 'healthy',
     feed_status: 'healthy',
+    health_state: 'thriving',
+    care_due: [],
     days_until_water: 7,
     days_until_feed: 60,
     last_watered_at: plant.last_watered_at,

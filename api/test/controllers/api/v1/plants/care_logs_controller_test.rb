@@ -80,6 +80,28 @@ class Api::V1::Plants::CareLogsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Extra water today', json['notes']
   end
 
+  test 'create keeps the narration apart from the notes, and index returns both' do
+    post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+      params: { care_log: { care_type: 'watering', notes: 'Extra water', narration: 'Unmoved.' } }, as: :json
+
+    assert_response :created
+    assert_equal ['Extra water', 'Unmoved.'], response.parsed_body.values_at('notes', 'narration')
+
+    get api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user), as: :json
+
+    assert_equal ['Unmoved.', nil, nil], response.parsed_body.pluck('narration')
+  end
+
+  test 'create rejects a narration over the limit with a field error' do
+    assert_no_difference('CareLog.count') do
+      post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
+        params: { care_log: { care_type: 'watering', narration: 'x' * 256 } }, as: :json
+    end
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['errors']['narration'].present?
+  end
+
   test 'create with invalid care_type fails' do
     post api_v1_plant_care_logs_path(@plant), headers: auth_headers(@user),
       params: { care_log: { care_type: 'invalid' } }, as: :json

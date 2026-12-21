@@ -68,6 +68,8 @@ const PLANT: Plant = {
   calculated_feeding_days: null,
   water_status: 'healthy',
   feed_status: 'unknown',
+  health_state: 'thriving',
+  care_due: [],
   days_until_water: 5,
   days_until_feed: null,
   last_watered_at: '2026-05-01T00:00:00Z',

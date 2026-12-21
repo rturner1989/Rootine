@@ -8,6 +8,7 @@ export const careLogSchema = z.object({
   care_type: careTypeSchema,
   performed_at: z.string(),
   notes: z.string().nullable(),
+  narration: z.string().nullable(),
   created_at: z.string(),
 })
 

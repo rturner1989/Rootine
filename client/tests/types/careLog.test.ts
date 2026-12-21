@@ -13,6 +13,11 @@ describe('careLogSchema', () => {
     expect(careLogSchema.safeParse(broken).success).toBe(false)
   })
 
+  it('keeps the narration apart from the notes', () => {
+    const narrated = { ...careLogsFixture[0], notes: 'Extra water', narration: 'Unmoved.' }
+    expect(careLogSchema.parse(narrated)).toMatchObject({ notes: 'Extra water', narration: 'Unmoved.' })
+  })
+
   it('rejects a log with no performed_at, which the journal orders by', () => {
     const { performed_at: _performedAt, ...withoutPerformedAt } = careLogsFixture[0]
     expect(careLogSchema.safeParse(withoutPerformedAt).success).toBe(false)

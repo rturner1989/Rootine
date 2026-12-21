@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { scheduledCareKindSchema } from './journal'
 import { spaceSchema } from './space'
 import { speciesSchema } from './species'
 
@@ -11,6 +12,10 @@ export const feedStatusSchema = waterStatusSchema
 export type WaterStatus = z.infer<typeof waterStatusSchema>
 export type FeedStatus = z.infer<typeof feedStatusSchema>
 
+// Plant#health_state
+export const healthStateSchema = z.enum(['thriving', 'watchful', 'thirsty', 'struggling', 'recovering'])
+export type HealthState = z.infer<typeof healthStateSchema>
+
 export const plantSchema = z.object({
   id: z.number(),
   nickname: z.string(),
@@ -22,6 +27,8 @@ export const plantSchema = z.object({
   calculated_feeding_days: z.number().nullable(),
   water_status: waterStatusSchema,
   feed_status: feedStatusSchema,
+  health_state: healthStateSchema,
+  care_due: z.array(scheduledCareKindSchema),
   days_until_water: z.number().nullable(),
   days_until_feed: z.number().nullable(),
   last_watered_at: z.string().nullable(),

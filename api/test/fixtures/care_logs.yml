@@ -4,6 +4,7 @@
 #
 #  id           :bigint           not null, primary key
 #  care_type    :string           not null
+#  narration    :string
 #  notes        :string
 #  performed_at :datetime         not null
 #  created_at   :datetime         not null

@@ -66,6 +66,8 @@ function plantFixture(overrides: Partial<Plant> = {}): Plant {
     calculated_feeding_days: null,
     water_status: 'healthy',
     feed_status: 'healthy',
+    health_state: 'thriving',
+    care_due: [],
     days_until_water: 5,
     days_until_feed: 14,
     last_watered_at: null,

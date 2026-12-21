@@ -6,6 +6,7 @@
 #
 #  id           :bigint           not null, primary key
 #  care_type    :string           not null
+#  narration    :string
 #  notes        :string
 #  performed_at :datetime         not null
 #  created_at   :datetime         not null
@@ -26,6 +27,7 @@ class CareLog < ApplicationRecord
 
   WATERING = 'watering'
   FEEDING = 'feeding'
+  NARRATION_MAX_LENGTH = 255
   CARE_TYPES = [WATERING, FEEDING].freeze
   PLANT_ANCHORS = { WATERING => :last_watered_at, FEEDING => :last_fed_at }.freeze
 
@@ -39,6 +41,7 @@ class CareLog < ApplicationRecord
   validates :performed_at,
             comparison: { greater_than_or_equal_to: -> { Plant::ANCHOR_LOOKBACK.ago }, message: :older_than_lookback },
             allow_nil: true
+  validates :narration, length: { maximum: NARRATION_MAX_LENGTH }
   validate :performed_on_is_a_date
 
   before_validation :set_performed_at, on: :create
@@ -52,6 +55,7 @@ class CareLog < ApplicationRecord
       care_type: care_type,
       performed_at: performed_at,
       notes: notes,
+      narration: narration,
       created_at: created_at
     }
   end
@@ -83,7 +87,10 @@ class CareLog < ApplicationRecord
     current_anchor = plant.public_send(anchor)
     return if current_anchor && current_anchor > performed_at
 
-    plant.update!(anchor => performed_at)
+    plant_updates = { anchor => performed_at }
+    # Read before the anchor moves: afterwards nothing says the plant was late.
+    plant_updates[:recovering_since] = performed_at if care_type == WATERING && plant.water_overdue_on?(performed_at.to_date)
+    plant.update!(plant_updates)
   end
 
   private def check_care_logged_achievements
