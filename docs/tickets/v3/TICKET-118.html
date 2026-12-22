@@ -279,7 +279,7 @@ code {
 <div class="artifact-list">
 <div class="artifact"><span class="kind util">util</span><span class="name">api/db/migrate/…</span><div class="role">The <code>journal_entries</code> table, and <code>plant_photos.journal_entry_id</code>, as in §10.</div></div>
 <div class="artifact"><span class="kind component">component</span><span class="name">api/app/models/journal_entry.rb</span><div class="role">Owns the kinds and what each needs, and saves its photo with it.</div></div>
-<div class="artifact"><span class="kind component">component</span><span class="name">api/app/controllers/api/v1/journal_entries_controller.rb</span><div class="role"><code>create</code>, <code>update</code>, <code>destroy</code>. Finds the plant and the entry through the signed-in person.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/controllers/api/v1/journal/entries_controller.rb</span><div class="role"><code>create</code>, <code>update</code>, <code>destroy</code>. Finds the plant and the entry through the signed-in person.</div></div>
 <div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/journal_stream.rb</span><div class="role">Entries in the list, calendar and counts. An entry’s photo stays inside its row.</div></div>
 <div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/{plant,user,plant_photo}.rb</span><div class="role">The associations, and one list of optional kinds shared with the pinned kinds.</div></div>
 </div>
@@ -294,7 +294,7 @@ code {
 
 <section><h2>Requirements</h2>
 <ol>
-<li><strong><code>POST /api/v1/journal_entries</code></strong> saves an entry and returns 201 in the feed’s shape (§9.3). It is stamped now; a date in the request is not accepted.</li>
+<li><strong><code>POST /api/v1/journal/entries</code></strong> saves an entry and returns 201 in the feed’s shape (§9.3). It is stamped now; a date in the request is not accepted.</li>
 <li>Rules per kind as in the table. Text is up to 2,000 characters, height 0.1 to 999.9 cm, new leaves 1 to 99, whole numbers. A height or leaf count on another kind is refused.</li>
 <li>Empty strings count as no value, and so does text that is only spaces.</li>
 <li><strong><code>PATCH</code></strong> changes text, height, new leaves and photo. Null or empty clears the first three. Kind and plant can be sent and are ignored. A change that leaves a note without text, or a measurement without either value, is refused.</li>
@@ -335,7 +335,7 @@ code {
 <ul class="file-list">
 <li>api/db/migrate/*_create_journal_entries.rb <span class="action">create</span></li>
 <li>api/app/models/journal_entry.rb <span class="action">create</span></li>
-<li>api/app/controllers/api/v1/journal_entries_controller.rb <span class="action">create</span></li>
+<li>api/app/controllers/api/v1/journal/entries_controller.rb <span class="action">create</span></li>
 <li>api/app/models/{journal_stream,plant,user,plant_photo}.rb <span class="action">extend</span></li>
 <li>api/config/routes.rb, api/config/locales/en.yml <span class="action">extend</span></li>
 <li>api/test/ and fixtures <span class="action">extend</span></li>
