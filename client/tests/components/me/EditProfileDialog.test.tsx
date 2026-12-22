@@ -285,6 +285,7 @@ describe('EditProfileDialog', () => {
       typeEmail('new@rootine.app')
       typePassword('greenthumb99')
       pickFile(FILE)
+      passwordField()?.focus()
       fireEvent.click(saveButton())
       await screen.findByRole('alert')
 
@@ -298,6 +299,17 @@ describe('EditProfileDialog', () => {
       typeEmail('another@rootine.app')
       expect(passwordField()).toHaveValue('')
     })
+  })
+
+  it('leaves the focus where the user is typing when only the photo fails', async () => {
+    updateAvatar.mockRejectedValueOnce(new ServerError())
+    render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+    pickFile(FILE)
+    screen.getByLabelText(/name/i).focus()
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await screen.findByRole('alert')
+
+    expect(screen.getByLabelText(/name/i)).toHaveFocus()
   })
 
   it('asks again when the email goes back to the first one after a save', async () => {
