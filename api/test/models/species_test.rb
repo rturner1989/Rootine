@@ -146,36 +146,37 @@ class SpeciesTest < ActiveSupport::TestCase
   end
 
   class StubClient
-    def initialize(details_response: nil, species_response: nil, search_response: [])
+    def initialize(details_response: nil, species_response: nil, search_response: [], summary_response: nil)
       @details_response = details_response
       @species_response = species_response
       @search_response = search_response
+      @summary_response = summary_response
     end
 
     def details(_perenual_id) = @details_response
     def build_species(_data) = @species_response
     def search(_query) = @search_response
+    def summary(_perenual_id) = @summary_response
   end
 
   test 'find_or_fetch_from_api returns the persisted row when one already exists' do
     existing = Species.create!(common_name: 'Persistent', watering_frequency_days: 7, personality: 'chill',
                                source: 'perenual', external_id: '888')
 
-    result = Species.find_or_fetch_from_api('888', client: StubClient.new,
-                                            fallback: { common_name: 'IGNORED' })
+    result = Species.find_or_fetch_from_api('888', client: StubClient.new(summary_response: { 'common_name' => 'IGNORED' }))
 
     assert_equal existing.id, result.id
     assert_equal 'Persistent', result.common_name
   end
 
-  test 'find_or_fetch_from_api falls back to search-summary fields when details are unavailable' do
+  test 'find_or_fetch_from_api falls back to what our own search said when details are unavailable' do
     species = Species.find_or_fetch_from_api('999999',
-      client: StubClient.new(details_response: nil),
-      fallback: {
-        common_name: 'Gardenia',
-        scientific_name: 'Gardenia jasminoides',
-        image_url: 'https://example.com/g.jpg'
-      })
+      client: StubClient.new(summary_response: {
+                               'id' => 999_999,
+        'common_name' => 'Gardenia',
+        'scientific_name' => ['Gardenia jasminoides'],
+        'default_image' => { 'regular_url' => 'https://example.com/g.jpg' }
+                             }))
 
     assert_predicate species, :persisted?
     assert_equal 'Gardenia', species.common_name
@@ -186,8 +187,17 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_equal 'chill', species.personality
   end
 
-  test 'find_or_fetch_from_api returns nil when details fail and no fallback is given' do
+  test 'find_or_fetch_from_api returns nil when details fail and no search returned the species' do
     assert_nil Species.find_or_fetch_from_api('999998', client: StubClient.new(details_response: nil))
+  end
+
+  test 'find_or_fetch_from_api takes only a plain number, and never asks Perenual about anything else' do
+    client = StubClient.new
+    client.define_singleton_method(:details) { |perenual_id| raise "asked Perenual about #{perenual_id.inspect}" }
+
+    ['../../species-list?page=2', '12 3', "12\n", '012', '0', '-1', '1' * 11, '', ['12'], { 'a' => '12' }].each do |perenual_id|
+      assert_nil Species.find_or_fetch_from_api(perenual_id, client: client)
+    end
   end
 
   test 'find_or_fetch_from_api stamps details_synced_at on a fresh fetch' do
@@ -278,6 +288,24 @@ class SpeciesTest < ActiveSupport::TestCase
     result = existing.refresh_if_stale!(client: stub)
 
     assert result.popular, 'popular flag should survive Perenual refresh'
+  end
+
+  test 'after a failed refresh, Perenual is left alone for an hour' do
+    existing = Species.create!(common_name: 'Unlucky', watering_frequency_days: 7, personality: 'chill',
+                               source: 'perenual', external_id: 'p7')
+    calls = 0
+    client = StubClient.new
+    client.define_singleton_method(:details) do |_perenual_id|
+      calls += 1
+      nil
+    end
+
+    3.times { existing.refresh_if_stale!(client: client) }
+    assert_equal 1, calls
+
+    travel Species::REFRESH_RETRY_AFTER + 1.minute
+    existing.refresh_if_stale!(client: client)
+    assert_equal 2, calls
   end
 
   test 'refresh_if_stale! falls back to self when Perenual returns nil' do

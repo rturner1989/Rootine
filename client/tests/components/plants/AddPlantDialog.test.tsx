@@ -57,6 +57,15 @@ const SPECIES = [
   speciesFixture({ id: 3, common_name: 'Air Plant', scientific_name: 'Tillandsia', feeding_frequency_days: null }),
 ]
 
+const PERENUAL_RESULT = {
+  id: null,
+  perenual_id: 1468,
+  common_name: 'Orchid',
+  scientific_name: null,
+  image_url: null,
+  source: 'perenual',
+}
+
 // spaceSchema requires the full Space#as_json field set.
 function spaceFixture(overrides: Partial<Space> = {}): Space {
   return {
@@ -83,6 +92,7 @@ const SPACES = [
 type PostedPlantBody = { plant: Record<string, unknown> }
 
 let postedBody: PostedPlantBody | null = null
+let lookedUpUrl: string | null = null
 let createPlantErrors: Record<string, string[]> | null = null
 
 function createdPlant(plant: Record<string, unknown>) {
@@ -114,6 +124,13 @@ function mockFetch(url: string, init?: RequestInit) {
     postedBody = JSON.parse(init.body as string) as PostedPlantBody
     if (createPlantErrors) return Response.json({ errors: createPlantErrors }, { status: 422 })
     return Response.json(createdPlant(postedBody.plant), { status: 201 })
+  }
+  if (url.includes('/api/v1/species/lookup')) {
+    lookedUpUrl = url
+    return Response.json(speciesFixture({ id: 77, common_name: 'Orchid' }))
+  }
+  if (url.includes('/api/v1/species?q=')) {
+    return Response.json([PERENUAL_RESULT])
   }
   if (url.includes('/api/v1/species')) {
     return Response.json(SPECIES)
@@ -152,6 +169,7 @@ function renderWithProviders(ui: ReactElement) {
 describe('AddPlantDialog', () => {
   beforeEach(() => {
     postedBody = null
+    lookedUpUrl = null
     createPlantErrors = null
     vi.stubGlobal(
       'fetch',
@@ -289,6 +307,18 @@ describe('AddPlantDialog', () => {
       expect(await screen.findByText("can't be in the future")).toBeInTheDocument()
       expect(acquiredInput).toHaveAttribute('aria-invalid', 'true')
     })
+  })
+
+  it('saves a Perenual result by its id before adding the plant', async () => {
+    renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'open dialog' }))
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'orchid' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Orchid/ }))
+    fireEvent.change(await screen.findByLabelText('Space'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add plant$/ }))
+
+    await waitFor(() => expect(postedBody?.plant).toMatchObject({ species_id: 77 }))
+    expect(lookedUpUrl).toMatch(/\/species\/lookup\?perenual_id=1468$/)
   })
 
   it("shows the server's last_watered_at error on the watered field", async () => {

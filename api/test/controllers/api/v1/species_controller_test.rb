@@ -61,13 +61,27 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ 'error' => 'Not found' }, response.parsed_body)
   end
 
-  test 'show returns not found when Perenual has nothing and no summary was sent' do
+  test 'a lookup saves nothing the request says about the species' do
+    made_up = { common_name: 'Made up', scientific_name: 'Fictus', image_url: 'https://example.com/made-up.png' }
+
     without_perenual_key do
-      get api_v1_species_path('lookup', perenual_id: 999_999), headers: auth_headers(@user), as: :json
+      assert_no_difference -> { Species.count } do
+        get api_v1_species_path('lookup', perenual_id: 999_999, **made_up), headers: auth_headers(@user), as: :json
+      end
     end
 
     assert_response :not_found
     assert_equal({ 'error' => 'Not found' }, response.parsed_body)
+  end
+
+  test 'a lookup for anything but a plain number is not found' do
+    ['../../species-list?page=2', '12 3', 'fern'].each do |perenual_id|
+      get api_v1_species_path('lookup', perenual_id: perenual_id), headers: auth_headers(@user), as: :json
+      assert_response :not_found
+    end
+
+    get api_v1_species_path('lookup'), params: { perenual_id: ['12'] }, headers: auth_headers(@user)
+    assert_response :not_found
   end
 
   test 'bare index still returns the popular payload for the onboarding picker' do
@@ -168,11 +182,5 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # PerenualClient answers nil without a key, so no request leaves the test.
-  private def without_perenual_key
-    key = ENV.delete('PERENUAL_API_KEY')
-    yield
-  ensure
-    ENV['PERENUAL_API_KEY'] = key
-  end
+  # PerenualClient answers nil without a key, so no request leaves the test.end
 end

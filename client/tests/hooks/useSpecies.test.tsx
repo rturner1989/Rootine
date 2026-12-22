@@ -175,30 +175,21 @@ describe('useSpecies', () => {
     expect(mockedRequest).not.toHaveBeenCalled()
   })
 
-  it('fetches by perenual_id through the lookup endpoint, passing the fallback fields', async () => {
+  it('fetches by perenual_id through the lookup endpoint, even without a local id', async () => {
     mockedRequest.mockResolvedValue(speciesFixture({ id: 99, common_name: 'orchid' }))
-    const fallback = { common_name: 'orchid', scientific_name: "Calanthe 'Kozu Spice'", image_url: '' }
-    const { result } = renderHook(() => useSpecies('lookup', { perenualId: '1468', fallback }), {
-      wrapper: makeWrapper(),
-    })
+    const { result } = renderHook(() => useSpecies(null, { perenualId: '1468' }), { wrapper: makeWrapper() })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    const url = mockedRequest.mock.calls[0][0]
-    expect(url).toContain('/api/v1/species/lookup?')
-    expect(url).toContain('perenual_id=1468')
-    expect(decodeURIComponent(url)).toContain('common_name=orchid')
+    expect(mockedRequest).toHaveBeenCalledWith('/api/v1/species/lookup?perenual_id=1468', speciesSchema)
   })
 
-  it('runs the perenual fetch even without a local id', async () => {
+  it('keeps an odd perenual_id from the address bar inside its own parameter', async () => {
     mockedRequest.mockResolvedValue(speciesFixture({ id: 99, common_name: 'orchid' }))
-    renderHook(
-      () => useSpecies(null, { perenualId: '1468', fallback: { common_name: '', scientific_name: '', image_url: '' } }),
-      {
-        wrapper: makeWrapper(),
-      },
-    )
+    renderHook(() => useSpecies(null, { perenualId: '14&q=68' }), { wrapper: makeWrapper() })
 
-    await waitFor(() => expect(mockedRequest).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockedRequest).toHaveBeenCalledWith('/api/v1/species/lookup?perenual_id=14%26q%3D68', speciesSchema),
+    )
   })
 })
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
+import { RateLimitError } from '../../errors/RateLimitError'
 import { ValidationError } from '../../errors/ValidationError'
 import { useAuth } from '../../hooks/useAuth'
 import { useDeleteAccount } from '../../hooks/useProfile'
@@ -11,6 +12,13 @@ export type DeleteAccountDialogProps = {
   open: boolean
   onClose: () => void
   profile?: User
+}
+
+function errorMessage(caught: unknown): string {
+  if (caught instanceof ValidationError) return 'That password is incorrect'
+  if (caught instanceof RateLimitError) return caught.message
+
+  return "Couldn't delete your account — try again"
 }
 
 // Mirrors DeletePlantDialog, with the password standing in for its
@@ -41,9 +49,7 @@ export default function DeleteAccountDialog({ open, onClose, profile }: DeleteAc
       await logout()
       toast.success('Your account has been deleted')
     } catch (caught) {
-      setError(
-        caught instanceof ValidationError ? 'That password is incorrect' : "Couldn't delete your account — try again",
-      )
+      setError(errorMessage(caught))
       throw caught
     }
   }

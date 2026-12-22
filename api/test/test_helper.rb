@@ -12,6 +12,7 @@ module ActiveSupport
 
     fixtures :all
 
+    include PerenualKey
     include Throttling
   end
 end

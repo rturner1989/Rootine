@@ -109,6 +109,27 @@ class CareScheduleTest < ActiveSupport::TestCase
     assert(entries.all? { |entry| Date.parse(entry[:date]).between?(Date.current, Date.current + 5) })
   end
 
+  test 'however wide the window, due dates stop 100 days ahead' do
+    set_water_schedule(@spike, last_watered_at: Time.current, every: 1)
+    last_day = Date.current + CareSchedule::MAX_DAYS_AHEAD
+
+    [[Date.current, Date.new(2999, 12, 31)], [Date.current - 5.years, Date.new(2999, 12, 31)]].each do |from, to|
+      dates = CareSchedule.new(@john, from: from, to: to, plant_ids: @spike.id).entries.pluck(:date)
+
+      assert_equal last_day.iso8601, dates.max
+      assert_equal 100, dates.size
+    end
+  end
+
+  test 'a window far ahead starts on the right day of the cycle' do
+    set_water_schedule(@spike, last_watered_at: Time.current, every: 7)
+    from = Date.current + 7001
+
+    dates = CareSchedule.new(@john, from: from, to: from + 13, plant_ids: @spike.id).entries.pluck(:date)
+
+    assert_equal [Date.current + 7007, Date.current + 7014].map(&:iso8601), dates
+  end
+
   test 'scopes to the user — another user sees nothing of these plants' do
     set_water_schedule(@spike, last_watered_at: 1.day.ago, every: 7)
 

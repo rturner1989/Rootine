@@ -10,11 +10,7 @@ module Authenticatable
   private def current_user
     return @current_user if defined?(@current_user)
 
-    token = request.headers['Authorization']&.split&.last
-    if token.present?
-      payload = JwtToken.decode(token)
-      @current_user = User.find_by(id: payload[:user_id]) if payload
-    end
+    @current_user = User.find_by(id: JwtToken.user_id_from(request.headers['Authorization']))
   end
 
   # A 422 on current_password, not a bare error, so the client lands it on

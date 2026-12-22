@@ -4,12 +4,6 @@ import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { speciesIndexResultSchema, speciesSchema } from '../types/species'
 
-type SpeciesLookupFallback = {
-  common_name: string
-  scientific_name: string
-  image_url: string
-}
-
 export function isSearchQuery(query: unknown): query is string {
   return typeof query === 'string' && query.trim().length >= 2
 }
@@ -43,29 +37,24 @@ export function speciesQuery(id: number) {
   })
 }
 
-// For search results the catalogue hasn't cached yet. The endpoint fetches and
-// persists the species, then returns the full record; `fallback` (name/image
-// from the search summary) lets the page render even if Perenual is briefly
-// unreachable.
-function perenualLookupQuery(perenualId: string, fallback: SpeciesLookupFallback | null) {
+// For search results the catalogue hasn't cached yet: the endpoint fetches and
+// saves the species, then returns the full record.
+export function lookupSpecies(perenualId: number | string) {
+  return request(`/api/v1/species/lookup?perenual_id=${encodeURIComponent(perenualId)}`, speciesSchema)
+}
+
+function perenualLookupQuery(perenualId: string) {
   return {
     queryKey: queryKeys.species.perenual(perenualId),
-    queryFn: () => {
-      const params = new URLSearchParams({ perenual_id: perenualId, ...(fallback ?? {}) })
-      return request(`/api/v1/species/lookup?${params}`, speciesSchema)
-    },
+    queryFn: () => lookupSpecies(perenualId),
   }
 }
 
 export function useSpecies(
   id?: number | string | null,
-  {
-    enabled = true,
-    perenualId = null,
-    fallback = null,
-  }: { enabled?: boolean; perenualId?: string | null; fallback?: SpeciesLookupFallback | null } = {},
+  { enabled = true, perenualId = null }: { enabled?: boolean; perenualId?: string | null } = {},
 ) {
-  const query = perenualId ? perenualLookupQuery(perenualId, fallback) : speciesQuery(Number(id))
+  const query = perenualId ? perenualLookupQuery(perenualId) : speciesQuery(Number(id))
   const hasIdentifier = Boolean(perenualId || id)
 
   return useQuery({ ...query, enabled: enabled && hasIdentifier })

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-122: Close the gaps in sign-in and reset protection</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-122</div><h1>Close the gaps in sign-in and reset protection</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The app limits how often someone can try to sign in, but the limits can be stepped around by sending the same request in another shape. Three smaller gaps sit beside it: guesses at the current password are not limited at all, a reset link sent to an old email address still works after the email changes, and a failed weather request writes a person’s location to the log. Three more, found while reviewing #208, are closed here too: a species lookup saved a name and image taken from the request, it passed an unchecked id to Perenual, and the calendar had no limit on its date range.</p>
+<p>In one sentence: <strong>every way of guessing a password is limited, however the request is written, and nothing sent to an old address can open the account.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">117</span>Password for an email change</div><div class="plan-step current"><span class="num">122</span>Sign-in and reset gaps</div></div>
+<p><strong>What came before:</strong> TICKET-117 made an email change ask for the current password. This ticket finishes that work, so it branches from 117, or from <code>main</code> once 117 is merged. It is outside the v3 stack.</p>
+<p><strong>What this unlocks:</strong> no ticket waits on it. It has to be in before the app goes public.</p>
+<p><strong>Mental model:</strong> Rack::Attack runs before Rails has read the request. It sees the raw path and body; the controller sees tidy <code>params</code>. Every gap in the limits is a place where those two views differ.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/config/initializers/rack_attack.rb</span><div class="role">Reads the email the same way the controller will, counts every path that reaches the same action, and gains one new limit for guesses at the current password.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb</span><div class="role">Uses up the person’s unused reset links when their email changes.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/clients/open_meteo_client.rb</span><div class="role">Logs what kind of error a forecast request hit, not its message, which can carry the coordinates.</div></div>
+</div>
+<div class="shape">measured on 22 December 2026, limits on
+
+  sign-in, JSON body, one email, 12 tries, 12 addresses   stopped after 10
+  the same as a form body                                 never stopped
+  the same in the query string                            never stopped
+  POST /api/v1/session.json, one address, 35 tries        never stopped
+  reset request as a form body, 6 tries (limit 3)         never stopped
+  POST /api/v1/password_resets.json, 12 tries (limit 10)  never stopped
+  wrong current password on DELETE /profile, 40 tries     never stopped
+  reset link used after the email was changed             accepted</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>The per-email limits on sign-in and reset requests count an attempt whatever carries the email: a JSON body, a form body or the query string.</li>
+<li>All limits in the file count every path that reaches the action. <code>/api/v1/session.json</code> is either counted as <code>/api/v1/session</code> or does not exist. That includes the registration and species limits.</li>
+<li>The limits themselves do not change: 10 sign-ins per email and 30 per address in 15 minutes, 3 resets per email and 10 per address in an hour.</li>
+<li>A request the limiter cannot read (broken JSON, a list where an object belongs) never causes a 500 there. It still counts against the address.</li>
+<li>Guesses at the current password are limited to 10 in 15 minutes per account. Changing the password, changing the email and deleting the account share the one count, so moving between them gives no extra tries.</li>
+<li>Only requests that carry a current password count. Saving a name, a location or a notification switch never uses up a try.</li>
+<li>When a person’s email or password changes, every unused reset link they have stops working. Opening one gets the same 410 as an expired link. Other profile updates leave links alone.</li>
+<li>A failed forecast request logs the error’s class and no coordinates.</li>
+<li>A species lookup never saves anything the request says about the species. When Perenual’s details are unavailable, the name and image come from our own recent search; with none, the lookup is a 404.</li>
+<li>A <code>perenual_id</code> that is not a plain number is a 404 and never reaches Perenual.</li>
+<li>The calendar’s scheduled care stops 100 days ahead, however wide the window asked for.</li>
+<li>A species whose refresh failed leaves Perenual alone for an hour, and a failed Perenual call logs no API key.</li>
+<li><strong>Access:</strong> unchanged. A limited request gets the existing 429 with <code>Retry-After</code>.</li>
+<li><strong>States:</strong> the forms already show the 429 message through <code>useFormSubmit</code>. Check that the delete-account dialog shows it too. No new design is needed.</li>
+<li><strong>Cache:</strong> nothing changes.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>The 11th sign-in for one email, each from a new address, is a 429 as JSON, as a form and in the query string. Mixing the three shares one count. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The 4th reset request for one email is a 429 in all three shapes. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Adding <code>.json</code> or a trailing slash to any limited path gives no extra tries. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Broken JSON, a JSON list and an email sent as a list or object do not raise in the limiter. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The controller still reads the body after the limiter has. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The 11th wrong current password in 15 minutes is a 429, spread over all three actions. Another account is not affected. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Twenty profile saves with no current password are all accepted. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A reset link asked for before an email change is a 410 after it, and the password is unchanged. After a name change it still works. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A failed forecast request leaves no latitude or longitude in the log. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A lookup carrying a made-up name and image is a 404 and saves nothing. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A lookup for a path, a spaced number or a list is a 404, with no call to Perenual. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A calendar window to the year 2999 returns 100 days of due dates; a 42-day window is unchanged. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With limits on, the delete-account, change-password and edit-profile dialogs each show the “too many requests” message and stay open. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p>No screen changes, so there is no prototype screen for this.</p>
+<p><a class="plan-link" href="../../tech-design-docs/v2/2026-11-12-auth-and-sessions.md">Tech design doc: auth and sessions</a> §5.8 (password reset), §5.9 (rate limits) and §5.10 (passwords and emails).</p>
+<blockquote>Keying on both email and IP stops an attacker working one account and an attacker spraying many. (Auth and sessions, §5.9)</blockquote>
+<p>No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>React sections</h2>
+<p>Left out: the front-end work is small. The delete dialog shows the limit message, and the four places that open a Perenual result stop sending its name and image.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/config/initializers/rack_attack.rb <span class="action">extend</span></li>
+<li>api/config/routes.rb <span class="action">extend, if .json paths go</span></li>
+<li>api/app/models/user.rb <span class="action">extend</span></li>
+<li>api/app/clients/open_meteo_client.rb:68 <span class="action">minor tidy</span></li>
+<li>api/test/controllers/api/v1/ sessions, password_resets, profiles, profile/passwords <span class="action">extend</span></li>
+<li>api/test/clients/, api/test/models/user_test.rb <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v2/2026-11-12-auth-and-sessions.md §5.8–5.10 <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/2026-12-17-weather.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The repo is public.</strong> This ticket describes gaps that are open on <code>main</code>. Commit and push it with the fix, not before.</li>
+<li><strong>A trailing slash is already safe:</strong> Rack::Attack tidies it. The <code>.json</code> ending is not, and Rails routes accept it by default. The client never sends it.</li>
+<li><strong>Limit the account, not the token.</strong> Access tokens last 15 minutes, so a count per token starts again at each refresh.</li>
+<li><strong>Correct passwords count too.</strong> The limiter runs before the password is checked. Ten in 15 minutes leaves plenty of room for a real person.</li>
+<li><strong>Use up the links in the same transaction as the email change,</strong> so a failure cannot leave one done without the other. <code>finish_password_reset!</code> already has the statement; share it.</li>
+<li><strong>Tests:</strong> use <code>with_throttling</code>. Limits are off in tests otherwise. The clock fix in #205 stops these tests failing when a run crosses a quarter hour.</li>
+<li><strong>Not in this ticket:</strong> confirming a new email address by mail, and telling the old one (production mail is not set up); <code>trusted_proxies</code> (the production ticket).</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/browser-check</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Commit on the feature branch, run <code>/code-review high</code>, then open a PR.</p></section>
+</div>
+</body>
+</html>

@@ -9,7 +9,7 @@ module Api
 
       def show
         species = if params[:perenual_id]
-          Species.find_or_fetch_from_api(params[:perenual_id], fallback: search_summary) || raise(ActiveRecord::RecordNotFound)
+          Species.find_or_fetch_from_api(params[:perenual_id]) || raise(ActiveRecord::RecordNotFound)
         else
           Species.find(params[:id]).refresh_if_stale!
         end
@@ -44,14 +44,6 @@ module Api
           pet_safe: ActiveModel::Type::Boolean.new.cast(params[:pet_safe]),
           difficulty: params[:difficulty].presence&.split(','),
           light: params[:light].presence&.split(',')
-        }
-      end
-
-      private def search_summary
-        {
-          common_name: params[:common_name],
-          scientific_name: params[:scientific_name],
-          image_url: params[:image_url]
         }
       end
     end

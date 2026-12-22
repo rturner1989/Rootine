@@ -13,19 +13,35 @@ Rack::Attack.enabled = ActiveModel::Type::Boolean.new.cast(
   ENV.fetch('RACK_ATTACK_ENABLED', Rails.env.production?)
 )
 
-# Reading the body consumes it, so it has to be rewound or the controller
-# downstream parses an empty string.
-read_email = ->(req, *path) do
-  body = req.body.read
-  req.body.rewind
-  next nil if body.blank?
+# The request as the controller will read it, whatever carried its parameters: a
+# JSON body, a form body or the query string. Reading them any other way here
+# leaves a request shape that signs in without being counted.
+#
+# Nil when Rails can't read it. Rails has many errors for that, and one that
+# escaped would skip the address limits below. The controller parses the same
+# way, so it hits the same error and refuses the request.
+readable_request = ->(req) do
+  request = ActionDispatch::Request.new(req.env)
+  request.parameters
+  request
+rescue StandardError
+  nil
+end
 
-  parsed = begin
-    JSON.parse(body)
-  rescue JSON::ParserError
-    nil
-  end
-  parsed&.dig(*path).to_s.downcase.strip.presence
+controller_params = ->(req) { readable_request.call(req)&.parameters || {} }
+
+# Rails wraps a bare JSON body ({ "email": … }) under the controller's name, so
+# an email outside its usual key signs in just as well. It wraps the body alone,
+# so an email in the query string beside it is a decoy.
+read_email = ->(req, key) do
+  request = readable_request.call(req)
+  next unless request
+
+  fields = request.parameters.fetch(key) { request.request_parameters }
+  email = fields['email'] if fields.is_a?(Hash)
+  next unless email.is_a?(String)
+
+  User.normalize_value_for(:email, email).presence
 end
 
 # ActionDispatch::RemoteIp resolves the client address ahead of this
@@ -45,7 +61,7 @@ client_ip = ->(req) { (req.env['action_dispatch.remote_ip'] || req.ip).to_s }
 Rack::Attack.throttle('logins/email', limit: 10, period: 15.minutes) do |req|
   next unless req.post? && req.path == '/api/v1/session'
 
-  read_email.call(req, 'session', 'email')
+  read_email.call(req, 'session')
 end
 
 # Looser than the per-email limit: offices, universities and mobile
@@ -65,15 +81,30 @@ end
 Rack::Attack.throttle('password_resets/email', limit: 3, period: 1.hour) do |req|
   next unless req.post? && req.path == '/api/v1/password_resets'
 
-  read_email.call(req, 'password_reset', 'email')
+  read_email.call(req, 'password_reset')
+end
+
+# Guesses at the current password by someone holding a stolen session. Keyed on
+# the account, not the token, which is replaced every 15 minutes. The three
+# actions that ask share one count, and a save that carries no password never
+# uses it up.
+Rack::Attack.throttle('current_password/account', limit: 10, period: 15.minutes) do |req|
+  next if req.get?
+  next unless ['/api/v1/profile', '/api/v1/profile/password'].include?(req.path)
+  next if controller_params.call(req)['current_password'].blank?
+
+  JwtToken.user_id_from(req.env['HTTP_AUTHORIZATION'])
 end
 
 # Searches and perenual_id lookups can each spend a call from the shared
 # Perenual quota (100/day across every user), so one client looping on
 # them would starve everyone else for the rest of the day.
 Rack::Attack.throttle('species_perenual/ip', limit: 30, period: 15.minutes) do |req|
-  next unless req.get? && req.path.start_with?('/api/v1/species')
-  next unless req.params['q'].present? || req.params['perenual_id'].present?
+  # Rails answers HEAD by running the GET action, Perenual call included.
+  next unless (req.get? || req.head?) && req.path.start_with?('/api/v1/species')
+
+  params = controller_params.call(req)
+  next unless params['q'].present? || params['perenual_id'].present?
 
   client_ip.call(req)
 end

@@ -1,12 +1,12 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
-import { request } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import { useCreatePlant, useDeletePlant, usePlants } from '../../hooks/usePlants'
+import { lookupSpecies } from '../../hooks/useSpecies'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
-import { type SpeciesIndexResult, speciesSchema } from '../../types/species'
+import type { SpeciesIndexResult } from '../../types/species'
 import { pluralize } from '../../utils/pluralize'
 import SpeciesPicker from '../plants/SpeciesPicker'
 import ActionIcon from '../ui/ActionIcon'
@@ -58,13 +58,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
     // controller persists the Perenual row on first call.
     let resolvedSpecies = species
     if (resolvedSpecies.id === null) {
-      const params = new URLSearchParams({
-        perenual_id: String(resolvedSpecies.perenual_id),
-        common_name: resolvedSpecies.common_name ?? '',
-        scientific_name: resolvedSpecies.scientific_name ?? '',
-        image_url: resolvedSpecies.image_url ?? '',
-      })
-      resolvedSpecies = await request(`/api/v1/species/${resolvedSpecies.perenual_id}?${params}`, speciesSchema)
+      resolvedSpecies = await lookupSpecies(resolvedSpecies.perenual_id)
     }
     await createPlant.mutateAsync({
       species_id: resolvedSpecies.id,

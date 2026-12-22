@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { request } from '../../api/client'
 import { ValidationError } from '../../errors/ValidationError'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useCreatePlant } from '../../hooks/usePlants'
 import { useSpaces } from '../../hooks/useSpaces'
+import { lookupSpecies } from '../../hooks/useSpecies'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
-import { type SpeciesIndexResult, speciesSchema } from '../../types/species'
+import type { SpeciesIndexResult } from '../../types/species'
 import { todayISO } from '../../utils/dateInput'
 import { formatSpaceName, getSpaceEmoji } from '../../utils/spaceIcons'
 import DateInput from '../form/DateInput'
@@ -74,15 +74,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
       // first — the controller persists the Perenual row on first call.
       let resolvedSpecies: SpeciesIndexResult = species
       if (resolvedSpecies.id === null) {
-        const params = new URLSearchParams({
-          perenual_id: String(resolvedSpecies.perenual_id),
-          common_name: resolvedSpecies.common_name ?? '',
-          scientific_name: resolvedSpecies.scientific_name ?? '',
-          image_url: resolvedSpecies.image_url ?? '',
-        })
-        // Same show action + community:true payload the Species#show
-        // "?perenual_id=" branch renders — see species_controller.rb.
-        resolvedSpecies = await request(`/api/v1/species/${resolvedSpecies.perenual_id}?${params}`, speciesSchema)
+        resolvedSpecies = await lookupSpecies(resolvedSpecies.perenual_id)
       }
 
       const submittedLastFedAt = speciesFeeds ? lastFedAt : null

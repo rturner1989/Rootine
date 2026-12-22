@@ -37,18 +37,9 @@ export default function SpeciesDetail() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
 
-  // Arrived from a Perenual search result (the /lookup route): fetch by
-  // perenual_id, passing the search-summary fields as a render fallback.
+  // Set when arriving from a Perenual search result (the /lookup route).
   const perenualId = searchParams.get('perenual_id')
-  const fallback = perenualId
-    ? {
-        common_name: searchParams.get('common_name') ?? '',
-        scientific_name: searchParams.get('scientific_name') ?? '',
-        image_url: searchParams.get('image_url') ?? '',
-      }
-    : null
-
-  const { data: species, isPending, isError } = useSpecies(id, { perenualId, fallback })
+  const { data: species, isPending, isError } = useSpecies(id, { perenualId })
 
   function renderBody() {
     if (isPending) return renderLoading()

@@ -29,11 +29,13 @@ module Api
         return render_expired unless token&.usable?
 
         user = token.user
-        if user.update(password_params)
-          user.finish_password_reset!
+        if user.reset_password(token, password_params)
+          user.revoke_sessions!
           render json: { message: 'Password updated — you can log in now.' }
-        else
+        elsif user.errors.any?
           render json: { errors: user.errors.messages }, status: :unprocessable_content
+        else
+          render_expired
         end
       end
 
