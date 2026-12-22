@@ -73,18 +73,18 @@ class UserTest < ActiveSupport::TestCase
     assert user.valid?
   end
 
-  test 'downcases email before save' do
-    user = User.create!(email: 'Test@Example.COM', name: 'Test', password: 'greenthumb99',
-                        password_confirmation: 'greenthumb99')
-    assert_equal 'test@example.com', user.email
+  test 'trims and downcases email before validating it' do
+    user = User.new(email: ' JANE@Doe.COM ', name: 'Test', password: 'greenthumb99')
+
+    assert_equal 'jane@doe.com', user.email
+    assert_not user.valid?
+    assert_equal ['has already been taken'], user.errors[:email]
   end
 
-  test 'find_by_normalized_email matches through case and whitespace differences' do
+  test 'looks an email up through case and whitespace differences' do
     user = users(:john)
-    assert_equal user, User.find_by_normalized_email(user.email.upcase)
-    assert_equal user, User.find_by_normalized_email("  #{user.email}  ")
-    assert_nil User.find_by_normalized_email('')
-    assert_nil User.find_by_normalized_email(nil)
+    assert_equal user, User.find_by(email: user.email.upcase)
+    assert_equal user, User.find_by(email: "  #{user.email}  ")
   end
 
   test 'onboarded? is false for new users' do

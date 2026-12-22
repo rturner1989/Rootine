@@ -72,6 +72,37 @@ describe('useUpdateProfile writeback', () => {
   })
 })
 
+describe('useUpdateProfile request body', () => {
+  beforeEach(() => {
+    vi.mocked(request).mockReset().mockResolvedValue(SAVED_PROFILE)
+    vi.mocked(getAccessToken).mockReturnValue('token')
+  })
+
+  function sentBody() {
+    return JSON.parse(String(vi.mocked(request).mock.calls[0]?.[2]?.body))
+  }
+
+  it('sends the current password beside user, not inside it', async () => {
+    const { result } = renderUpdateProfile()
+
+    await act(async () => {
+      await result.current.mutateAsync({ email: 'new@example.com', currentPassword: 'greenthumb99' })
+    })
+
+    expect(sentBody()).toEqual({ current_password: 'greenthumb99', user: { email: 'new@example.com' } })
+  })
+
+  it('leaves the password out of other updates', async () => {
+    const { result } = renderUpdateProfile()
+
+    await act(async () => {
+      await result.current.mutateAsync({ notify_achievements: false })
+    })
+
+    expect(sentBody()).toEqual({ user: { notify_achievements: false } })
+  })
+})
+
 describe('useUpdateProfile weather invalidation', () => {
   beforeEach(() => {
     vi.mocked(request).mockResolvedValue(SAVED_PROFILE)
