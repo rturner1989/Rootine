@@ -38,7 +38,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **Notifiers:** `ApplicationNotifier`, `CareDueNotifier` (with `CareDue::WaterNotifier` / `FeedNotifier`), `AchievementNotifier`, `RainDayNotifier` (`api/app/notifiers/`). §5.2
 - **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). The hourly `RainCheckJob` records the rainy days behind a rain note, and removes the water reminder of a plant left to the rain. §5.3, §5.4, §5.5, §5.8
-- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:406`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
+- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:406`), `Achievement#notify_user` (`achievement.rb:160`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
 - **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:118–132`, `:326`, `:340`). §5.5
 - **API:** `GET /notifications`, `PATCH /notifications/:id`, `PATCH /notifications/read_all`, plus the two `notify_*` fields on `PATCH /profile`. §7
 - **Realtime:** `NotificationsChannel` and `AchievementsChannel` on one cable consumer mounted at `/api/v1/cable`. §5.7
@@ -165,7 +165,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - The unlock toast (`AchievementsChannel`) fires whatever the preference.
 - **Why:**
   - **One notifier for every kind:** adding an achievement needs no new class (`achievement_notifier.rb:3`).
-  - **The preference silences the bell only,** not the toast that confirms an unlock as it happens (`achievement.rb:155`).
+  - **The preference silences the bell only,** not the toast that confirms an unlock as it happens (`achievement.rb:157`).
   - **A plant as `record`** means a plant delete removes its achievement rows too (PR #120).
 
 ### 5.7 Realtime: one consumer, broadcasts as signals

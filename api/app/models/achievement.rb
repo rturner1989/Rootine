@@ -4,8 +4,8 @@
 # Distinct from notifications (transient) and goals (in-progress).
 #
 # The catalogue of every achievement kind lives in AchievementCatalogue.
-# Adding a new achievement = ONE entry in that module. Plant.rb,
-# CareLog.rb, and the sweeper just call Achievement.check_triggers
+# Adding a new achievement = ONE entry in that module. Plant, CareLog,
+# JournalEntry and the sweeper just call Achievement.check_triggers
 # (directly or via CheckAchievementsJob) with an event name; the
 # dispatcher matches kinds to the event and unlocks whatever conditions
 # are met.
@@ -56,23 +56,28 @@ class Achievement < ApplicationRecord
   # constraint. unlock! handles the race by rescuing RecordNotUnique
   # and re-fetching the existing row.
 
-  after_create_commit :notify_user
+  # Saved with the achievement, while unlock! still holds the source, so a
+  # plant's delete takes both.
+  after_create :notify_user
   after_create_commit :broadcast_unlock
 
   # Idempotent unlock — repeat calls for the same (user, kind, source,
-  # milestone) are no-ops. Returns the Achievement (newly-created or existing).
+  # milestone) are no-ops. Returns the Achievement (newly-created or existing),
+  # or nil when the source is gone. Nothing in the database ties a row to its
+  # source, so the lock is what stops one landing just after a plant's delete.
   # The DB-level unique constraint catches the race when two callsites
   # try to unlock the same kind concurrently.
   def self.unlock!(user:, kind:, source: nil, milestone: nil, metadata: {})
     source_type = source ? source.class.base_class.name : nil
     attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id, milestone: milestone }
-    record = find_or_initialize_by(attrs)
-    return record if record.persisted?
 
-    record.earned_at = Time.current
-    record.metadata = metadata.deep_stringify_keys
-    record.save!
-    record
+    transaction do
+      next if source && source.class.lock.where(id: source.id).pick(:id).nil?
+
+      find_or_initialize_by(attrs).tap do |record|
+        record.update!(earned_at: Time.current, metadata: metadata.deep_stringify_keys) if record.new_record?
+      end
+    end
   rescue ActiveRecord::RecordNotUnique
     find_by(attrs)
   end
@@ -89,6 +94,9 @@ class Achievement < ApplicationRecord
     earned = user.achievements.pluck(:kind, :source_type, :source_id, :milestone).to_set
 
     definitions.each do |kind, definition|
+      # Deleted before the job ran, so there is nothing to mark.
+      next if definition[:source_for] && source.nil?
+
       kind_source = definition[:source_for]&.call(source)
       milestone = definition[:milestone_for]&.call(source)
       kind_source_type = kind_source ? kind_source.class.base_class.name : nil

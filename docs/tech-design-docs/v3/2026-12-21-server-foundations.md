@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-114 (rainy day and undo), TICKET-115 (room fit), TICKET-116 (view preferences), TICKET-118 (journal entries), TICKET-119 (hourly rain job), TICKET-120 (the hold); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-114 (rainy day and undo), TICKET-115 (room fit), TICKET-116 (view preferences), TICKET-118 (journal entries), TICKET-119 (hourly rain job), TICKET-120 (the hold), TICKET-121 (growth milestones)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -272,6 +272,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - The plant is the milestone's source, as with plant anniversaries, and its nickname is kept with the milestone for the label.
   - An earned milestone stays if the entry is later deleted or its leaf count cleared.
   - The job is handed the entry; if it is gone by then, nothing is earned.
+  - One entry can earn both: two toasts, two bell rows, two journal rows.
 
 ### 8.12 Preferences live on the user
 

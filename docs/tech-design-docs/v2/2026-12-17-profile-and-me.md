@@ -121,7 +121,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** `DELETE /profile` requires `current_password` in the body. It destroys the user and everything owned through spaces, plants, journal entries (notes about the whole house included), tokens, notifications and achievements.
 - **Why:**
-  - It's the one irreversible action, so a leaked access token alone mustn't be enough (`profiles_controller.rb:22`; commit 7353cb0).
+  - It's the one irreversible action, so a leaked access token alone mustn't be enough (`profiles_controller.rb:20`; commit 7353cb0).
   - In the body, not the query string, so it stays out of logs and history (commit 3368211).
 
 ## 6. Impact on other areas

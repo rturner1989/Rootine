@@ -1,7 +1,7 @@
 # Achievements
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-038 (#50), cable fix (#52), plant-delete cascade in TICKET-052 (#60, `84685c2`), TICKET-043 opt-out (#78, `7353cb0`), MilestoneNotifier removed (#82), broadcast validation (`150a97e`), TICKET-086 event cascade (#120), anniversary milestones and user time zones (#165), journal refresh on unlock (#168), achievement drawer rows (#169), one dispatcher and the list endpoint removed (#171), streak naming (#172)
+**Built in:** TICKET-038 (#50), cable fix (#52), plant-delete cascade in TICKET-052 (#60, `84685c2`), TICKET-043 opt-out (#78, `7353cb0`), MilestoneNotifier removed (#82), broadcast validation (`150a97e`), TICKET-086 event cascade (#120), anniversary milestones and user time zones (#165), journal refresh on unlock (#168), achievement drawer rows (#169), one dispatcher and the list endpoint removed (#171), streak naming (#172), growth milestones (TICKET-121)
 
 Supersedes `docs/achievements.md` (since removed). Its catalogue had drifted from the code.
 
@@ -11,7 +11,7 @@ Supersedes `docs/achievements.md` (since removed). Its catalogue had drifted fro
 ## 1. Outline
 
 **What it does.** People earn one-off trophies for milestones: their first plant, their first logged
-care, a 7- or 30-day care streak, a 7- or 30-day visit streak, and each of a plant's anniversaries. Each unlock
+care, a 7- or 30-day care streak, a 7- or 30-day visit streak, each of a plant's anniversaries, and each plant's first measurement and first new leaf. Each unlock
 shows once as a toast or a full-screen splash, lands in the notifications bell, and stays in the Journal.
 
 **How it works.**
@@ -27,19 +27,19 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 | Term | Meaning |
 | ---- | ------- |
-| Kind | Catalogue key: `first_plant`, `first_care_log`, `care_streak_7`, `care_streak_30`, `login_streak_7`, `login_streak_30`, `plant_anniversary`. |
-| Trigger event | What a caller passes to the dispatcher: `plant_created`, `care_logged`, `daily_sweep`, `user_logged_in`. |
-| Per-source vs user-level | A per-source kind stores its source (today only `plant_anniversary`, on a plant) and can unlock once per source and milestone. A user-level kind stores a nil source and unlocks once per user, even when the event that fired it came from a plant or care log. |
+| Kind | Catalogue key: `first_plant`, `first_care_log`, `care_streak_7`, `care_streak_30`, `login_streak_7`, `login_streak_30`, `plant_anniversary`, `first_measurement`, `first_new_leaf`. |
+| Trigger event | What a caller passes to the dispatcher: `plant_created`, `care_logged`, `daily_sweep`, `user_logged_in`, `journal_entry_saved`. |
+| Per-source vs user-level | A per-source kind stores its source (`plant_anniversary`, `first_measurement` and `first_new_leaf`, all on a plant) and can unlock once per source and milestone. A user-level kind stores a nil source and unlocks once per user, even when the event that fired it came from a plant or care log. |
 | Surface | `:toast` (default): broadcast on unlock. `:splash`: no broadcast, shown from the unseen queue. Only the two login streaks are splash. |
 | `seen_at` | Set when a splash is dismissed. Meaningful only for splash kinds. |
-| Milestone | `achievements.milestone`: the day count a per-source kind was earned at (30, 100, then each yearly anniversary's day count). Part of the unique key; nil for every other kind. Also the older name for plant anniversaries (plan B6, `MilestoneNotifier`), which is why the Journal calendar still draws achievements as a "milestone" dot. |
+| Milestone | `achievements.milestone`: the day count a plant anniversary was earned at (30, 100, then each yearly anniversary's day count). Part of the unique key; nil for every other kind. Also the older name for plant anniversaries (plan B6, `MilestoneNotifier`), which is why the Journal calendar still draws achievements as a "milestone" dot. |
 | Visit streak / Care streak | The UI names for the login streak (Today's ring, the Organiser) and the care streak (Me's stat strip, the journal rail) (#172). The `login_streak_*` labels read "visit streak" to match. |
 
 ## 3. What exists
 
 - **Catalogue:** `api/app/models/achievement_catalogue.rb`, a plain module holding `KINDS` and lookups by event and surface. §5.2
-- **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` commit callbacks. §5.3–5.5
-- **Triggers:** `Plant` and `CareLog` enqueue `CheckAchievementsJob`. `NotificationsSweeperJob` (daily, 07:00 UTC) and `BaseController#touch_user_login` call `check_triggers` inline. §5.6–5.7
+- **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` callbacks. §5.3–5.5
+- **Triggers:** `Plant`, `CareLog` and `JournalEntry` enqueue `CheckAchievementsJob`. `NotificationsSweeperJob` (daily, 07:00 UTC) and `BaseController#touch_user_login` call `check_triggers` inline. §5.6–5.7
 - **Delivery:** `AchievementNotifier` (bell and drawer) and `AchievementsChannel` (toast). §5.5, §5.8
 - **API:** `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
 - **Client:** `AchievementsListener` and `AchievementSplash`, both mounted in `AppLayout`. Journal entries and the Me page switch belong to other docs. §4
@@ -89,7 +89,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.3 "Once" is enforced by the database
 
-- **What:** There's a unique index on `(user_id, kind, source_type, source_id, milestone)` with `NULLS NOT DISTINCT`. `unlock!` uses `find_or_initialize_by` and returns the existing row on a repeat. On a race it rescues `RecordNotUnique` and re-fetches.
+- **What:** There's a unique index on `(user_id, kind, source_type, source_id, milestone)` with `NULLS NOT DISTINCT`. `unlock!` uses `find_or_initialize_by` and returns the existing row on a repeat. On a race it rescues `RecordNotUnique` and re-fetches. For a per-source kind it first locks the source's row and earns nothing if that is gone: no foreign key ties an achievement to its source, so a milestone saved just after its plant was deleted would otherwise stay for good.
 - **Why:**
   - Postgres treats NULLs as distinct by default. The first index therefore let user-level kinds (nil source) duplicate, and the fix migration deleted the duplicates (`20260503144943_fix_achievements_unique_index_nulls_not_distinct.rb:2`, TICKET-038).
   - Index plus rescue is the standard Rails idiom (TICKET-038 DHH review).
@@ -97,17 +97,17 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.4 Per-source only where the source matters
 
-- **What:** `source_for` lifts the plant for `plant_anniversary`, so each plant gets its own, and `milestone_for` adds the day count so each anniversary is separate. Every other kind stores a nil source and milestone.
-- **Why:** One trophy per plant per anniversary, and once per user for global firsts and streaks (former `docs/achievements.md`).
+- **What:** `source_for` lifts the plant for `plant_anniversary`, so each plant gets its own, and `milestone_for` adds the day count so each anniversary is separate. `first_measurement` and `first_new_leaf` lift the plant from the journal entry and have no milestone, so each plant earns each of them once. Every other kind stores a nil source and milestone.
+- **Why:** One trophy per plant per anniversary, one per plant for a growth first, and once per user for global firsts and streaks (former `docs/achievements.md`).
 
 ### 5.5 Achievement is canonical, and delivery follows the commit
 
-- **What:** Callers never call a notifier. `after_create_commit` on `Achievement` delivers `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out. It also broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:22`, #169).
+- **What:** Callers never call a notifier. `after_create` on `Achievement` saves `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out, in the same transaction, so deleting the plant always takes both. The push to the bell waits for the commit (`api/config/initializers/noticed.rb`). `after_create_commit` broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:22`, #169).
 - **Why:** The unique row guarantees one unlock means one notification (former `docs/achievements.md`, "Coupling B"). The opt-out gates only the bell, not the toast (`7353cb0`); the details live in the notifications doc §5.6.
 
 ### 5.6 In-request events are checked in a job, against cached aggregates
 
-- **What:** `Plant` and `CareLog` enqueue `CheckAchievementsJob` after commit (a rain watering does not), which only loads the user and source and calls `Achievement.check_triggers`. That is the one dispatcher (#171): it loads the user's earned `(kind, source_type, source_id, milestone)` keys once and skips those kinds before evaluating any condition, for the job and the inline callers in §5.7 alike. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans.
+- **What:** `Plant`, `CareLog` and `JournalEntry` enqueue `CheckAchievementsJob` after commit (a rain watering does not; a journal entry does when changed as well as when created), which only loads the user and source and calls `Achievement.check_triggers`. That is the one dispatcher (#171): it loads the user's earned `(kind, source_type, source_id, milestone)` keys once and skips those kinds before evaluating any condition, for the job and the inline callers in §5.7 alike. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans. The two growth kinds read only the entry they are handed.
 - **Why:**
   - Care logging should return in milliseconds (`check_achievements_job.rb:3`).
   - The cached aggregates avoid table scans.
@@ -123,7 +123,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ### 5.8 Two surfaces: toast and splash
 
 - **What:** Login-streak kinds are `surface: :splash`. They skip the broadcast and wait in `GET /achievements/unseen` until dismissed.
-- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:144`, `achievement_catalogue.rb:28`).
+- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:143`, `achievement_catalogue.rb:29`).
 
 ### 5.9 Plant anniversaries
 
@@ -134,32 +134,37 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
   - **`acquired_at` rather than `created_at`:** anniversaries first counted from `created_at` (the v2 plan's choice; `acquired_at` only arrived with TICKET-089, #127). Rob decided on 17 Dec to count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105), and #165 shipped it.
   - **Nickname snapshot:** the label renders without loading the plant, and keeps the name the plant had when it earned the badge, even if it's later renamed or deleted (confirmed 2026-12-17).
 
-### 5.10 Deleting a plant takes its trophies
+### 5.10 Growth milestones
 
-- **What:** `Plant has_many :achievements, as: :source, dependent: :destroy` and `has_many :noticed_events, as: :record, dependent: :destroy`. Per-plant anniversaries and their notifications go with the plant, and user-level achievements survive.
+- **What:** `first_measurement` (📏 "First measurement of Monty") is earned by a plant's first `measurement` journal entry, and `first_new_leaf` (🍃 "Monty's first new leaf") by its first one with a new leaf. One entry can earn both. An edit that adds the first new leaf earns it too. The nickname is copied into `metadata` at unlock, as for anniversaries (§5.9). Both stay if the entry is later cleared or deleted; an entry already gone when the job runs earns nothing.
+- **Why:** v3 server foundations §8.11.
+
+### 5.11 Deleting a plant takes its trophies
+
+- **What:** `Plant has_many :achievements, as: :source, dependent: :destroy` and `has_many :noticed_events, as: :record, dependent: :destroy`. Per-plant achievements and their notifications go with the plant, and user-level achievements survive.
 - **Why:**
   - Left behind, per-plant achievements became cards linking to a 404 (`84685c2`, TICKET-052).
   - The events cascade closed leftover notifications (PR #120; plants doc §5.3).
 
-### 5.11 No backfill
+### 5.12 No backfill
 
 - **What:** Triggers fire only on new activity. Plants and streaks that predate a kind never unlock it. Anniversaries are a partial exception: because the sweep awards the latest milestone reached, a plant past day 30 with no row for that milestone earns it on the next sweep, including plants that predate #165 and plants whose `acquired_at` is backdated.
 - **Why:** None was needed. If one is ever wanted, a rake task calling `unlock!` is idempotent through the unique index (former `docs/achievements.md`).
 
 ## 6. Impact on other areas
 
-- **Notifications:** all seven kinds set `notifier: :achievement`, so every unlock is a bell row unless opted out (notifications doc §5.6).
+- **Notifications:** all nine kinds set `notifier: :achievement`, so every unlock is a bell row unless opted out (notifications doc §5.6).
 - **Journal:** `JournalStream` reads `achievements` as one of its sources. The calendar's milestone dot and the stats rail's counts include them (journal doc §5.1).
 - **Auth:** every authenticated endpoint can run the login checks on the day's first request (auth doc §6).
 - **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:61`).
-- **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:160`, #169).
+- **Plant, space and account delete:** these cascade as in §5.11. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:160`, #169).
 
 ## 7. APIs
 
 Both remaining endpoints are scoped through `current_user`. Another user's id returns 404.
 
 - **`GET /api/v1/achievements`:** removed in #171, with `useAchievements` and the never-mounted `organiser/AchievementsWidget`; nothing else read it.
-- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:115`).
+- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:119`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
 

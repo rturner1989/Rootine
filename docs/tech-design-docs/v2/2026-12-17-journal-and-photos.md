@@ -169,7 +169,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 **Writers into the journal**
 
 - **Care logging, plant create/update/delete, space delete, photo upload/delete:** each invalidates the journal (§4.5).
-- **Achievements:** they appear in the journal, but the broadcast that announces a new one doesn't refresh it (§9).
+- **Achievements:** they appear in the journal, and the broadcast that announces a new one refreshes it (#168).
+- **Written entries:** creating or changing one queues the achievement check, which can add a plant's first-measurement and first-new-leaf rows (achievements doc §5.10).
 
 **Existing data**
 
