@@ -85,12 +85,12 @@ describe('EditProfileDialog', () => {
     expect(screen.getByLabelText(/email/i)).toHaveValue('rob@rootine.app')
   })
 
-  it('saves name and email without touching the avatar', async () => {
+  it('saves a name alone, leaving the email and avatar out', async () => {
     render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
 
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Robert', email: 'rob@rootine.app' }))
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Robert' }))
     expect(updateAvatar).not.toHaveBeenCalled()
     expect(removeAvatar).not.toHaveBeenCalled()
   })
@@ -168,6 +168,164 @@ describe('EditProfileDialog', () => {
 
     unmount()
     expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview')
+  })
+
+  describe('changing the email', () => {
+    const passwordField = () => screen.queryByLabelText(/current password/i)
+    const saveButton = () => screen.getByRole('button', { name: /^save$/i })
+
+    function typeEmail(value: string) {
+      fireEvent.change(screen.getByLabelText(/email/i), { target: { value } })
+    }
+
+    function typePassword(value: string) {
+      fireEvent.change(screen.getByLabelText(/current password/i), { target: { value } })
+    }
+
+    it('asks for the password only while the email differs from the saved one', async () => {
+      render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      expect(passwordField()).not.toBeInTheDocument()
+
+      typeEmail('new@rootine.app')
+      expect(passwordField()).toHaveAccessibleDescription('Needed to change your email.')
+
+      typeEmail('ROB@rootine.app')
+      await waitFor(() => expect(passwordField()).not.toBeInTheDocument())
+      expect(saveButton()).toBeEnabled()
+    })
+
+    it('follows the email when it changes on another device and the field is untouched', async () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+      expect(screen.getByLabelText(/email/i)).toHaveValue('elsewhere@rootine.app')
+      expect(passwordField()).not.toBeInTheDocument()
+
+      fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
+      fireEvent.click(saveButton())
+
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Robert' }))
+    })
+
+    it('counts the old email as a change once another device has moved the account off it', () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+
+      typeEmail(PROFILE.email)
+
+      expect(passwordField()).toBeInTheDocument()
+    })
+
+    it('keeps an email being typed when the saved one changes underneath it', () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      typeEmail('new@rootine.app')
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+
+      expect(screen.getByLabelText(/email/i)).toHaveValue('new@rootine.app')
+      expect(passwordField()).toBeInTheDocument()
+    })
+
+    it('keeps Save off until a password is typed, then sends it', async () => {
+      render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      typeEmail('new@rootine.app')
+      expect(saveButton()).toBeDisabled()
+
+      typePassword('greenthumb99')
+      fireEvent.click(saveButton())
+
+      await waitFor(() =>
+        expect(updateProfile).toHaveBeenCalledWith({
+          name: 'Rob',
+          email: 'new@rootine.app',
+          currentPassword: 'greenthumb99',
+        }),
+      )
+    })
+
+    it('shows a wrong password on the field, focused, with everything typed kept', async () => {
+      updateProfile.mockRejectedValueOnce(new ValidationError({ currentPassword: 'is incorrect' }))
+      const onClose = vi.fn()
+      render(<EditProfileDialog open onClose={onClose} profile={PROFILE} />)
+      fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
+      typeEmail('new@rootine.app')
+      typePassword('wrong')
+      fireEvent.click(saveButton())
+
+      await waitFor(() => expect(passwordField()).toHaveAccessibleDescription('is incorrect'))
+      expect(passwordField()).toHaveFocus()
+      expect(passwordField()).toHaveValue('wrong')
+      expect(screen.getByLabelText(/name/i)).toHaveValue('Robert')
+      expect(screen.getByLabelText(/email/i)).toHaveValue('new@rootine.app')
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('forgets the password and its error when closed and opened again', async () => {
+      updateProfile.mockRejectedValueOnce(new ValidationError({ currentPassword: 'is incorrect' }))
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      typeEmail('new@rootine.app')
+      typePassword('wrong')
+      fireEvent.click(saveButton())
+      await waitFor(() => expect(passwordField()).toHaveAttribute('aria-invalid', 'true'))
+
+      rerender(<EditProfileDialog open={false} onClose={() => {}} profile={PROFILE} />)
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      rerender(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+
+      // Synchronous: a field left over from the last visit would still be
+      // fading out here.
+      expect(passwordField()).not.toBeInTheDocument()
+      typeEmail('other@rootine.app')
+      expect(passwordField()).toHaveValue('')
+      expect(passwordField()).not.toHaveAttribute('aria-invalid')
+    })
+
+    it('drops the field once the email saves, so a photo retry needs no password', async () => {
+      updateAvatar.mockRejectedValueOnce(new ServerError())
+      const onClose = vi.fn()
+      const { rerender } = render(<EditProfileDialog open onClose={onClose} profile={PROFILE} />)
+      typeEmail('new@rootine.app')
+      typePassword('greenthumb99')
+      pickFile(FILE)
+      passwordField()?.focus()
+      fireEvent.click(saveButton())
+      await screen.findByRole('alert')
+
+      rerender(<EditProfileDialog open onClose={onClose} profile={{ ...PROFILE, email: 'new@rootine.app' }} />)
+      await waitFor(() => expect(passwordField()).not.toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /change photo/i })).toHaveFocus()
+
+      fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+
+      typeEmail('another@rootine.app')
+      expect(passwordField()).toHaveValue('')
+    })
+  })
+
+  it('leaves the focus where the user is typing when only the photo fails', async () => {
+    updateAvatar.mockRejectedValueOnce(new ServerError())
+    render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+    pickFile(FILE)
+    screen.getByLabelText(/name/i).focus()
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await screen.findByRole('alert')
+
+    expect(screen.getByLabelText(/name/i)).toHaveFocus()
+  })
+
+  it('asks again when the email goes back to the first one after a save', async () => {
+    updateAvatar.mockRejectedValueOnce(new ServerError())
+    const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'typo@rootine.app' } })
+    fireEvent.change(screen.getByLabelText(/current password/i), { target: { value: 'greenthumb99' } })
+    pickFile(FILE)
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await screen.findByRole('alert')
+    rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'typo@rootine.app' }} />)
+    await waitFor(() => expect(screen.queryByLabelText(/current password/i)).not.toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'rob@rootine.app' } })
+
+    expect(screen.getByLabelText(/current password/i)).toHaveValue('')
   })
 
   describe('when the details save but the photo does not', () => {

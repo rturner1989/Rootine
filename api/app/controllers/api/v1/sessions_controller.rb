@@ -4,7 +4,7 @@ module Api
   module V1
     class SessionsController < AuthController
       def create
-        user = User.find_by(email: session_params[:email]&.downcase&.strip)
+        user = User.find_by(email: session_params[:email])
 
         if user&.authenticate(session_params[:password])
           render json: issue_tokens(user)

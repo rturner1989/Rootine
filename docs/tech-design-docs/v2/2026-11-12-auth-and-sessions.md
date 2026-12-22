@@ -1,7 +1,7 @@
 # Auth and sessions
 
 **Author:** Rob · **Date:** 2026-11-12 · **Status:** As-built
-**Built in:** MVP spec 2026-04-03 §Authentication, commit `22d2679` (auth system), `ca4e32d` (password reset), TICKET-015, TICKET-023 (cable auth), PR #86 (rate limiting), commit `f2cc3c5` (password change), TICKET-043 (account delete), TICKET-082 (PR #109, sessions end on password reset or change)
+**Built in:** MVP spec 2026-04-03 §Authentication, commit `22d2679` (auth system), `ca4e32d` (password reset), TICKET-015, TICKET-023 (cable auth), PR #86 (rate limiting), commit `f2cc3c5` (password change), TICKET-043 (account delete), TICKET-082 (PR #109, sessions end on password reset or change), TICKET-117 (password for an email change)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 5, 7 and 9.
@@ -92,7 +92,7 @@ API and the realtime connection.
 ### 5.6 One login, many devices
 
 - **What:** Each login creates its own refresh token row. Logout revokes only the current device's token. Deleting the account destroys every token (`has_many :refresh_tokens, dependent: :destroy`).
-- **What:** A password reset or change ends the user's other sessions through `User#revoke_sessions!`. A reset revokes every refresh token. A change revokes all but the device making it, identified by the request's own refresh cookie rather than anything in the body. Both disconnect every cable connection the user has open; the kept device's cookie is still usable, so it reconnects on its own, and revoked devices are rejected when they try (`user.rb:172`, `profile/passwords_controller.rb:11`, PR #109). Access tokens already issued still live out their 15 minutes (§5.4).
+- **What:** A password reset or change ends the user's other sessions through `User#revoke_sessions!`. A reset revokes every refresh token. A change revokes all but the device making it, identified by the request's own refresh cookie rather than anything in the body. Both disconnect every cable connection the user has open; the kept device's cookie is still usable, so it reconnects on its own, and revoked devices are rejected when they try (`user.rb:165`, `profile/passwords_controller.rb:11`, PR #109). Access tokens already issued still live out their 15 minutes (§5.4).
 - **Why:** A stolen 30-day session, and any realtime connection opened with it, used to outlive the owner's attempt to secure the account (PR #109).
 
 ### 5.7 The realtime connection authenticates with the refresh cookie
@@ -103,7 +103,7 @@ API and the realtime connection.
 
 ### 5.8 Password reset
 
-- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used. A successful reset consumes every active reset link the user has and ends every session (§5.6). Requesting a new link leaves earlier ones usable until one is used or they expire (`user.rb:181`, PR #109).
+- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used. A successful reset consumes every active reset link the user has and ends every session (§5.6). Requesting a new link leaves earlier ones usable until one is used or they expire (`user.rb:174`, PR #109).
 - **Why:** The identical 202 keeps the endpoint from revealing which emails are registered (`password_resets_controller.rb:10`, `ca4e32d`). Consuming every link on success stops an older email setting the password again after the owner has reset it. Leaving them alone on request avoids racing a user who is mid-click on the first email (PR #109).
 
 ### 5.9 Rate limits
@@ -121,8 +121,8 @@ API and the realtime connection.
 
 ### 5.10 Passwords and emails
 
-- **What:** `has_secure_password` (bcrypt), with a minimum of 8 characters, at least one letter and one digit, and a short list of common passwords rejected. Changing the password and deleting the account both require the current password. Email is downcased and stripped on save, matched the same way on lookup, and unique in the database.
-- **Why:** Requiring the current password is the project's security standard (global CLAUDE.md "Security"). Lookups normalise because callers pass whatever the user typed (`user.rb:155`).
+- **What:** `has_secure_password` (bcrypt), with a minimum of 8 characters, at least one letter and one digit, and a short list of common passwords rejected. Changing the password, changing the email and deleting the account all require the current password. `PATCH /profile` asks for it only when the email really changes; the same address in other capitals or with spaces around it is not a change. Email is trimmed and downcased by one `normalizes` rule on `User`, which applies on assignment, so before validation, and to every `find_by(email:)`. It is unique in the database.
+- **Why:** Requiring the current password is the project's security standard (global CLAUDE.md "Security"). The email counts because it decides who can reset the password: a stolen session could otherwise change it, ask for a reset and take the account over (TICKET-117). Tidying before validation makes another account's email in capitals a 422; tidied on save, it passed the uniqueness check and hit the database index as a 500. Lookups tidy too because callers pass whatever the user typed.
 
 ### 5.11 Logout leaves nothing to sign back in
 
@@ -217,7 +217,7 @@ Logout seeds a null profile, then `queryClient.clear()` destroys every query, wh
 
 | Table | Columns that matter | Constraints, indexes, notes |
 | ----- | ------------------- | --------------------------- |
-| `users` | `email`, `password_digest`, `last_login_on` | Unique index on `email`; email downcased on save |
+| `users` | `email`, `password_digest`, `last_login_on` | Unique index on `email`; email trimmed and downcased before validation |
 | `refresh_tokens` | `token_digest`, `expires_at`, `revoked_at`, `user_id` | Unique `token_digest`; purged by `TokensPurgeJob` 30 days after expiry or revocation |
 | `password_reset_tokens` | `token_digest`, `expires_at`, `used_at`, `user_id` | Unique `token_digest`; purged by `TokensPurgeJob` 30 days after expiry or use |
 

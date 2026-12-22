@@ -22,6 +22,10 @@ type ProfileUpdate = Partial<
   > & { location_label: string | null }
 >
 
+// The server wants currentPassword only when the email changes, and refuses the
+// whole update without it.
+type ProfileUpdateInput = ProfileUpdate & { currentPassword?: string }
+
 export function useProfile() {
   return useQuery({
     queryKey: queryKeys.profile,
@@ -48,8 +52,11 @@ export function useUpdateProfile() {
   const writeback = useProfileWriteback()
 
   return useMutation({
-    mutationFn: (data: ProfileUpdate) =>
-      request('/api/v1/profile', userSchema, { method: 'PATCH', body: JSON.stringify({ user: data }) }),
+    mutationFn: ({ currentPassword, ...user }: ProfileUpdateInput) =>
+      request('/api/v1/profile', userSchema, {
+        method: 'PATCH',
+        body: JSON.stringify({ current_password: currentPassword, user }),
+      }),
     onSuccess: (profile, update) => {
       writeback(profile)
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
