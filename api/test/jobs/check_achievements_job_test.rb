@@ -173,6 +173,17 @@ class CheckAchievementsJobTest < ActiveJob::TestCase
     assert_empty @user.achievements
   end
 
+  test 'the bell row is saved with its milestone and pushed after the commit' do
+    unlock = -> { Achievement.unlock!(user: @user, kind: 'first_measurement', source: @plant, metadata: { plant_nickname: 'Monty' }) }
+
+    assert_enqueued_jobs(1, only: Noticed::EventJob) do
+      Achievement.transaction do
+        assert_difference(-> { @user.notifications.count }, 1, &unlock)
+        assert_no_enqueued_jobs(only: Noticed::EventJob)
+      end
+    end
+  end
+
   test 'two checks at the same moment earn one milestone and tell the person once' do
     first = measure(height_cm: 42.5)
     second = measure(height_cm: 43)

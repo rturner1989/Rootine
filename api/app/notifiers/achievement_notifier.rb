@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Generic achievement notifier — fires from Achievement#after_create_commit
+# Generic achievement notifier — fires from Achievement#after_create
 # for any catalogue kind whose entry sets `notifier: :achievement`.
 # Reads label + emoji from the Achievement record itself, so adding a
 # new achievement kind doesn't require a new notifier class.

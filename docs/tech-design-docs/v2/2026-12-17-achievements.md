@@ -38,7 +38,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ## 3. What exists
 
 - **Catalogue:** `api/app/models/achievement_catalogue.rb`, a plain module holding `KINDS` and lookups by event and surface. §5.2
-- **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` commit callbacks. §5.3–5.5
+- **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` callbacks. §5.3–5.5
 - **Triggers:** `Plant`, `CareLog` and `JournalEntry` enqueue `CheckAchievementsJob`. `NotificationsSweeperJob` (daily, 07:00 UTC) and `BaseController#touch_user_login` call `check_triggers` inline. §5.6–5.7
 - **Delivery:** `AchievementNotifier` (bell and drawer) and `AchievementsChannel` (toast). §5.5, §5.8
 - **API:** `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
@@ -102,7 +102,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.5 Achievement is canonical, and delivery follows the commit
 
-- **What:** Callers never call a notifier. `after_create_commit` on `Achievement` delivers `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out. It also broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:22`, #169).
+- **What:** Callers never call a notifier. `after_create` on `Achievement` saves `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out, in the same transaction, so deleting the plant always takes both. The push to the bell waits for the commit (`api/config/initializers/noticed.rb`). `after_create_commit` broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:22`, #169).
 - **Why:** The unique row guarantees one unlock means one notification (former `docs/achievements.md`, "Coupling B"). The opt-out gates only the bell, not the toast (`7353cb0`); the details live in the notifications doc §5.6.
 
 ### 5.6 In-request events are checked in a job, against cached aggregates
@@ -123,7 +123,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ### 5.8 Two surfaces: toast and splash
 
 - **What:** Login-streak kinds are `surface: :splash`. They skip the broadcast and wait in `GET /achievements/unseen` until dismissed.
-- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:138`, `achievement_catalogue.rb:28`).
+- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:140`, `achievement_catalogue.rb:28`).
 
 ### 5.9 Plant anniversaries
 
@@ -164,7 +164,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 Both remaining endpoints are scoped through `current_user`. Another user's id returns 404.
 
 - **`GET /api/v1/achievements`:** removed in #171, with `useAchievements` and the never-mounted `organiser/AchievementsWidget`; nothing else read it.
-- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:114`).
+- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:116`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
 

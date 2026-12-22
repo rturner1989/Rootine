@@ -56,7 +56,9 @@ class Achievement < ApplicationRecord
   # constraint. unlock! handles the race by rescuing RecordNotUnique
   # and re-fetching the existing row.
 
-  after_create_commit :notify_user
+  # Saved with the achievement, while unlock! still holds the source, so a
+  # plant's delete takes both.
+  after_create :notify_user
   after_create_commit :broadcast_unlock
 
   # Idempotent unlock — repeat calls for the same (user, kind, source,
