@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { useJournal } from '../../hooks/useJournal'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../hooks/useJournalCalendar'
 import { useLocalStorageState } from '../../hooks/useLocalStorageState'
+import { useToday } from '../../hooks/useToday'
 import type { RainJournalEntry } from '../../types/journal'
 import type { CalendarCell } from '../../utils/calendarGrid'
 import { addDays, addMonths, gridRange, startOfWeek, weekRange } from '../../utils/calendarGrid'
+import { parseLocalDate } from '../../utils/dateInput'
 import { isoDateKey } from '../../utils/dateKey'
 import { pluralize } from '../../utils/pluralize'
 import CalendarBody from './entries/CalendarBody'
@@ -82,13 +84,13 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     listFilters.dateTo != null ||
     (!plantId && listFilters.plantIds.length > 0)
 
-  const now = new Date()
+  const today = parseLocalDate(useToday())
   const periodLabel = isWeek
     ? weekLabel(cursor)
     : cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
   const isCurrentPeriod = isWeek
-    ? isoDateKey(startOfWeek(cursor)) === isoDateKey(startOfWeek(now))
-    : cursor.getFullYear() === now.getFullYear() && cursor.getMonth() === now.getMonth()
+    ? isoDateKey(startOfWeek(cursor)) === isoDateKey(startOfWeek(today))
+    : cursor.getFullYear() === today.getFullYear() && cursor.getMonth() === today.getMonth()
 
   const selectedKey = selected?.cell.key ?? null
   const scheduledForSelected = selected
@@ -134,7 +136,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
 
   function jumpToToday() {
     setSelected(null)
-    setCursor(new Date())
+    setCursor(today)
   }
 
   function changeView(next: string) {
@@ -144,7 +146,15 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
 
   function renderBody() {
     if (isList) {
-      return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} onUndoRain={askToUndoRain} />
+      return (
+        <Timeline
+          filters={listFilters}
+          hasActiveFilter={hasActiveFilter}
+          today={today}
+          fill={fill}
+          onUndoRain={askToUndoRain}
+        />
+      )
     }
 
     return (
@@ -153,7 +163,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         isWeek={isWeek}
         cursor={cursor}
         filters={calendarFilters}
-        now={now}
+        today={today}
         selectedKey={selectedKey}
         onOpenDay={openDay}
         periodLabel={periodLabel}

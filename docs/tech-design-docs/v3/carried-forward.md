@@ -41,6 +41,7 @@ A row with no owner yet says "Unassigned". Those are reviewed whenever the build
 | Reminders go out once at 07:00 UTC; the rain job runs at 5am local. In the Americas a water reminder can arrive at night and be removed at 5am. Reminders at a local hour would fix it. | Server foundations, 2026-12-21 | Push notifications | Changing when reminders are sent is that doc's subject. |
 | After "It didn't rain here", a water reminder the rain had cleared only comes back at the next daily reminder run. | Server foundations, 2026-12-21 | Journal (where the undo button lives) | Smallest correct undo. |
 | First load with no connection. Offline, a query is pending but not loading, so a screen that checks `isLoading` shows its empty state to someone who has data. Read `isPending`. Today, the streak ring and the plant page are fixed; the rest look the same from reading the code: House, Me, the journal (list, week, month, day, photos), notifications and a plant's recent care. | Rules cleanup, 2026-12-22 | House, Me, journal, plant level, shell (notifications) | Each of those screens is rebuilt in v3. |
+| The date in Today's greeting and weather strip is read from the clock during render, so a page left open past midnight can keep showing yesterday's. Take the day from `useToday`. | Rules cleanup, 2026-12-22 | Simple view | Only the date label is wrong, and v3 replaces both. |
 
 ## Patterns to promote on second use
 

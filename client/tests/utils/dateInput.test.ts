@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { msUntilMidnight, todayISO } from '../../src/utils/dateInput'
+import { msUntilMidnight, parseLocalDate, todayISO } from '../../src/utils/dateInput'
 
 describe('dateInput', () => {
   afterEach(() => {
@@ -26,5 +26,11 @@ describe('dateInput', () => {
     vi.setSystemTime(new Date('2026-06-10T11:30:00Z'))
 
     expect(msUntilMidnight('Pacific/Auckland')).toBe(30 * 60 * 1000)
+  })
+})
+
+describe('parseLocalDate', () => {
+  it("is that day's local midnight", () => {
+    expect(parseLocalDate('2026-03-01')).toEqual(new Date(2026, 2, 1))
   })
 })

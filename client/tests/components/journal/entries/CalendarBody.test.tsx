@@ -14,7 +14,7 @@ function renderLoading(isWeek: boolean) {
       isWeek={isWeek}
       cursor={NOW}
       filters={{ plantIds: [], kinds: [] }}
-      now={NOW}
+      today={NOW}
       selectedKey={null}
       onOpenDay={vi.fn()}
       periodLabel="December 2026"

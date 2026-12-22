@@ -10,7 +10,10 @@ import type { JournalCalendarResponse } from '../../../src/types/journal'
 import { gridRange } from '../../../src/utils/calendarGrid'
 import { EMPTY_KIND_COUNTS, rainEntry } from '../../helpers/journal'
 
+const clock = vi.hoisted(() => ({ today: '2025-09-15' }))
+
 vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
+vi.mock('../../../src/hooks/useToday', () => ({ useToday: () => clock.today }))
 
 const mockedRequest = vi.mocked(request)
 
@@ -32,28 +35,62 @@ const calendarFroms = () =>
     .filter((url) => url.startsWith('/api/v1/journal/calendar'))
     .map((url) => new URLSearchParams(url.split('?')[1]).get('date_from'))
 
-function renderEntries() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+function entriesTree(queryClient: QueryClient) {
+  return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <ToastProvider>
           <Entries plantId={3} />
         </ToastProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+}
+
+function renderEntries() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return { queryClient, ...render(entriesTree(queryClient)) }
 }
 
 describe('Entries month view', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2025, 8, 15))
+    clock.today = '2025-09-15'
     mockedRequest.mockReset()
   })
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('keeps the overdue badge on the new day when the page is left open past midnight', async () => {
+    mockedRequest.mockImplementation((url) => {
+      if (!String(url).startsWith('/api/v1/journal/calendar')) return Promise.resolve([])
+
+      return Promise.resolve({
+        ...EMPTY_RESPONSE,
+        scheduled: [
+          {
+            kind: 'water',
+            date: clock.today,
+            state: 'overdue',
+            overdue_since: '2025-09-12',
+            plant_id: 3,
+            plant_nickname: 'Fern',
+          },
+        ],
+      })
+    })
+    const { queryClient, rerender } = renderEntries()
+    expect(await screen.findByText('1 overdue')).toBeInTheDocument()
+
+    vi.setSystemTime(new Date(2025, 8, 16))
+    clock.today = '2025-09-16'
+    await act(() => queryClient.invalidateQueries())
+    rerender(entriesTree(queryClient))
+
+    expect(await screen.findByText('1 overdue')).toBeInTheDocument()
   })
 
   it('loads the visible month first, then its neighbours', async () => {

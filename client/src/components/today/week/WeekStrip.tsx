@@ -2,6 +2,7 @@ import { useToday } from '../../../hooks/useToday'
 import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
 import { DOT_EDGE, DOT_FILL } from '../../../utils/careDots'
+import { parseLocalDate } from '../../../utils/dateInput'
 import { pluralize } from '../../../utils/pluralize'
 import Action from '../../ui/Action'
 import Skeleton from '../../ui/Skeleton'
@@ -9,12 +10,6 @@ import WeatherIcon from '../WeatherIcon'
 
 const DAY_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, { day: 'numeric' })
-
-// Parse YYYY-MM-DD as local-midnight, not UTC.
-function parseLocalDate(isoDate: string): Date {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
 
 const STRIP_CLASSES = 'grid grid-cols-7 gap-1.5'
 const CHIP_FRAME_CLASSES = 'flex flex-col items-center gap-1.5 py-3 px-1 rounded-md border-[1.5px]'

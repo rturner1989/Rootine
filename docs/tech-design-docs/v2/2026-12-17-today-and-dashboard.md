@@ -78,12 +78,12 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 4.3 This week
 
 - **What:**
-  - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:51`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:19`).
+  - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:46`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:14`).
   - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:20`, #165).
   - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard and journal queries are invalidated, because their cached tasks, dots and overdue care belong to yesterday (`Today.tsx:64`; `useRefreshOnNewDay`, run by `AppLayout` so it works from any page, #165).
-  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:75`, `:98`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:67`).
+  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:75`, `:98`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:63`).
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
-  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:23`). `DayRituals` has no loading state of its own: the page skeleton covers the first load, and a picked day holds the previous rituals (§4.8).
+  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:18`). `DayRituals` has no loading state of its own: the page skeleton covers the first load, and a picked day holds the previous rituals (§4.8).
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours and darker rims (`DOT_EDGE`, 3:1 on the chip, since the dot alone says water or feed), not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
@@ -115,7 +115,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - **The weather strip:** today's conditions, overnight low and tomorrow.
     - With no saved location, the forecast is for Greenwich and the strip shows **Use my location**. That saves the browser's coordinates to the profile as "Your location" and refetches the weather.
     - On an insecure origin it says so instead of asking.
-    - While the forecast loads, the strip shows a skeleton at its loaded size (`WeatherWidget.tsx:94`).
+    - While the forecast loads, the strip shows a skeleton at its loaded size (`WeatherWidget.tsx:90`).
   - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:61`). A first load paused offline keeps them too.
   - **Organiser:** on Today the drawer holds only Goals; elsewhere it adds the weather card and the streak.
 - **Why:**
@@ -240,7 +240,7 @@ Code-wrong follow-ups found while writing this doc. Since closed: future days sa
 (#165), the wheel toasting before the save (#168), the unread dashboard fields (#171), the two streak
 names (#172), and the stale dashboard and Highlights comments (#171, #172).
 
-- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:57`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
+- **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:52`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
 - **Two clocks.** `tasks_by_day` and the "Today" marker follow the profile's zone (#165, #172), but the strip's days are the forecast's local dates (`timezone: 'auto'`, the saved location's zone). When the location and the profile are in different zones, dots can land on the wrong day and the marker can fall outside the strip.
 - **Heads up can still name a plant left to the rain.** `Highlights` reads `water_status`, and finds its plants in both needs lists (`Highlights.tsx:182`). A held plant whose water was due yesterday and whose feed is also due is still in the feeding list, so it gets a "Check on" tile. Left until Today is rebuilt on `care_due` (`carried-forward.md`).
 - **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: clicking a row opens the wheel, and the Organiser is a drawer everywhere.

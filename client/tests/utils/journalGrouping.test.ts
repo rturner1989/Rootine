@@ -38,6 +38,13 @@ describe('groupEntriesByDay', () => {
     expect(groups[0].dateLabel).toMatch(/[A-Za-z]/)
   })
 
+  it('labels against the day it is given, not the clock', () => {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+
+    expect(groupEntriesByDay([waterEntry('a', isoAt(0, 10))], tomorrow)[0].relativeLabel).toBe('Yesterday')
+  })
+
   it('labels older days with a weekday relative word + day/month date', () => {
     const groups = groupEntriesByDay([waterEntry('old', isoAt(10, 10))])
 

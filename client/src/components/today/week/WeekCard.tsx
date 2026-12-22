@@ -1,5 +1,6 @@
 import type { DashboardResponse } from '../../../types/dashboard'
 import type { Plant } from '../../../types/plant'
+import { parseLocalDate } from '../../../utils/dateInput'
 import Card from '../../ui/Card'
 import Heading from '../../ui/Heading'
 import DayRituals from './DayRituals'
@@ -15,11 +16,6 @@ const HEADER_ICON = (
 )
 
 const SELECTED_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
-
-function parseLocalDate(isoDate: string): Date {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
 
 // selectedDate is required (unlike WeekStrip/DayRituals' optional one): the
 // non-today heading branch always formats it, and the only real caller
