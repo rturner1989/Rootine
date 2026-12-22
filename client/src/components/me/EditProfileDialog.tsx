@@ -34,6 +34,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   const updateAvatar = useUpdateAvatar()
   const removeAvatar = useRemoveAvatar()
   const fileRef = useRef<HTMLInputElement>(null)
+  const photoButtonRef = useRef<HTMLButtonElement>(null)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -125,6 +126,9 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.
       if (await saveAvatar()) finish()
+      // The password field has gone, taking the focus with it if Enter was
+      // pressed there.
+      else photoButtonRef.current?.focus()
     },
     errorMessage: "Couldn't save your profile",
   })
@@ -173,7 +177,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
                 tabIndex={-1}
                 aria-label="Choose a profile picture"
               />
-              <Action type="button" variant="secondary" onClick={() => fileRef.current?.click()}>
+              <Action ref={photoButtonRef} type="button" variant="secondary" onClick={() => fileRef.current?.click()}>
                 {shownAvatar ? 'Change photo' : 'Add a photo'}
               </Action>
               {shownAvatar && (

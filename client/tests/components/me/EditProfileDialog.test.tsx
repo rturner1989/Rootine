@@ -271,6 +271,7 @@ describe('EditProfileDialog', () => {
 
       rerender(<EditProfileDialog open onClose={onClose} profile={{ ...PROFILE, email: 'new@rootine.app' }} />)
       await waitFor(() => expect(passwordField()).not.toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /change photo/i })).toHaveFocus()
 
       fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
       await waitFor(() => expect(onClose).toHaveBeenCalled())
