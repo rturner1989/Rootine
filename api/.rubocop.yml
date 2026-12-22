@@ -170,3 +170,13 @@ Plantcare/ForeignKeyInParams:
 
 Plantcare/CommentStandards:
   Enabled: true
+
+Plantcare/HandWrittenNotFound:
+  Enabled: true
+  Include:
+    - 'app/controllers/**/*.rb'
+  Exclude:
+    - 'app/controllers/application_controller.rb'
+
+Plantcare/TernaryInLiteral:
+  Enabled: true

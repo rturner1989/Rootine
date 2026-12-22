@@ -7,8 +7,7 @@ module Api
         before_action :set_plant
 
         private def set_plant
-          @plant = current_user.plants.find_by(id: params[:plant_id])
-          render json: { error: 'Not found' }, status: :not_found unless @plant
+          @plant = current_user.plants.find(params[:plant_id])
         end
       end
     end

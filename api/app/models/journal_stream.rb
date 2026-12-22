@@ -44,7 +44,7 @@ class JournalStream
   def next_cursor
     return nil if entries.size < @limit
 
-    entries.last[:occurred_at]&.iso8601(3)
+    entries.last[:occurred_at].iso8601(3)
   end
 
   # Whole-set totals, ignoring pagination. Counts are filter-aware; the
@@ -243,7 +243,7 @@ class JournalStream
       id: "#{kind}-#{log.id}",
       kind: kind,
       occurred_at: log.performed_at,
-      plant: plant_payload(log.plant),
+      plant: log.plant.journal_summary,
       notes: log.notes,
       narration: log.narration
     }
@@ -254,7 +254,7 @@ class JournalStream
       id: "photo-#{photo.id}",
       kind: PHOTO,
       occurred_at: photo.taken_at,
-      plant: plant_payload(photo.plant),
+      plant: photo.plant.journal_summary,
       caption: photo.caption,
       image_url: photo.image_url
     }
@@ -265,19 +265,20 @@ class JournalStream
       id: "acquisition-#{plant.id}",
       kind: ACQUISITION,
       occurred_at: plant.acquired_at.to_time,
-      plant: plant_payload(plant)
+      plant: plant.journal_summary
     }
   end
 
   private def achievement_entry(achievement)
     source = achievement.source
+    plant = source.journal_summary if source.is_a?(Plant)
     {
       id: "achievement-#{achievement.id}",
       kind: ACHIEVEMENT,
       occurred_at: achievement.earned_at,
       label: achievement.label,
       emoji: achievement.emoji,
-      plant: source.is_a?(Plant) ? plant_payload(source) : nil
+      plant: plant
     }
   end
 
@@ -290,12 +291,8 @@ class JournalStream
       kind: RAIN,
       occurred_at: rain_day.occurred_at,
       plant: nil,
-      plants: plants.map { |plant| plant_payload(plant) },
+      plants: plants.map(&:journal_summary),
       rainfall_mm: rain_day.rainfall_mm.to_f
     }
-  end
-
-  private def plant_payload(plant)
-    plant&.journal_summary
   end
 end

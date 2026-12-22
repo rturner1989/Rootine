@@ -38,7 +38,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **Notifiers:** `ApplicationNotifier`, `CareDueNotifier` (with `CareDue::WaterNotifier` / `FeedNotifier`), `AchievementNotifier`, `RainDayNotifier` (`api/app/notifiers/`). §5.2
 - **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). The hourly `RainCheckJob` records the rainy days behind a rain note, and removes the water reminder of a plant left to the rain. §5.3, §5.4, §5.5, §5.8
-- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:406`), `Achievement#notify_user` (`achievement.rb:160`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
+- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:407`), `Achievement#notify_user` (`achievement.rb:160`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
 - **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:118–132`, `:326`, `:340`). §5.5
 - **API:** `GET /notifications`, `PATCH /notifications/:id`, `PATCH /notifications/read_all`, plus the two `notify_*` fields on `PATCH /profile`. §7
 - **Realtime:** `NotificationsChannel` and `AchievementsChannel` on one cable consumer mounted at `/api/v1/cable`. §5.7
@@ -138,10 +138,10 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **What:** When `last_watered_at` or `last_fed_at` changes and the plant is no longer due, `Plant` destroys the matching care-due event, and its notifications go with it. The hook is on the plant's care dates, not on `CareLog`.
   - **Left to the rain:** a held plant has no water reminder. The rain job removes the ones there when it marks the day wet, and saving a plant that is held (moved into a wet space, for one) removes its own. If the plant is still due when the hold ends, the rain job creates a fresh row at once, and leaves alone the reminder of a plant that was never held (v3 server foundations §8.6).
 - **Why:**
-  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:403`, PR #105).
+  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:404`, PR #105).
   - **On the dates, not the log:** Edit Plant moves them without logging care.
-  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:399`).
-  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:411`, PR #105).
+  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:400`).
+  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:412`, PR #105).
 
 ### 5.5 Roll-off and muting: filters, in one scope
 

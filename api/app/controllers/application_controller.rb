@@ -23,8 +23,8 @@ class ApplicationController < ActionController::API
   include ActionController::Cookies
   include Authenticatable
 
-  # Unscoped .find misses answer the same way as a scoped find_by miss, so
-  # a missing record and someone else's record stay indistinguishable.
+  # The only place a 404 is written. Every `find` that misses lands here, so a
+  # missing record and someone else's record stay indistinguishable.
   rescue_from ActiveRecord::RecordNotFound do
     render json: { error: 'Not found' }, status: :not_found
   end
