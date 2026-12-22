@@ -29,7 +29,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 | Term | Meaning |
 | ---- | ------- |
 | Event / notification | Noticed splits one occurrence (`noticed_events`: type, params, record) from each recipient's copy (`noticed_notifications`: the read stamp). Every event here has exactly one recipient. |
-| `kind` | The string the client switches on, derived from the notifier class: `care_due_water`, `care_due_feed`, `achievement`. |
+| `kind` | The string the client switches on, derived from the notifier class: `care_due_water`, `care_due_feed`, `achievement`. The client also knows `rain_day`, which nothing sends yet (v3 server foundations §6.5). |
 | Family | A client grouping of kinds (Care, Achievements) shared by the drawer and the Me switches (`client/src/utils/notificationFamilies.ts`). |
 | Read | The person clicked the row, or used Mark all as read. The bell counts unread. |
 | Visible | Unread, or read within the last 7 days, and not in a muted family. |
@@ -75,9 +75,9 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:**
   - Clicking marks the row read and navigates to its `url`, closing the drawer. Care-due rows open the plant; every achievement row opens `/journal?kinds=achievement`, user-level ones included (#169). A row without a `url` (no current notifier) leaves the drawer open.
-  - Achievement rows look like the Journal's achievement entry: the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow. Care rows show 🌱 under the plant's nickname (`NotificationItem.tsx:31`, #169).
+  - Achievement rows look like the Journal's achievement entry: the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow. A rainy day sits in the Care group as 🌧️ on a sky disc under a "Rain" eyebrow, with its date and millimetres. Care rows show 🌱 under the plant's nickname (`NotificationItem.tsx:31`, #169).
 - **Why:**
-  - Closing follows navigation, not the click. A row with nowhere to go used to shut the drawer in the middle of working through it (`NotificationItem.tsx:63`, PR #105).
+  - Closing follows navigation, not the click. A row with nowhere to go used to shut the drawer in the middle of working through it (`NotificationItem.tsx:73`, PR #105).
   - **The Journal, not the plant:** every achievement has a home there, including user-level ones with no plant to open (`achievement_notifier.rb:28`).
   - **Distinct achievement rows:** they used to fall back to a "Plant" eyebrow and a 🌱 avatar, because achievement params carry no `plant_nickname` (#169).
 

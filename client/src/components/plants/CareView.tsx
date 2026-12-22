@@ -141,9 +141,21 @@ function RecentCarePanel({ plant }: CareViewProps) {
   )
 }
 
+function careLogAppearance(log: CareLog) {
+  if (log.source === 'rain') {
+    return {
+      icon: '🌧️',
+      label: log.rainfall_mm == null ? 'Watered by rain' : `Watered by rain · ${log.rainfall_mm} mm`,
+    }
+  }
+  return {
+    icon: CARE_TYPE_ICON[log.care_type] ?? '🌿',
+    label: CARE_TYPE_VERB[log.care_type] ?? log.care_type,
+  }
+}
+
 function CareLogRow({ log }: { log: CareLog }) {
-  const icon = CARE_TYPE_ICON[log.care_type] ?? '🌿'
-  const verb = CARE_TYPE_VERB[log.care_type] ?? log.care_type
+  const { icon, label } = careLogAppearance(log)
   const relativeWhen = log.performed_at
     ? RELATIVE_TIME.format(
         Math.round((new Date(log.performed_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
@@ -162,7 +174,7 @@ function CareLogRow({ log }: { log: CareLog }) {
     )
   }
 
-  return <PanelRow icon={icon} label={verb} sub={renderSub()} />
+  return <PanelRow icon={icon} label={label} sub={renderSub()} />
 }
 
 type SuggestKey = 'suggested_light_level' | 'suggested_temperature_level' | 'suggested_humidity_level'

@@ -49,7 +49,12 @@ function renderWeek() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <WeekAgenda weekStart={WEEK_START} filters={{ plantIds: [], kinds: [] }} today={WEEK_START} />
+      <WeekAgenda
+        weekStart={WEEK_START}
+        filters={{ plantIds: [], kinds: [] }}
+        today={WEEK_START}
+        onUndoRain={vi.fn()}
+      />
     </QueryClientProvider>,
   )
 }

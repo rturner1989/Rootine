@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -104,10 +104,10 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 ### 6.2 The current Journal shows new kinds as plain rows
 
 - **What:** The Journal timeline draws each new kind as one line: an icon, a short sentence, the plant and the time. A measurement reads its height and new leaves; a rainy day reads its millimetres and the plants it watered. No new filters, no calendar dots, no editing.
-- **Undo on a rainy day:** its row carries "It didn't rain here", behind a confirm that waits for the server like the app's delete confirms. Afterwards the journal, plants, Today and the bell are refetched.
-- **How the types split:** the kinds a row can have and the kinds the page filters on become two lists. Today one list (`client/src/components/journal/filter/config.ts:11`) drives the filter chips, the web address check, the stats tiles and the calendar dots, and several maps are typed to cover every kind.
-  - Rows and calendar events accept every kind: the row's maps (`journal/Entry.tsx:5`) grow.
-  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx:70`) and calendar dots (`utils/calendarGrid.ts:25`) keep to today's five.
+- **Undo on a rainy day:** its row carries "It didn't rain here", behind a confirm that waits for the server like the app's delete confirms. Afterwards the journal, plants, Today, the bell and the profile are refetched; the profile because its vitality figure reads each plant's water status. From the calendar's day popover, the popover closes before the confirm opens.
+- **How the types split:** the kinds a row can have (`JournalKind`) and the kinds the page filters on (`FILTER_KINDS`, `client/src/components/journal/filter/config.ts`) are two lists.
+  - Rows and calendar events accept every kind: the row's maps (`journal/Entry.tsx:7`) grow.
+  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx`) and calendar dots (`utils/calendarGrid.ts`) keep to today's five.
 
 ### 6.3 Plant care history names rain
 
@@ -746,4 +746,5 @@ Raised by the last review pass and left for the ticket that builds each part to 
 | The hold after a space is reopened (§8.6) | The mark on a space is never cleared, so a space closed and reopened the same day is held again. Clear the mark when a space is closed to rain, or reword the limit. |
 | A plant added on a rainy day (§8.5) | "Existed that day" would water a plant at noon that was added at 18:00. Require it to have been created before the watering's time. |
 | `home_view` sent as null (§8.13, §9.7) | Onboarding intent's validation allows nil and this column does not. Declare it without `allow_nil`, so null is a 422. |
+| Where a rain note leads (§6.5, §9.2) | The doc sends every rain note to the Journal. The prototype opens the plant when the rain watered only one. The link comes from the server, so the rain job's ticket settles it. |
 | Rain note when reminders are switched off (§8.5) | Not creating it is half the rule. Its type also joins the care-reminder entry in `User::MUTED_NOTIFICATION_TYPES`, so existing rain notes are hidden and uncounted with the other care rows. |

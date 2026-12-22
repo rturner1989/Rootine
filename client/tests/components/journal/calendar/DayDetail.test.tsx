@@ -37,7 +37,7 @@ function renderDay() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <DayDetail date={DAY} filters={{ plantIds: [], kinds: [] }} />
+      <DayDetail date={DAY} filters={{ plantIds: [], kinds: [] }} onUndoRain={vi.fn()} />
     </QueryClientProvider>,
   )
 }
