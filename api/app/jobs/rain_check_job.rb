@@ -5,16 +5,9 @@
 # User::RAIN_CHECK_HOUR and not been handled that day, so a late or missed run
 # catches up.
 class RainCheckJob < ApplicationJob
+  extend WeatherClientAccess
+
   queue_as :default
-
-  # Lets tests swap in a fake, as WeatherController does.
-  class << self
-    attr_writer :client_class
-
-    def client_class
-      @client_class ||= OpenMeteoClient
-    end
-  end
 
   def perform
     User.reached_by_rain.find_each { |user| check(user) }
