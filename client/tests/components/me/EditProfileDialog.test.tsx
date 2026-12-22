@@ -251,7 +251,7 @@ describe('EditProfileDialog', () => {
       fireEvent.click(saveButton())
 
       await waitFor(() => expect(passwordField()).toHaveAccessibleDescription('is incorrect'))
-      expect(passwordField()).toHaveFocus()
+      await waitFor(() => expect(passwordField()).toHaveFocus())
       expect(passwordField()).toHaveValue('wrong')
       expect(screen.getByLabelText(/name/i)).toHaveValue('Robert')
       expect(screen.getByLabelText(/email/i)).toHaveValue('new@rootine.app')
