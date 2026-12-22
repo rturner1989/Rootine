@@ -3,17 +3,9 @@
 module Api
   module V1
     class WeatherController < BaseController
+      extend WeatherClientAccess
+
       CACHE_TTL = 30.minutes
-
-      # Test seam — Minitest 6 dropped Object#stub, so we expose the
-      # client as a class-level dep that tests can swap for a fake.
-      class << self
-        attr_writer :client_class
-
-        def client_class
-          @client_class ||= OpenMeteoClient
-        end
-      end
 
       def show
         location = current_user.weather_location

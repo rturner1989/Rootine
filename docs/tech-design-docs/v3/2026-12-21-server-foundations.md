@@ -68,7 +68,7 @@ Everything here that a later doc must pick up is also a row in `carried-forward.
 
 **New interfaces**
 
-- `POST`, `PATCH`, `DELETE /api/v1/journal_entries`: write, change and remove a journal entry (§9.3).
+- `POST`, `PATCH`, `DELETE /api/v1/journal/entries`: write, change and remove a journal entry (§9.3).
 - `DELETE /api/v1/rain_days/:id`: "it didn't rain here", which undoes a rainy day (§9.2).
 - `GET /api/v1/species/:species_id/suitability`: the signed-in person's rooms, each with its fit for that species (§9.6).
 
@@ -459,7 +459,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 
 ### 9.3 Journal entries
 
-#### `POST /api/v1/journal_entries`: New
+#### `POST /api/v1/journal/entries`: New
 
 - **Access:** signed in. The plant is looked up among the user's own plants; the user is never taken from the request.
 - **Request:** `journal_entry[kind]` (required), `[plant_id]`, `[body]`, `[height_cm]`, `[new_leaves]`, `[image]`. JSON, or multipart when an image is sent. An empty string counts as no value, and so does text that is only spaces.
@@ -510,7 +510,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 
 </details>
 
-#### `PATCH /api/v1/journal_entries/:id`: New
+#### `PATCH /api/v1/journal/entries/:id`: New
 
 - **Access:** signed in; the entry is looked up among the user's own.
 - **Request:** any of `journal_entry[body]`, `[height_cm]`, `[new_leaves]`, `[image]`.
@@ -522,7 +522,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **Side effects:** queues the milestone check.
 - **Removing a photo** uses the existing `DELETE /api/v1/plants/:plant_id/plant_photos/:id` with the entry's `photo_id`.
 
-#### `DELETE /api/v1/journal_entries/:id`: New
+#### `DELETE /api/v1/journal/entries/:id`: New
 
 - **Access:** as `PATCH`.
 - **Response:** `204`.
