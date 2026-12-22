@@ -9,12 +9,10 @@ module Api
 
       def show
         species = if params[:perenual_id]
-          Species.find_or_fetch_from_api(params[:perenual_id], fallback: search_summary)
+          Species.find_or_fetch_from_api(params[:perenual_id], fallback: search_summary) || raise(ActiveRecord::RecordNotFound)
         else
-          Species.find_by(id: params[:id])&.refresh_if_stale!
+          Species.find(params[:id]).refresh_if_stale!
         end
-
-        return render json: { error: 'Not found' }, status: :not_found unless species
 
         render json: species.as_json(community: true)
       end

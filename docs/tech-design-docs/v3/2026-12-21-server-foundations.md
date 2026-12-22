@@ -134,7 +134,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 **Background behaviour**
 
-- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:406`).
+- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:407`).
 - **Open-Meteo:** one more request a day for each person who has a saved location and a plant in an open outdoor space.
 - **Community watering figure** (`api/app/models/species.rb:363`): its interval leaves out gaps that touch rain; its on-schedule percentage reads water status, which rain resets (§8.5).
 
@@ -211,7 +211,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. So does saving a held plant, which covers one moved into a wet space. If the plant is still due once the hold ends, the rain job sends a fresh one there and then: in the Americas the reminder job runs at night, inside the hold, so waiting for its next run would cost most of another day. In the Americas a reminder can arrive at night and be removed at 5am.
   - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:229`), and tomorrow the rain may not have come.
-- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:170`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
+- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:171`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
 

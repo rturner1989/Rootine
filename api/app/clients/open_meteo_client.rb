@@ -134,6 +134,7 @@ class OpenMeteoClient < ApplicationClient
     rain_prob = daily.dig('precipitation_probability_max', 0)
     rain_sum = daily.dig('precipitation_sum', 0)
     high = daily.dig('temperature_2m_max', 0)
+    detail = temp ? "#{temp.round}° · #{code[:label].downcase}" : code[:label]
 
     {
       scheme: code[:scheme],
@@ -141,7 +142,7 @@ class OpenMeteoClient < ApplicationClient
       icon_name: code[:icon_name],
       label: code[:label],
       temperature: temp&.round,
-      detail: temp ? "#{temp.round}° · #{code[:label].downcase}" : code[:label],
+      detail: detail,
       overnight_low: overnight&.round,
       rain_probability: rain_prob,
       next_day: next_day_payload(daily),

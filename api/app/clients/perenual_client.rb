@@ -208,7 +208,7 @@ class PerenualClient < ApplicationClient
     end
 
     sunlight = Array(data['sunlight']).first
-    tips << "Prefers #{sunlight&.downcase} conditions." if sunlight.present?
+    tips << "Prefers #{sunlight.downcase} conditions." if sunlight.present?
 
     if data['pruning_month'].present?
       months = Array(data['pruning_month']).join(', ')

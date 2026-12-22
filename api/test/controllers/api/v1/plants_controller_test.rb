@@ -244,6 +244,22 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :not_found
+    assert_equal({ 'error' => 'Not found' }, response.parsed_body)
+  end
+
+  test 'create without a space returns not found' do
+    post api_v1_plants_path, headers: auth_headers(@user), params: { plant: { nickname: 'Lost Plant' } }, as: :json
+
+    assert_response :not_found
+  end
+
+  test 'create with a list of space ids returns not found' do
+    assert_no_difference 'Plant.count' do
+      post api_v1_plants_path, headers: auth_headers(@user),
+        params: { plant: { space_id: [@space.id], nickname: 'Twice Placed' } }, as: :json
+    end
+
+    assert_response :not_found
   end
 
   test 'update plant' do
@@ -311,6 +327,14 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     @plant.reload
     assert_equal @space, @plant.space
     assert_equal 'Sir Plantalot', @plant.nickname
+  end
+
+  test 'cannot move a plant with a list of space ids' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { space_id: [spaces(:bedroom).id] } }, as: :json
+
+    assert_response :not_found
+    assert_equal @space, @plant.reload.space
   end
 
   test 'cannot move a plant into an archived space' do
@@ -436,6 +460,15 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["isn't in the catalogue"], response.parsed_body['errors']['species']
     assert_equal species(:monstera), @plant.reload.species
     assert_not_equal 'Renamed', @plant.nickname
+  end
+
+  test 'update with a list of species ids is a 422 and leaves the plant alone' do
+    patch api_v1_plant_path(@plant), headers: auth_headers(@user),
+      params: { plant: { species_id: [species(:cactus).id] } }, as: :json
+
+    assert_response :unprocessable_content
+    assert_equal ["isn't in the catalogue"], response.parsed_body['errors']['species']
+    assert_equal species(:monstera), @plant.reload.species
   end
 
   test 'cannot update another users plant' do

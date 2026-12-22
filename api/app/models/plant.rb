@@ -371,7 +371,8 @@ class Plant < ApplicationRecord
     dates = []
     date = next_on
     while date <= to
-      dates << { date: date, state: date == today ? DUE_TODAY : SCHEDULED } if date >= from
+      state = date == today ? DUE_TODAY : SCHEDULED
+      dates << { date: date, state: state } if date >= from
       date += interval.days
     end
     dates

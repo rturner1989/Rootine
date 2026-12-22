@@ -58,6 +58,16 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     get api_v1_species_path(id: 999_999), headers: auth_headers(@user), as: :json
 
     assert_response :not_found
+    assert_equal({ 'error' => 'Not found' }, response.parsed_body)
+  end
+
+  test 'show returns not found when Perenual has nothing and no summary was sent' do
+    without_perenual_key do
+      get api_v1_species_path('lookup', perenual_id: 999_999), headers: auth_headers(@user), as: :json
+    end
+
+    assert_response :not_found
+    assert_equal({ 'error' => 'Not found' }, response.parsed_body)
   end
 
   test 'bare index still returns the popular payload for the onboarding picker' do
@@ -156,5 +166,13 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :unauthorized
     end
+  end
+
+  # PerenualClient answers nil without a key, so no request leaves the test.
+  private def without_perenual_key
+    key = ENV.delete('PERENUAL_API_KEY')
+    yield
+  ensure
+    ENV['PERENUAL_API_KEY'] = key
   end
 end
