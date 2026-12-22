@@ -173,7 +173,7 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
     assert_nil rain_by_date('timezone' => 'Nowhere/Land', 'daily' => { 'time' => dates, 'precipitation_sum' => [6.8, 0.2] })
   end
 
-  test 'a failed rain request is nil and keeps the coordinates out of the log' do
+  test 'a failed request is nil and keeps the coordinates out of the log' do
     failures = [-> { [500, {}, ''] }, -> { raise Faraday::TimeoutError, 'latitude=64.1466' }]
     output = StringIO.new
     logger = Logger.new(output)
@@ -184,10 +184,13 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
         f.adapter(:test) { |stub| stub.get('/v1/forecast') { failure.call } }
         f.response :raise_error
       end
-      assert_nil OpenMeteoClient.new(connection: failing).rain_by_date(latitude: 64.1466, longitude: -21.9426)
+      client = OpenMeteoClient.new(connection: failing)
+      assert_nil client.rain_by_date(latitude: 64.1466, longitude: -21.9426)
+      assert_nil client.forecast(latitude: 64.1466, longitude: -21.9426)
     end
 
     assert_equal 2, output.string.scan('Open-Meteo rain request failed').size
+    assert_equal 2, output.string.scan('Open-Meteo forecast failed').size
     assert_no_match(/64\.1466|21\.9426/, output.string)
   ensure
     Rails.logger.stop_broadcasting_to(logger)

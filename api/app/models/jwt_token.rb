@@ -10,6 +10,13 @@ class JwtToken
     JWT.encode(payload, SECRET, 'HS256')
   end
 
+  def self.user_id_from(authorization)
+    token = authorization&.split&.last
+    return if token.blank?
+
+    decode(token)&.dig(:user_id)
+  end
+
   def self.decode(token)
     payload, = JWT.decode(token, SECRET, true, algorithm: 'HS256', required_claims: ['exp'])
     return unless payload.is_a?(Hash)

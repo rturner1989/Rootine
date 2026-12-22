@@ -193,6 +193,44 @@ class Api::V1::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'a link sent before the email changed no longer works' do
+    raw_token, = PasswordResetToken.generate(@user)
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { current_password: 'greenthumb99', user: { email: 'new@doe.com' } }, as: :json
+    assert_response :ok
+
+    patch api_v1_password_reset_path(raw_token),
+      params: { password_reset: { password: 'newpassword1', password_confirmation: 'newpassword1' } }, as: :json
+
+    assert_response :gone
+    assert @user.reload.authenticate('greenthumb99')
+  end
+
+  test 'a link sent before the password was changed no longer works' do
+    raw_token, = PasswordResetToken.generate(@user)
+    patch api_v1_profile_password_path, headers: auth_headers(@user),
+      params: { current_password: 'greenthumb99', user: { password: 'ownerchoice1', password_confirmation: 'ownerchoice1' } }, as: :json
+    assert_response :ok
+
+    patch api_v1_password_reset_path(raw_token),
+      params: { password_reset: { password: 'newpassword1', password_confirmation: 'newpassword1' } }, as: :json
+
+    assert_response :gone
+    assert @user.reload.authenticate('ownerchoice1')
+  end
+
+  test 'a link still works after any other profile change' do
+    raw_token, = PasswordResetToken.generate(@user)
+    patch api_v1_profile_path, headers: auth_headers(@user), params: { user: { name: 'New Name', email: ' JOHN@doe.com ' } }, as: :json
+    assert_response :ok
+
+    patch api_v1_password_reset_path(raw_token),
+      params: { password_reset: { password: 'newpassword1', password_confirmation: 'newpassword1' } }, as: :json
+
+    assert_response :ok
+    assert @user.reload.authenticate('newpassword1')
+  end
+
   test 'create throttles to 3 POSTs per hour per email regardless of source IP' do
     with_throttling do
       email = 'repeat@example.com'

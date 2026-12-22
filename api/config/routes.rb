@@ -28,7 +28,9 @@ Rails.application.routes.draw do
   # receive the cookie and the connection would reject every client.
   mount ActionCable.server => '/api/v1/cable'
 
-  namespace :api do
+  # No .json paths: the client sends none, and a second path to each action is a
+  # second path past its request limit.
+  namespace :api, format: false do
     namespace :v1 do
       resource :registration, only: [:create]
       resource :session, only: [:create, :destroy]

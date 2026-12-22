@@ -211,7 +211,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. So does saving a held plant, which covers one moved into a wet space. If the plant is still due once the hold ends, the rain job sends a fresh one there and then: in the Americas the reminder job runs at night, inside the hold, so waiting for its next run would cost most of another day. In the Americas a reminder can arrive at night and be removed at 5am.
   - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:229`), and tomorrow the rain may not have come.
-- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:171`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
+- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:172`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
 
@@ -257,7 +257,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - both fine is `fits`, one off is `could_work`, both off is `would_struggle`.
 
   The existing yes-or-no check (`api/app/models/species.rb:166`) becomes "the tier is `fits`", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. Rooms come back best first, then by name ignoring case. Warmth stays out.
-- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:284`).
+- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:296`).
 - **Also:** it reads the local species only and never refreshes from Perenual, so it is safe to prefetch. A species found through Perenual search becomes local when its page is first opened (`api/app/controllers/api/v1/species_controller.rb:12`).
 
 ### 8.11 Two growth milestones, once per plant

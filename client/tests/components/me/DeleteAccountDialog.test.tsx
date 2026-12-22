@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccountDialog from '../../../src/components/me/DeleteAccountDialog'
 import type { useToast } from '../../../src/context/ToastContext'
+import { RateLimitError } from '../../../src/errors/RateLimitError'
 import { ValidationError } from '../../../src/errors/ValidationError'
 import type { useAuth } from '../../../src/hooks/useAuth'
 import type { useDeleteAccount } from '../../../src/hooks/useProfile'
@@ -90,5 +91,17 @@ describe('DeleteAccountDialog', () => {
     expect(await screen.findByText('That password is incorrect')).toBeInTheDocument()
     expect(logout).not.toHaveBeenCalled()
     expect(success).not.toHaveBeenCalled()
+  })
+
+  it('says when there have been too many guesses, and stays open', async () => {
+    const onClose = vi.fn()
+    mutateAsync.mockRejectedValue(new RateLimitError('Too many requests, please try again later.'))
+
+    render(<DeleteAccountDialog open onClose={onClose} profile={PROFILE} />)
+    typePassword('wrong')
+    fireEvent.click(screen.getByRole('button', { name: /delete my account/i }))
+
+    expect(await screen.findByText('Too many requests, please try again later.')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

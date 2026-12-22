@@ -155,6 +155,11 @@ class User < ApplicationRecord
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }
   validate :timezone_must_exist, if: :will_save_change_to_timezone?
 
+  # Every active link, not just one that was used: an older email must not be
+  # able to set the password again after the owner has changed it, or open the
+  # account once its address has moved.
+  after_update :consume_reset_links, if: -> { saved_change_to_email? || saved_change_to_password_digest? }
+
   # Prepended so it runs before `notifications` is destroyed, while the
   # event ids can still be found through them.
   before_destroy :destroy_notification_events, prepend: true
@@ -176,14 +181,6 @@ class User < ApplicationRecord
     # rubocop:disable-next Rails/SkipsModelValidations -- bulk revoke; already-revoked rows keep their revoked_at
     refresh_tokens.where(revoked_at: nil).where.not(id: except&.id).update_all(revoked_at: Time.current)
     ActionCable.server.remote_connections.where(current_user: self).disconnect
-  end
-
-  # Consumes every active link, not just the one used: an older email must
-  # not be able to set the password again after the owner has reset it.
-  def finish_password_reset!
-    # rubocop:disable-next Rails/SkipsModelValidations -- bulk consume; used links keep their used_at
-    password_reset_tokens.active.update_all(used_at: Time.current)
-    revoke_sessions!
   end
 
   # Cached aggregate columns maintained by callbacks (Plant + CareLog +
@@ -412,6 +409,11 @@ class User < ApplicationRecord
       care_logs_count: care_logs_count,
       vitality_percent: vitality_percent
     }
+  end
+
+  private def consume_reset_links
+    # rubocop:disable-next Rails/SkipsModelValidations -- bulk consume; used links keep their used_at
+    password_reset_tokens.active.update_all(used_at: Time.current)
   end
 
   # "Due" compares the user's calendar days, and a job has no zone set.

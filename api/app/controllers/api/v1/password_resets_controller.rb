@@ -30,7 +30,7 @@ module Api
 
         user = token.user
         if user.update(password_params)
-          user.finish_password_reset!
+          user.revoke_sessions!
           render json: { message: 'Password updated — you can log in now.' }
         else
           render json: { errors: user.errors.messages }, status: :unprocessable_content

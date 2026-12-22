@@ -76,7 +76,7 @@ API and the realtime connection.
 
 ### 5.3 Cookie flags
 
-- **What:** `httponly`, `path: '/api/v1'`, `same_site: :lax`, `secure` whenever `config.force_ssl` is on (§5.12), and a 30-day `expires` (`authenticatable.rb:33`).
+- **What:** `httponly`, `path: '/api/v1'`, `same_site: :lax`, `secure` whenever `config.force_ssl` is on (§5.12), and a 30-day `expires` (`authenticatable.rb:29`).
 - **Why:** The path keeps the token on API requests only (confirmed 2026-11-12). It's also why the cable is mounted at `/api/v1/cable` rather than `/cable` (§5.7). Lax is the Rails default, not a considered choice; Strict would also work for this same-origin app (confirmed 2026-11-12). `secure` follows `FORCE_SSL` rather than the environment because dev, and a production deploy reached over Tailscale, run over plain HTTP (#163).
 
 ### 5.4 Stateless access tokens
@@ -92,7 +92,7 @@ API and the realtime connection.
 ### 5.6 One login, many devices
 
 - **What:** Each login creates its own refresh token row. Logout revokes only the current device's token. Deleting the account destroys every token (`has_many :refresh_tokens, dependent: :destroy`).
-- **What:** A password reset or change ends the user's other sessions through `User#revoke_sessions!`. A reset revokes every refresh token. A change revokes all but the device making it, identified by the request's own refresh cookie rather than anything in the body. Both disconnect every cable connection the user has open; the kept device's cookie is still usable, so it reconnects on its own, and revoked devices are rejected when they try (`user.rb:172`, `profile/passwords_controller.rb:11`, PR #109). Access tokens already issued still live out their 15 minutes (§5.4).
+- **What:** A password reset or change ends the user's other sessions through `User#revoke_sessions!`. A reset revokes every refresh token. A change revokes all but the device making it, identified by the request's own refresh cookie rather than anything in the body. Both disconnect every cable connection the user has open; the kept device's cookie is still usable, so it reconnects on its own, and revoked devices are rejected when they try (`user.rb:174`, `profile/passwords_controller.rb:11`, PR #109). Access tokens already issued still live out their 15 minutes (§5.4).
 - **Why:** A stolen 30-day session, and any realtime connection opened with it, used to outlive the owner's attempt to secure the account (PR #109).
 
 ### 5.7 The realtime connection authenticates with the refresh cookie
@@ -103,21 +103,23 @@ API and the realtime connection.
 
 ### 5.8 Password reset
 
-- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used. A successful reset consumes every active reset link the user has and ends every session (§5.6). Requesting a new link leaves earlier ones usable until one is used or they expire (`user.rb:181`, PR #109).
-- **Why:** The identical 202 keeps the endpoint from revealing which emails are registered (`password_resets_controller.rb:10`, `ca4e32d`). Consuming every link on success stops an older email setting the password again after the owner has reset it. Leaving them alone on request avoids racing a user who is mid-click on the first email (PR #109).
+- **What:** `POST /password_resets` always returns 202 with the same message. A match emails a single-use link to `/reset-password/:token` that's valid for 24 hours. `PATCH /password_resets/:token` returns 410 Gone once the token is expired or used. A successful reset consumes every active reset link the user has and ends every session (§5.6). Changing the email or the password from the Me page consumes them too. One `after_update` callback on `User` does it, in the same transaction (TICKET-122). Requesting a new link leaves earlier ones usable until one is used or they expire (`user.rb:183`, PR #109).
+- **Why:** The identical 202 keeps the endpoint from revealing which emails are registered (`password_resets_controller.rb:10`, `ca4e32d`). Consuming every link on success stops an older email setting the password again after the owner has reset it. A link sent to the old address must not open the account once the email has moved. Leaving them alone on request avoids racing a user who is mid-click on the first email (PR #109).
 
 ### 5.9 Rate limits
 
 | Throttle | Key | Limit |
 | --- | --- | --- |
-| `logins/email` | email in the body | 10 per 15 min |
+| `logins/email` | email in the request | 10 per 15 min |
 | `logins/ip` | client IP | 30 per 15 min |
 | `registrations/ip` | client IP | 10 per hour |
 | `password_resets/ip` | client IP | 10 per hour |
-| `password_resets/email` | email in the body | 3 per hour |
+| `password_resets/email` | email in the request | 3 per hour |
+| `current_password/account` | the account the access token names | 10 per 15 min |
+| `species_perenual/ip` | client IP | 30 per 15 min |
 
-- **What:** A throttled request gets 429 with `Retry-After`. IP throttles key on the address `ActionDispatch::RemoteIp` resolved, not `req.ip`. Rack::Attack is on in production and off elsewhere unless `RACK_ATTACK_ENABLED` says otherwise.
-- **Why:** Keying on both email and IP stops an attacker working one account and an attacker spraying many. The email limit stays loose enough to absorb ordinary mistyping (PR #86). `RemoteIp` makes `trusted_proxies` the one place to configure proxies (PR #86). It's off outside production because the Playwright suite registers about 29 users from one address per run (`da86231`).
+- **What:** A throttled request gets 429 with `Retry-After`. The limiter reads the same merged parameters the controller does, so a JSON body (wrapped or bare), a form body and the query string share one count. A request it can't read still counts against the address. API routes have no `.json` form (`format: false`), so each action has one path. `current_password/account` covers changing the password, changing the email and deleting the account together, and counts only requests that carry a current password, right or wrong (TICKET-122). IP throttles key on the address `ActionDispatch::RemoteIp` resolved, not `req.ip`. Rack::Attack is on in production and off elsewhere unless `RACK_ATTACK_ENABLED` says otherwise.
+- **Why:** A limit that reads requests differently from the controller can be stepped around by changing the request's shape. The current-password count is per account because access tokens last 15 minutes, so a count per token would restart at each refresh. Keying on both email and IP stops an attacker working one account and an attacker spraying many. The email limit stays loose enough to absorb ordinary mistyping (PR #86). `RemoteIp` makes `trusted_proxies` the one place to configure proxies (PR #86). It's off outside production because the Playwright suite registers about 29 users from one address per run (`da86231`).
 
 ### 5.10 Passwords and emails
 

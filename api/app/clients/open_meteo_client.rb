@@ -62,6 +62,7 @@ class OpenMeteoClient < ApplicationClient
     new.rain_by_date(latitude: latitude, longitude: longitude)
   end
 
+  # Nil when the request failed, logged as rain_by_date logs it.
   def forecast(latitude:, longitude:)
     response = @conn.get('forecast', forecast_params(latitude, longitude))
     body = response.body
@@ -70,7 +71,7 @@ class OpenMeteoClient < ApplicationClient
       week: week_payload(body)
     }
   rescue Faraday::Error => e
-    Rails.logger.error("Open-Meteo forecast failed: #{e.message}")
+    Rails.logger.error("Open-Meteo forecast failed: #{e.class}")
     nil
   end
 
