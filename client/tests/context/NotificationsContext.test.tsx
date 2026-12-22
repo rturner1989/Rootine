@@ -39,9 +39,8 @@ describe('NotificationsProvider', () => {
     receivedHandler = undefined
   })
 
-  it('refetches the notifications alone for an ordinary note, or one it cannot read', () => {
+  it('refetches the notifications alone for an ordinary note', () => {
     expect(keysRefetchedOn({ kind: 'care_due_water' })).toEqual([queryKeys.notifications])
-    expect(keysRefetchedOn(undefined)).toEqual([queryKeys.notifications])
   })
 
   it('refetches everything the rain touched when a rainy day arrives', () => {

@@ -461,6 +461,7 @@ Chained / nested ternaries inside a component's render JSX read poorly even when
 | Nested JSX ternary | `A ? (B ? X : Y) : Z` | Extract `renderX()` with `if` early returns. |
 | Repeated short-circuit guards | `!isLoading && !error && ...` repeated across siblings | Early-return loading + error at top; main path drops the guards. |
 | Single-line prop ternary | `className={x ? 'a' : 'b'}`, `animate={open ? 'visible' : false}` | Leave alone — two-state, one line, reads fine. |
+| Ternary inside an object or array literal | `{ label, value: days === null ? null : days }` | Name the value on the line above (`const wateringInterval = …`), then use the name. |
 | Two-state JSX ternary | `overdue ? <em>x</em> : <span>x</span>` | Leave alone — single branch point. |
 
 ```jsx
@@ -487,6 +488,16 @@ return <div>{renderBody()}</div>
 - **Pure transform of inputs** → module-scope function. `renderEnvLine(props)` in RoomCard, `renderNextCare(nextCare)` in Row.tsx. Don't close over component scope if you don't have to.
 
 These are **plain render functions**, not nested components — call as `{renderBody()}` not `<RenderBody />`. They reuse existing component types, so they don't trip Vercel's `rerender-no-inline-components` rule.
+
+### Guard clauses — no null checks tucked into conditions
+
+Say what stops the function, first and on its own line, then write the rest as if the value is there. `if (note?.kind === RAIN_DAY) … else …` makes the reader work out three cases at once: no note, a rain note, any other note.
+
+- **Ask first whether it can be missing at all.** When the server always sends it, type it as required and drop the check. A `?.` on a value that is always there hides the bug on the day it isn't.
+- **If it can be missing, return early:** `if (!note) return`, a blank line, then the main path with no `?.`.
+- **Early return over `if … else`** when one branch is the special case.
+- **Still fine:** `?.` and `??` when reading a value (`user?.id ?? null`), or on a ref (`inputRef.current?.focus()`).
+- **Ruby, the same:** `return unless entry`, not `entry&.` on every line after it.
 
 ### Naming
 
