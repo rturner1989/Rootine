@@ -26,6 +26,7 @@
 #  password_digest           :string           not null
 #  pinned_entry_kinds        :string           default([]), not null, is an Array
 #  plants_count              :integer          default(0), not null
+#  rain_checked_on           :date
 #  timezone                  :string           default("UTC")
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
@@ -116,6 +117,9 @@ class User < ApplicationRecord
   # it is never seen at all. The Journal remains the permanent archive.
   NOTIFICATION_WINDOW = 7.days
 
+  # The hour of a person's own day from which the rain job may handle them.
+  RAIN_CHECK_HOUR = 5
+
   # Notification types each preference silences. Keyed by the column so
   # adding a preference is one entry, not a new branch.
   MUTED_NOTIFICATION_TYPES = {
@@ -137,6 +141,9 @@ class User < ApplicationRecord
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :pinned_entry_kinds, with: ->(kinds) { kinds.uniq }
+
+  scope :with_saved_location, -> { where.not(latitude: nil).where.not(longitude: nil) }
+  scope :reached_by_rain, -> { with_saved_location.where(id: Space.reached_by_rain.joins(:plants).select(:user_id)) }
 
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
@@ -259,6 +266,19 @@ class User < ApplicationRecord
     else
       GREENWICH_FALLBACK
     end
+  end
+
+  # True once per calendar day of the person's, from RAIN_CHECK_HOUR. Taken
+  # before the weather is asked for, and only if the date is still the one
+  # loaded here, so of two overlapping runs one gets it. Whatever then goes
+  # wrong, the day is spent.
+  def claim_rain_check
+    now = Time.current.in_time_zone(time_zone)
+    return if now.hour < RAIN_CHECK_HOUR
+    return if rain_checked_on && rain_checked_on >= now.to_date
+
+    # rubocop:disable-next Rails/SkipsModelValidations -- compare and set in one statement
+    self.class.where(id: id, rain_checked_on: rain_checked_on).update_all(rain_checked_on: now.to_date) == 1
   end
 
   # Muting hides a family's existing notifications as well as stopping new

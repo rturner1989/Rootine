@@ -1,7 +1,7 @@
 # Plant care scheduling
 
 **Author:** Rob · **Date:** 2026-11-12 · **Status:** As-built
-**Built in:** MVP plan 2026-04-03 (`ScheduleCalculator` task, since folded into `Plant`), TICKET-045 (#46), TICKET-048 (#57), TICKET-049 (#59), TICKET-062 (#68), notification lifecycle (#105), TICKET-081 (#123), TICKET-085 (#119), TICKET-110 (health state)
+**Built in:** MVP plan 2026-04-03 (`ScheduleCalculator` task, since folded into `Plant`), TICKET-045 (#46), TICKET-048 (#57), TICKET-049 (#59), TICKET-062 (#68), notification lifecycle (#105), TICKET-081 (#123), TICKET-085 (#119), TICKET-110 (health state), TICKET-114 and TICKET-119 (rain)
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 5, 7 and 9.
@@ -84,7 +84,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 - **Why:** Re-anchoring on every log is simple and corrects itself as soon as care is logged. Forward-only, so backfilling an older watering into the journal can't pull the schedule back; Edit Plant moving it backwards is the user correcting the record (decided 2026-11-12, PR #123). An interval that slides toward the user's actual habits is deliberately Phase 2 (decided 2026-05-08).
 - **Anchor bounds:** an anchor must be in the past and no more than `Plant::ANCHOR_LOOKBACK` (12 months) ago (`plant.rb:67`). This clamps absurd input from the date pickers (commit `52f43c0`). The bounds run only when that anchor changes: they guard input, not age, so a plant left unwatered for a year can still be renamed or rescheduled by its space (PR #123). `CareLog` validates `performed_at` against the same bounds (`care_log.rb:51`).
 
-- **Rain:** `RainDay.record` waters every plant in the person's active, outdoor, open-to-rain spaces that was created before the rain's time. Each watering is a `CareLog` tied to the rainy day, under the same forward-only rule, and keeps the date it found in `previous_last_watered_at`. `RainDay#dismiss!` puts back a plant whose anchor is still the rain's: to the later of that kept date and the latest watering logged since the rain. One logged before the rain doesn't count: the kept date already took it into account, and the person may have corrected it. It saves without validation, because a date going back is not new input and the 12-month bound would refuse it. Nothing records a rainy day by itself yet (v3 server foundations §8.5).
+- **Rain:** `RainDay.record` waters every plant in the person's active, outdoor, open-to-rain spaces that was created before the rain's time. Each watering is a `CareLog` tied to the rainy day, under the same forward-only rule, and keeps the date it found in `previous_last_watered_at`. `RainDay#dismiss!` puts back a plant whose anchor is still the rain's: to the later of that kept date and the latest watering logged since the rain. One logged before the rain doesn't count: the kept date already took it into account, and the person may have corrected it. It saves without validation, because a date going back is not new input and the 12-month bound would refuse it. `RainCheckJob` runs hourly and, once a day per person from 5am their time, calls `RainDay.record_yesterday`, which records the saved location's yesterday if 5 mm or more fell (`RainDay::WATERING_RAINFALL_MM`; v3 server foundations §8.5).
 
 ### 5.5 Status thresholds
 
@@ -125,6 +125,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 **Background behaviour**
 
 - **Care-due notifications:** `NotificationsSweeperJob` runs at 07:00 UTC and notifies on `overdue` / `due_today`. Changing an anchor resolves the notification when the status is no longer due (`plant.rb:387`, #105). "Due today" is approximate for distant time zones (`api/config/schedule.yml`).
+- **Rain:** `RainCheckJob` runs hourly and can move the water anchor of every plant in an open outdoor space (§5.4).
 - **Streaks and achievements:** every `CareLog` a person makes bumps their care streak and queues `CheckAchievementsJob`. A rain watering does neither.
 
 **Existing data**
@@ -174,7 +175,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 - **Access:** a plant of the current user (`PlantScopedController`).
 - **Request:** `care_log: { care_type: "watering" | "feeding", performed_on?, notes?, narration? }`. `narration` is the narrator's line for the action, up to 255 characters, kept apart from the person's own `notes`; no current screen sends it. `performed_on` is a `YYYY-MM-DD` day in the user's zone: today stamps now, an earlier day stamps noon. Omitted, the log is stamped now. A `performed_at` in the request is ignored, so no client clock sets the time.
-- **Response:** 201 with the log, `narration` included. Every log also carries `source` (`user` or `rain`) and `rainfall_mm` (a number, or null). Both are read from the log's rainy day and can't be sent; only `RainDay.record` writes a rainy day, and nothing calls it by itself yet. The plant page's Recent care reads "Watered by rain · 6.8 mm" for a `rain` log (`CareView.tsx`). The plant's anchor moves forward to `performed_at`, never back (§5.4).
+- **Response:** 201 with the log, `narration` included. Every log also carries `source` (`user` or `rain`) and `rainfall_mm` (a number, or null). Both are read from the log's rainy day and can't be sent; only `RainDay.record` writes a rainy day, called from the hourly `RainCheckJob`. The plant page's Recent care reads "Watered by rain · 6.8 mm" for a `rain` log (`CareView.tsx`). The plant's anchor moves forward to `performed_at`, never back (§5.4).
 - **Errors:** 422 for a missing or unknown `care_type`, 422 `errors.performed_at` for a day in the future or more than 12 months ago (messages in `en.yml`), 422 `errors.performed_on` for a value that isn't a date, and 422 `errors.narration` for one that is too long.
 - **Side effects:** care streak, `CheckAchievementsJob`, care-due resolution.
 

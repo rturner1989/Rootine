@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-115 (room fit), TICKET-116 (view preferences); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-114 (rainy day and undo), TICKET-115 (room fit), TICKET-116 (view preferences), TICKET-118 (journal entries), TICKET-119 (hourly rain job); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -35,7 +35,7 @@
 | ---- | ------- |
 | Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:126`). `unknown` means no schedule or no last date. |
 | Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:121`). |
-| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:256`). |
+| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:263`). |
 
 ## 4. Scope
 
@@ -180,28 +180,29 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.5 The rain job
 
-- **What:** A new job runs every hour. It takes each person who has a saved location and a plant in an outdoor space that is open to rain, once it is 5am or later in their time zone and they have not been handled that day. The day it last handled them is kept on the user and written once the attempt has been made, whatever came of it. That makes it one attempt a day, lets a late or missed run catch up, and keeps the hold from being decided twice. For each person it makes one request to the weather provider and does two things.
+- **What:** A new job runs every hour. It takes each person who has a saved location and a plant in an outdoor space that is open to rain, once it is 5am or later in their time zone and they have not been handled that day. The day it last handled them is kept on the user and written just before the request is made, so it stands whatever comes of the attempt. That makes it one attempt a day, lets a late or missed run catch up, stops two overlapping runs handling the same person, and keeps the hold from being decided twice. For each person it makes one request to the weather provider and does two things.
 
   **1. The last full day's rain waters the plants.** If 5 mm or more fell:
   - a **rainy day** is recorded: the date and the millimetres. One per person per date, enforced by the database;
   - every plant in those spaces gets a watering dated noon that day where the location is, and never later than now, due or not, if it was created before that moment (`created_at`), so its schedule restarts. With no such plant, nothing is recorded;
   - that watering is a care log belonging to the rainy day, so plant care history stays the one record of when soil was watered. It moves the anchor and can set `recovering_since`, like any watering, and remembers the last-watered date it replaced;
-  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:191`) counts a person's own logs only. The community watering interval measures gaps between all waterings and keeps only those where both are a person's own, so a gap with rain at either end is left out. Its on-schedule percentage reads water status, which rain does reset;
+  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:198`) counts a person's own logs only. The community watering interval measures gaps between all waterings and keeps only those where both are a person's own, so a gap with rain at either end is left out. Its on-schedule percentage reads water status, which rain does reset;
   - the rainy day, its waterings and its bell note are saved together or not at all.
 
   **2. Today's forecast sets the hold.** If the chance of rain is 60% or more, each of those spaces is marked "rain expected" for that date (§8.6). The two steps are independent: if saving step 1 fails, step 2 still runs.
-- **Whose day it is.** The run is timed by the person's time zone, but every date and time comes from the provider's answer, which is dated where the saved location is. "The last full day" is the location's yesterday, so an unfinished day's forecast is never recorded as rain, and "today" for the hold is the location's today. The request is a second method on the weather client that reads days by date; the existing one, and the weather endpoint, are untouched (`api/app/clients/open_meteo_client.rb:76`).
+- **Whose day it is.** The run is timed by the person's time zone, but every date and time comes from the provider's answer, which is dated where the saved location is. "The last full day" is the location's yesterday, read from the answer's own dates and not from our clock, so an unfinished day's forecast is never recorded as rain, and "today" for the hold is the location's today. The request is a second method on the weather client that reads days by date; the existing one, and the weather endpoint, are untouched (`api/app/clients/open_meteo_client.rb:103`).
 - **The person is told, and can undo it.** The rainfall figure is a weather model's estimate, so some rainy days will be wrong.
   - Each rainy day puts one note in the bell: the date, how many plants, how much rain. Not created with care reminders off, and existing ones are then hidden and uncounted like the other care rows (`User::MUTED_NOTIFICATION_TYPES`).
   - "It didn't rain here" undoes the whole day in one transaction. Its waterings are deleted. A plant whose last-watered date is still that rain's goes back to the later of the date that watering remembered and the latest watering logged since the rain. One logged before the rain doesn't count, because the remembered date already took it into account and the person may have corrected it. A later rain watering that had remembered the undone one takes over what it remembered, or a watering logged since and dated before that later rain, if there is one. `recovering_since` set by that rain is cleared, and the bell note goes.
   - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:67`) does not apply.
   - The rainy day is kept, marked as dismissed, so the job cannot record it again. It no longer appears anywhere. A water reminder the rain had cleared comes back at the next reminder run.
 - **Why a job of its own, at a local hour:** the reminder job runs once a day at 07:00 UTC for everyone (`api/config/schedule.yml:8`), 23:00 the evening before in Los Angeles. Kept apart, a weather failure cannot stop reminders: an error for one person is logged and skipped.
-- **Why nothing else calls the provider:** its timeouts add up to 8 seconds (`open_meteo_client.rb:21`).
+- **Why nothing else calls the provider:** its timeouts add up to 8 seconds (`open_meteo_client.rb:22`).
 - **Limits:**
-  - One attempt a day. If the request fails, that person gets no hold and that day's rain is not recorded; nothing retries.
+  - One attempt a day. If the request fails, or the worker dies in the middle of it, that person gets no hold and that day's rain is not recorded; nothing retries. If no run happens for more than a day, only the last full day's rain is picked up.
   - "Rain" is the provider's daily precipitation figure, snow included.
   - A person whose time zone differs from their saved location's (signed in while abroad): rain is still recorded, up to a day late. The hold only applies while the location's date is also theirs, so it may cover part of their day or none.
+  - A person whose time zone moves back to a date they were already handled on waits until their date passes it. Travelling back across the date line can lose one day's rain.
   - Undo is for the whole day; a single pot the rain missed is fixed by watering it. A plant moved outdoors after the rain still gets the watering.
 
 ### 8.6 A wet forecast holds the watering
@@ -210,7 +211,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. If the plant is still due once the hold ends, the next reminder run sends a fresh one. In the Americas a reminder can arrive at night and be removed at 5am.
   - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:215`), and tomorrow the rain may not have come.
-- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:129`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
+- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:168`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
 
@@ -285,7 +286,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **Controllers have REST actions only** (`CrudControllerActions` cop): entries are create, update, destroy; room fit is the `show` of a species' suitability, a singular resource like the dashboard; undoing a rainy day is its `destroy`.
 - **Suitability's controller is not nested in a `Species` module.** The project nests with `scope module:` (`api/config/routes.rb:44`), but a module named `Species` in the API namespace would hide the `Species` model from every controller beside it. The route names its controller directly, which a singular resource needs anyway.
 - **Foreign keys are looked up, never assigned from the request.** `plant_id` is expected, then dropped, and the plant comes from the user's own plants (`ForeignKeyInParams` cop). A miss is a 404; a rule broken on the user's own record is a 422 with field errors.
-- **Fixed sets and thresholds are named once, on the model that owns them.** Home view is a string-backed enum with a labels constant, declared to validate like onboarding intent (`api/app/models/user.rb:134`), so a bad value is a 422, not an error, but without its `allow_nil`: this column takes no null, so null is a 422 too; entry kind is a constant list with an inclusion check, like care type. The 60%, 5 mm, 5am and 3 days are constants.
+- **Fixed sets and thresholds are named once, on the model that owns them.** Home view is a string-backed enum with a labels constant, declared to validate like onboarding intent (`api/app/models/user.rb:138`), so a bad value is a 422, not an error, but without its `allow_nil`: this column takes no null, so null is a 422 too; entry kind is a constant list with an inclusion check, like care type. The 60%, 5 mm, 5am and 3 days are constants.
 - **Validation messages are locale symbols** (`LocaleValidationMessage` cop).
 - **No new rate limit, cache or cache key.**
 - **Tests never reach the weather provider:** the rain job's client is swappable, as the weather controller's is. Fixtures gain a person with a saved location and an outdoor space; none exists today.
@@ -726,7 +727,7 @@ All additive. No existing column changes.
 | `plants` | `recovering_since` datetime, nullable | No backfill: nothing is recovering on day one. |
 | `spaces` | `open_to_rain` boolean, default true, not null | Backfill to false where `icon = 'greenhouse'` (none in development today): the same rule new spaces follow (§8.4). |
 | `spaces` | `rain_expected_on` date, nullable | Written by the rain job. In force that day and until the job's hour the next morning (§8.6); older dates mean no hold, so it is never cleared. |
-| `users` | `rain_checked_on` date, nullable | The last day the rain job attempted this person, written whatever the outcome. |
+| `users` | `rain_checked_on` date, nullable | The last day, on the person's own calendar, the rain job took this person on. Written before the request, whatever the outcome. |
 | `rain_days` | New: `user_id` (not null, foreign key), `fell_on` date not null, `rainfall_mm` decimal(5,1) not null, `occurred_at` datetime not null, `dismissed_at` datetime, timestamps | Unique on `(user_id, fell_on)`: one rainy day per person per day, undone ones included. Index on `(user_id, occurred_at)`, which the feed pages on. Removed with the account, after its spaces. |
 | `care_logs` | `rain_day_id`, nullable, foreign key | Set on rain waterings only; it is what `source` and `rainfall_mm` are read from. Unique on `(rain_day_id, plant_id)` where set, so a re-run cannot water a plant twice. |
 | `care_logs` | `previous_last_watered_at` datetime, nullable | Set on a rain watering: the plant's last-watered date before it. What undo restores. |
