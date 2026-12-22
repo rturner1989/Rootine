@@ -41,6 +41,8 @@ class User < ApplicationRecord
   has_many :plants, through: :spaces
   has_many :care_logs, through: :plants
   has_many :plant_photos, through: :plants
+  # Through the user, not plants: a note about the whole house has no plant.
+  has_many :journal_entries, dependent: :destroy
   # After spaces: destroying those removes the care logs that point here.
   has_many :rain_days, dependent: :destroy
   has_many :refresh_tokens, dependent: :destroy
@@ -65,7 +67,7 @@ class User < ApplicationRecord
     simple: 'Simple'
   }.freeze
 
-  PINNABLE_ENTRY_KINDS = %w[repotted cutting pruned treated].freeze
+  PINNABLE_ENTRY_KINDS = JournalEntry::OPTIONAL_KINDS
 
   # Common passwords that satisfy the length + letter + digit rules but are
   # still trivially guessable. Stored in a Set for O(1) lookup and compared

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -75,6 +75,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
     t.index ["rain_day_id", "plant_id"], name: "index_care_logs_on_rain_day_id_and_plant_id", unique: true, where: "(rain_day_id IS NOT NULL)"
   end
 
+  create_table "journal_entries", force: :cascade do |t|
+    t.text "body"
+    t.datetime "created_at", null: false
+    t.decimal "height_cm", precision: 5, scale: 1
+    t.string "kind", null: false
+    t.integer "new_leaves"
+    t.bigint "plant_id"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["plant_id", "created_at"], name: "index_journal_entries_on_plant_id_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_journal_entries_on_user_id_and_created_at"
+  end
+
   create_table "noticed_events", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "notifications_count"
@@ -115,6 +128,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
     t.bigint "plant_id", null: false
     t.datetime "taken_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "journal_entry_id"
+    t.index ["journal_entry_id"], name: "index_plant_photos_on_journal_entry_id", unique: true
     t.index ["plant_id", "taken_at"], name: "index_plant_photos_on_plant_id_and_taken_at"
     t.index ["plant_id"], name: "index_plant_photos_on_plant_id"
   end
@@ -240,7 +255,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_233000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "care_logs", "plants"
   add_foreign_key "care_logs", "rain_days"
+  add_foreign_key "journal_entries", "plants"
+  add_foreign_key "journal_entries", "users"
   add_foreign_key "password_reset_tokens", "users"
+  add_foreign_key "plant_photos", "journal_entries"
   add_foreign_key "plant_photos", "plants"
   add_foreign_key "plants", "spaces"
   add_foreign_key "plants", "species"

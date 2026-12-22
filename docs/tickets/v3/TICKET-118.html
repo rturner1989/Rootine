@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-118: Write, change and delete journal entries</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-118</div><h1>Write, change and delete journal entries</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>A person can write to their journal: a note, a measurement, a problem, or something done to a plant, with an optional photo. The server stores it, lets it be changed or deleted, and shows it in the feed. No screen writes one yet; the v3 journal will.</p>
+<p>In one sentence: <strong>the journal stops being only a record of what the app noticed.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110–116</span>Health, open to rain, feed fields, client, room fit, preferences</div><div class="plan-step "><span class="num">114 +</span>Rainy day, rain job, the hold</div><div class="plan-step current"><span class="num">118</span>Journal entries</div><div class="plan-step "><span class="num">next</span>Growth milestones</div></div>
+<p><strong>What came before:</strong> TICKET-112 made the feed accept the new kinds, always empty. TICKET-113 taught the client to show them. TICKET-116 stored which optional kinds a person pins.</p>
+<p><strong>What this unlocks:</strong> growth milestones (a plant’s first measurement and first new leaf), then the v3 journal screen.</p>
+<p><strong>Mental model:</strong> <code>resources :comments</code> with one attachment. The care is in the rules per kind and in keeping the photo one thing with its entry.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">util</span><span class="name">api/db/migrate/…</span><div class="role">The <code>journal_entries</code> table, and <code>plant_photos.journal_entry_id</code>, as in §10.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/models/journal_entry.rb</span><div class="role">Owns the kinds and what each needs, and saves its photo with it.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/controllers/api/v1/journal/entries_controller.rb</span><div class="role"><code>create</code>, <code>update</code>, <code>destroy</code>. Finds the plant and the entry through the signed-in person.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/journal_stream.rb</span><div class="role">Entries in the list, calendar and counts. An entry’s photo stays inside its row.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/{plant,user,plant_photo}.rb</span><div class="role">The associations, and one list of optional kinds shared with the pinned kinds.</div></div>
+</div>
+<div class="shape">Kind                                   Plant     Must have
+  note                                   optional  text
+  measurement                            required  a height, or a new leaf
+  problem                                required  nothing more
+  repotted, cutting, pruned, treated     required  nothing more
+
+  height and new leaves    measurement only
+  photo                    any entry with a plant</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li><strong><code>POST /api/v1/journal/entries</code></strong> saves an entry and returns 201 in the feed’s shape (§9.3). It is stamped now; a date in the request is not accepted.</li>
+<li>Rules per kind as in the table. Text is up to 2,000 characters, height 0.1 to 999.9 cm, new leaves 1 to 99, whole numbers. A height or leaf count on another kind is refused.</li>
+<li>Empty strings count as no value, and so does text that is only spaces.</li>
+<li><strong><code>PATCH</code></strong> changes text, height, new leaves and photo. Null or empty clears the first three. Kind and plant can be sent and are ignored. A change that leaves a note without text, or a measurement without either value, is refused.</li>
+<li>A new image replaces the old photo, so <code>photo_id</code> changes. A null or empty image is ignored: a photo is removed through the existing plant photo delete, which leaves the entry.</li>
+<li>The photo is an ordinary plant photo carrying the entry’s own time. A rejected image saves nothing: no entry on create, no change on update, and the old photo stays.</li>
+<li><strong><code>DELETE</code></strong> removes the entry and its photo. 204.</li>
+<li>Deleting a plant deletes its entries. Deleting the account deletes everything, whole-house notes included.</li>
+<li><strong>Errors:</strong> 422 with field errors for every rule above, image problems under <code>image</code>, a missing plant under <code>plant</code>. An unknown kind is a 422, not a 500.</li>
+<li><strong>Access:</strong> signed in. Another person’s plant or entry is a 404. The owner never comes from the request.</li>
+<li><strong>Feed:</strong> the seven kinds appear in the list, calendar events, counts and plant activity. A whole-house note is hidden when the feed is filtered to plants.</li>
+<li>An entry with a photo is one row, one count and one event, never also a <code>photo</code>. The Photos tab still shows it.</li>
+<li><strong>Visual changes:</strong> none. The client already draws these rows.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Each kind saves with the least it needs, and is refused without it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Height or leaves on a non-measurement, and values just outside each range, are a 422 on that field. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Another person’s plant, and changing or deleting another person’s entry, is a 404. Signed out is a 401. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A photo on a whole-house note, a file that is not an image, and one that is too large are a 422 on <code>image</code>, with nothing saved. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Replacing a photo leaves one photo, with the entry’s time and a new id. A rejected replacement leaves the old one. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Deleting the photo leaves the entry with no image. Deleting the entry deletes the photo. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Deleting a plant with entries and photos works, and so does deleting an account with a whole-house note. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Sending only <code>kind</code> or <code>plant_id</code> to update is a 200 that changes nothing. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The feed’s rows, filters, counts, top plants and calendar events match §9.4, for entries with and without a photo or plant. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Paging through a feed with entries returns each once. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The feed makes no extra query per entry for its plant or photo. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With one entry of each kind made through the API, the Journal page shows each as a plain row, and the photo shows once. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.7, §8.8, §8.9, §9.3, §9.4, §10.</p>
+<p><strong>The v3 prototype</strong> (link held locally): the Journal’s “Write an entry”, for what will use this. No prototype change.</p>
+<blockquote>Fixing kind and plant keeps a “first measurement” from becoming something else. (§8.7)</blockquote>
+<p><strong>Settled here:</strong> text of only spaces is no text, and an empty image on update is ignored. The doc gains both.</p>
+<p>No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/*_create_journal_entries.rb <span class="action">create</span></li>
+<li>api/app/models/journal_entry.rb <span class="action">create</span></li>
+<li>api/app/controllers/api/v1/journal/entries_controller.rb <span class="action">create</span></li>
+<li>api/app/models/{journal_stream,plant,user,plant_photo}.rb <span class="action">extend</span></li>
+<li>api/config/routes.rb, api/config/locales/en.yml <span class="action">extend</span></li>
+<li>api/test/ and fixtures <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{journal-and-photos,plants,profile-and-me}.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Never assign <code>plant_id</code> from the request.</strong> Expect it, drop it, find the plant through the person (<code>ForeignKeyInParams</code> cop). A plant id that is not theirs is a 404; no plant where one is needed is a 422.</li>
+<li><strong>One list of kinds.</strong> <code>User::PINNABLE_ENTRY_KINDS</code> names the four optional kinds. It and the entry’s kinds must come from one place.</li>
+<li><strong>Unknown kind:</strong> a constant list with an inclusion check, like care type, not an enum that raises.</li>
+<li><strong>Attaching to a saved record uploads straight away.</strong> A replacement has to be a new photo record, checked before the old one goes.</li>
+<li><strong>Deletes cross:</strong> a plant’s photos point at its entries. Check the order so neither delete trips the foreign key or removes a photo twice.</li>
+<li><strong>Numbers leave as numbers.</strong> A decimal column turns into a string in JSON; the client refuses that.</li>
+<li><strong>“JournalEntry” means two things.</strong> On the client it is any row of the feed (§8.13). Leave the client’s name alone.</li>
+<li><strong>Messages are locale symbols</strong> (<code>LocaleValidationMessage</code> cop).</li>
+<li><strong>Known fault, leave it:</strong> two rows with the same time can lose one at a page edge (§8.9).</li>
+<li><strong><code>UNWRITTEN_KINDS</code></strong> loses these seven here and <code>rain</code> in TICKET-114, built at the same time. Expect a small conflict when they are lined up.</li>
+<li><strong>Migrating the development database shuffles <code>schema.rb</code>.</strong> Keep only this ticket’s lines.</li>
+<li><strong>Not in this ticket:</strong> the milestone check (next ticket) and any screen that writes an entry (the v3 journal).</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: the full API and client suites, <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and lint last. Accessibility and React review do not apply: no client change. <code>/browser-check</code> covers the one UI box. Then commit and run <code>/code-review high</code> on the final diff. The PR waits: this wave's PRs are lined up in one stack and opened together.</p></section>
+</div>
+</body>
+</html>
