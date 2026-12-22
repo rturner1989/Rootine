@@ -13,17 +13,18 @@ export function useFilterDraft(initialFilters: FilterDraft, schema: FilterSchema
 
   // Multi axes only — adds the value if absent, removes it if present.
   const toggleValue = (axisId: string, value: unknown) =>
-    setDraft((current) => ({
-      ...current,
-      [axisId]: (current[axisId] as unknown[]).includes(value)
-        ? (current[axisId] as unknown[]).filter((entry) => entry !== value)
-        : [...(current[axisId] as unknown[]), value],
-    }))
+    setDraft((current) => {
+      const selected = current[axisId] as unknown[]
+      const toggled = selected.includes(value) ? selected.filter((entry) => entry !== value) : [...selected, value]
+      return { ...current, [axisId]: toggled }
+    })
 
   // Bool axes and range bounds. Empty string normalises to null so a
   // cleared date input reads as "unset" rather than "".
-  const setValue = (key: string, value: unknown) =>
-    setDraft((current) => ({ ...current, [key]: value === '' ? null : value }))
+  const setValue = (key: string, value: unknown) => {
+    const normalisedValue = value === '' ? null : value
+    setDraft((current) => ({ ...current, [key]: normalisedValue }))
+  }
 
   const reset = () => setDraft(emptyDraft(schema))
 

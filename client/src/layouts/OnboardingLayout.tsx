@@ -26,6 +26,9 @@ export default function OnboardingLayout() {
   const isLastStep = step === LAST_STEP
   const stepsShown = visibleSteps(intent)
   const stepNumber = stepsShown.indexOf(step) + 1
+  const progressFade = showProgress
+    ? { opacity: 1, transition: { ...TRANSITION.standard, delay: MORPH_SETTLED } }
+    : { opacity: 0, transition: TRANSITION.standardExit }
 
   return (
     // overflow-clip, not overflow-hidden: a hidden box can still be scrolled by
@@ -51,14 +54,7 @@ export default function OnboardingLayout() {
          *  at the same rhythm as Welcome's inner step content: in once the
          *  card morph settles, out straight away. */}
         <div className="px-10 max-w-[820px] w-full mx-auto">
-          <motion.div
-            initial={false}
-            animate={{
-              opacity: showProgress ? 1 : 0,
-              transition: showProgress ? { ...TRANSITION.standard, delay: MORPH_SETTLED } : TRANSITION.standardExit,
-            }}
-            aria-hidden={showProgress ? undefined : 'true'}
-          >
+          <motion.div initial={false} animate={progressFade} aria-hidden={showProgress ? undefined : 'true'}>
             <div className="flex flex-col mb-4">
               <StepProgress step={step} total={TOTAL_STEPS - 1} skipSteps={skipSteps} />
               <p className="mt-2 text-[10px] font-extrabold text-emerald uppercase tracking-wider">

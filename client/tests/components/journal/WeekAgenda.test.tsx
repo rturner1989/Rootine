@@ -37,9 +37,10 @@ function servePages(pages: JournalEntry[][]) {
   mockedRequest.mockImplementation(async (url) => {
     const cursor = new URL(String(url), 'http://test').searchParams.get('before')
     const index = cursor ? Number(cursor) : 0
+    const nextCursor = index === pages.length - 1 ? null : String(index + 1)
     return {
       entries: pages[index],
-      next_cursor: index === pages.length - 1 ? null : String(index + 1),
+      next_cursor: nextCursor,
       summary: EMPTY_SUMMARY,
     } satisfies JournalIndexResponse
   })

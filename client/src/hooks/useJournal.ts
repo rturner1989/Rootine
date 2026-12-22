@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { journalIndexResponseSchema } from '../types/journal'
+import { sortedOrNull } from '../utils/sortedOrNull'
 
 const DEFAULT_LIMIT = 30
 
@@ -26,8 +27,8 @@ type NormalizedJournalFilters = {
 // caches each filter combo independently by key equality.
 export function normalizeJournalFilters(filters: JournalFilters = {}): NormalizedJournalFilters {
   return {
-    plantIds: filters.plantIds?.length ? [...filters.plantIds].sort((a, b) => a - b) : null,
-    kinds: filters.kinds?.length ? [...filters.kinds].sort() : null,
+    plantIds: sortedOrNull(filters.plantIds),
+    kinds: sortedOrNull(filters.kinds),
     dateFrom: filters.dateFrom ?? null,
     dateTo: filters.dateTo ?? null,
     limit: filters.limit ?? DEFAULT_LIMIT,

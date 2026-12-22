@@ -1,0 +1,24 @@
+language js
+
+or {
+  JsPropertyObjectMember(),
+  JsArrayExpression(),
+  JsSpread() as $spread where {
+    $spread <: within JsObjectExpression() until or {
+      JsCallArguments(),
+      JsNewExpression()
+    }
+  }
+} as $holder where {
+  $holder <: contains JsConditionalExpression() as $ternary until or {
+    JsObjectExpression(),
+    JsCallExpression(),
+    JsNewExpression(),
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsClassExpression(),
+    JsComputedMemberName(),
+    JsxTagExpression()
+  },
+  register_diagnostic(span=$ternary, message="Ternary inside an object or array literal: name the value on the line above, then use the name (CLAUDE.md Render branching)", severity="error")
+}

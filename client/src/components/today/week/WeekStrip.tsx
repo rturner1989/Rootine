@@ -2,6 +2,7 @@ import { useToday } from '../../../hooks/useToday'
 import { useWeather } from '../../../hooks/useWeather'
 import type { DashboardResponse } from '../../../types/dashboard'
 import { DOT_EDGE, DOT_FILL } from '../../../utils/careDots'
+import { pluralize } from '../../../utils/pluralize'
 import Action from '../../ui/Action'
 import Skeleton from '../../ui/Skeleton'
 import WeatherIcon from '../WeatherIcon'
@@ -62,9 +63,9 @@ export default function WeekStrip({ tasksByDay = {}, selectedDate, onSelectDate 
         const accessibleParts = [
           DAY_FORMATTER.format(date),
           DATE_FORMATTER.format(date),
-          isToday ? 'today' : null,
-          counts.water > 0 ? `${counts.water} watering ${counts.water === 1 ? 'task' : 'tasks'}` : null,
-          counts.feed > 0 ? `${counts.feed} feeding ${counts.feed === 1 ? 'task' : 'tasks'}` : null,
+          isToday && 'today',
+          counts.water > 0 && pluralize(counts.water, 'watering task'),
+          counts.feed > 0 && pluralize(counts.feed, 'feeding task'),
         ].filter(Boolean)
 
         return (

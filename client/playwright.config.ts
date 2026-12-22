@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
+const retries = process.env.CI ? 2 : 0
+const workers = process.env.CI ? 1 : undefined
+const reporter = process.env.CI ? 'github' : 'list'
+
 export default defineConfig({
   testDir: './tests',
   // Only match .spec files — Vitest owns .test.* for component tests.
@@ -7,9 +11,9 @@ export default defineConfig({
   globalTeardown: './tests/helpers/globalTeardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? 'github' : 'list',
+  retries,
+  workers,
+  reporter,
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',

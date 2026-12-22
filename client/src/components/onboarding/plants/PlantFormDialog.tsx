@@ -69,12 +69,14 @@ export default function PlantFormDialog({
       if (!lastWateredAt) throw new ValidationError({ lastWateredAt: 'Pick when you last watered.' })
       if (speciesFeeds && !lastFedAt) throw new ValidationError({ lastFedAt: 'Pick when you last fed.' })
 
+      const submittedLastFedAt = speciesFeeds ? lastFedAt : null
+
       await onAdd({
         species,
         nickname: trimmed,
         spaceId: chosenSpaceId,
         lastWateredAt,
-        lastFedAt: speciesFeeds ? lastFedAt : null,
+        lastFedAt: submittedLastFedAt,
       })
       onClose()
     },

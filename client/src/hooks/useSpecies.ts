@@ -16,11 +16,12 @@ export function isSearchQuery(query: unknown): query is string {
 
 export function useSpeciesSearch(query: string) {
   const isSearching = isSearchQuery(query)
+  const queryKey = isSearching ? queryKeys.species.search(query) : queryKeys.species.popular
   // placeholderData reuses previous results only within the same mode:
   // showing the popular list while a search fetch is in flight (or vice
   // versa) flashes unrelated data onto the screen mid-transition.
   return useQuery({
-    queryKey: isSearching ? queryKeys.species.search(query) : queryKeys.species.popular,
+    queryKey,
     queryFn: () =>
       isSearching
         ? request(`/api/v1/species?q=${encodeURIComponent(query)}`, z.array(speciesIndexResultSchema))
@@ -33,11 +34,6 @@ export function useSpeciesSearch(query: string) {
   })
 }
 
-// Fetches a species by local id, or by Perenual id when `perenualId` is
-// given — the latter is for search results the catalogue hasn't cached yet.
-// The show endpoint reads perenual_id, fetches + persists it, and returns
-// the full record; `fallback` (name/image from the search summary) lets the
-// page render immediately even if Perenual is briefly unreachable.
 // One definition shared by the detail page and the card's press-time fetch,
 // so the fetched entry is exactly the one the page reads.
 export function speciesQuery(id: number) {
@@ -45,6 +41,20 @@ export function speciesQuery(id: number) {
     queryKey: queryKeys.species.detail(id),
     queryFn: () => request(`/api/v1/species/${id}`, speciesSchema),
   })
+}
+
+// For search results the catalogue hasn't cached yet. The endpoint fetches and
+// persists the species, then returns the full record; `fallback` (name/image
+// from the search summary) lets the page render even if Perenual is briefly
+// unreachable.
+function perenualLookupQuery(perenualId: string, fallback: SpeciesLookupFallback | null) {
+  return {
+    queryKey: queryKeys.species.perenual(perenualId),
+    queryFn: () => {
+      const params = new URLSearchParams({ perenual_id: perenualId, ...(fallback ?? {}) })
+      return request(`/api/v1/species/lookup?${params}`, speciesSchema)
+    },
+  }
 }
 
 export function useSpecies(
@@ -55,16 +65,8 @@ export function useSpecies(
     fallback = null,
   }: { enabled?: boolean; perenualId?: string | null; fallback?: SpeciesLookupFallback | null } = {},
 ) {
-  const catalogue = speciesQuery(Number(id))
+  const query = perenualId ? perenualLookupQuery(perenualId, fallback) : speciesQuery(Number(id))
+  const hasIdentifier = Boolean(perenualId || id)
 
-  return useQuery({
-    queryKey: perenualId ? queryKeys.species.perenual(perenualId) : queryKeys.species.detail(Number(id)),
-    queryFn: perenualId
-      ? () => {
-          const params = new URLSearchParams({ perenual_id: String(perenualId), ...(fallback ?? {}) })
-          return request(`/api/v1/species/lookup?${params}`, speciesSchema)
-        }
-      : catalogue.queryFn,
-    enabled: enabled && (perenualId ? true : !!id),
-  })
+  return useQuery({ ...query, enabled: enabled && hasIdentifier })
 }

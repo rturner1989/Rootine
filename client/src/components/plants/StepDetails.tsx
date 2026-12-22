@@ -84,12 +84,14 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
         // "?perenual_id=" branch renders — see species_controller.rb.
         resolvedSpecies = await request(`/api/v1/species/${resolvedSpecies.perenual_id}?${params}`, speciesSchema)
       }
+
+      const submittedLastFedAt = speciesFeeds ? lastFedAt : null
       const plant = await createPlant.mutateAsync({
         species_id: resolvedSpecies.id,
         space_id: chosenSpaceId,
         nickname: trimmed,
         last_watered_at: lastWateredAt,
-        last_fed_at: speciesFeeds ? lastFedAt : null,
+        last_fed_at: submittedLastFedAt,
         acquired_at: acquiredAt || null,
       })
       onSubmitSuccess(plant)

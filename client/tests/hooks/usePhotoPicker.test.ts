@@ -29,7 +29,8 @@ const FILE = new File(['bytes'], 'plant.jpg', { type: 'image/jpeg' })
 function pick(file: File | null) {
   const input = document.querySelector('input[type="file"]')
   if (!(input instanceof HTMLInputElement)) throw new Error('Expected a file input to be mounted')
-  Object.defineProperty(input, 'files', { value: file ? [file] : [], configurable: true })
+  const pickedFiles = file ? [file] : []
+  Object.defineProperty(input, 'files', { value: pickedFiles, configurable: true })
   input.dispatchEvent(new Event('change'))
 }
 

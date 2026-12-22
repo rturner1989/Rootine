@@ -91,8 +91,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 - **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
 - **Why:**
-  - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:39`).
-  - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:57`).
+  - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:40`).
+  - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:58`).
   - The general rule is CLAUDE.md "Mutation cache pattern".
 
 ### 4.6 Written entries and rainy days

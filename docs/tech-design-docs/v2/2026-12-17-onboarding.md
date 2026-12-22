@@ -53,7 +53,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
   - The value only moves forward, so stepping back to change an answer doesn't lose the furthest point to resume from (`Welcome.tsx:90`, #170).
   - Skips go through the same helpers in both directions, so Back never lands on a skipped step (`intentConfig.ts:101`, TICKET-045).
   - The skeleton sits inside the card so the frame and progress strip hold still on a resumed step (`Welcome.tsx:38`, commit 7f9e012).
-  - The progress bars and the "Step N of M" label both count only the steps this intent shows: `sick_plant` reads "Step 4 of 5" (`StepProgress.tsx:15`, `OnboardingLayout.tsx:69`, #170).
+  - The progress bars and the "Step N of M" label both count only the steps this intent shows: `sick_plant` reads "Step 4 of 5" (`StepProgress.tsx:15`, `OnboardingLayout.tsx:65`, #170).
 
 ### 4.3 Step 0 → 1: the welcome morph
 

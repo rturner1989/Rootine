@@ -151,7 +151,7 @@ species, on press).
   - Prefetch only where a click is likely, the wait is visible, and the request is cheap: prefetching everything wastes requests against the 2-minute default staleTime and the Perenual budget (TICKET-096).
   - `prefetchQuery` already skips fresh data, joins in-flight fetches and swallows errors, so repeat hovers or hover-then-click cost one request and a failed prefetch stays invisible (PR #131).
   - A touch `pointerenter` fires as part of the tap that's already navigating, so the hover handler ignores non-mouse pointers. The old `(hover: none)` gate went with the desktop-only change (PR #179): a touchscreen laptop at 1024px+ still gets focus prefetch, and `prefetchQuery` joins the click's own fetch, so it costs nothing extra (`usePrefetchOnIntent.ts:19`).
-  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:43`).
+  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:39`).
   - Care logs stay on demand; only the record the page needs first is warmed (commit 0dfaa4c).
   - Waiting for the visible month keeps its request first in line; week view is left alone because the ticket scoped this to month paging (commit ab9b9a1).
   - Today's tiles open a dialog, not a page, so they don't prefetch (PR #131).
@@ -161,7 +161,7 @@ species, on press).
 
 ### 5.9 Clip, not hidden, on animated wrappers
 
-- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:131`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:34`).
+- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:131`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:37`).
 - **Why:** An `overflow: hidden` box can still be scrolled programmatically. Focus moving into a step mid-slide scrolled the onboarding wrapper 200px sideways and 140px down, and it never scrolled back: the wizard card sat off-centre and the progress strip was cut off. `clip` clips the same but can't scroll at all (PR #125). The page-transition wrapper took the same fix so no horizontal scrollbar appears mid-slide (PR #134, TICKET-103).
 
 ## 6. Impact on other areas
