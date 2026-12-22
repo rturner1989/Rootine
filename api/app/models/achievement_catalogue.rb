@@ -18,7 +18,8 @@
 #                     achievement is per-source (e.g. plant_anniversary
 #                     on a specific plant) this lifts the source from
 #                     whatever the dispatcher passes. Defaults to nil
-#                     (global achievement).
+#                     (global achievement). A kind with one is skipped
+#                     when the source is gone, so its lambdas always get one.
 #   :metadata_for   — optional lambda(user, source) → Hash. Extra data
 #                     baked into the Achievement row (e.g. day_count,
 #                     plant_nickname snapshots).
@@ -59,9 +60,9 @@ module AchievementCatalogue
       },
       notifier: :achievement,
       trigger_event: DAILY_SWEEP,
-      condition: ->(_user, plant) { plant&.anniversary.present? },
+      condition: ->(_user, plant) { plant.anniversary.present? },
       source_for: ->(plant) { plant },
-      milestone_for: ->(plant) { plant&.anniversary&.dig(:day_count) },
+      milestone_for: ->(plant) { plant.anniversary&.dig(:day_count) },
       metadata_for: ->(_user, plant) { plant.anniversary.merge(plant_nickname: plant.nickname) }
     },
 
@@ -70,8 +71,8 @@ module AchievementCatalogue
       label: ->(metadata) { "First measurement of #{metadata['plant_nickname']}" },
       notifier: :achievement,
       trigger_event: JOURNAL_ENTRY_SAVED,
-      condition: ->(_user, entry) { entry&.measurement? },
-      source_for: ->(entry) { entry&.plant },
+      condition: ->(_user, entry) { entry.measurement? },
+      source_for: ->(entry) { entry.plant },
       metadata_for: ->(_user, entry) { { plant_nickname: entry.plant.nickname } }
     },
 
@@ -80,8 +81,8 @@ module AchievementCatalogue
       label: ->(metadata) { "#{metadata['plant_nickname']}'s first new leaf" },
       notifier: :achievement,
       trigger_event: JOURNAL_ENTRY_SAVED,
-      condition: ->(_user, entry) { entry&.new_leaves.present? },
-      source_for: ->(entry) { entry&.plant },
+      condition: ->(_user, entry) { entry.new_leaves.present? },
+      source_for: ->(entry) { entry.plant },
       metadata_for: ->(_user, entry) { { plant_nickname: entry.plant.nickname } }
     },
 

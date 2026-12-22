@@ -123,7 +123,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ### 5.8 Two surfaces: toast and splash
 
 - **What:** Login-streak kinds are `surface: :splash`. They skip the broadcast and wait in `GET /achievements/unseen` until dismissed.
-- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:140`, `achievement_catalogue.rb:28`).
+- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:143`, `achievement_catalogue.rb:29`).
 
 ### 5.9 Plant anniversaries
 
@@ -164,7 +164,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 Both remaining endpoints are scoped through `current_user`. Another user's id returns 404.
 
 - **`GET /api/v1/achievements`:** removed in #171, with `useAchievements` and the never-mounted `organiser/AchievementsWidget`; nothing else read it.
-- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:116`).
+- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:119`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
 

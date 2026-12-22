@@ -94,6 +94,9 @@ class Achievement < ApplicationRecord
     earned = user.achievements.pluck(:kind, :source_type, :source_id, :milestone).to_set
 
     definitions.each do |kind, definition|
+      # Deleted before the job ran, so there is nothing to mark.
+      next if definition[:source_for] && source.nil?
+
       kind_source = definition[:source_for]&.call(source)
       milestone = definition[:milestone_for]&.call(source)
       kind_source_type = kind_source ? kind_source.class.base_class.name : nil
