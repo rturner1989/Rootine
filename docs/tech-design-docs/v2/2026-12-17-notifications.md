@@ -248,7 +248,7 @@ All three endpoints require auth and are scoped through `current_user`.
 
 - **Request:** no body. `Notifications::ReadAllController#update`, a singular nested resource, marks every visible unread notification read. Rows in a muted family are left alone, the same as everywhere else.
 - **Response:** `{ unread_count }`.
-- **Routing:** declared before `resources :notifications`, or the path would route to `update` with id `read_all` (`routes.rb:73`).
+- **Routing:** declared before `resources :notifications`, or the path would route to `update` with id `read_all` (`routes.rb:77`).
 
 ### 7.4 Preferences
 

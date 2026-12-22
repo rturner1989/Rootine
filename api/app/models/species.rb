@@ -83,6 +83,11 @@ class Species < ApplicationRecord
   LIGHT_RANK = { 'low' => 0, 'medium' => 1, 'bright' => 2 }.freeze
   HUMIDITY_RANK = { 'dry' => 0, 'average' => 1, 'humid' => 2 }.freeze
 
+  # Best first, so a tier's position is also how many conditions are off.
+  FITS = 'fits'
+  FIT_TIERS = [FITS, 'could_work', 'would_struggle'].freeze
+  CONDITION_OK = 'ok'
+
   STALE_AFTER = 7.days
   POPULAR_CACHE_KEY = 'species:popular:v2'
   PERENUAL_SOURCE = 'perenual'
@@ -158,13 +163,8 @@ class Species < ApplicationRecord
     spaces.map { |space| { space: space, species: ranked.select { |species| fits_space?(species, space) } } }
   end
 
-  # Light is tolerant (a species needs at most what the space provides —
-  # more light is fine). Humidity is a proximity match within one step
-  # (too dry AND too humid both fail). Temperature is excluded — every
-  # species suggests 'average', so it can't discriminate.
   def self.fits_space?(species, space)
-    LIGHT_RANK[species.suggested_light_level] <= LIGHT_RANK[space.light_level] &&
-      (HUMIDITY_RANK[species.suggested_humidity_level] - HUMIDITY_RANK[space.humidity_level]).abs <= 1
+    species.suitability_for(space)[:fit] == FITS
   end
 
   # Local catalogue matches first (they carry community data + link by id),
@@ -245,6 +245,25 @@ class Species < ApplicationRecord
     SUGGESTED_HUMIDITY_LEVEL[humidity_preference] || 'average'
   end
 
+  def suitability_across(spaces)
+    spaces.map { |space| suitability_for(space) }
+          .sort_by { |verdict| [FIT_TIERS.index(verdict[:fit]), verdict[:space].name.downcase] }
+  end
+
+  # Temperature is excluded: every species suggests 'average', so it can't
+  # tell one room from another.
+  def suitability_for(space)
+    light = light_verdict(space)
+    humidity = humidity_verdict(space)
+
+    {
+      space: space,
+      fit: FIT_TIERS[[light, humidity].count { |verdict| verdict != CONDITION_OK }],
+      light: light,
+      humidity: humidity
+    }
+  end
+
   # Tri-state: true (known safe), false (known toxic), nil (unknown). The UI
   # renders nil as "Unknown" — never as a safety claim.
   def pet_safe
@@ -292,6 +311,23 @@ class Species < ApplicationRecord
 
     payload[:community] = community_stats if options[:community]
     payload
+  end
+
+  # More light than a species needs is fine; only too little counts against it.
+  private def light_verdict(space)
+    LIGHT_RANK[space.light_level] < LIGHT_RANK[suggested_light_level] ? 'too_dark' : CONDITION_OK
+  end
+
+  private def humidity_verdict(space)
+    steps_above_need = HUMIDITY_RANK[space.humidity_level] - HUMIDITY_RANK[suggested_humidity_level]
+
+    if steps_above_need > 1
+      'too_humid'
+    elsif steps_above_need < -1
+      'too_dry'
+    else
+      CONDITION_OK
+    end
   end
 
   private def reschedule_plants
