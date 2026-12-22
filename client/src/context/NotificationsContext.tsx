@@ -45,9 +45,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     const consumer = cableConsumer()
     subscriptionRef.current = consumer.subscriptions.create('NotificationsChannel', {
-      received: (note?: { kind?: string }) => {
-        if (note?.kind === RAIN_DAY) invalidateAfterRain(queryClient)
-        else queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+      received: (note: { kind: string }) => {
+        if (note.kind === RAIN_DAY) {
+          invalidateAfterRain(queryClient)
+          return
+        }
+
+        queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
       },
     })
     subscribedUserRef.current = userId

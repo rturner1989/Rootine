@@ -166,7 +166,7 @@ Read by the global `/browser-check` skill on every run.
 
 Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's calls on top of them.
 
-- **404 for "not yours", 422 for "yours but not allowed".** Ownership is the scoped lookup in the controller (`current_user.spaces.find_by`) — a miss renders 404, so another user's ids are indistinguishable from missing ones. State rules (archived, too old, wrong status) are model validations, so they come back as 422 `{ errors: { field: [...] } }` the client maps onto the field.
+- **404 for "not yours", 422 for "yours but not allowed".** Ownership is the scoped lookup in the controller (`current_user.spaces.find(params[:id])`). A miss raises `RecordNotFound`, which `ApplicationController` answers with the one 404, so another user's ids are indistinguishable from missing ones. Don't write that 404 by hand; the older controllers that do move over when they are next touched. An id from the request body gets `.to_s` first: `find` given a list returns a list. State rules (archived, too old, wrong status) are model validations, so they come back as 422 `{ errors: { field: [...] } }` the client maps onto the field.
 - **Foreign keys never mass-assign.** Find the associated record through `current_user`, then assign the object (`@plant.space = @space`). If the key arrives inside the resource params, permit it so `params.expect` doesn't 400 a request that only carries it, then `.except` it from the attributes you pass to `update`.
 - **One `before_action` per method name.** A second `before_action :set_space, only: [...]` silently replaces the first. Use one declaration with `only:` plus `if:` for the per-action condition.
 - **Validation messages are fragments in `config/locales/en.yml`** that read after the attribute name, like Rails' own ("Performed at can't be in the future"). Pass a symbol — `message: :in_future`, `errors.add(:space, :archived)` — and define it under `activerecord.errors.models.<model>.attributes.<attr>`. RuboCop's `Rails/I18nLocaleTexts` rejects inline strings. English-only for now; the locale file is the one place a translation would land.
@@ -461,6 +461,7 @@ Chained / nested ternaries inside a component's render JSX read poorly even when
 | Nested JSX ternary | `A ? (B ? X : Y) : Z` | Extract `renderX()` with `if` early returns. |
 | Repeated short-circuit guards | `!isLoading && !error && ...` repeated across siblings | Early-return loading + error at top; main path drops the guards. |
 | Single-line prop ternary | `className={x ? 'a' : 'b'}`, `animate={open ? 'visible' : false}` | Leave alone — two-state, one line, reads fine. |
+| Ternary inside an object or array literal | `{ label, value: days === null ? null : days }` | Name the value on the line above (`const wateringInterval = …`), then use the name. |
 | Two-state JSX ternary | `overdue ? <em>x</em> : <span>x</span>` | Leave alone — single branch point. |
 
 ```jsx
@@ -487,6 +488,16 @@ return <div>{renderBody()}</div>
 - **Pure transform of inputs** → module-scope function. `renderEnvLine(props)` in RoomCard, `renderNextCare(nextCare)` in Row.tsx. Don't close over component scope if you don't have to.
 
 These are **plain render functions**, not nested components — call as `{renderBody()}` not `<RenderBody />`. They reuse existing component types, so they don't trip Vercel's `rerender-no-inline-components` rule.
+
+### Guard clauses — no null checks tucked into conditions
+
+Say what stops the function, first and on its own line, then write the rest as if the value is there. `if (note?.kind === RAIN_DAY) … else …` makes the reader work out three cases at once: no note, a rain note, any other note.
+
+- **Ask first whether it can be missing at all.** When the server always sends it, type it as required and drop the check. A `?.` on a value that is always there hides the bug on the day it isn't.
+- **If it can be missing, return early:** `if (!note) return`, a blank line, then the main path with no `?.`.
+- **Early return over `if … else`** when one branch is the special case.
+- **Still fine:** `?.` and `??` when reading a value (`user?.id ?? null`), or on a ref (`inputRef.current?.focus()`).
+- **Ruby, the same:** `return unless entry`, not `entry&.` on every line after it.
 
 ### Naming
 
@@ -876,6 +887,17 @@ pattern doesn't change depending on how a given component happens to be declared
 `Link` / `<a>` / `<button>` by branch, so its props are a union with `to?: never` / `href?: never`
 members that stop callers passing both. Components forwarding into it (`ActionIcon`) inherit
 that union rather than re-declaring one.
+
+**A type says what can really arrive. `?` is not a safety net.** `note?: { kind?: string }` claims two
+things may be missing; when neither can be, every reader has to handle cases that never happen, and
+the compiler stops telling us which ones do.
+
+- **Always there → required.** No `?`, so no check downstream.
+- **Can be empty → `| null`** (`.nullable()` in a schema), matching what the server sends. The type names
+  the case and the caller must deal with it, in a guard clause.
+- **`?` only when leaving it out is a real choice:** an optional component prop (`className?`), or a
+  field sent on some requests and not others. Not for "might be null", and not to quiet the compiler.
+- **`.optional()` in a schema** only when the server leaves the key out of some responses (`user.stats`).
 
 **`useState` with a null initial value needs an explicit generic.** `useState(null)` infers
 `null` and rejects every later set. The form-error pattern becomes
