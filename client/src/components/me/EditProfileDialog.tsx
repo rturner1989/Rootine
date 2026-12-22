@@ -62,9 +62,9 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   }, [pickedFile])
 
   const shownAvatar = previewUrl ?? (clearAvatar ? null : profile?.avatar_url)
-  // Different from both: matching the opened email means the user hasn't touched
-  // it, even if it changed on another device since; matching the live one means
-  // it has already saved.
+  // Different from both: matching the opened email (or the last one saved here)
+  // means the user hasn't touched it, even if it changed on another device since;
+  // matching the live one means it's already the account's.
   const typedEmail = email.trim().toLowerCase()
   const emailChanged = typedEmail !== openedEmail && typedEmail !== (profile?.email ?? '')
   const initial = name?.[0]?.toUpperCase() ?? '?'
@@ -120,6 +120,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       // An unchanged email stays out: sending this dialog's copy would undo a
       // change made on another device.
       await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
+      setOpenedEmail(typedEmail)
       setCurrentPassword('')
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.

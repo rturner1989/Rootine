@@ -275,9 +275,25 @@ describe('EditProfileDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
       await waitFor(() => expect(onClose).toHaveBeenCalled())
 
-      rerender(<EditProfileDialog open onClose={onClose} profile={PROFILE} />)
+      typeEmail('another@rootine.app')
       expect(passwordField()).toHaveValue('')
     })
+  })
+
+  it('asks again when the email goes back to the first one after a save', async () => {
+    updateAvatar.mockRejectedValueOnce(new ServerError())
+    const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'typo@rootine.app' } })
+    fireEvent.change(screen.getByLabelText(/current password/i), { target: { value: 'greenthumb99' } })
+    pickFile(FILE)
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await screen.findByRole('alert')
+    rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'typo@rootine.app' }} />)
+    await waitFor(() => expect(screen.queryByLabelText(/current password/i)).not.toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'rob@rootine.app' } })
+
+    expect(screen.getByLabelText(/current password/i)).toHaveValue('')
   })
 
   describe('when the details save but the photo does not', () => {
