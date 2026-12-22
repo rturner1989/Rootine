@@ -29,6 +29,7 @@ export const plantSchema = z.object({
   feed_status: feedStatusSchema,
   health_state: healthStateSchema,
   care_due: z.array(scheduledCareKindSchema),
+  left_to_rain: z.boolean(),
   days_until_water: z.number().nullable(),
   days_until_feed: z.number().nullable(),
   last_watered_at: z.string().nullable(),

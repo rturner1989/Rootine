@@ -108,6 +108,41 @@ class SpaceTest < ActiveSupport::TestCase
     assert space.reload.open_to_rain
   end
 
+  test 'closing a space to rain, making it indoor or archiving it forgets the expected rain for good' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      [
+        [{ open_to_rain: false }, { open_to_rain: true }],
+        [{ category: 'indoor' }, { category: 'outdoor' }],
+        [{ archived_at: Time.current }, { archived_at: nil }]
+      ].each_with_index do |(closing, reopening), index|
+        space = @user.spaces.create!(name: "Yard #{index}", category: 'outdoor', rain_expected_on: Date.current)
+        assert_predicate space, :rain_expected?
+
+        space.update!(closing)
+        assert_not_predicate space, :rain_expected?
+        space.update!(reopening)
+        assert_not_predicate space.reload, :rain_expected?
+      end
+    end
+  end
+
+  test 'renaming a space keeps its expected rain' do
+    space = @user.spaces.create!(name: 'Yard', category: 'outdoor', rain_expected_on: Date.current)
+
+    space.update!(name: 'Back yard', light_level: 'bright')
+
+    assert_equal Date.current, space.reload.rain_expected_on
+  end
+
+  test 'a mark left on a space rain cannot reach means nothing, and is not in the response' do
+    space = @user.spaces.create!(name: 'Yard', category: 'outdoor')
+    # rubocop:disable-next Rails/SkipsModelValidations -- states a mark the callback would have cleared
+    space.update_columns(open_to_rain: false, rain_expected_on: Date.current)
+
+    assert_not_predicate space, :rain_expected?
+    assert_not_includes space.as_json.keys, :rain_expected_on
+  end
+
   test 'a space with plants cannot be archived' do
     space = spaces(:living_room)
 

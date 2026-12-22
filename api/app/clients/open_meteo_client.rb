@@ -75,9 +75,10 @@ class OpenMeteoClient < ApplicationClient
   end
 
   # Yesterday's and today's rain, dated where the coordinates are:
-  # { today:, time_zone:, days: { Date => { rainfall_mm: } } }. Nil when the
-  # request failed or the answer has no dates or no zone. Failures are logged
-  # without their message, which carries the URL and so the coordinates.
+  # { today:, time_zone:, days: { Date => { rainfall_mm:, rain_probability: } } },
+  # the probability in percent. Nil when the request failed or the answer has no
+  # dates or no zone. Failures are logged without their message, which carries
+  # the URL and so the coordinates.
   def rain_by_date(latitude:, longitude:)
     body = @conn.get('forecast', rain_params(latitude, longitude)).body
     daily = body['daily'] || {}
@@ -86,10 +87,11 @@ class OpenMeteoClient < ApplicationClient
     return if dates.empty? || time_zone.nil?
 
     rainfall = Array(daily['precipitation_sum'])
+    probability = Array(daily['precipitation_probability_max'])
     {
       today: dates.max,
       time_zone: time_zone,
-      days: dates.each_with_index.to_h { |date, index| [date, { rainfall_mm: rainfall[index] }] }
+      days: dates.each_with_index.to_h { |date, index| [date, { rainfall_mm: rainfall[index], rain_probability: probability[index] }] }
     }
   rescue Faraday::Error => e
     Rails.logger.error("Open-Meteo rain request failed: #{e.class}")
@@ -116,7 +118,7 @@ class OpenMeteoClient < ApplicationClient
     {
       latitude: latitude,
       longitude: longitude,
-      daily: 'precipitation_sum',
+      daily: 'precipitation_sum,precipitation_probability_max',
       timezone: 'auto',
       past_days: 1,
       forecast_days: 1
@@ -165,7 +167,7 @@ class OpenMeteoClient < ApplicationClient
   # when nothing more pressing applies. Always returns SOMETHING so the
   # advice line is never empty on the strip.
   private def plant_care_advice(code, _temp, high, rain_prob, rain_sum)
-    return 'Rain forecast — outdoor watering can skip.' if rain_prob && rain_prob >= 60
+    return 'Rain forecast — outdoor watering can skip.' if rain_prob && rain_prob >= Space::RAIN_EXPECTED_PROBABILITY
     return 'Wet day — check drainage on outdoor pots.' if rain_sum && rain_sum >= 10
     return 'Cold day — bring tender plants in if you can.' if high && high < 5
     return 'Hot day — soil dries fast, check moisture twice.' if high && high >= 28

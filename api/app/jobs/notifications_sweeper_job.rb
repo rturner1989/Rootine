@@ -24,8 +24,8 @@ class NotificationsSweeperJob < ApplicationJob
   end
 
   private def sweep_care_due(user, plant)
-    sweep_water_due(user, plant) if plant.water_status.in?([:overdue, :due_today])
-    sweep_feed_due(user, plant) if plant.feed_status.in?([:overdue, :due_today])
+    sweep_water_due(user, plant) if plant.needs_water?
+    sweep_feed_due(user, plant) if plant.needs_feed?
   end
 
   private def sweep_water_due(user, plant)

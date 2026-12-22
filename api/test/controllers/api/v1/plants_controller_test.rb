@@ -452,4 +452,29 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  # rubocop:disable-next Rails/SkipsModelValidations -- states the hold directly
+  test 'index and show say which plants are left to the rain, with no query per plant' do
+    travel_to Time.utc(2026, 12, 10, 8) do
+      headers = auth_headers(users(:rosa))
+      Plant.where(id: plants(:olive)).update_all(last_watered_at: 7.days.ago)
+      get api_v1_plants_path, headers: headers, as: :json
+      none_held = count_queries { get api_v1_plants_path, headers: headers, as: :json }
+      spaces(:rosas_patio).update_columns(rain_expected_on: Date.current)
+
+      with_a_hold = count_queries { get api_v1_plants_path, headers: headers, as: :json }
+
+      assert_equal none_held, with_a_hold
+      assert_equal({ 'Olive' => true, 'Basil' => false }, response.parsed_body.to_h { |plant| plant.values_at('nickname', 'left_to_rain') })
+
+      get api_v1_plant_path(plants(:olive)), headers: headers, as: :json
+      assert_equal([true, [], 'thirsty', 'due_today'], response.parsed_body.values_at('left_to_rain', 'care_due', 'health_state', 'water_status'))
+    end
+  end
+
+  private def count_queries(&)
+    count = 0
+    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'sql.active_record', &)
+    count
+  end
 end

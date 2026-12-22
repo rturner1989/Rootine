@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-120: A wet forecast holds the watering</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-120</div><h1>A wet forecast holds the watering</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>When the morning’s forecast gives a 60% chance of rain or more, an outdoor plant that is due today, or was due yesterday, is left to the rain. It gets no water reminder and is not on Today’s list, and the plant’s response says so with <code>left_to_rain</code>. If no rain comes, the plant is asked for again the next morning.</p>
+<p>In one sentence: <strong>TICKET-119 looks back at yesterday’s rain; this looks at today’s.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110–116</span>Health, open to rain, feed fields, client, room fit, preferences</div><div class="plan-step done"><span class="num">114</span>Rainy day + undo</div><div class="plan-step done"><span class="num">119</span>Hourly rain job</div><div class="plan-step current"><span class="num">120</span>The hold</div><div class="plan-step "><span class="num">118 +</span>Journal entries, milestones</div></div>
+<p><strong>What came before:</strong> TICKET-119 visits each person once a day from 5am their time and asks the provider for yesterday and today. It only used yesterday.</p>
+<p><strong>What this unlocks:</strong> the v3 screens can say “left to the rain” and offer “Water anyway”, reading one boolean.</p>
+<p><strong>Mental model:</strong> a date on the space, and a question the plant asks of it. Nothing about the plant’s schedule changes.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/space.rb</span><div class="role">The mark (<code>rain_expected_on</code>), whether it is in force now, the 60% constant, and forgetting the mark once rain cannot reach the space.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/plant.rb</span><div class="role"><code>left_to_rain?</code>, and what the plant needs today with the hold taken into account. Everything else asks these.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb</span><div class="role">Given the weather, marks or clears the person’s open outdoor spaces and removes the water reminders of plants now held.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/jobs/rain_check_job.rb</span><div class="role">Two steps for each person, each with its own rescue.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/clients/open_meteo_client.rb</span><div class="role">The chance of rain beside the millimetres in <code>rain_by_date</code>. The advice line reads the shared constant.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">dashboard controller, reminder job, client/src/types/plant.ts</span><div class="role">Ask the plant what it needs; accept <code>left_to_rain</code>.</div></div>
+</div>
+<div class="shape">A 7-day plant, rain expected on the 10th
+
+  water due    00:30 10th*  05:00 10th  23:00 10th  00:30 11th  04:59 11th  05:00 11th
+  the 8th      asked for    asked for   asked for   asked for   asked for   asked for
+  the 9th      asked for    held        held        held        held        asked for
+  the 10th     asked for    held        held        held        held        held only if the 11th is wet too
+  the 11th     not due      not due     not due     asked for   asked for   held only if the 11th is wet too
+
+  * the job has not run yet, so the 10th has no mark</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>A chance of rain of <strong>60% or more today</strong> marks every active, outdoor, open-to-rain space of the person with that date. Less, or no figure at all, clears the mark. “Today” is the location’s, from the provider’s answer.</li>
+<li>60% is one constant, read by the weather advice line too.</li>
+<li>The mark is in force on its date and until 5am the next morning, in the person’s zone.</li>
+<li>A plant is left to the rain when its space’s mark is in force and its water was due <strong>on the marked date or the day before</strong>. Feeding is never held.</li>
+<li>A held plant is not in <code>plants_needing_water</code>, today’s <code>tasks</code> or today’s count, and <code>care_due</code> leaves out water. Later days still count it.</li>
+<li>A held plant has no water reminder: none is sent, and one it already has is removed. Its feed reminder stays.</li>
+<li><code>water_status</code>, <code>health_state</code>, vitality and the journal calendar ignore the hold.</li>
+<li>A failure while recording yesterday’s rain does not stop today’s hold, nor the other way round.</li>
+<li>Closing a space to rain, making it indoor or archiving it ends the hold, and reopening it the same day does not bring it back.</li>
+<li>Judging the hold takes no query per plant in the plant list, the dashboard or the reminder job.</li>
+<li>The client works nothing out: <code>left_to_rain</code> is a required boolean in the plant schema, and no screen reads it yet.</li>
+<li><strong>Visual changes:</strong> no new element. On a wet day a held watering is missing from Today’s list and count and from the bell.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>59% marks nothing, 60% does, and a missing figure marks nothing. Yesterday’s chance is never read. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Due on the date or the day before is held; two days before and the day after are not. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The hold covers 00:00 on its date to 04:59 the next morning, and is gone at 05:00. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant that comes due after midnight is not held by yesterday’s mark. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A dry day after a wet one lets everything go; a second wet day holds only what is still within a day. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>When recording rain fails in the database, today is still held; when the hold fails, the rain is still recorded. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A rainy yesterday waters first; a wet today then holds only what is still due. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With the location a day ahead, the hold starts when that date is the person’s too. With it a day behind, nothing is held. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Closing, making indoor and archiving each end the hold for good. Moving a plant in holds it and clears its reminder; moving it out ends that. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Undoing a rainy day hands a plant that was due back to today’s rain. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The water reminder goes and the feed reminder stays; the next reminder run after the hold sends a new one. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Tomorrow and later days on Today still list and count the watering, and the journal calendar still shows it as due. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The number of queries does not grow with the number of held plants. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>No test reaches the weather provider. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.5 (step 2), §8.6, §8.3, §9.1, §9.2, §10.</p>
+<blockquote>Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. (§8.6)</blockquote>
+<p><strong>Settled here:</strong> §11 asked whether to clear the mark when a space is closed to rain or to reword the limit. It is cleared. The mark is also cleared on a dry forecast, which the doc did not say: where the location is a day ahead, the last mark would otherwise hold plants for the rest of a day whose forecast had already been replaced.</p>
+<p><strong>The v3 prototype</strong> (link held locally): no change. No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/20261222130000_add_rain_expected_on_to_spaces.rb <span class="action">create</span></li>
+<li>api/app/models/{space,plant,user}.rb <span class="action">extend</span></li>
+<li>api/app/jobs/{rain_check,notifications_sweeper}_job.rb <span class="action">extend</span></li>
+<li>api/app/clients/open_meteo_client.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/dashboard_controller.rb <span class="action">extend</span></li>
+<li>client/src/types/plant.ts, client/tests/ (fixtures) <span class="action">extend</span></li>
+<li>api/test/{jobs,clients,models,controllers}/ <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md, carried-forward.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{weather,plant-care-scheduling,notifications,today-and-dashboard,spaces-and-environment}.md <span class="action">sync</span></li>
+<li>README.md (the cron table) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Dates are the person’s.</strong> Due dates and “now” both follow <code>Time.zone</code>, which a job has to set.</li>
+<li><strong>Rain is recorded before the hold is decided,</strong> so a plant yesterday’s rain watered is no longer due when today is judged.</li>
+<li><strong>The mark is written in one statement</strong> over the spaces rain can reach, so one closed while the job runs is not marked.</li>
+<li><strong>Known limit:</strong> Today’s “Heads up” card reads <code>water_status</code>. A held plant whose feed is also due can still get a “Check on” tile. It goes when Today is rebuilt on <code>care_due</code>.</li>
+<li><strong>Known limit:</strong> the job tells no open page. A page left open shows the change on its next refetch.</li>
+<li><strong>Migrating the development database shuffles <code>schema.rb</code>.</strong> Keep only this ticket’s lines.</li>
+<li><strong>Not in this ticket:</strong> showing “left to the rain” or “Water anyway” (Simple view, house, plant level), and reminders at a local hour.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: the full API and client suites, <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, <code>/browser-check</code> for Today and the bell on a held plant, and lint last. Then commit and run <code>/code-review high</code> on the final diff. The PR waits for its place in the stack.</p></section>
+</div>
+</body>
+</html>

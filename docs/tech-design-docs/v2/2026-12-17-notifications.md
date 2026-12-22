@@ -37,9 +37,9 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 ## 3. What exists
 
 - **Notifiers:** `ApplicationNotifier`, `CareDueNotifier` (with `CareDue::WaterNotifier` / `FeedNotifier`), `AchievementNotifier`, `RainDayNotifier` (`api/app/notifiers/`). §5.2
-- **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). The hourly `RainCheckJob` records the rainy days behind a rain note. §5.3, §5.5, §5.8
-- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:347`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
-- **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:118–132`, `:299`, `:313`). §5.5
+- **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). The hourly `RainCheckJob` records the rainy days behind a rain note, and removes the water reminder of a plant left to the rain. §5.3, §5.4, §5.5, §5.8
+- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:406`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:160`). §5.4, §5.6, §6
+- **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:118–132`, `:311`, `:325`). §5.5
 - **API:** `GET /notifications`, `PATCH /notifications/:id`, `PATCH /notifications/read_all`, plus the two `notify_*` fields on `PATCH /profile`. §7
 - **Realtime:** `NotificationsChannel` and `AchievementsChannel` on one cable consumer mounted at `/api/v1/cable`. §5.7
 - **Client:** `NotificationsProvider` (drawer state, cable subscription), `useNotifications`, `NotificationsTrigger` (bell), `NotificationsDrawer`, `NotificationItem`, `NotificationsCard` on Me. §4
@@ -66,7 +66,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - **Mac-notification-centre style:** the page stays visible behind the drawer (TICKET-044).
   - **Counts from the server:** counting the loaded page made every count wrong past 20 rows, while the bell already showed the server total (#169).
-  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`user.rb:319`, PR #105).
+  - **The week count** mirrors `User::NOTIFICATION_WINDOW`. A calendar-week count read "0 this week" every Monday above six days of rows (`user.rb:331`, PR #105).
   - **No dismiss:** mockup 30 draws a ✕ on every row. It was built, reviewed on screen and cut, because the row is already clickable and resolved care-due rows now clear themselves. Don't rebuild it from the mockup (PR #105; memory: project_organiser_vs_notifications_scope).
   - The 5-per-group cap: matches mockup 30 and stops one noisy family (a run of care-due rows) burying the others (confirmed 2026-12-17). The cap was set in PR #49, whose description says "capped at 5 per group" without a reason.
   - **One bulk request for mark-all:** it used to loop one `PATCH` per loaded unread row (TICKET-044's plan, "with max ~20 items per page that's fine"), which never reached rows past the first 20. The bulk route is TICKET-044's named follow-up, built as a singular nested resource with an `update` action so it stays standard CRUD (CLAUDE.md, standard CRUD actions; #169).
@@ -125,7 +125,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **What:**
   - `NotificationsSweeperJob` runs at 07:00 UTC.
   - It walks every user who has plants. For each plant that's `overdue` or `due_today`, it either creates a care-due event or refreshes the existing one. A refresh sets the new `days_overdue`, marks it unread again and re-dates it to now.
-  - Care-due is skipped when `notify_care_reminders` is off.
+  - Care-due is skipped when `notify_care_reminders` is off. Water is skipped for a plant left to the rain (`Plant#needs_water?`); its feed still notifies.
   - The same loop also fires the daily-sweep achievements (plant anniversaries).
 - **Why:**
   - The earlier 24-hour dedup left a row per day: a fortnight away meant fourteen "Monty needs water" rows, each frozen at a different count. A refreshed row is a live task again today, so it should badge the bell again (`care_due_notifier.rb:15`, PR #105).
@@ -136,11 +136,12 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 ### 5.4 Doing the care deletes the row
 
 - **What:** When `last_watered_at` or `last_fed_at` changes and the plant is no longer due, `Plant` destroys the matching care-due event, and its notifications go with it. The hook is on the plant's care dates, not on `CareLog`.
+  - **Left to the rain:** a held plant has no water reminder. The rain job removes the ones there when it marks the day wet, and saving a plant that is held (moved into a wet space, for one) removes its own. If the plant is still due when the hold ends, the next sweep creates a fresh row (v3 server foundations §8.6).
 - **Why:**
-  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:344`, PR #105).
+  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:403`, PR #105).
   - **On the dates, not the log:** Edit Plant moves them without logging care.
-  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:347`).
-  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:352`, PR #105).
+  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:399`).
+  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:411`, PR #105).
 
 ### 5.5 Roll-off and muting: filters, in one scope
 
@@ -152,8 +153,8 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - **From `read_at`:** counting from creation meant something read on day six vanished the next morning (`user.rb:114`; memory: project_organiser_vs_notifications_scope).
   - **Unread never rolls off:** an achievement fires once, so ageing it out unread means it's never seen. Care-due fires again anyway (PR #105).
-  - **Muting hides existing rows too:** a switch that leaves the drawer unchanged reads as broken. Hiding rather than deleting means unmuting restores them (`user.rb:291`, PR #78).
-  - **One scope:** the badge must not count rows the drawer won't show (`user.rb:296`).
+  - **Muting hides existing rows too:** a switch that leaves the drawer unchanged reads as broken. Hiding rather than deleting means unmuting restores them (`user.rb:303`, PR #78).
+  - **One scope:** the badge must not count rows the drawer won't show (`user.rb:308`).
   - **The purge:** the window hid read rows but the table grew forever. It deletes the event, not just the notification, because a surviving care-due event tells the sweeper the plant already has its row (§5.4; `notifications_purge_job.rb:6`, #169).
 
 ### 5.6 Achievements notify through the catalogue
@@ -192,14 +193,14 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 **Writers into the inbox**
 
-- **Plant scheduling:** the sweeper reads `water_status`, `feed_status` and `days_until_*`. A change to what counts as due changes what notifies.
+- **Plant scheduling:** the sweeper reads `Plant#needs_water?`, `#needs_feed?` and `days_until_*`. A change to what counts as due changes what notifies.
 - **Plant updates and care logging:** they resolve care-due rows (§5.4). That includes Edit Plant's care-date pickers.
 - **Achievements:** the catalogue's `notifier:` flag decides which unlocks reach the bell (§5.6).
 
 **Deletes**
 
 - **Plant and space deletes:** these destroy the plant's events, both care-due and plant-sourced achievements, with their notifications (PR #120; plants doc §5.3).
-- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:159`).
+- **Archived spaces:** their plants still notify. That's why a space must be empty to archive (`space.rb:182`).
 - **Account delete:** this destroys every Noticed event the user's notifications belong to, user-level achievement events included, before the notifications go (`user.rb:160`, #169).
 
 **Other screens**
@@ -214,7 +215,7 @@ All three endpoints require auth and are scoped through `current_user`.
 
 ### 7.1 `GET /api/v1/notifications`
 
-- **Response:** `{ unread_count, week_count, kind_counts, notifications }`. `notifications` is up to 20 visible notifications, newest first (`PAGE_SIZE`). The counts cover every visible notification, not just the page (`User#notification_counts`, `user.rb:313`, #169):
+- **Response:** `{ unread_count, week_count, kind_counts, notifications }`. `notifications` is up to 20 visible notifications, newest first (`PAGE_SIZE`). The counts cover every visible notification, not just the page (`User#notification_counts`, `user.rb:325`, #169):
   - `week_count`: visible notifications created within `NOTIFICATION_WINDOW`.
   - `kind_counts`: `{ <kind>: { total, unread } }`, omitting kinds with nothing visible.
 - There's no pagination yet: CLAUDE.md "Pagination", and notifications are the first candidate (memory: project_pagination_gap).
@@ -273,7 +274,7 @@ Recorded during the backfill. TICKET-086 (#120) closed notifications left behind
 deletes, and #169 closed the rest of the original list (purge, orphaned events, `seen_at`, server
 counts, mark-all, the loading subheading, achievement rows and the orphan `/notifications` page).
 
-- **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution and a mute change don't broadcast. Another tab or device stays stale until it refetches.
+- **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution, a reminder removed for rain and a mute change don't broadcast. Another tab or device stays stale until it refetches.
 - **A family with nothing in the newest 20 has no group.** The drawer builds its groups from the loaded rows (`NotificationsDrawer.tsx:190`), so a family whose rows all sit past the first 20 doesn't appear at all, even though `kind_counts` counts it and the bell includes its unread rows.
 - **Stale comment.** `usePlants.ts:146` says logging care marks the care-due notification read. It destroys it (§5.4).
 - **Deliberate limits:** one sweep at a fixed 07:00 UTC, so local delivery time varies by zone; in-app delivery only (web push and email are Phase 2); the cable's production `allowed_request_origins` is on the pre-production checklist.

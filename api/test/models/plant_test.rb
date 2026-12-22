@@ -551,6 +551,104 @@ class PlantTest < ActiveSupport::TestCase
     assert_nil plant.reload.recovering_since
   end
 
+  test 'left to the rain when water was due on the marked date or the day before' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      { 5 => false, 6 => false, 7 => true, 8 => true, 9 => false }.each do |watered_days_ago, left_to_rain|
+        plant = plant_under_rain(last_watered_at: watered_days_ago.days.ago)
+
+        assert_equal left_to_rain, plant.left_to_rain?, "watered #{watered_days_ago} days ago on a 7-day schedule"
+      end
+    end
+  end
+
+  test 'the hold runs from midnight on its date to 5am the next morning' do
+    plant = plant_under_rain(last_watered_at: Time.zone.local(2026, 6, 3, 12))
+
+    clock = { [9, 23, 59] => false, [10, 0, 0] => true, [10, 23, 0] => true, [11, 0, 30] => true, [11, 4, 59] => true, [11, 5, 0] => false }
+
+    clock.each do |moment, left_to_rain|
+      travel_to(Time.zone.local(2026, 6, *moment)) { assert_equal left_to_rain, plant.left_to_rain?, moment.inspect }
+    end
+  end
+
+  test 'a plant that comes due after midnight is not held by yesterday\'s forecast' do
+    plant = plant_under_rain(last_watered_at: Time.zone.local(2026, 6, 4, 12))
+
+    travel_to Time.zone.local(2026, 6, 11, 0, 30) do
+      assert_equal([false, ['water']], [plant.left_to_rain?, plant.care_due])
+    end
+  end
+
+  test 'a held plant needs no water but reads thirsty or struggling all the same, and its feed stands' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      due_today = plant_under_rain(last_watered_at: 7.days.ago)
+      due_yesterday = plant_under_rain(last_watered_at: 8.days.ago)
+      due_yesterday.update_columns(last_fed_at: 31.days.ago, calculated_feeding_days: 30)
+
+      assert_equal([:thirsty, :due_today, []], [due_today.health_state, due_today.water_status, due_today.care_due])
+      assert_equal([:struggling, :overdue, ['feed']], [due_yesterday.health_state, due_yesterday.water_status, due_yesterday.care_due])
+      assert_equal([true, ['feed']], due_yesterday.as_json.values_at(:left_to_rain, :care_due))
+    end
+  end
+
+  test 'a held watering is off today\'s tasks, on every later day\'s, and still due on the journal calendar' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = plant_under_rain(last_watered_at: 7.days.ago)
+
+      assert_empty plant.tasks_on(Date.current)
+      assert_equal ['water'], plant.tasks_on(Date.current + 1).pluck(:kind)
+      assert_equal ['water'], plant.tasks_on(Date.current + 6).pluck(:kind)
+      assert_equal [Plant::DUE_TODAY], plant.care_due_between('water', Date.current, Date.current).pluck(:state)
+    end
+  end
+
+  test 'a plant with no schedule is never left to the rain' do
+    plant = plant_under_rain(last_watered_at: 7.days.ago)
+    plant.update_columns(calculated_watering_days: nil)
+
+    assert_equal false, plant.left_to_rain?
+  end
+
+  test 'moving a plant into a wet space holds it and clears its water reminder, moving it out ends the hold' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      patio = wet_patio
+      plant = scheduled_plant(last_watered_at: 7.days.ago, every: 7)
+      CareDue::WaterNotifier.with(record: plant, plant_id: plant.id, plant_nickname: plant.nickname, days_overdue: 0).deliver(plant.user)
+
+      plant.update!(space: patio)
+
+      assert_equal([true, []], [plant.left_to_rain?, plant.care_due])
+      assert_not plant.noticed_events.exists?
+
+      plant.update!(space: @space)
+
+      assert_equal([false, ['water']], [plant.left_to_rain?, plant.care_due])
+    end
+  end
+
+  test 'undoing a rainy day hands a plant that was due back to today\'s rain' do
+    travel_to Time.zone.local(2026, 6, 10, 8, 0) do
+      plant = plant_under_rain(last_watered_at: 7.days.ago)
+      rain_day = plant.user.rain_days.create!(fell_on: Date.yesterday, rainfall_mm: 6, occurred_at: Date.yesterday.in_time_zone.noon)
+      plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: rain_day.occurred_at, rain_day: rain_day)
+      assert_equal false, plant.reload.left_to_rain?
+
+      rain_day.dismiss!
+
+      assert_equal([true, :due_today], [plant.reload.left_to_rain?, plant.water_status])
+    end
+  end
+
+  private def plant_under_rain(last_watered_at:)
+    plant = scheduled_plant(last_watered_at: last_watered_at, every: 7)
+    plant.update_columns(space_id: wet_patio.id)
+    plant.reload
+  end
+
+  private def wet_patio
+    @space.user.spaces.create_with(category: 'outdoor', rain_expected_on: Date.new(2026, 6, 10)).find_or_create_by!(name: 'Wet patio')
+  end
+
   private def scheduled_plant(last_watered_at:, every:)
     plant = @space.plants.create!(nickname: 'Cadence', species: @species)
     plant.update_columns(last_watered_at: last_watered_at, calculated_watering_days: every)

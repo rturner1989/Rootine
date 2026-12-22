@@ -288,6 +288,18 @@ class User < ApplicationRecord
     self.class.where(id: id, rain_checked_on: rain_checked_on).update_all(rain_checked_on: now.to_date) == 1
   end
 
+  # Today is the saved location's, from the forecast itself. Written on a dry day
+  # too: where the location is a day ahead, the last mark can still be in force.
+  def expect_rain(weather)
+    today = weather[:today]
+    rain_probability = weather[:days].dig(today, :rain_probability)
+    rain_likely = rain_probability.present? && rain_probability >= Space::RAIN_EXPECTED_PROBABILITY
+
+    # rubocop:disable-next Rails/SkipsModelValidations -- one statement, so a space closed to rain meanwhile is not marked
+    spaces.reached_by_rain.update_all(rain_expected_on: (today if rain_likely))
+    clear_held_water_reminders if rain_likely
+  end
+
   # Muting hides a family's existing notifications as well as stopping new
   # ones — a switch that leaves the drawer unchanged reads as broken. Both
   # filters hide rather than delete: unmuting restores, and the Journal
@@ -385,6 +397,14 @@ class User < ApplicationRecord
       care_logs_count: care_logs_count,
       vitality_percent: vitality_percent
     }
+  end
+
+  # "Due" compares the user's calendar days, and a job has no zone set.
+  private def clear_held_water_reminders
+    Time.use_zone(time_zone) do
+      held_plants = plants.includes(:space).select(&:left_to_rain?)
+      Noticed::Event.where(type: 'CareDue::WaterNotifier', record: held_plants).destroy_all
+    end
   end
 
   # A user-level achievement's event has no plant to cascade through, so

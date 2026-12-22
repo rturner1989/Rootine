@@ -228,6 +228,36 @@ class NotificationsSweeperJobTest < ActiveJob::TestCase
     assert_equal [30], user.achievements.where(kind: 'plant_anniversary', source: plant).pluck(:milestone)
   end
 
+  test 'a plant left to the rain gets its feed reminder and no water reminder until the hold ends' do
+    travel_to Time.utc(2026, 12, 10, 7)
+    olive = plants(:olive)
+    olive.update_columns(last_watered_at: 7.days.ago, last_fed_at: 31.days.ago, calculated_feeding_days: 30)
+    olive.space.update_columns(rain_expected_on: Date.current)
+
+    NotificationsSweeperJob.perform_now
+    assert_equal ['CareDue::FeedNotifier'], olive.noticed_events.where('type LIKE ?', 'CareDue::%').pluck(:type)
+
+    travel 1.day
+    NotificationsSweeperJob.perform_now
+    assert_equal 1, water_due_rows(users(:rosa), olive).count
+  end
+
+  test 'judging the hold adds no query per plant' do
+    travel_to Time.utc(2026, 12, 10, 7)
+    rosa = users(:rosa)
+    rosa.update!(notify_achievements: false)
+    held = [plants(:olive), plants(:basil)]
+    Plant.where(id: held).update_all(last_watered_at: 7.days.ago)
+    spaces(:rosas_patio).update_columns(rain_expected_on: Date.current)
+
+    space_loads = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { space_loads << payload[:sql] if payload[:name] == 'Space Load' }, 'sql.active_record') do
+      NotificationsSweeperJob.perform_now
+    end
+
+    assert_equal User.joins(:plants).distinct.count, space_loads.size
+  end
+
   private def milestones_for(user, plant)
     user.notifications
         .where(type: 'AchievementNotifier::Notification')
