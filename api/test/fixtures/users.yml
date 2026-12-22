@@ -7,6 +7,7 @@
 #  current_care_streak_days  :integer          default(0), not null
 #  current_login_streak_days :integer          default(0), not null
 #  email                     :string           not null
+#  home_view                 :string           default("house"), not null
 #  last_care_logged_on       :date
 #  last_login_on             :date
 #  latitude                  :decimal(9, 6)
@@ -21,6 +22,7 @@
 #  onboarding_intent         :string
 #  onboarding_step_reached   :integer          default(0), not null
 #  password_digest           :string           not null
+#  pinned_entry_kinds        :string           default([]), not null, is an Array
 #  plants_count              :integer          default(0), not null
 #  timezone                  :string           default("UTC")
 #  created_at                :datetime         not null

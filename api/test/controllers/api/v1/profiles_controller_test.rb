@@ -114,6 +114,94 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_not @user.notify_achievements
   end
 
+  test 'show returns the default view preferences' do
+    get api_v1_profile_path, headers: auth_headers(@user), as: :json
+
+    assert_response :ok
+    json = response.parsed_body
+    assert_equal 'house', json['home_view']
+    assert_equal [], json['pinned_entry_kinds']
+  end
+
+  test 'update view preferences' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { home_view: 'simple', pinned_entry_kinds: %w[treated repotted] } }, as: :json
+
+    assert_response :ok
+    json = response.parsed_body
+    assert_equal 'simple', json['home_view']
+    assert_equal %w[treated repotted], json['pinned_entry_kinds']
+    @user.reload
+    assert_equal 'simple', @user.home_view
+    assert_equal %w[treated repotted], @user.pinned_entry_kinds
+  end
+
+  test 'update with an unknown or null home_view returns 422 and keeps the saved one' do
+    @user.update!(home_view: 'simple')
+
+    ['garden', nil].each do |home_view|
+      patch api_v1_profile_path, headers: auth_headers(@user),
+        params: { user: { home_view: home_view } }, as: :json
+
+      assert_response :unprocessable_content
+      assert_equal ['is not included in the list'], response.parsed_body['errors']['home_view']
+      assert_equal 'simple', @user.reload.home_view
+    end
+  end
+
+  test 'an empty list clears the pinned entry kinds' do
+    @user.update!(pinned_entry_kinds: ['pruned'])
+
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { pinned_entry_kinds: [] } }, as: :json
+
+    assert_response :ok
+    assert_equal [], response.parsed_body['pinned_entry_kinds']
+    assert_equal [], @user.reload.pinned_entry_kinds
+  end
+
+  test 'null pinned entry kinds are ignored and the rest of the update is saved' do
+    @user.update!(pinned_entry_kinds: ['pruned'])
+
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { name: 'Updated Name', pinned_entry_kinds: nil } }, as: :json
+
+    assert_response :ok
+    @user.reload
+    assert_equal 'Updated Name', @user.name
+    assert_equal ['pruned'], @user.pinned_entry_kinds
+  end
+
+  test 'null pinned entry kinds on their own are an empty request' do
+    @user.update!(pinned_entry_kinds: ['pruned'])
+
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { pinned_entry_kinds: nil } }, as: :json
+
+    assert_response :bad_request
+    assert_equal ['pruned'], @user.reload.pinned_entry_kinds
+  end
+
+  test 'one unknown pinned entry kind refuses the whole list' do
+    @user.update!(pinned_entry_kinds: ['pruned'])
+
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { pinned_entry_kinds: %w[repotted note] } }, as: :json
+
+    assert_response :unprocessable_content
+    assert_equal ["include a kind that can't be pinned"], response.parsed_body['errors']['pinned_entry_kinds']
+    assert_equal ['pruned'], @user.reload.pinned_entry_kinds
+  end
+
+  test 'a pinned entry kind sent twice is saved once, in the order sent' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { user: { pinned_entry_kinds: %w[treated cutting treated] } }, as: :json
+
+    assert_response :ok
+    assert_equal %w[treated cutting], response.parsed_body['pinned_entry_kinds']
+    assert_equal %w[treated cutting], @user.reload.pinned_entry_kinds
+  end
+
   test 'destroy requires authentication' do
     assert_no_difference -> { User.count } do
       delete api_v1_profile_path, params: { current_password: 'greenthumb99' }, as: :json

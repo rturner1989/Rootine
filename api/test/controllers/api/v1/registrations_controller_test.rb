@@ -16,6 +16,16 @@ class Api::V1::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_nil json['user']['password_digest']
   end
 
+  test 'register returns the default view preferences' do
+    post api_v1_registration_path, params: {
+      user: { email: 'new@example.com', name: 'New User', password: 'greenthumb99', password_confirmation: 'greenthumb99' }
+    }, as: :json
+
+    assert_response :created
+    assert_equal 'house', response.parsed_body['user']['home_view']
+    assert_equal [], response.parsed_body['user']['pinned_entry_kinds']
+  end
+
   test 'register with invalid params returns errors' do
     post api_v1_registration_path, params: {
       user: { email: '', name: '', password: 'short' }

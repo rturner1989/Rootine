@@ -28,7 +28,8 @@ module Api
         params.expect(
           user: [:name, :email, :timezone, :onboarding_intent, :onboarding_step_reached,
                  :latitude, :longitude, :location_label,
-                 :notify_care_reminders, :notify_achievements]
+                 :notify_care_reminders, :notify_achievements,
+                 :home_view, { pinned_entry_kinds: [] }]
         )
       end
     end

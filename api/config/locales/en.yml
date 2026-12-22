@@ -57,6 +57,8 @@ en:
               not_found: "isn't in the catalogue"
         user:
           attributes:
+            pinned_entry_kinds:
+              inclusion: "include a kind that can't be pinned"
             current_password:
               incorrect: "is incorrect"
             password_confirmation:

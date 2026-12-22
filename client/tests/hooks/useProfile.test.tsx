@@ -28,6 +28,8 @@ const SAVED_PROFILE = {
   notify_care_reminders: true,
   notify_achievements: true,
   joined_on: '2026-01-15',
+  home_view: 'house',
+  pinned_entry_kinds: [],
 } as User
 
 function renderUpdateProfile() {

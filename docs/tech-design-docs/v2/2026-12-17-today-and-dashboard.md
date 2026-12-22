@@ -35,8 +35,8 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 | Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:220`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
 | Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring and the Organiser card both call it "Visit streak". |
 | Care streak | Consecutive days with a care log (`current_care_streak_days`). Drives the streak-at-risk tile, and the journal's and Me's "Care streak". |
-| Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:227`). |
-| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:291`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
+| Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:234`). |
+| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:298`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
 
 ## 3. What exists
 
@@ -123,7 +123,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - **One name per number:** the ring and the Organiser card both say "Visit streak", and the care count is "Care streak" on Me and in the journal. The ring said "Day streak" while the Organiser said "Visit streak" for the same number (PR #96); Rob settled on "Visit streak" everywhere on 17 Dec (#172).
   - The loading placeholder replaced a "0", which read as a lost streak rather than one on its way (`StreakStat.tsx:59`, PR #152).
   - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
-  - Greenwich gives the widgets something to render before a location exists (`user.rb:96`).
+  - Greenwich gives the widgets something to render before a location exists (`user.rb:105`).
   - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt (confirmed 2026-12-17). Changing or clearing a saved location is Me's location row, which shares `useWeatherLocation` with this button (#167; Me doc).
   - Browsers refuse geolocation on insecure origins with a fake denial (`useWeatherLocation.ts:21`, commit b8f1b0b).
   - The Organiser drops what Today's body already shows (`OrganiserDrawer.tsx:12`; memory: project_organiser_vs_notifications_scope). The Organiser itself is its own doc (backlog #15).
@@ -161,17 +161,17 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
   - **Visit streak:** bumped by the first authenticated request of each day (auth doc §6).
   - Both are stored columns with a longest-ever partner, and read through `effective_*`, which returns 0 once the last activity is older than yesterday.
   - `recompute_aggregates!` rebuilds the care streak from logs; the visit streak has no raw source to rebuild from.
-  - "Today" and "yesterday" are the user's calendar days. `BaseController` wraps every authenticated request in `Time.use_zone(current_user.time_zone)`, and `recompute_aggregates!` groups logs in the same zone. The zone comes from the browser, saved to the profile on sign-in and session restore (`base_controller.rb:10`, `user.rb:182`, `AuthContext.tsx:96`; #165, #171).
+  - "Today" and "yesterday" are the user's calendar days. `BaseController` wraps every authenticated request in `Time.use_zone(current_user.time_zone)`, and `recompute_aggregates!` groups logs in the same zone. The zone comes from the browser, saved to the profile on sign-in and session restore (`base_controller.rb:10`, `user.rb:189`, `AuthContext.tsx:96`; #165, #171).
 - **Why:**
   - Splitting care from visits came with the R2 rewrite (PR #50).
-  - Bumps are O(1) and never scan care logs (`user.rb:176`).
-  - Decay on read means no nightly job, and achievement checks read the raw column at bump time, when it's fresh (`user.rb:227`).
-  - **The user's zone, not UTC:** with a UTC "today", a log at 23:30 in Sydney counted for the day before, and Today's day turned over at the wrong hour (`user.rb:182`; Rob, 17 Dec; #165).
+  - Bumps are O(1) and never scan care logs (`user.rb:207`).
+  - Decay on read means no nightly job, and achievement checks read the raw column at bump time, when it's fresh (`user.rb:236`).
+  - **The user's zone, not UTC:** with a UTC "today", a log at 23:30 in Sydney counted for the day before, and Today's day turned over at the wrong hour (`user.rb:189`; Rob, 17 Dec; #165).
 
 ### 5.4 Vitality excludes unknown
 
 - **What:** Each plant contributes a water and a feed score: healthy 100, due soon 75, due today 50, overdue 25. `unknown` is skipped. No plants is 0.
-- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:87`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17). The steps are a deliberate Phase 1 simplification of the v2 spec's 0–100 per-plant health score rolled up from mood history, photo cadence and overdue incidents, with vitality as its average (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives). That richer score stays as future work (Rob, 17 Dec; noted in the spec).
+- **Why:** Skipping `unknown` stops a new plant with no feed signal dragging the score to half-dead (`user.rb:94`). The score values are four even steps from healthy down to overdue, simple to read as a percentage (confirmed 2026-12-17). The steps are a deliberate Phase 1 simplification of the v2 spec's 0–100 per-plant health score rolled up from mood history, photo cadence and overdue incidents, with vitality as its average (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives). That richer score stays as future work (Rob, 17 Dec; noted in the spec).
 
 ## 6. Impact on other areas
 

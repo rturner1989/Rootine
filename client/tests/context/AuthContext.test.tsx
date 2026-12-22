@@ -56,8 +56,8 @@ const SESSION_HINT_KEY = 'plantcare:session-hint'
 // Every userSchema field beyond id/email/name, matching a fresh,
 // never-onboarded account's defaults — User#as_json's field list
 // (api/app/models/user.rb) and db/schema.rb's column defaults
-// (notify_* true, onboarding_step_reached 0, timezone "UTC", the rest
-// nullable with no default). userSchema has no optional fields besides
+// (notify_* true, onboarding_step_reached 0, timezone "UTC", home_view
+// "house", pinned_entry_kinds empty, the rest nullable with no default). userSchema has no optional fields besides
 // `stats`, so a fixture missing any of these fails `.parse()` the same
 // way a real response missing them would.
 const BASE_USER_FIELDS = {
@@ -73,6 +73,8 @@ const BASE_USER_FIELDS = {
   notify_care_reminders: true,
   notify_achievements: true,
   joined_on: '2026-01-15',
+  home_view: 'house',
+  pinned_entry_kinds: [],
 } satisfies Partial<User>
 
 // Pinned so the suite doesn't depend on the machine's zone: a mismatch with

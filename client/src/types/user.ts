@@ -5,6 +5,14 @@ import { z } from 'zod'
 export const onboardingIntentSchema = z.enum(['forgetful', 'just_starting', 'sick_plant', 'browsing'])
 export type OnboardingIntent = z.infer<typeof onboardingIntentSchema>
 
+// User::HOME_VIEW_LABELS.keys
+export const homeViewSchema = z.enum(['house', 'simple'])
+export type HomeView = z.infer<typeof homeViewSchema>
+
+// User::PINNABLE_ENTRY_KINDS
+export const pinnableEntryKindSchema = z.enum(['repotted', 'cutting', 'pruned', 'treated'])
+export type PinnableEntryKind = z.infer<typeof pinnableEntryKindSchema>
+
 export const userStatsSchema = z.object({
   care_streak_days: z.number(),
   login_streak_days: z.number(),
@@ -38,6 +46,8 @@ export const userSchema = z.object({
   notify_care_reminders: z.boolean(),
   notify_achievements: z.boolean(),
   joined_on: z.string(),
+  home_view: homeViewSchema,
+  pinned_entry_kinds: z.array(pinnableEntryKindSchema),
   stats: userStatsSchema.optional(),
 })
 
