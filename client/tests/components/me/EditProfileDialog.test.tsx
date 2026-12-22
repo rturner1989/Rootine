@@ -194,6 +194,17 @@ describe('EditProfileDialog', () => {
       expect(saveButton()).toBeEnabled()
     })
 
+    it('leaves an untouched email alone when it changes on another device', async () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+      expect(passwordField()).not.toBeInTheDocument()
+
+      fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
+      fireEvent.click(saveButton())
+
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Robert' }))
+    })
+
     it('keeps Save off until a password is typed, then sends it', async () => {
       render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
       typeEmail('new@rootine.app')

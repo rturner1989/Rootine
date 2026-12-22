@@ -37,6 +37,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [openedEmail, setOpenedEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   // The picked file is held until save so the dialog can be cancelled —
   // uploading on pick would strand a new avatar behind a Cancel.
@@ -61,9 +62,11 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   }, [pickedFile])
 
   const shownAvatar = previewUrl ?? (clearAvatar ? null : profile?.avatar_url)
-  // Against the live profile, not the seeded one: once the email saves, the
-  // field goes even if a failed photo keeps the dialog open.
-  const emailChanged = email.trim().toLowerCase() !== (profile?.email ?? '')
+  // Different from both: matching the opened email means the user hasn't touched
+  // it, even if it changed on another device since; matching the live one means
+  // it has already saved.
+  const typedEmail = email.trim().toLowerCase()
+  const emailChanged = typedEmail !== openedEmail && typedEmail !== (profile?.email ?? '')
   const initial = name?.[0]?.toUpperCase() ?? '?'
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
@@ -114,8 +117,8 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
 
   const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
     action: async () => {
-      // An unchanged email stays out: if it was changed in another tab, sending
-      // this tab's copy would ask to change it back.
+      // An unchanged email stays out: sending this dialog's copy would undo a
+      // change made on another device.
       await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
       setCurrentPassword('')
       // Avatar work runs after the profile save so a rejected email
@@ -134,6 +137,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
     if (open) {
       setName(profile?.name ?? '')
       setEmail(profile?.email ?? '')
+      setOpenedEmail(profile?.email ?? '')
       setCurrentPassword('')
       setPickedFile(null)
       setClearAvatar(false)
