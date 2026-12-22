@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class Api::V1::JournalEntriesControllerTest < ActionDispatch::IntegrationTest
+class Api::V1::Journal::EntriesControllerTest < ActionDispatch::IntegrationTest
   setup do
     @john = users(:john)
     @jane = users(:jane)
@@ -95,8 +95,8 @@ class Api::V1::JournalEntriesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test 'create on another persons plant, or one that does not exist, is a 404' do
-    [janes_plant.id, 0].each do |plant_id|
+  test 'create on another persons plant, one that does not exist, or a list, is a 404' do
+    [janes_plant.id, 0, [@spike.id]].each do |plant_id|
       assert_no_difference('JournalEntry.count') { create(kind: 'note', body: 'Mine now.', plant_id: plant_id) }
 
       assert_response :not_found
