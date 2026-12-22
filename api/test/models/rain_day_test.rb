@@ -225,6 +225,7 @@ class RainDayTest < ActiveSupport::TestCase
   test 'a hand watering at the same noon survives the undo, whichever was logged first' do
     water_by_hand(@olive, noon(1))
     rain_day = record_rain
+    travel 1.minute
     water_by_hand(@basil.reload, noon(1))
 
     rain_day.dismiss!
@@ -248,7 +249,10 @@ class RainDayTest < ActiveSupport::TestCase
     before = @olive.last_watered_at
 
     [[0, 1], [1, 0]].each_with_index do |undo_order, attempt|
-      rain_days = [record_rain(days_ago: 3 - (2 * attempt)), record_rain(days_ago: 4 - (2 * attempt))]
+      rain_days = [3, 4].map do |days_ago|
+        travel 1.minute
+        record_rain(days_ago: days_ago - (2 * attempt))
+      end
 
       undo_order.each { |index| rain_days[index].dismiss! }
       assert_equal before, @olive.reload.last_watered_at, "undone in order #{undo_order}"
@@ -264,14 +268,37 @@ class RainDayTest < ActiveSupport::TestCase
     assert_equal noon(1), @olive.reload.last_watered_at
   end
 
+  test 'undo keeps a date the person had moved back before the rain' do
+    water_by_hand(@olive, noon(3))
+    @olive.reload.update!(last_watered_at: 9.days.ago)
+    travel 1.minute
+
+    record_rain.dismiss!
+
+    assert_equal 9.days.ago - 1.minute, @olive.reload.last_watered_at
+  end
+
+  test 'a watering backdated between two undone rainy days is where the plant ends up' do
+    earlier = record_rain(days_ago: 3)
+    travel 1.minute
+    water_by_hand(@olive.reload, noon(4))
+    travel 1.minute
+    later = record_rain(days_ago: 1)
+
+    [earlier, later].each(&:dismiss!)
+
+    assert_equal noon(4), @olive.reload.last_watered_at
+  end
+
   test 'undo lands on a watering backdated to before the rain but logged after it' do
     rain_day = record_rain
+    travel 1.minute
     water_by_hand(@olive.reload, noon(3))
     assert_equal noon(1), @olive.reload.last_watered_at
 
     rain_day.dismiss!
 
-    assert_equal([noon(3), 5.days.ago], [@olive, @basil].map { |plant| plant.reload.last_watered_at })
+    assert_equal([noon(3), 5.days.ago - 1.minute], [@olive, @basil].map { |plant| plant.reload.last_watered_at })
   end
 
   test 'a plant last watered over 12 months ago goes back to that date' do

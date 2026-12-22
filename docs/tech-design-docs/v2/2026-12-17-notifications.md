@@ -38,7 +38,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **Notifiers:** `ApplicationNotifier`, `CareDueNotifier` (with `CareDue::WaterNotifier` / `FeedNotifier`), `AchievementNotifier`, `RainDayNotifier` (`api/app/notifiers/`). §5.2
 - **Jobs:** `NotificationsSweeperJob`, daily at 07:00 UTC, and `NotificationsPurgeJob`, daily at 03:30 UTC, via sidekiq-cron (`api/config/schedule.yml`). §5.3, §5.5
-- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:332`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:153`). §5.4, §5.6, §6
+- **Lifecycle hooks:** `Plant#resolve_care_due_notifications` (`plant.rb:340`), `Achievement#notify_user` (`achievement.rb:161`), `has_many :noticed_events, dependent: :destroy` on Plant and RainDay, and `User#destroy_notification_events` (`user.rb:153`). §5.4, §5.6, §6
 - **Read scope:** `User#visible_notifications`, `User#notification_counts` and `NOTIFICATION_WINDOW` / `MUTED_NOTIFICATION_TYPES` (`user.rb:117–128`, `:279`, `:293`). §5.5
 - **API:** `GET /notifications`, `PATCH /notifications/:id`, `PATCH /notifications/read_all`, plus the two `notify_*` fields on `PATCH /profile`. §7
 - **Realtime:** `NotificationsChannel` and `AchievementsChannel` on one cable consumer mounted at `/api/v1/cable`. §5.7
@@ -137,10 +137,10 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:** When `last_watered_at` or `last_fed_at` changes and the plant is no longer due, `Plant` destroys the matching care-due event, and its notifications go with it. The hook is on the plant's care dates, not on `CareLog`.
 - **Why:**
-  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:329`, PR #105).
+  - **Destroyed, not marked read:** a finished task left greyed in the drawer reads as a bug. Marking read was tried first and rejected on sight. The Journal still has the watering (`plant.rb:337`, PR #105).
   - **On the dates, not the log:** Edit Plant moves them without logging care.
-  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:332`).
-  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:337`, PR #105).
+  - **The status re-check:** backdated care can leave the plant still due, and then the alert should stay (`plant.rb:340`).
+  - **The event, not just its notifications:** a surviving event is how the sweeper knows a row exists, so leaving one would let the next sweep refresh a cleared row back into the drawer (`plant.rb:345`, PR #105).
 
 ### 5.5 Roll-off and muting: filters, in one scope
 
@@ -171,13 +171,13 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:**
   - **One consumer:** the client makes a single `@rails/actioncable` consumer at `/api/v1/cable` (`client/src/api/cable.ts`). It carries two per-user channels:
-    - `NotificationsChannel`: on any message, invalidate `['notifications']`.
+    - `NotificationsChannel`: on any message, invalidate `['notifications']`. A `rain_day` note also invalidates the journal, plants, dashboard and profile (`client/src/api/rainDayCache.ts`), because the rain has just watered plants an open page may still show as due.
     - `AchievementsChannel`: show a toast, then invalidate `journal.all`, because unlocks are Journal events.
   - **Subscriptions stay open:** neither subscription unsubscribes when its component's effect cleans up. They're dropped by `disconnectCable()` on logout, or replaced when the user id changes.
   - **Cross-process:** dev and production both use the Redis cable adapter.
   - **Auth:** connections are authenticated by the refresh cookie (auth doc `2026-11-12-auth-and-sessions.md` §5.7).
 - **Why:**
-  - **No unsubscribe in cleanup:** StrictMode's subscribe, unsubscribe, resubscribe cycle drops the Redis adapter's refcount. The resubscribed channel then has no pub/sub listener, and Sidekiq's broadcasts vanish (`NotificationsContext.tsx:27`, `AchievementsListener.tsx:15`).
+  - **No unsubscribe in cleanup:** StrictMode's subscribe, unsubscribe, resubscribe cycle drops the Redis adapter's refcount. The resubscribed channel then has no pub/sub listener, and Sidekiq's broadcasts vanish (`NotificationsContext.tsx:30`, `AchievementsListener.tsx:15`).
   - **Redis in dev too:** Noticed delivers from Sidekiq, a separate process, and the `:async` adapter is in-process only (`cable.yml:2`).
   - **Three dev settings fail silently** if missing: Vite's `ws: true`, `disable_request_forgery_protection`, and the Redis adapter (memory: project_actioncable_dev_setup).
   - **Signals, not payloads:** the REST fetch is schema-checked and stays the source of truth. A malformed broadcast must never stop the refresh (`AchievementsListener.tsx:35`, TICKET-044).

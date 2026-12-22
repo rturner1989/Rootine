@@ -92,18 +92,26 @@ class Plant < ApplicationRecord
   # Deletes a rain watering and puts back what it changed. A date that has
   # moved on since (watered again, or edited) is left alone.
   #
+  # Only a watering logged since the rain can beat the remembered date. One
+  # logged before it was already weighed when that date was set, and may be one
+  # the person had corrected. Another rain watering takes over the date by hand
+  # alone: counting rain there would have it remember its own time.
+  #
   # Saved without validation because the date going back is not new input: the
   # 12-month limit would refuse to restore a plant left longer than that.
   def undo_rain_watering!(watering)
+    logged_since = care_logs.where(care_type: CareLog::WATERING, performed_at: ..watering.performed_at)
+                            .where('created_at > ?', watering.created_at)
+    remembered = watering.previous_last_watered_at
+    date_by_hand = [remembered, logged_since.by_person.maximum(:performed_at)].compact.max
+    date_left = [remembered, logged_since.maximum(:performed_at)].compact.max
+
     # rubocop:disable-next Rails/SkipsModelValidations -- a log's own 12-month limit must not block the undo
     care_logs.by_rain.where(previous_last_watered_at: watering.performed_at)
-             .update_all(previous_last_watered_at: watering.previous_last_watered_at)
+             .update_all(previous_last_watered_at: date_by_hand)
     watering.destroy!
 
-    if last_watered_at == watering.performed_at
-      latest_watering_left = care_logs.where(care_type: CareLog::WATERING).maximum(:performed_at)
-      self.last_watered_at = [watering.previous_last_watered_at, latest_watering_left].compact.max
-    end
+    self.last_watered_at = date_left if last_watered_at == watering.performed_at
     self.recovering_since = nil if watering.moved_last_watered_at? && recovering_since == watering.performed_at
     save!(validate: false)
   end
