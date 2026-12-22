@@ -5,31 +5,9 @@ import { request } from '../../../src/api/client'
 import LocationCard from '../../../src/components/me/LocationCard'
 import { ToastProvider } from '../../../src/context/ToastContext'
 import type { User } from '../../../src/types/user'
+import { userFixture } from '../../helpers/user'
 
 vi.mock('../../../src/api/client', () => ({ request: vi.fn(), getAccessToken: () => 'token' }))
-
-function userFixture(overrides: Partial<User> = {}): User {
-  return {
-    id: 1,
-    email: 'rob@rootine.app',
-    name: 'Rob',
-    timezone: 'UTC',
-    onboarded: true,
-    onboarding_intent: null,
-    onboarding_step_reached: 7,
-    avatar_url: null,
-    latitude: null,
-    longitude: null,
-    location_label: 'Greenwich (default)',
-    location_is_default: true,
-    notify_care_reminders: true,
-    notify_achievements: true,
-    joined_on: '2026-01-01',
-    home_view: 'house',
-    pinned_entry_kinds: [],
-    ...overrides,
-  }
-}
 
 const SAVED = userFixture({
   latitude: 53.48,

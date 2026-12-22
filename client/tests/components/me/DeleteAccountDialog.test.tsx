@@ -5,7 +5,7 @@ import type { useToast } from '../../../src/context/ToastContext'
 import { ValidationError } from '../../../src/errors/ValidationError'
 import type { useAuth } from '../../../src/hooks/useAuth'
 import type { useDeleteAccount } from '../../../src/hooks/useProfile'
-import type { User, UserStats } from '../../../src/types/user'
+import { statsFixture, userFixture } from '../../helpers/user'
 
 const mutateAsync = vi.fn()
 const logout = vi.fn()
@@ -32,40 +32,6 @@ vi.mock(
     useToast: () => ({ success, error: vi.fn() }),
   }),
 )
-
-function statsFixture(overrides: Partial<UserStats> = {}): UserStats {
-  return {
-    care_streak_days: 0,
-    login_streak_days: 0,
-    plants_count: 0,
-    care_logs_count: 0,
-    vitality_percent: 0,
-    ...overrides,
-  }
-}
-
-function userFixture(overrides: Partial<User> = {}): User {
-  return {
-    id: 1,
-    email: 'rob@test.com',
-    name: 'Rob',
-    timezone: 'UTC',
-    onboarded: true,
-    onboarding_intent: null,
-    onboarding_step_reached: 7,
-    avatar_url: null,
-    latitude: null,
-    longitude: null,
-    location_label: 'Greenwich (default)',
-    location_is_default: true,
-    notify_care_reminders: true,
-    notify_achievements: true,
-    joined_on: '2026-01-01',
-    home_view: 'house',
-    pinned_entry_kinds: [],
-    ...overrides,
-  }
-}
 
 const PROFILE = userFixture({ stats: statsFixture({ plants_count: 7, care_logs_count: 62 }) })
 

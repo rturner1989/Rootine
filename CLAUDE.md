@@ -897,7 +897,8 @@ the compiler stops telling us which ones do.
   the case and the caller must deal with it, in a guard clause.
 - **`?` only when leaving it out is a real choice:** an optional component prop (`className?`), or a
   field sent on some requests and not others. Not for "might be null", and not to quiet the compiler.
-- **`.optional()` in a schema** only when the server leaves the key out of some responses (`user.stats`).
+- **`.optional()` in a schema** only when the server leaves the key out of some responses (a species' `community`,
+  sent only by `GET /species/:id`).
 
 **`useState` with a null initial value needs an explicit generic.** `useState(null)` infers
 `null` and rejects every later set. The form-error pattern becomes

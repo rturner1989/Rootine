@@ -5,32 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { useUpdateProfile } from '../../src/hooks/useProfile'
-import type { User } from '../../src/types/user'
+import { userFixture } from '../helpers/user'
 
 vi.mock('../../src/api/client', () => ({
   request: vi.fn<typeof request>(),
   getAccessToken: vi.fn<typeof getAccessToken>(),
 }))
 
-const SAVED_PROFILE = {
-  id: 1,
-  email: 'test@example.com',
-  name: 'Renamed',
-  timezone: 'UTC',
-  onboarded: true,
-  onboarding_intent: null,
-  onboarding_step_reached: 0,
-  avatar_url: null,
-  latitude: null,
-  longitude: null,
-  location_label: 'Greenwich (default)',
-  location_is_default: true,
-  notify_care_reminders: true,
-  notify_achievements: true,
-  joined_on: '2026-01-15',
-  home_view: 'house',
-  pinned_entry_kinds: [],
-} as User
+const SAVED_PROFILE = userFixture({ name: 'Renamed' })
 
 function renderUpdateProfile() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })

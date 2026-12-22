@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { normalizeJournalFilters, useJournal } from '../../src/hooks/useJournal'
 import type { JournalCalendarSummary, JournalIndexResponse } from '../../src/types/journal'
-import { EMPTY_KIND_COUNTS } from '../helpers/journal'
+import { EMPTY_KIND_COUNTS, waterEntry } from '../helpers/journal'
 
 // useJournal only reads `request` from api/client — setAccessToken/getAccessToken
 // are irrelevant to journal fetching, so the mock omits them.
@@ -102,16 +102,7 @@ describe('useJournal', () => {
   it('passes the next_cursor as `before` when fetchNextPage is called', async () => {
     mockedRequest
       .mockResolvedValueOnce({
-        entries: [
-          {
-            id: 'water-1',
-            kind: 'water',
-            occurred_at: '2026-05-10T12:00:00.000Z',
-            plant: null,
-            notes: null,
-            narration: null,
-          },
-        ],
+        entries: [waterEntry('water-1', '2026-05-10T12:00:00.000Z')],
         next_cursor: '2026-05-10T12:00:00.000Z',
         summary: EMPTY_SUMMARY,
       } satisfies JournalIndexResponse)

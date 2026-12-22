@@ -7,7 +7,7 @@ import { queryKeys } from '../../src/api/queryKeys'
 import { normalizeJournalFilters } from '../../src/hooks/useJournal'
 import { useJournalWindow } from '../../src/hooks/useJournalWindow'
 import type { JournalCalendarSummary, JournalEntry, JournalIndexResponse } from '../../src/types/journal'
-import { EMPTY_KIND_COUNTS } from '../helpers/journal'
+import { EMPTY_KIND_COUNTS, waterEntry } from '../helpers/journal'
 
 vi.mock('../../src/api/client', () => ({
   request: vi.fn(),
@@ -22,10 +22,6 @@ const EMPTY_SUMMARY = {
   top_plants: [],
   streak: { days: 0 },
 } satisfies JournalCalendarSummary
-
-function waterEntry(id: string): JournalEntry {
-  return { kind: 'water', id, occurred_at: '2026-12-14T09:00:00Z', plant: null, notes: null, narration: null }
-}
 
 // Serves pages keyed by the `before` cursor, so the mock answers the same
 // way however many times (or in whatever order) a page is requested.

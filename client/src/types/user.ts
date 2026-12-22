@@ -29,7 +29,8 @@ export type UserStats = z.infer<typeof userStatsSchema>
 //                         the BigDecimal-as-string case Species#as_json hits)
 //   location_label /      User#weather_location resolves both, so the client
 //   location_is_default   never compares against server copy
-//   stats                 opt-in: as_json only walks #stats when options[:stats]
+//   stats                 opt-in on the model (as_json(stats: true)), but every
+//                         endpoint that renders a user asks for it
 export const userSchema = z.object({
   id: z.number(),
   email: z.string(),
@@ -48,7 +49,7 @@ export const userSchema = z.object({
   joined_on: z.string(),
   home_view: homeViewSchema,
   pinned_entry_kinds: z.array(pinnableEntryKindSchema),
-  stats: userStatsSchema.optional(),
+  stats: userStatsSchema,
 })
 
 export type User = z.infer<typeof userSchema>

@@ -181,7 +181,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 ### 7.1 `GET /api/v1/journal`
 
 - **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
-- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement), `rain_day_id`/`plants`/`rainfall_mm` (rain, whose `plant` is null). A written entry's `id` is `entry-<record id>`, and it carries `entry_id`, `body`, `height_cm`, `new_leaves`, `image_url` and `photo_id` (v3 server foundations §9.3).
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (null only for a note about the whole house, a milestone not tied to a plant, and rain), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement), `rain_day_id`/`plants`/`rainfall_mm` (rain). A written entry's `id` is `entry-<record id>`, and it carries `entry_id`, `body`, `height_cm`, `new_leaves`, `image_url` and `photo_id` (v3 server foundations §9.3).
 - **Kinds:** `kinds` and `kind_counts` also take the seven written kinds and `rain`. A name outside the list is dropped, so a filter of only unknown names returns everything.
 
 <details><summary>Example response</summary>

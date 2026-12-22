@@ -8,9 +8,9 @@ describe('userSchema', () => {
     expect(userSchema.safeParse(profileFixture).success).toBe(true)
   })
 
-  it('parses a user without stats, which as_json only adds on request', () => {
+  it('rejects a user without stats, which every endpoint that renders one asks for', () => {
     const { stats: _stats, ...withoutStats } = profileFixture
-    expect(userSchema.safeParse(withoutStats).success).toBe(true)
+    expect(userSchema.safeParse(withoutStats).success).toBe(false)
   })
 
   it('parses a user who has not picked an onboarding intent', () => {
