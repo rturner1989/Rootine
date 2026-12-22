@@ -125,6 +125,38 @@ class JournalEntryTest < ActiveSupport::TestCase
     assert_equal old_photo, entry.plant_photo
   end
 
+  test 'a copy loaded before another replacement still leaves one photo' do
+    entry = create_with_photo
+    stale_copy = JournalEntry.find(entry.id).tap(&:plant_photo)
+    entry.update!(image: fixture_image)
+
+    stale_copy.update!(image: fixture_image)
+
+    assert_equal [stale_copy.plant_photo], PlantPhoto.where(journal_entry: entry).to_a
+  end
+
+  test 'a file that fails to upload leaves the old photo' do
+    entry = create_with_photo
+    old_photo = entry.plant_photo
+    service = ActiveStorage::Blob.service
+
+    service.define_singleton_method(:upload) { |*, **| raise IOError }
+    assert_raises(IOError) { entry.update!(image: fixture_image) }
+
+    assert_equal old_photo, entry.reload.plant_photo
+    assert service.exist?(old_photo.image.key)
+  ensure
+    service.singleton_class.remove_method(:upload)
+  end
+
+  test 'line breaks sent by a form count once' do
+    body = "#{'a' * 999}\r\n#{'b' * 1000}"
+    entry = build('note', plant: nil, body: body)
+
+    assert entry.valid?
+    assert_equal "#{'a' * 999}\n#{'b' * 1000}", entry.body
+  end
+
   test 'a good image after a rejected one is saved' do
     entry = build('problem', image: fixture_file_upload('tiny.gif', 'image/jpeg'))
     assert_not entry.save

@@ -40,7 +40,9 @@ class JournalEntry < ApplicationRecord
 
   attr_reader :image
 
-  normalizes :body, with: ->(body) { body.presence }
+  # A form sent with a photo turns each line break into two characters, which
+  # would count against the limit.
+  normalizes :body, with: ->(body) { body.gsub("\r\n", "\n").presence }
 
   validates :kind, inclusion: { in: KINDS }
   validates :plant, presence: true, unless: :note?
@@ -100,8 +102,15 @@ class JournalEntry < ApplicationRecord
   end
 
   # Runs inside the entry's own transaction, so a failure here undoes both.
+  # Active Storage would upload only after the commit, when a failure could no
+  # longer bring the old photo back, so the file goes up first. The lock makes a
+  # second replacement wait and then find the first one's photo.
   private def replace_photo
-    plant_photo&.destroy!
+    self.class.lock.find(id)
+    new_photo.image = ActiveStorage::Blob.create_and_upload!(
+      io: image.open, filename: image.original_filename, content_type: image.content_type
+    )
+    reload_plant_photo&.destroy!
     new_photo.update!(journal_entry: self, taken_at: created_at)
     self.image = nil
   end
