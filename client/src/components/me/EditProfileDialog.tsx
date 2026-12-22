@@ -87,6 +87,15 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
     onClose()
   }
 
+  // The password field goes once a new email is saved, and would take the focus
+  // with it if Enter was pressed there.
+  function keepFocusInDialog() {
+    const focused = document.activeElement
+    if (!focused) return
+
+    if (focused.matches('body, [type="password"]')) photoButtonRef.current?.focus()
+  }
+
   async function saveAvatar(): Promise<boolean> {
     const failure = await attempt(async () => {
       if (pickedFile) await updateAvatar.mutateAsync(pickedFile)
@@ -120,9 +129,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       // change made on another device.
       await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
       setCurrentPassword('')
-      // The password field goes now, and would take the focus with it if Enter
-      // was pressed there.
-      if (emailChanged && document.activeElement?.matches('body, [type="password"]')) photoButtonRef.current?.focus()
+      if (emailChanged) keepFocusInDialog()
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.
       if (await saveAvatar()) finish()
