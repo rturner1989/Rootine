@@ -54,6 +54,9 @@ class CareLog < ApplicationRecord
   validate :performed_on_is_a_date
 
   before_validation :set_performed_at, on: :create
+  # Before the save, so before created_at is set: a log that had to wait for a
+  # rainy day being recorded or undone must count as logged after it.
+  before_save :lock_plant, if: :new_record?
   before_create :remember_last_watered_at, if: :rain_day
   after_create :advance_plant_anchor
   after_create_commit :update_user_aggregates, unless: :rain_day
@@ -101,6 +104,11 @@ class CareLog < ApplicationRecord
     errors.add(:performed_on, :invalid) if performed_on_before_type_cast.present? && !performed_on.is_a?(Date)
   end
 
+  # Also reads the plant again: rain may have moved its date since it was loaded.
+  private def lock_plant
+    plant.lock!
+  end
+
   # Remembered even when the anchor stays put: if the watering it found there
   # is itself undone later, this is where its earlier date is kept.
   private def remember_last_watered_at
@@ -110,12 +118,7 @@ class CareLog < ApplicationRecord
   # Forward-only so that backfilling an older watering into the journal
   # can't pull the schedule back. Edit Plant writes the anchors directly
   # and may still move them backwards; that's the user correcting the record.
-  #
-  # Locked and read again first: rain recorded or undone since the plant was
-  # loaded has moved the date. NO KEY, because inserting the log already holds
-  # a key lock on the plant, and two logs at once would deadlock on a full one.
   private def advance_plant_anchor
-    plant.lock!('FOR NO KEY UPDATE')
     anchor = PLANT_ANCHORS.fetch(care_type)
     current_anchor = plant.public_send(anchor)
     return if current_anchor && current_anchor > performed_at

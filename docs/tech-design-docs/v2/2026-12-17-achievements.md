@@ -130,7 +130,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **What:** Each daily sweep asks `Plant#anniversary` for the latest milestone the plant has reached on the user's date: day 30, day 100, then each yearly anniversary, counted from `acquired_at` and falling back to `created_at`. It unlocks `plant_anniversary` with that day count as the milestone, unless the plant already has it. The label ("100 days with Wilty", "1 year with Wilty") is built from `day_count`, `years` and `plant_nickname`, copied into `metadata` at unlock.
 - **Why:**
   - Day 30 and day 100 come from the plan's milestone set (plan 2026-04-24 B6, `Plant::ANNIVERSARY_DAYS`). The plan's day 365 became every yearly anniversary (#165).
-  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:211`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
+  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:217`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
   - **`acquired_at` rather than `created_at`:** anniversaries first counted from `created_at` (the v2 plan's choice; `acquired_at` only arrived with TICKET-089, #127). Rob decided on 17 Dec to count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105), and #165 shipped it.
   - **Nickname snapshot:** the label renders without loading the plant, and keeps the name the plant had when it earned the badge, even if it's later renamed or deleted (confirmed 2026-12-17).
 
@@ -151,7 +151,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Notifications:** all seven kinds set `notifier: :achievement`, so every unlock is a bell row unless opted out (notifications doc §5.6).
 - **Journal:** `JournalStream` reads `achievements` as one of its sources. The calendar's milestone dot and the stats rail's counts include them (journal doc §5.1).
 - **Auth:** every authenticated endpoint can run the login checks on the day's first request (auth doc §6).
-- **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:58`).
+- **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:61`).
 - **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:153`, #169).
 
 ## 7. APIs

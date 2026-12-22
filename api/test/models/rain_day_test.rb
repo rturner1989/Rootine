@@ -281,6 +281,27 @@ class RainDayTest < ActiveSupport::TestCase
     assert_equal noon(1), @olive.reload.last_watered_at
   end
 
+  test 'a watering that waited for the rain to be recorded counts as logged after it' do
+    rain_day = nil
+    rain_first = -> { rain_day = record_rain.tap { travel 1.minute } }
+    waiting = @olive.care_logs.build(care_type: CareLog::WATERING, performed_at: noon(1))
+    waiting.plant.define_singleton_method(:lock!) do |*args|
+      rain_first.call
+      super(*args)
+    end
+    waiting.save!
+
+    rain_day.dismiss!
+
+    assert_equal noon(1), @olive.reload.last_watered_at
+  end
+
+  test 'a plant whose acquired date is tomorrow in the zone the person moved to is still watered' do
+    @olive.update_columns(acquired_at: Date.tomorrow)
+
+    assert_equal 2, record_rain.care_logs.count
+  end
+
   test 'undoing the earlier of two rainy days leaves the later one in force' do
     earlier = record_rain(days_ago: 3)
     record_rain(days_ago: 1)

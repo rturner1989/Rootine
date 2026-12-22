@@ -72,10 +72,16 @@ class Plant < ApplicationRecord
             comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
             allow_nil: true,
             if: :last_fed_at_changed?
-  validates :acquired_at, comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future }, allow_nil: true
+  validates :acquired_at,
+            comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future },
+            allow_nil: true,
+            if: :acquired_at_changed?
 
   before_save :calculate_schedule, if: :should_recalculate?
   before_create :set_initial_watered_at
+  # Ahead of deleting its care logs: undoing a rainy day locks the plant and then
+  # deletes a log, and the opposite order here could deadlock with it.
+  before_destroy :lock_row, prepend: true
   after_create_commit :increment_user_plants_count
   after_create_commit :check_plant_created_achievements
   after_update_commit :resolve_care_due_notifications
@@ -407,6 +413,11 @@ class Plant < ApplicationRecord
   # rubocop:disable Rails/SkipsModelValidations -- atomic counter, no validations needed
   private def increment_user_plants_count
     User.increment_counter(:plants_count, user.id)
+  end
+
+  # Not lock!, which reloads: the count after the delete needs the loaded space.
+  private def lock_row
+    Plant.lock.where(id: id).pick(:id)
   end
 
   private def decrement_user_plants_count

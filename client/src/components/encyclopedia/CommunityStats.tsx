@@ -28,9 +28,10 @@ export default function CommunityStats({ community }: CommunityStatsProps) {
     )
   }
 
+  const medianDays = community.median_watering_days
   const stats: { label: string; value: number | string | null }[] = [
     { label: 'Growers here', value: community.grower_count },
-    { label: 'Typically watered', value: `every ${community.median_watering_days} days` },
+    { label: 'Typically watered', value: medianDays === null ? null : `every ${medianDays} days` },
     { label: 'Usual light', value: community.typical_light },
     { label: 'Kept on schedule', value: `${community.kept_on_schedule_pct}%` },
   ]
