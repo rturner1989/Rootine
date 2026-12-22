@@ -38,7 +38,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [openedEmail, setOpenedEmail] = useState('')
+  const [lastSavedEmail, setLastSavedEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   // The picked file is held until save so the dialog can be cancelled —
   // uploading on pick would strand a new avatar behind a Cancel.
@@ -63,11 +63,9 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   }, [pickedFile])
 
   const shownAvatar = previewUrl ?? (clearAvatar ? null : profile?.avatar_url)
-  // Different from both: matching the opened email (or the last one saved here)
-  // means the user hasn't touched it, even if it changed on another device since;
-  // matching the live one means it's already the account's.
+  const savedEmail = profile?.email ?? ''
   const typedEmail = email.trim().toLowerCase()
-  const emailChanged = typedEmail !== openedEmail && typedEmail !== (profile?.email ?? '')
+  const emailChanged = typedEmail !== savedEmail
   const initial = name?.[0]?.toUpperCase() ?? '?'
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
@@ -121,7 +119,6 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       // An unchanged email stays out: sending this dialog's copy would undo a
       // change made on another device.
       await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
-      setOpenedEmail(typedEmail)
       setCurrentPassword('')
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.
@@ -141,14 +138,19 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
     setWasOpen(open)
     if (open) {
       setName(profile?.name ?? '')
-      setEmail(profile?.email ?? '')
-      setOpenedEmail(profile?.email ?? '')
+      setEmail(savedEmail)
+      setLastSavedEmail(savedEmail)
       setCurrentPassword('')
       setPickedFile(null)
       setClearAvatar(false)
       setAvatarFailure(null)
       clearFieldErrors()
     }
+  } else if (savedEmail !== lastSavedEmail) {
+    // The email changed on another device: an untouched field follows it, so
+    // it never shows an address the account has left.
+    setLastSavedEmail(savedEmail)
+    if (typedEmail === lastSavedEmail) setEmail(savedEmail)
   }
 
   return (

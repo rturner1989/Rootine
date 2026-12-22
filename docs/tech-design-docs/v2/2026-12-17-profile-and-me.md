@@ -74,9 +74,9 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 - **What:** Name, email and photo in one dialog. A picked photo previews locally and uploads only on Save. Save runs the profile PATCH first, then the avatar upload or removal. The form seeds once each time it opens. While the typed email differs from the saved one, ignoring capitals and spaces around it, a "Current password" field fades in under Email and Save is off until it's filled. A wrong password shows on that field, takes focus, and leaves the rest as typed. The password is cleared on each open and after a save.
 - **Why:**
   - Uploading on pick would leave a new avatar on the account behind a Cancel (commit ecd68fc).
-  - Profile first, so a rejected email doesn't leave a new picture attached to unsaved details (`EditProfileDialog.tsx:126`).
+  - Profile first, so a rejected email doesn't leave a new picture attached to unsaved details (`EditProfileDialog.tsx:123`).
   - Seeding on every `profile` change re-seeded the form mid-edit whenever the query refetched (commit d3c5191). It seeds during render, not in an effect, so reopening never flashes the password field for the last visit's email (TICKET-117).
-  - The email decides who can reset the password, so changing it asks for the same proof as changing the password (auth doc §5.10). The typed email counts as changed only if it differs from both the one the dialog opened with (or last saved) and the live profile's. So an email changed on another device meanwhile isn't mistaken for the user's edit, and once the email has saved, retrying a failed photo doesn't ask again. An unchanged email isn't sent, so saving a name can't undo it. The server makes its own check.
+  - The email decides who can reset the password, so changing it asks for the same proof as changing the password (auth doc §5.10). The typed email counts as changed when it differs from the account's current one. An untouched field follows a change made on another device, so it isn't mistaken for the user's edit, and once the email has saved, retrying a failed photo doesn't ask again. An unchanged email isn't sent, so saving a name can't undo it. The server makes its own check.
 
 ### 4.6 Danger zone
 

@@ -194,15 +194,34 @@ describe('EditProfileDialog', () => {
       expect(saveButton()).toBeEnabled()
     })
 
-    it('leaves an untouched email alone when it changes on another device', async () => {
+    it('follows the email when it changes on another device and the field is untouched', async () => {
       const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
       rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+      expect(screen.getByLabelText(/email/i)).toHaveValue('elsewhere@rootine.app')
       expect(passwordField()).not.toBeInTheDocument()
 
       fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Robert' } })
       fireEvent.click(saveButton())
 
       await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Robert' }))
+    })
+
+    it('counts the old email as a change once another device has moved the account off it', () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+
+      typeEmail(PROFILE.email)
+
+      expect(passwordField()).toBeInTheDocument()
+    })
+
+    it('keeps an email being typed when the saved one changes underneath it', () => {
+      const { rerender } = render(<EditProfileDialog open onClose={() => {}} profile={PROFILE} />)
+      typeEmail('new@rootine.app')
+      rerender(<EditProfileDialog open onClose={() => {}} profile={{ ...PROFILE, email: 'elsewhere@rootine.app' }} />)
+
+      expect(screen.getByLabelText(/email/i)).toHaveValue('new@rootine.app')
+      expect(passwordField()).toBeInTheDocument()
     })
 
     it('keeps Save off until a password is typed, then sends it', async () => {
