@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
 import WeekAgenda from '../../../src/components/journal/WeekAgenda'
 import type { JournalCalendarSummary, JournalEntry, JournalIndexResponse } from '../../../src/types/journal'
+import { EMPTY_KIND_COUNTS } from '../../helpers/journal'
 
 vi.mock('../../../src/api/client', () => ({
   request: vi.fn(),
@@ -14,7 +15,7 @@ const mockedRequest = vi.mocked(request)
 const EMPTY_SUMMARY = {
   entry_count: 0,
   plant_count: 0,
-  kind_counts: { water: 0, feed: 0, photo: 0, achievement: 0, acquisition: 0 },
+  kind_counts: EMPTY_KIND_COUNTS,
   top_plants: [],
   streak: { days: 0 },
 } satisfies JournalCalendarSummary
@@ -28,6 +29,7 @@ function waterEntry(nickname: string, dayOffset: number): JournalEntry {
     occurred_at: new Date(2026, 11, 14 + dayOffset, 12).toISOString(),
     plant: { id: dayOffset, nickname, species: null },
     notes: null,
+    narration: null,
   }
 }
 

@@ -13,6 +13,21 @@ describe('journalIndexResponseSchema', () => {
     expect(journalIndexResponseSchema.safeParse(journalIndexFixture).success).toBe(true)
   })
 
+  it('keeps the narration on a care row', () => {
+    const wateredIndex = journalIndexFixture.entries.findIndex((entry) => entry.kind === 'water')
+    const entries = journalIndexFixture.entries.map((entry, index) =>
+      index === wateredIndex ? { ...entry, narration: 'Unmoved.' } : entry,
+    )
+    const parsed = journalIndexResponseSchema.parse({ ...journalIndexFixture, entries })
+    expect(parsed.entries[wateredIndex]).toMatchObject({ kind: 'water', narration: 'Unmoved.' })
+  })
+
+  it('rejects a summary that leaves out the count of a kind', () => {
+    const { rain: _rain, ...withoutRain } = journalIndexFixture.summary.kind_counts
+    const summary = { ...journalIndexFixture.summary, kind_counts: withoutRain }
+    expect(journalIndexResponseSchema.safeParse({ ...journalIndexFixture, summary }).success).toBe(false)
+  })
+
   it('rejects when summary is missing — JournalController#index always ships it alongside entries', () => {
     const { summary: _summary, ...withoutSummary } = journalIndexFixture
     expect(journalIndexResponseSchema.safeParse(withoutSummary).success).toBe(false)

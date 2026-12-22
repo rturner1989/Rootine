@@ -24,6 +24,7 @@ const careJournalEntryBaseSchema = z.object({
   occurred_at: z.string(),
   plant: journalPlantSchema.nullable(),
   notes: z.string().nullable(),
+  narration: z.string().nullable(),
 })
 
 // Entry shape varies by kind (notes for care, caption/image_url for photo,
@@ -105,6 +106,14 @@ export const journalCalendarSummarySchema = z.object({
     photo: z.number(),
     achievement: z.number(),
     acquisition: z.number(),
+    note: z.number(),
+    measurement: z.number(),
+    problem: z.number(),
+    repotted: z.number(),
+    cutting: z.number(),
+    pruned: z.number(),
+    treated: z.number(),
+    rain: z.number(),
   }),
   top_plants: z.array(journalCalendarTopPlantSchema),
   streak: z.object({ days: z.number() }),
