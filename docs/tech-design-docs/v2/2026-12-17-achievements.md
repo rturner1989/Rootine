@@ -112,7 +112,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
   - Care logging should return in milliseconds (`check_achievements_job.rb:3`).
   - The cached aggregates avoid table scans.
   - One dispatcher: the job used to walk the catalogue itself and was the only path that skipped earned kinds, so login and the sweep re-ran condition queries and a change to one loop could miss the other (#171).
-  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:242`).
+  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:249`).
 
 ### 5.7 Login and daily-sweep events are checked inline
 
@@ -152,7 +152,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Journal:** `JournalStream` reads `achievements` as one of its sources. The calendar's milestone dot and the stats rail's counts include them (journal doc §5.1).
 - **Auth:** every authenticated endpoint can run the login checks on the day's first request (auth doc §6).
 - **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:61`).
-- **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:153`, #169).
+- **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:160`, #169).
 
 ## 7. APIs
 

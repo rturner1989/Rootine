@@ -556,4 +556,60 @@ class UserTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test 'of two runs that loaded the same person, one gets the rain check' do
+    travel_to Time.utc(2026, 12, 10, 5)
+    first, second = Array.new(2) { User.find(users(:rosa).id) }
+
+    assert first.claim_rain_check
+    assert_not second.claim_rain_check
+  end
+
+  test 'the rain check opens at 5am on the person\'s own clock, whatever the zone' do
+    openings = {
+      'Pacific/Kiritimati' => Time.utc(2026, 12, 9, 15),
+      'Pacific/Pago_Pago' => Time.utc(2026, 12, 10, 16),
+      'Asia/Kathmandu' => Time.utc(2026, 12, 9, 23, 15),
+      nil => Time.utc(2026, 12, 10, 5)
+    }
+
+    openings.each do |timezone, opens_at|
+      # rubocop:disable-next Rails/SkipsModelValidations -- the column allows a null zone, which the validation refuses
+      users(:rosa).update_columns(timezone: timezone, rain_checked_on: Date.new(2026, 12, 9))
+
+      travel_to opens_at - 1.minute
+      assert_not users(:rosa).claim_rain_check
+      travel_to opens_at
+      assert users(:rosa).claim_rain_check
+      assert_equal Date.new(2026, 12, 10), users(:rosa).reload.rain_checked_on
+    end
+  end
+
+  test 'the rain check happens once on the days the clocks change' do
+    user = users(:rosa)
+    user.update!(timezone: 'Europe/London')
+
+    [Date.new(2026, 3, 29), Date.new(2026, 10, 25)].each do |clocks_change_on|
+      midnight = clocks_change_on.in_time_zone('Europe/London')
+      claimed_at = (0..30).map { |hours| midnight + hours.hours }.select do |moment|
+        travel_to moment
+        user.reload.claim_rain_check
+      end
+
+      assert_equal([[clocks_change_on, 5], [clocks_change_on + 1, 5]], claimed_at.map { |moment| [moment.to_date, moment.hour] })
+    end
+  end
+
+  test 'moving to a zone where it is still yesterday does not earn a second rain check' do
+    user = users(:rosa)
+    user.update!(timezone: 'Pacific/Auckland', rain_checked_on: nil)
+    travel_to Time.utc(2026, 12, 9, 16)
+    assert user.claim_rain_check
+
+    user.reload.update!(timezone: 'America/Los_Angeles')
+    travel_to Time.utc(2026, 12, 9, 20)
+
+    assert_not user.claim_rain_check
+    assert_equal Date.new(2026, 12, 10), user.reload.rain_checked_on
+  end
 end

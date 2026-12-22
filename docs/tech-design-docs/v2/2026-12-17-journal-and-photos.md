@@ -100,7 +100,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:**
   - Written entries and rainy days draw as plain rows (`Entry.tsx`) in List, Week and the day details. The stats rail counts them in its total and does not list them.
   - A rainy day's row has "It didn't rain here". It opens a confirm that waits for the server, then the journal, plants, Today, notifications and profile refetch (`useUndoRainDay`). From the day popover, the popover closes first.
-  - The server sends written entries (v3 server foundations §9.3, §9.4), but no screen writes one yet. It sends a `rain` row for each rainy day on record, but nothing records one by itself yet (v3 server foundations §8.5).
+  - The server sends written entries (v3 server foundations §9.3, §9.4), but no screen writes one yet. It sends a `rain` row for each rainy day on record; the hourly `RainCheckJob` records them (v3 server foundations §8.5).
 - **Why:**
   - The client rejects a journal kind it does not know, and one unknown row puts the whole Journal in its error state. So it learns every kind before the server can send one (v3 server foundations §6.1).
   - The confirm belongs to `Entries`, not the row, because closing the popover removes the row that asked.

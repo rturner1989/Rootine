@@ -10,6 +10,12 @@ notifications_sweeper:
   queue: default
   description: 'Fires CareDue water/feed notifiers + daily-sweep achievements (plant anniversaries). Idempotent.'
 
+rain_check:
+  cron: '0 * * * *'  # hourly
+  class: 'RainCheckJob'
+  queue: default
+  description: 'Waters outdoor plants from yesterday''s rain, once a day per person from User::RAIN_CHECK_HOUR in their own zone.'
+
 notifications_purge:
   cron: '30 3 * * *'  # daily at 03:30 UTC
   class: 'NotificationsPurgeJob'

@@ -12,6 +12,10 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
     end
   end
 
+  def rain_by_date(body)
+    OpenMeteoClient.new(connection: stub_connection(body.to_json)).rain_by_date(latitude: 0, longitude: 0)
+  end
+
   def daily_body(weather_codes:, highs:, mins: nil, precip_prob: nil, precip_sum: nil, times: nil, current_code: 0, current_temp: 22.0)
     times ||= weather_codes.each_index.map { |i| (Date.current + i).to_s }
     {
@@ -112,6 +116,67 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
     end
 
     assert_nil OpenMeteoClient.new(connection: hanging).forecast(latitude: 0, longitude: 0)
+  end
+
+  test 'rain_by_date dates each day where the location is' do
+    rain = rain_by_date('timezone' => 'Pacific/Auckland',
+                        'daily' => { 'time' => %w[2026-12-09 2026-12-10], 'precipitation_sum' => [6.8, 0.2] })
+
+    assert_equal Date.new(2026, 12, 10), rain[:today]
+    assert_equal ActiveSupport::TimeZone['Pacific/Auckland'], rain[:time_zone]
+    assert_equal({ Date.new(2026, 12, 9) => { rainfall_mm: 6.8 }, Date.new(2026, 12, 10) => { rainfall_mm: 0.2 } }, rain[:days])
+  end
+
+  test 'rain_by_date asks for yesterday and today only, on the location\'s own calendar' do
+    params = nil
+    connection = Faraday.new do |f|
+      f.adapter :test do |stub|
+        stub.get('forecast') do |env|
+          params = env.params
+          [200, {}, {}]
+        end
+      end
+    end
+
+    OpenMeteoClient.new(connection: connection).rain_by_date(latitude: 64.15, longitude: -21.94)
+
+    expected = { 'latitude' => '64.15', 'longitude' => '-21.94', 'daily' => 'precipitation_sum',
+                 'timezone' => 'auto', 'past_days' => '1', 'forecast_days' => '1' }
+    assert_equal expected, params
+  end
+
+  test 'rain_by_date leaves a missing amount nil, and is nil without dates or a zone' do
+    dates = %w[2026-12-09 2026-12-10]
+
+    [{ 'precipitation_sum' => [nil, 0.2] }, { 'precipitation_sum' => [] }, {}].each do |amounts|
+      rain = rain_by_date('timezone' => 'UTC', 'daily' => { 'time' => dates }.merge(amounts))
+      assert_nil rain[:days][Date.new(2026, 12, 9)][:rainfall_mm]
+    end
+
+    assert_nil rain_by_date({})
+    assert_nil rain_by_date('timezone' => 'UTC', 'daily' => { 'time' => [] })
+    assert_nil rain_by_date('daily' => { 'time' => dates, 'precipitation_sum' => [6.8, 0.2] })
+    assert_nil rain_by_date('timezone' => 'Nowhere/Land', 'daily' => { 'time' => dates, 'precipitation_sum' => [6.8, 0.2] })
+  end
+
+  test 'a failed rain request is nil and keeps the coordinates out of the log' do
+    failures = [-> { [500, {}, ''] }, -> { raise Faraday::TimeoutError, 'latitude=64.1466' }]
+    output = StringIO.new
+    logger = Logger.new(output)
+    Rails.logger.broadcast_to(logger)
+
+    failures.each do |failure|
+      failing = Faraday.new(url: OpenMeteoClient::BASE_URL) do |f|
+        f.adapter(:test) { |stub| stub.get('/v1/forecast') { failure.call } }
+        f.response :raise_error
+      end
+      assert_nil OpenMeteoClient.new(connection: failing).rain_by_date(latitude: 64.1466, longitude: -21.9426)
+    end
+
+    assert_equal 2, output.string.scan('Open-Meteo rain request failed').size
+    assert_no_match(/64\.1466|21\.9426/, output.string)
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
   end
 
   test 'the real connection carries open and read timeouts' do

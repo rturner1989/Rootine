@@ -6,10 +6,11 @@
 # Phase 1 surfaces:
 #   - current weather (temperature, weather_code → label)
 #   - 7-day daily forecast (max temp, weather_code, precipitation)
+#   - yesterday's and today's rain by date, for RainCheckJob (never cached)
 #
-# Cached at the controller layer (30 min TTL) — coordinates round to
-# 2 decimals so nearby callers share a cache slot without hitting the
-# upstream API on every request.
+# The forecast is cached at the controller layer (30 min TTL) — coordinates
+# round to 2 decimals so nearby callers share a cache slot without hitting
+# the upstream API on every request.
 #
 # WMO weather codes → human label + scheme + emoji icon mapping.
 # https://open-meteo.com/en/docs#weather_code-table
@@ -57,6 +58,10 @@ class OpenMeteoClient < ApplicationClient
     new.forecast(latitude: latitude, longitude: longitude)
   end
 
+  def self.rain_by_date(latitude:, longitude:)
+    new.rain_by_date(latitude: latitude, longitude: longitude)
+  end
+
   def forecast(latitude:, longitude:)
     response = @conn.get('forecast', forecast_params(latitude, longitude))
     body = response.body
@@ -66,6 +71,28 @@ class OpenMeteoClient < ApplicationClient
     }
   rescue Faraday::Error => e
     Rails.logger.error("Open-Meteo forecast failed: #{e.message}")
+    nil
+  end
+
+  # Yesterday's and today's rain, dated where the coordinates are:
+  # { today:, time_zone:, days: { Date => { rainfall_mm: } } }. Nil when the
+  # request failed or the answer has no dates or no zone. Failures are logged
+  # without their message, which carries the URL and so the coordinates.
+  def rain_by_date(latitude:, longitude:)
+    body = @conn.get('forecast', rain_params(latitude, longitude)).body
+    daily = body['daily'] || {}
+    dates = Array(daily['time']).map(&:to_date)
+    time_zone = ActiveSupport::TimeZone[body['timezone'].to_s]
+    return if dates.empty? || time_zone.nil?
+
+    rainfall = Array(daily['precipitation_sum'])
+    {
+      today: dates.max,
+      time_zone: time_zone,
+      days: dates.each_with_index.to_h { |date, index| [date, { rainfall_mm: rainfall[index] }] }
+    }
+  rescue Faraday::Error => e
+    Rails.logger.error("Open-Meteo rain request failed: #{e.class}")
     nil
   end
 
@@ -81,6 +108,18 @@ class OpenMeteoClient < ApplicationClient
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
       timezone: 'auto',
       forecast_days: 7
+    }
+  end
+
+  # Today has to be the last day asked for: rain_by_date reads it that way.
+  private def rain_params(latitude, longitude)
+    {
+      latitude: latitude,
+      longitude: longitude,
+      daily: 'precipitation_sum',
+      timezone: 'auto',
+      past_days: 1,
+      forecast_days: 1
     }
   end
 

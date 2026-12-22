@@ -31,7 +31,7 @@ How the environment turns into a schedule is in the scheduling doc
 | ---- | ------- |
 | Space | Was "Room" until TICKET-020. Renamed because a patio isn't a room (`20461ed`). |
 | Environment | `light_level` (`low/medium/bright`), `temperature_level` (`cool/average/warm`), `humidity_level` (`dry/average/humid`). Defaults are `medium/average/average`. |
-| Open to rain | Whether rain reaches the plants in an outdoor space (`open_to_rain`, TICKET-111). `RainDay.record` waters only the plants in open outdoor spaces; nothing calls it by itself until the rain job (v3 server foundations doc §8.5). |
+| Open to rain | Whether rain reaches the plants in an outdoor space (`open_to_rain`, TICKET-111). `RainDay.record` waters only the plants in open outdoor spaces; the hourly `RainCheckJob` calls it after a wet day (v3 server foundations doc §8.5). |
 | Active / archived | `archived_at` nil or set. `GET /spaces` returns active spaces unless asked for `scope=archived` or `scope=all`. |
 
 ## 3. What exists

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-119: Yesterday’s rain is recorded by itself, every morning</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-119</div><h1>Yesterday’s rain is recorded by itself, every morning</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>A job runs every hour. Once it is 5am where a person is, it asks the weather provider about their saved location, once that day. If 5 mm or more fell there yesterday, it records the rainy day, which waters their open outdoor plants.</p>
+<p>In one sentence: <strong>TICKET-114 decided what a rainy day does; this decides when there was one.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110–116</span>Health, open to rain, feed fields, client, room fit, preferences</div><div class="plan-step done"><span class="num">114</span>Rainy day + undo</div><div class="plan-step current"><span class="num">119</span>Hourly rain job</div><div class="plan-step "><span class="num">next</span>The hold</div><div class="plan-step "><span class="num">118 +</span>Journal entries, milestones</div></div>
+<p><strong>What came before:</strong> TICKET-111 lets a space be open to rain. TICKET-114 built <code>RainDay.record</code>, its bell note and its undo. Nothing called it.</p>
+<p><strong>What this unlocks:</strong> the hold, next. It reads today from the same answer, in the same visit to each person, and marks their spaces “rain expected”.</p>
+<p><strong>Mental model:</strong> <code>NotificationsSweeperJob</code>, but run hourly and picking whoever’s morning it is, with a date on the user as the “already done today” stamp.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/jobs/rain_check_job.rb</span><div class="role">Walks the people the rain can reach and, for each one due, asks for the weather and hands it to <code>RainDay</code>. One person’s error is logged and the next is still handled.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/clients/open_meteo_client.rb</span><div class="role">A second method, <code>rain_by_date</code>: yesterday’s and today’s rain, dated where the location is, with that location’s time zone. The forecast method and the weather endpoint stay as they are.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb</span><div class="role">Who can be reached (a saved location and a plant in an active, open outdoor space), the 5am rule, and the once-a-day claim.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/rain_day.rb</span><div class="role">The 5 mm rule: given the weather, records the location’s yesterday or does nothing.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">api/db/migrate/…, api/config/schedule.yml</span><div class="role"><code>users.rain_checked_on</code>, nullable, and the hourly schedule entry.</div></div>
+</div>
+<div class="shape">One person, one run
+
+  before 5am their time             skip, a later run will take them
+  already claimed that day          skip
+  otherwise                         claim the day, then ask the provider once
+      request failed                logged; nothing until tomorrow
+      yesterday missing or under 5  nothing recorded
+      yesterday 5 mm or more        RainDay.record, noon at the location</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Only people with both coordinates saved and at least one plant in an active, outdoor, open-to-rain space are asked about. Nobody is ever asked about at the Greenwich fallback.</li>
+<li>A person is handled from <strong>5am in their own time zone</strong>, on the first run that finds them, however late in the day that is.</li>
+<li><strong>One attempt per person per day of theirs</strong>, whatever came of it: rain, no rain, a failed request or an error. Nothing retries.</li>
+<li>Two runs that overlap never handle the same person twice.</li>
+<li>Yesterday, its date and its noon are the <strong>saved location’s</strong>, read from the provider’s answer. A day that is not over there is never recorded.</li>
+<li>5.0 mm counts, 4.99 mm does not. A missing day, a missing amount or an answer with no dates or zone records nothing.</li>
+<li>An error for one person is logged and does not stop the others.</li>
+<li>No log line holds coordinates, an email, a name or any other personal data. The person’s id is allowed.</li>
+<li>People are read in batches, and finding who is due takes no query per person.</li>
+<li>5 mm and 5am are constants on the models that own them.</li>
+<li><strong>Visual changes:</strong> none. The client already draws a rainy day, its note and its undo.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>At 04:59 their time nothing is asked; at 05:00 it is. The same holds at UTC+14, UTC−11 and a zone 45 minutes off the hour. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A run at 21:00 still handles someone no earlier run reached, and a second run does not ask again. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A dry day, a failed request and a raised error each use up the day. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Someone missing one coordinate, or whose only plants are indoors, sheltered or archived, is never asked about. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Two runs that loaded the same person: only one gets to ask. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Someone in Los Angeles with a location in Auckland is handled at 5am in Los Angeles, and the rain is dated by Auckland’s calendar. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>4.99 mm, nothing at all, and a missing yesterday record nothing, even when today is very wet; 5.0 mm records a day. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Noon is right on both sides of the date line and on the days the clocks change. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>On the days the clocks change a person is still handled exactly once, at 5am. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>One person’s error leaves the next person’s rain recorded, and the log holds neither coordinates nor email. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>No test reaches the weather provider. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.5 (step 1 and “Whose day it is”), §8.13, §10.</p>
+<blockquote>The run is timed by the person's time zone, but every date and time comes from the provider's answer, which is dated where the saved location is. (§8.5)</blockquote>
+<p><strong>Corrected here:</strong> the doc had the day written once the attempt was over. It is written just before the request instead, because that is what stops two overlapping runs handling one person. The difference shows only if the worker dies mid-request: that person’s day is then spent.</p>
+<p><strong>The v3 prototype</strong> (link held locally): no change. No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/20261222120000_add_rain_checked_on_to_users.rb <span class="action">create</span></li>
+<li>api/app/jobs/rain_check_job.rb <span class="action">create</span></li>
+<li>api/app/clients/open_meteo_client.rb <span class="action">extend</span></li>
+<li>api/app/models/{user,rain_day}.rb <span class="action">extend</span></li>
+<li>api/config/schedule.yml <span class="action">extend</span></li>
+<li>api/test/{jobs,clients,models}/ <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md, carried-forward.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{weather,plant-care-scheduling,notifications,journal-and-photos,spaces-and-environment}.md <span class="action">sync</span></li>
+<li>README.md (the cron table) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Faraday’s error message quotes the URL</strong>, coordinates included. Log the class, never the message. The existing forecast method does log the message; that is recorded as a known gap in the weather doc, not fixed here.</li>
+<li><strong>Do not work out the location’s “yesterday” from our clock.</strong> If midnight passes there between the request and the sum, today’s unfinished forecast would be recorded as rain.</li>
+<li><strong>The person’s day and the location’s day can differ.</strong> <code>rain_checked_on</code> is the person’s; <code>fell_on</code> is the location’s.</li>
+<li><strong>A day already undone stays undone.</strong> <code>RainDay.record</code> refuses a date it has, dismissed or not.</li>
+<li><strong>Limits, on purpose:</strong> if no run happens for more than a day, only the last full day’s rain is picked up. Travelling back across the date line can lose one day. Requests go one after another, so a provider outage makes a run slow (up to 8 seconds a person); the claim keeps the next run from colliding.</li>
+<li><strong>Tests swap the client</strong> through the job’s <code>client_class</code>, as the weather controller’s do, or pass the client a stubbed connection.</li>
+<li><strong>Migrating the development database shuffles <code>schema.rb</code>.</strong> Keep only this ticket’s lines.</li>
+<li><strong>Not in this ticket:</strong> the hold (the next ticket): the chance of rain, <code>spaces.rain_expected_on</code>, <code>left_to_rain</code>. When it is added, a failure while recording rain must not stop it (§8.5), and the job’s rescue is around the whole person today.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: the full API suite, <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and lint last. Accessibility, React review and <code>/browser-check</code> do not apply: nothing on screen changes. Then commit and run <code>/code-review high</code> on the final diff. The PR waits for its place in the stack.</p></section>
+</div>
+</body>
+</html>

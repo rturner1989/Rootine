@@ -394,12 +394,48 @@ class RainDayTest < ActiveSupport::TestCase
     assert_equal dismissed_at, rain_day.reload.dismissed_at
   end
 
+  test 'a day counts as rain from exactly 5 mm' do
+    assert_nil record_yesterday(4.99)
+    assert_nil record_yesterday(nil)
+    assert_nil record_yesterday(0)
+
+    assert_equal 5, record_yesterday(5.0).rainfall_mm
+  end
+
+  test 'a day missing from the forecast records nothing, however wet today is' do
+    weather = { today: Date.current, time_zone: Time.zone, days: { Date.current => { rainfall_mm: 40.0 } } }
+
+    assert_nil RainDay.record_yesterday(user: @rosa, weather: weather)
+  end
+
+  test 'yesterday\'s noon is the location\'s, either side of the date line and over a clock change' do
+    noons = {
+      ['Pacific/Kiritimati', Date.new(2026, 12, 11)] => Time.utc(2026, 12, 9, 22),
+      ['Pacific/Pago_Pago', Date.new(2026, 12, 9)] => Time.utc(2026, 12, 8, 23),
+      ['Europe/London', Date.new(2026, 3, 30)] => Time.utc(2026, 3, 29, 11),
+      ['Europe/London', Date.new(2026, 10, 26)] => Time.utc(2026, 10, 25, 12)
+    }
+    Plant.where(space: @olive.space).update_all(created_at: Time.utc(2026, 1, 1))
+    travel_to Time.utc(2026, 12, 10, 12)
+
+    noons.each do |(time_zone, today), noon|
+      rain_day = record_yesterday(6.8, today: today, time_zone: ActiveSupport::TimeZone[time_zone])
+
+      assert_equal [today - 1, noon], [rain_day.fell_on, rain_day.occurred_at]
+    end
+  end
+
   private def noon(days_ago)
     days_ago.days.ago.noon
   end
 
   private def record_rain(days_ago: 1)
     RainDay.record(user: @rosa, fell_on: days_ago.days.ago.to_date, rainfall_mm: 6.8, occurred_at: noon(days_ago))
+  end
+
+  private def record_yesterday(rainfall_mm, today: Date.current, time_zone: Time.zone)
+    weather = { today: today, time_zone: time_zone, days: { today - 1 => { rainfall_mm: rainfall_mm }, today => { rainfall_mm: 40.0 } } }
+    RainDay.record_yesterday(user: @rosa, weather: weather)
   end
 
   private def water_by_hand(plant, performed_at)

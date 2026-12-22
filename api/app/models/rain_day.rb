@@ -23,6 +23,9 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class RainDay < ApplicationRecord
+  # Millimetres in a day from which rain counts as a watering.
+  WATERING_RAINFALL_MM = 5
+
   belongs_to :user
   has_many :care_logs, dependent: :destroy
   has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
@@ -32,6 +35,16 @@ class RainDay < ApplicationRecord
   validates :fell_on, presence: true, uniqueness: { scope: :user_id }
   validates :rainfall_mm, numericality: { greater_than: 0 }
   validates :occurred_at, presence: true
+
+  # Yesterday is the saved location's, from the forecast itself: the person may
+  # be in another zone, where that day is not over or is already older.
+  def self.record_yesterday(user:, weather:)
+    yesterday = weather[:today].yesterday
+    rainfall_mm = weather[:days].dig(yesterday, :rainfall_mm)
+    return if rainfall_mm.nil? || rainfall_mm < WATERING_RAINFALL_MM
+
+    record(user: user, fell_on: yesterday, rainfall_mm: rainfall_mm, occurred_at: yesterday.in_time_zone(weather[:time_zone]).noon)
+  end
 
   # Waters every plant the rain could reach. Returns nil, recording nothing,
   # when there was no such plant or the date is already recorded; a dismissed

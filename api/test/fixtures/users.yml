@@ -24,6 +24,7 @@
 #  password_digest           :string           not null
 #  pinned_entry_kinds        :string           default([]), not null, is an Array
 #  plants_count              :integer          default(0), not null
+#  rain_checked_on           :date
 #  timezone                  :string           default("UTC")
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
