@@ -93,6 +93,17 @@ describe('Entries month view', () => {
     expect(await screen.findByText('1 overdue')).toBeInTheDocument()
   })
 
+  it("opens on the profile zone's month when the device is still in the last one", async () => {
+    vi.setSystemTime(new Date(2025, 8, 30, 17))
+    clock.today = '2025-10-01'
+    mockedRequest.mockImplementation((url) =>
+      Promise.resolve(String(url).startsWith('/api/v1/journal/calendar') ? EMPTY_RESPONSE : []),
+    )
+    renderEntries()
+
+    await waitFor(() => expect(calendarFroms()[0]).toBe(gridRange(new Date(2025, 9, 1)).from))
+  })
+
   it('loads the visible month first, then its neighbours', async () => {
     const visibleFrom = gridRange(new Date(2025, 8, 1)).from
     let settleVisibleMonth: (response: JournalCalendarResponse) => void = () => {}

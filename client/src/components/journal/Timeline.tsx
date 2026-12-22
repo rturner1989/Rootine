@@ -14,7 +14,6 @@ import type { JournalFilters } from './filter/config'
 export type TimelineProps = {
   filters: JournalFilters
   hasActiveFilter: boolean
-  today: Date
   fill?: boolean
   onUndoRain: (entry: RainJournalEntry) => void
 }
@@ -25,7 +24,7 @@ export type TimelineProps = {
 // and the empty / error / loading states. `filters` (URL filters with any
 // locked plant already merged) and `hasActiveFilter` come down from the
 // surface, which reads the URL once for every view.
-export default function Timeline({ filters, hasActiveFilter, today, fill = false, onUndoRain }: TimelineProps) {
+export default function Timeline({ filters, hasActiveFilter, fill = false, onUndoRain }: TimelineProps) {
   const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useJournal(filters)
   const entries = data?.pages.flatMap((page) => page.entries) ?? []
   const sentinelRef = useInfiniteScrollSentinel({ hasNextPage, isFetchingNextPage, fetchNextPage })
@@ -90,7 +89,7 @@ export default function Timeline({ filters, hasActiveFilter, today, fill = false
       )
     }
 
-    const groups = groupEntriesByDay(entries, today)
+    const groups = groupEntriesByDay(entries)
     return (
       <>
         {groups.map((group, index) => (

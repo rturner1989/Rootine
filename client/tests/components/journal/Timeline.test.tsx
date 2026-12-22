@@ -42,7 +42,6 @@ function renderTimeline() {
         <Timeline
           filters={{ plantIds: [], kinds: [], dateFrom: null, dateTo: null }}
           hasActiveFilter={false}
-          today={new Date()}
           onUndoRain={vi.fn()}
         />
       </MemoryRouter>

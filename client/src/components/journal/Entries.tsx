@@ -56,7 +56,8 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   }
 
   const [view, setView] = useState('month')
-  const [cursor, setCursor] = useState(() => new Date())
+  const today = parseLocalDate(useToday())
+  const [cursor, setCursor] = useState(today)
   const [selected, setSelected] = useState<DaySelection | null>(null)
   const [rainDayToUndo, setRainDayToUndo] = useState<number | null>(null)
   const anchorRef = useRef<HTMLElement | null>(null)
@@ -84,7 +85,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     listFilters.dateTo != null ||
     (!plantId && listFilters.plantIds.length > 0)
 
-  const today = parseLocalDate(useToday())
   const periodLabel = isWeek
     ? weekLabel(cursor)
     : cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
@@ -146,15 +146,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
 
   function renderBody() {
     if (isList) {
-      return (
-        <Timeline
-          filters={listFilters}
-          hasActiveFilter={hasActiveFilter}
-          today={today}
-          fill={fill}
-          onUndoRain={askToUndoRain}
-        />
-      )
+      return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} onUndoRain={askToUndoRain} />
     }
 
     return (
