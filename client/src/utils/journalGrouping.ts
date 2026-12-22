@@ -1,7 +1,6 @@
 import type { JournalEntry } from '../types/journal'
+import { addDays } from './calendarGrid'
 import { isoDateKey } from './dateKey'
-
-const DAY_MS = 86_400_000
 
 type DayLabels = { relativeLabel: string; dateLabel: string }
 
@@ -30,7 +29,7 @@ const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }
 
 export function groupEntriesByDay(entries: JournalEntry[]): DayGroup[] {
   const todayKey = isoDateKey(new Date())
-  const yesterdayKey = isoDateKey(new Date(Date.now() - DAY_MS))
+  const yesterdayKey = isoDateKey(addDays(new Date(), -1))
   const groups = new Map<string, DayGroup>()
 
   for (const entry of entries) {
