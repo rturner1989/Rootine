@@ -85,6 +85,7 @@ Rails.application.routes.draw do
       namespace :journal do
         resource :calendar, only: [:show], controller: 'calendar'
       end
+      resources :journal_entries, only: [:create, :update, :destroy]
       resources :photos, only: [:index]
     end
   end

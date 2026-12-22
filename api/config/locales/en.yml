@@ -47,6 +47,15 @@ en:
             performed_at:
               in_future: "can't be in the future"
               older_than_lookback: "can't be more than 12 months ago"
+        journal_entry:
+          attributes:
+            height_cm:
+              blank_without_new_leaf: "can't be blank without a new leaf"
+              present: "is only for a measurement"
+            new_leaves:
+              present: "is only for a measurement"
+            image:
+              needs_plant: "can't be added without a plant"
         plant:
           attributes:
             acquired_at:

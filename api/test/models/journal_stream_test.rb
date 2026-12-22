@@ -206,7 +206,7 @@ class JournalStreamTest < ActiveSupport::TestCase
     assert_equal 0, counts[:achievement]
   end
 
-  test 'summary kind_counts has a key per kind, zero for the ones nothing writes yet' do
+  test 'summary kind_counts has a key per kind, zero for the ones with nothing to show' do
     summary = stream.summary
     counts = summary[:kind_counts]
 
@@ -217,8 +217,8 @@ class JournalStreamTest < ActiveSupport::TestCase
     assert_operator counts[:water], :>, 0
   end
 
-  test 'filtering to a kind nothing writes yet finds nothing, not everything' do
-    JournalStream::UNWRITTEN_KINDS.each do |kind|
+  test 'filtering to a kind with nothing to show finds nothing, not everything' do
+    [*JournalEntry::KINDS, *JournalStream::UNWRITTEN_KINDS].each do |kind|
       filtered = stream(kinds: [kind])
 
       assert_empty filtered.entries, kind
@@ -227,7 +227,7 @@ class JournalStreamTest < ActiveSupport::TestCase
     end
   end
 
-  test 'filtering to an unwritten kind and a written one returns the written one' do
+  test 'filtering to an empty kind and one with rows returns the one with rows' do
     assert_equal ['water'], stream(kinds: %w[water note]).entries.pluck(:kind).uniq
   end
 
@@ -316,6 +316,132 @@ class JournalStreamTest < ActiveSupport::TestCase
     stream.entries.each do |entry|
       assert_match(/\A#{Regexp.escape(entry[:kind])}-\d+\z/, entry[:id])
     end
+  end
+
+  test 'every written kind appears as a row, a count, a calendar event and plant activity' do
+    JournalEntry::KINDS.each { |kind| write_entry(kind) }
+
+    written = stream(plant_ids: [@spike.id], kinds: JournalEntry::KINDS)
+    summary = written.summary
+
+    assert_equal JournalEntry::KINDS.sort, written.entries.pluck(:kind).sort
+    assert_equal JournalEntry::KINDS.sort, written.calendar_events.pluck(:kind).sort
+    assert_equal [1], summary[:kind_counts].values_at(*JournalEntry::KINDS.map(&:to_sym)).uniq
+    assert_equal 7, summary[:entry_count]
+    assert_equal 1, summary[:plant_count]
+    assert_equal([[@spike.id, 7]], summary[:top_plants].map { |plant| plant.values_at(:id, :count) })
+  end
+
+  test 'a written row is the entry as the API returns it' do
+    entry = write_entry('measurement', body: 'Taller.', image: fixture_image)
+
+    row = stream(kinds: ['measurement']).entries.sole
+
+    assert_equal entry.reload.as_json, row
+    assert_equal entry.plant_photo.id, row[:photo_id]
+    assert_equal entry.created_at, row[:occurred_at]
+  end
+
+  test 'filtering to one written kind leaves the others out' do
+    write_entry('note')
+    write_entry('problem')
+
+    problems = stream(kinds: ['problem'])
+
+    assert_equal ['problem'], problems.entries.pluck(:kind)
+    assert_equal ['problem'], problems.calendar_events.pluck(:kind)
+    assert_equal 1, problems.summary[:entry_count]
+  end
+
+  test 'a whole-house note shows unfiltered, and is hidden and uncounted when filtered to plants' do
+    @john.journal_entries.create!(kind: 'note', body: 'Heating came on.')
+
+    everything = stream(kinds: ['note'])
+    assert_nil everything.entries.sole[:plant]
+    assert_equal 1, everything.calendar_events.size
+    assert_equal 1, everything.summary[:entry_count]
+    assert_equal 0, everything.summary[:plant_count]
+    assert_empty everything.summary[:top_plants]
+
+    filtered = stream(kinds: ['note'], plant_ids: [@spike.id])
+    assert_empty filtered.entries
+    assert_empty filtered.calendar_events
+    assert_equal 0, filtered.summary[:entry_count]
+  end
+
+  test 'an entry with a photo is one row, one count and one event, and the Photos tab still shows it' do
+    entry = write_entry('problem', image: fixture_image)
+
+    feed = stream(plant_ids: [@spike.id])
+    counts = feed.summary[:kind_counts]
+
+    assert_equal ["entry-#{entry.id}"], feed.entries.pluck(:id)
+    assert_equal ['problem'], feed.calendar_events.pluck(:kind)
+    assert_equal [1, 0], counts.values_at(:problem, :photo)
+    assert_equal 1, feed.summary[:entry_count]
+    assert_equal([1], feed.summary[:top_plants].pluck(:count))
+    assert_empty stream(plant_ids: [@spike.id], kinds: ['photo']).entries
+    assert_equal [entry.plant_photo.id], PhotoFeed.new(@john, plant_ids: [@spike.id]).photos.pluck(:id)
+  end
+
+  test 'the date range applies to written entries' do
+    travel_to(10.days.ago) { write_entry('repotted') }
+    recent = write_entry('repotted')
+
+    feed = stream(kinds: ['repotted'], date_from: 5.days.ago.to_date.iso8601)
+
+    assert_equal ["entry-#{recent.id}"], feed.entries.pluck(:id)
+    assert_equal 1, feed.calendar_events.size
+  end
+
+  test 'paging through a feed with written entries returns each row once' do
+    8.times do |index|
+      travel_to((index + 1).hours.ago) do
+        write_entry(JournalEntry::KINDS[index % 7], image: (fixture_image if index.even?))
+        create_photo(plant: @spike) if index.odd?
+      end
+    end
+    ids = []
+    cursor = nil
+    loop do
+      page = stream(limit: 3, before: cursor)
+      ids.concat(page.entries.pluck(:id))
+      cursor = page.next_cursor
+      break if cursor.nil?
+    end
+
+    assert_equal ids.uniq, ids
+    assert_equal stream(limit: 100).entries.pluck(:id), ids
+    assert_equal 8, ids.grep(/\Aentry-/).size
+  end
+
+  test 'more written entries cost no more queries' do
+    write_entry('problem', image: fixture_image)
+    few = count_queries { stream.entries }
+    travel_to(1.hour.ago) do
+      [@sir, @spike, plants(:wilty)].each { |plant| write_entry('problem', plant: plant, image: fixture_image) }
+    end
+
+    many = count_queries { stream.entries }
+
+    assert_equal 4, stream(kinds: ['problem']).entries.size
+    assert_equal few, many
+  end
+
+  private def write_entry(kind, plant: @spike, **)
+    required = { 'note' => { body: 'Heating came on.' }, 'measurement' => { height_cm: 42.5 } }.fetch(kind, {})
+    @john.journal_entries.create!(kind: kind, plant: plant, **required, **)
+  end
+
+  private def fixture_image
+    fixture_file_upload('test_plant.jpg', 'image/jpeg')
+  end
+
+  private def count_queries(&)
+    count = 0
+    counter = ->(event) { count += 1 unless event.payload[:name] == 'SCHEMA' }
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { ActiveRecord::Base.uncached(&) }
+    count
   end
 
   private def stream(user: @john, **)

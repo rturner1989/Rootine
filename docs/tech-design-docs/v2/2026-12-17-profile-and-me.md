@@ -101,7 +101,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** `as_json(stats: true)` adds `stats`. Profile, avatar, login, register and onboarding completion pass it. Counts and streaks read counter columns; vitality (Today doc §5.4) walks the plants.
 - **Why:**
-  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:326`; commit 7353cb0).
+  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:328`; commit 7353cb0).
   - The auth payloads gained stats so Me isn't blank after login (commit 8508c9a; auth doc §4.4).
 
 ### 5.3 The avatar is its own resource
@@ -113,12 +113,12 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** JPEG, PNG, WebP or HEIC, up to 5MB, checked by `AttachedImageValidator`. `avatar_url` is a Rails proxy path.
 - **Why:**
-  - 5MB, smaller than a photo's 10MB: an avatar only renders at 120px (`user.rb:90`).
-  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:317`).
+  - 5MB, smaller than a photo's 10MB: an avatar only renders at 120px (`user.rb:92`).
+  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:319`).
 
 ### 5.5 Deleting the account re-authenticates
 
-- **What:** `DELETE /profile` requires `current_password` in the body. It destroys the user and everything owned through spaces, plants, tokens, notifications and achievements.
+- **What:** `DELETE /profile` requires `current_password` in the body. It destroys the user and everything owned through spaces, plants, journal entries (notes about the whole house included), tokens, notifications and achievements.
 - **Why:**
   - It's the one irreversible action, so a leaked access token alone mustn't be enough (`profiles_controller.rb:18`; commit 7353cb0).
   - In the body, not the query string, so it stays out of logs and history (commit 3368211).
@@ -136,7 +136,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 All authenticated, scoped to `current_user`. Each success returns the profile below, except password (auth doc §7.2) and delete.
 
 - **`GET /api/v1/profile`**
-- **`PATCH /api/v1/profile`:** `user: { name, email, timezone, onboarding_intent, onboarding_step_reached, latitude, longitude, location_label, notify_care_reminders, notify_achievements, home_view, pinned_entry_kinds }`, any subset. 422 `{ errors: { field: [...] } }`. `home_view` is `house` or `simple`; `pinned_entry_kinds` is a list of `repotted`, `cutting`, `pruned` and `treated`, cleared by an empty one. No screen reads or sets either yet (v3 server foundations §8.12, §9.7).
+- **`PATCH /api/v1/profile`:** `user: { name, email, timezone, onboarding_intent, onboarding_step_reached, latitude, longitude, location_label, notify_care_reminders, notify_achievements, home_view, pinned_entry_kinds }`, any subset. 422 `{ errors: { field: [...] } }`. `home_view` is `house` or `simple`; `pinned_entry_kinds` is a list of `repotted`, `cutting`, `pruned` and `treated` (`JournalEntry::OPTIONAL_KINDS`), cleared by an empty one. No screen reads or sets either yet (v3 server foundations §8.12, §9.7).
 - **`DELETE /api/v1/profile`:** body `{ current_password }`. 204, or 422 `{ errors: { current_password: ['is incorrect'] } }`.
 - **`PATCH /api/v1/profile/avatar`:** multipart `avatar`. 422 `{ errors: { avatar: [...] } }`.
 - **`DELETE /api/v1/profile/avatar`:** purges; returns the profile.
