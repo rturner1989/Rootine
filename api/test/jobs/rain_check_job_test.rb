@@ -289,7 +289,7 @@ class RainCheckJobTest < ActiveJob::TestCase
 
       travel_to Time.zone.local(2026, 12, 11, 5)
       answer_with { weather(rainfall_mm: 0.0) }
-      RainCheckJob.perform_now
+      assert_enqueued_jobs(1, only: Noticed::EventJob) { RainCheckJob.perform_now }
       assert_equal ['CareDue::WaterNotifier'], reminders(@olive)
       assert_equal 1, @olive.noticed_events.where(type: 'CareDue::WaterNotifier').sole.params[:days_overdue]
       assert_empty reminders(plants(:basil))
@@ -298,16 +298,39 @@ class RainCheckJobTest < ActiveJob::TestCase
 
   test 'a hold that ends without a forecast still sends the reminder, unless they are muted' do
     @olive.update_columns(last_watered_at: 7.days.ago)
-    [[true, ['CareDue::WaterNotifier']], [false, []]].each do |wants_reminders, expected|
+    outcomes = [[true, -> {}, 1], [true, -> { raise 'broken' }, 1], [false, -> {}, 0]]
+    outcomes.each do |wants_reminders, answer, expected|
       Noticed::Event.destroy_all
       @olive.space.update_columns(rain_expected_on: Date.yesterday)
       @rosa.update_columns(notify_care_reminders: wants_reminders, rain_checked_on: nil)
-      answer_with { nil }
+      answer_with { answer.call }
 
-      RainCheckJob.perform_now
+      capture_log { RainCheckJob.perform_now }
 
-      assert_equal expected, reminders(@olive)
+      assert_equal expected, reminders(@olive).size
     end
+  end
+
+  test 'a plant that was never held keeps its reminder as it was, read' do
+    @olive.update_columns(last_watered_at: 12.days.ago)
+    NotificationsSweeperJob.perform_now
+    @rosa.notifications.update_all(read_at: Time.current)
+    @olive.space.update_columns(rain_expected_on: Date.yesterday)
+    answer_with { weather(rainfall_mm: 0.0) }
+
+    reminder = @olive.noticed_events.find_by!(type: 'CareDue::WaterNotifier')
+    assert_no_changes(-> { reminder.notifications.pluck(:read_at, :created_at) }) { RainCheckJob.perform_now }
+    assert_equal ['CareDue::WaterNotifier'], reminders(@olive)
+  end
+
+  test 'a mark from before yesterday sends nothing' do
+    @olive.update_columns(last_watered_at: 7.days.ago)
+    @olive.space.update_columns(rain_expected_on: 2.days.ago.to_date)
+    answer_with { nil }
+
+    RainCheckJob.perform_now
+
+    assert_empty reminders(@olive)
   end
 
   test 'rain that came on the held day leaves nothing to remind about' do

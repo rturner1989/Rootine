@@ -27,8 +27,8 @@ class RainCheckJob < ApplicationJob
   private def check(user)
     return unless user.claim_rain_check
 
-    held_spaces = user.spaces.where.not(rain_expected_on: nil).ids
-    weather = self.class.client_class.rain_by_date(**user.weather_location.slice(:latitude, :longitude))
+    held_spaces = user.spaces_held_until_today.ids
+    weather = log_failure(user) { self.class.client_class.rain_by_date(**user.weather_location.slice(:latitude, :longitude)) }
     if weather
       log_failure(user) { RainDay.record_yesterday(user: user, weather: weather) }
       log_failure(user) { user.expect_rain(weather) }
@@ -36,11 +36,12 @@ class RainCheckJob < ApplicationJob
     log_failure(user) { user.resume_water_reminders(held_spaces) }
   end
 
-  # Logs the error's class only: its message can quote the request, and with it
-  # the person's coordinates.
+  # Nil when the step failed. Logs the error's class only: its message can quote
+  # the request, and with it the person's coordinates.
   private def log_failure(user)
     yield
   rescue StandardError => e
     Rails.logger.error("Rain check failed for user #{user.id}: #{e.class}")
+    nil
   end
 end

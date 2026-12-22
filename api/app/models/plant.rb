@@ -161,7 +161,7 @@ class Plant < ApplicationRecord
     return :struggling if water_status == :overdue
     return :thirsty if water_status == :due_today
     return :recovering if recovering?
-    return :watchful if water_due_soon_for_schedule? || feed_status.in?(DUE_STATUSES)
+    return :watchful if water_due_soon_for_schedule? || needs_feed?
 
     :thriving
   end

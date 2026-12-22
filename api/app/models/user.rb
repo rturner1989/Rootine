@@ -300,13 +300,23 @@ class User < ApplicationRecord
     clear_held_water_reminders if rain_likely
   end
 
+  # Today's date too: where the location is a day ahead, that is the mark that
+  # has been in force since midnight.
+  def spaces_held_until_today
+    today = Time.current.in_time_zone(time_zone).to_date
+    spaces.where(rain_expected_on: today.yesterday..today)
+  end
+
   # Sent as a hold ends, because the daily sweep can be most of a day away: in
-  # the Americas it runs at night, while the hold is still in force.
+  # the Americas it runs at night, while the hold is still in force. A plant that
+  # kept its reminder was never held, and only the sweep refreshes those.
   def resume_water_reminders(space_ids)
     return unless notify_care_reminders?
 
     Time.use_zone(time_zone) do
-      plants.includes(:space).where(space_id: space_ids).select(&:needs_water?).each do |plant|
+      due = plants.includes(:space).where(space_id: space_ids).select(&:needs_water?)
+      reminded = Noticed::Event.where(type: 'CareDue::WaterNotifier', record: due).pluck(:record_id)
+      due.reject { |plant| plant.id.in?(reminded) }.each do |plant|
         CareDue::WaterNotifier.remind(self, plant, days_until: plant.days_until_water)
       end
     end
