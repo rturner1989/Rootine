@@ -31,6 +31,7 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
     @user.reload
     assert_equal 'Updated Name', @user.name
     assert_equal 'America/New_York', @user.timezone
+    assert response.parsed_body.key?('stats'), 'profile update payload must include stats'
   end
 
   test 'update with invalid email returns error' do

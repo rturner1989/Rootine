@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import Hero from '../../../src/components/me/Hero'
 import type { useToast } from '../../../src/context/ToastContext'
 import type { useAuth } from '../../../src/hooks/useAuth'
-import type { User } from '../../../src/types/user'
+import { userFixture } from '../../helpers/user'
 
 const logout = vi.fn().mockResolvedValue(true)
 const success = vi.fn()
@@ -21,30 +21,7 @@ vi.mock(
   }),
 )
 
-function userFixture(overrides: Partial<User> = {}): User {
-  return {
-    id: 1,
-    email: 'gardener@rootine.app',
-    name: 'Rob',
-    timezone: 'UTC',
-    onboarded: true,
-    onboarding_intent: null,
-    onboarding_step_reached: 7,
-    avatar_url: null,
-    latitude: null,
-    longitude: null,
-    location_label: 'Greenwich (default)',
-    location_is_default: true,
-    notify_care_reminders: true,
-    notify_achievements: true,
-    joined_on: '2026-03-12',
-    home_view: 'house',
-    pinned_entry_kinds: [],
-    ...overrides,
-  }
-}
-
-const PROFILE = userFixture()
+const PROFILE = userFixture({ email: 'gardener@rootine.app', joined_on: '2026-03-12' })
 
 describe('Hero', () => {
   it('renders the name as the page heading', () => {
@@ -78,7 +55,7 @@ describe('Hero', () => {
 
   it('omits the joined date when it is absent rather than rendering a dangling separator', () => {
     // formatLongDate treats '' the same as a missing value (`if (!iso) return null`).
-    render(<Hero profile={userFixture({ joined_on: '' })} onEdit={() => {}} />)
+    render(<Hero profile={{ ...PROFILE, joined_on: '' }} onEdit={() => {}} />)
     expect(screen.getByText('gardener@rootine.app')).toBeInTheDocument()
   })
 

@@ -14,6 +14,7 @@ class Api::V1::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert json['user']['id'].present?
     assert_equal 'new@example.com', json['user']['email']
     assert_nil json['user']['password_digest']
+    assert json['user'].key?('stats'), 'registration payload must include stats'
   end
 
   test 'register returns the default view preferences' do

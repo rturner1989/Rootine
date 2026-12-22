@@ -23,6 +23,7 @@ class Api::V1::Profile::AvatarsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert @user.reload.avatar.attached?
     assert_match %r{/rails/active_storage/}, response.parsed_body['avatar_url']
+    assert response.parsed_body.key?('stats'), 'avatar payload must include stats'
   end
 
   test 'update replaces an existing avatar rather than stacking one' do

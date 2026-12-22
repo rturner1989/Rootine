@@ -1,30 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import NotificationsCard from '../../../src/components/me/NotificationsCard'
-import type { User } from '../../../src/types/user'
-
-function userFixture(overrides: Partial<User> = {}): User {
-  return {
-    id: 1,
-    email: 'rob@test.com',
-    name: 'Rob',
-    timezone: 'UTC',
-    onboarded: true,
-    onboarding_intent: null,
-    onboarding_step_reached: 7,
-    avatar_url: null,
-    latitude: null,
-    longitude: null,
-    location_label: 'Greenwich (default)',
-    location_is_default: true,
-    notify_care_reminders: true,
-    notify_achievements: true,
-    joined_on: '2026-01-01',
-    home_view: 'house',
-    pinned_entry_kinds: [],
-    ...overrides,
-  }
-}
+import { userFixture } from '../../helpers/user'
 
 const PROFILE = userFixture({ notify_care_reminders: true, notify_achievements: false })
 

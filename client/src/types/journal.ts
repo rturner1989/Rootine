@@ -36,23 +36,32 @@ const journalPlantSchema = z.object({
 const careJournalEntryBaseSchema = z.object({
   id: z.string(),
   occurred_at: z.string(),
-  plant: journalPlantSchema.nullable(),
+  plant: journalPlantSchema,
   notes: z.string().nullable(),
   narration: z.string().nullable(),
 })
 
-// plant is null for a note about the whole house.
-const writtenJournalEntrySchema = z.object({
-  kind: z.enum(['note', 'measurement', 'problem', 'repotted', 'cutting', 'pruned', 'treated']),
+const writtenJournalEntryBaseSchema = z.object({
   id: z.string(),
   entry_id: z.number(),
   occurred_at: z.string(),
-  plant: journalPlantSchema.nullable(),
   body: z.string().nullable(),
   height_cm: z.number().nullable(),
   new_leaves: z.number().nullable(),
   image_url: z.string().nullable(),
   photo_id: z.number().nullable(),
+})
+
+// plant is null for a note about the whole house. JournalEntry requires one
+// for every other written kind.
+const noteJournalEntrySchema = writtenJournalEntryBaseSchema.extend({
+  kind: z.literal('note'),
+  plant: journalPlantSchema.nullable(),
+})
+
+const plantJournalEntrySchema = writtenJournalEntryBaseSchema.extend({
+  kind: z.enum(['measurement', 'problem', 'repotted', 'cutting', 'pruned', 'treated']),
+  plant: journalPlantSchema,
 })
 
 // One row per rainy day, so its plants are a list and plant is always null.
@@ -78,7 +87,7 @@ export const journalEntrySchema = z.discriminatedUnion('kind', [
     kind: z.literal('photo'),
     id: z.string(),
     occurred_at: z.string(),
-    plant: journalPlantSchema.nullable(),
+    plant: journalPlantSchema,
     caption: z.string().nullable(),
     image_url: z.string().nullable(),
   }),
@@ -86,7 +95,7 @@ export const journalEntrySchema = z.discriminatedUnion('kind', [
     kind: z.literal('acquisition'),
     id: z.string(),
     occurred_at: z.string(),
-    plant: journalPlantSchema.nullable(),
+    plant: journalPlantSchema,
   }),
   z.object({
     kind: z.literal('achievement'),
@@ -96,7 +105,8 @@ export const journalEntrySchema = z.discriminatedUnion('kind', [
     emoji: z.string(),
     plant: journalPlantSchema.nullable(),
   }),
-  writtenJournalEntrySchema,
+  noteJournalEntrySchema,
+  plantJournalEntrySchema,
   rainJournalEntrySchema,
 ])
 

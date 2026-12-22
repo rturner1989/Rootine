@@ -23,29 +23,29 @@ const KIND_SCHEME: Record<JournalKind, string> = {
 function primaryLineFor(entry: JournalEntry): string {
   switch (entry.kind) {
     case 'water':
-      return `Watered ${entry.plant?.nickname ?? 'a plant'}`
+      return `Watered ${entry.plant.nickname}`
     case 'feed':
-      return `Fed ${entry.plant?.nickname ?? 'a plant'}`
+      return `Fed ${entry.plant.nickname}`
     case 'photo':
-      return `Added a photo of ${entry.plant?.nickname ?? 'a plant'}`
+      return `Added a photo of ${entry.plant.nickname}`
     case 'achievement':
-      return entry.label ?? 'Achievement unlocked'
+      return entry.label
     case 'acquisition':
-      return `Added ${entry.plant?.nickname ?? 'a plant'} to your collection`
+      return `Added ${entry.plant.nickname} to your collection`
     case 'note':
       return entry.plant ? `Wrote about ${entry.plant.nickname}` : 'Wrote an entry'
     case 'measurement':
-      return `Measured ${entry.plant?.nickname ?? 'a plant'}`
+      return `Measured ${entry.plant.nickname}`
     case 'problem':
-      return `Something looks wrong with ${entry.plant?.nickname ?? 'a plant'}`
+      return `Something looks wrong with ${entry.plant.nickname}`
     case 'repotted':
-      return `Repotted ${entry.plant?.nickname ?? 'a plant'}`
+      return `Repotted ${entry.plant.nickname}`
     case 'cutting':
-      return `Took a cutting from ${entry.plant?.nickname ?? 'a plant'}`
+      return `Took a cutting from ${entry.plant.nickname}`
     case 'pruned':
-      return `Pruned ${entry.plant?.nickname ?? 'a plant'}`
+      return `Pruned ${entry.plant.nickname}`
     case 'treated':
-      return `Treated ${entry.plant?.nickname ?? 'a plant'}`
+      return `Treated ${entry.plant.nickname}`
     case 'rain': {
       const [onlyPlant] = entry.plants
       return entry.plants.length === 1 && onlyPlant
@@ -130,7 +130,7 @@ function renderLeft(entry: JournalEntry) {
     return <img src={entry.image_url} alt="" className="w-10 h-10 rounded-md object-cover border border-paper-edge" />
   }
 
-  if (entry.kind === 'acquisition' && entry.plant?.species) {
+  if (entry.kind === 'acquisition' && entry.plant.species) {
     // journalPlantSchema's species projection never carries image_url —
     // no prop to pass, so this always falls back to the emoji tile,
     // matching the pre-TS runtime behaviour exactly.

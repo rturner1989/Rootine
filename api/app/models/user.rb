@@ -376,9 +376,9 @@ class User < ApplicationRecord
     Rails.application.routes.url_helpers.rails_storage_proxy_url(avatar, only_path: true)
   end
 
-  # `stats:` is opt-in because #stats walks the user's plants. Callers
-  # that only need the record (onboarding completion, auth payloads)
-  # shouldn't pay for a scan they never read.
+  # `stats:` is opt-in because #stats walks the user's plants. Every endpoint
+  # that renders a user passes it: the client keeps one profile cache, fills it
+  # from any of those responses, and rejects one without stats.
   def as_json(options = {})
     location = weather_location
     payload = {

@@ -12,6 +12,7 @@ import { useProfile } from '../../src/hooks/useProfile'
 import type { AuthResponse } from '../../src/types/auth'
 import { authResponseSchema } from '../../src/types/auth'
 import { type User, userSchema } from '../../src/types/user'
+import { statsFixture } from '../helpers/user'
 
 // The token lives in a real variable so getAccessToken reflects login and
 // logout: AuthContext only writes a profile into the cache while signed in.
@@ -54,12 +55,12 @@ function wrapper({ children }: { children: ReactNode }) {
 const SESSION_HINT_KEY = 'plantcare:session-hint'
 
 // Every userSchema field beyond id/email/name, matching a fresh,
-// never-onboarded account's defaults — User#as_json's field list
+// never-onboarded account's defaults: User#as_json's field list
 // (api/app/models/user.rb) and db/schema.rb's column defaults
 // (notify_* true, onboarding_step_reached 0, timezone "UTC", home_view
-// "house", pinned_entry_kinds empty, the rest nullable with no default). userSchema has no optional fields besides
-// `stats`, so a fixture missing any of these fails `.parse()` the same
-// way a real response missing them would.
+// "house", pinned_entry_kinds empty, the rest nullable with no default).
+// userSchema has no optional fields, so a fixture missing any of these fails
+// `.parse()` the same way a real response missing them would.
 const BASE_USER_FIELDS = {
   timezone: 'UTC',
   onboarded: false,
@@ -75,6 +76,7 @@ const BASE_USER_FIELDS = {
   joined_on: '2026-01-15',
   home_view: 'house',
   pinned_entry_kinds: [],
+  stats: statsFixture(),
 } satisfies Partial<User>
 
 // Pinned so the suite doesn't depend on the machine's zone: a mismatch with

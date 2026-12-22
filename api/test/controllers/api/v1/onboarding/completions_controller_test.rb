@@ -17,6 +17,7 @@ class Api::V1::Onboarding::CompletionsControllerTest < ActionDispatch::Integrati
     assert_response :created
     json = response.parsed_body
     assert_equal true, json['onboarded']
+    assert json.key?('stats'), 'onboarding payload must include stats'
     assert_not_nil @user.reload.onboarding_completed_at
   end
 

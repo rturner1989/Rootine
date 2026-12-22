@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { JournalEntry } from '../../src/types/journal'
 import { groupEntriesByDay } from '../../src/utils/journalGrouping'
+import { waterEntry } from '../helpers/journal'
 
 function isoAt(daysAgo: number, hours = 12, minutes = 0): string {
   const date = new Date()
   date.setDate(date.getDate() - daysAgo)
   date.setHours(hours, minutes, 0, 0)
   return date.toISOString()
-}
-
-// groupEntriesByDay only reads id/occurred_at off each entry — the 'water'
-// kind (and the plant/notes fields it drags along) is irrelevant to what
-// these tests exercise, so a minimal fixture stands in for every entry kind.
-function waterEntry(id: string, occurredAt: string): JournalEntry {
-  return { kind: 'water', id, occurred_at: occurredAt, plant: null, notes: null, narration: null }
 }
 
 describe('groupEntriesByDay', () => {
@@ -58,14 +52,7 @@ describe('groupEntriesByDay', () => {
     // the schema-derived type requires a string, hence the unknown-mediated cast.
     const groups = groupEntriesByDay([
       waterEntry('valid', isoAt(0, 10)),
-      {
-        kind: 'water',
-        id: 'missing',
-        occurred_at: null,
-        plant: null,
-        notes: null,
-        narration: null,
-      } as unknown as JournalEntry,
+      { ...waterEntry('missing'), occurred_at: null } as unknown as JournalEntry,
     ])
 
     expect(groups).toHaveLength(1)

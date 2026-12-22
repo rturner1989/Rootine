@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Entry from '../../../src/components/journal/Entry'
 import type { JournalEntry } from '../../../src/types/journal'
-import { ONE_OF_EACH_NEW_KIND, rainEntry, writtenEntry } from '../../helpers/journal'
+import { noteEntry, ONE_OF_EACH_NEW_KIND, plantEntry, rainEntry } from '../../helpers/journal'
 
 const UNDO = /^It didn't rain here/
 
@@ -17,13 +17,13 @@ function renderEntry(entry: JournalEntry, onUndoRain = vi.fn()) {
 
 describe('Entry', () => {
   it.each([
-    [writtenEntry('note', { body: 'New leaf.' }), 'Wrote about Monty', 'New leaf.', '📝'],
-    [writtenEntry('note', { plant: null, body: 'Heating on.' }), 'Wrote an entry', 'Heating on.', '📝'],
-    [writtenEntry('problem', { body: 'Brown tips.' }), 'Something looks wrong with Monty', 'Brown tips.', '🩺'],
-    [writtenEntry('repotted', { body: 'Fresh soil.' }), 'Repotted Monty', 'Fresh soil.', '📝'],
-    [writtenEntry('cutting', { body: 'In water.' }), 'Took a cutting from Monty', 'In water.', '📝'],
-    [writtenEntry('pruned', { body: 'Two stems.' }), 'Pruned Monty', 'Two stems.', '📝'],
-    [writtenEntry('treated', { body: 'Neem oil.' }), 'Treated Monty', 'Neem oil.', '📝'],
+    [noteEntry({ body: 'New leaf.' }), 'Wrote about Monty', 'New leaf.', '📝'],
+    [noteEntry({ plant: null, body: 'Heating on.' }), 'Wrote an entry', 'Heating on.', '📝'],
+    [plantEntry('problem', { body: 'Brown tips.' }), 'Something looks wrong with Monty', 'Brown tips.', '🩺'],
+    [plantEntry('repotted', { body: 'Fresh soil.' }), 'Repotted Monty', 'Fresh soil.', '📝'],
+    [plantEntry('cutting', { body: 'In water.' }), 'Took a cutting from Monty', 'In water.', '📝'],
+    [plantEntry('pruned', { body: 'Two stems.' }), 'Pruned Monty', 'Two stems.', '📝'],
+    [plantEntry('treated', { body: 'Neem oil.' }), 'Treated Monty', 'Neem oil.', '📝'],
     [rainEntry(['Olive']), 'Rain watered Olive', '6.8 mm', '🌧️'],
     [rainEntry(['Olive', 'Basil', 'Bay']), 'Rain watered 3 plants', 'Olive, Basil, Bay · 6.8 mm', '🌧️'],
   ])('draws %o in its own words', (entry, primaryLine, secondaryLine, icon) => {
@@ -40,7 +40,7 @@ describe('Entry', () => {
     [{ height_cm: 42.5, new_leaves: 0 }, '42.5 cm'],
     [{ height_cm: 42.5, new_leaves: 2, body: 'Moved it.' }, '42.5 cm · 2 new leaves · Moved it.'],
   ])('reads a measurement of %o without gaps', (parts, secondaryLine) => {
-    renderEntry(writtenEntry('measurement', parts))
+    renderEntry(plantEntry('measurement', parts))
 
     expect(screen.getByText('Measured Monty')).toBeInTheDocument()
     expect(screen.getByText(secondaryLine)).toBeInTheDocument()
