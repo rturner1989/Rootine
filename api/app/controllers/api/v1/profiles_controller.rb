@@ -3,7 +3,9 @@
 module Api
   module V1
     class ProfilesController < BaseController
-      before_action :require_current_password, only: :destroy
+      # One declaration for both: a second one would replace this, and deleting
+      # the account would stop asking.
+      before_action :require_current_password, only: [:update, :destroy], if: :password_needed?
 
       def show
         render json: current_user.as_json(stats: true)
@@ -22,6 +24,18 @@ module Api
       def destroy
         current_user.destroy!
         head :no_content
+      end
+
+      # The email decides who can reset the password, so changing it needs the
+      # same proof as changing the password.
+      private def password_needed?
+        action_name == 'destroy' || email_changing?
+      end
+
+      private def email_changing?
+        return false unless profile_params.key?(:email)
+
+        User.normalize_value_for(:email, profile_params[:email]) != current_user.email
       end
 
       private def profile_params

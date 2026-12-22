@@ -131,6 +131,7 @@ class User < ApplicationRecord
 
   enum :home_view, HOME_VIEW_LABELS.keys.index_with(&:to_s), prefix: true, validate: true
 
+  normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :pinned_entry_kinds, with: ->(kinds) { kinds.uniq }
 
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -143,17 +144,9 @@ class User < ApplicationRecord
   validates :avatar, attached_image: { max_bytes: AVATAR_MAX_BYTES }
   validate :timezone_must_exist, if: :will_save_change_to_timezone?
 
-  before_save :downcase_email
   # Prepended so it runs before `notifications` is destroyed, while the
   # event ids can still be found through them.
   before_destroy :destroy_notification_events, prepend: true
-
-  # Mirror of the downcase_email callback's normalization so lookups hit
-  # rows that were saved through the normal path. Callers pass whatever
-  # the user typed; we handle the stripping/case-folding.
-  def self.find_by_normalized_email(email)
-    find_by(email: email.to_s.downcase.strip)
-  end
 
   def onboarded?
     onboarding_completed_at.present?
@@ -368,10 +361,6 @@ class User < ApplicationRecord
   # and destroying it deletes its notifications.
   private def destroy_notification_events
     Noticed::Event.where(id: notifications.select(:event_id)).destroy_all
-  end
-
-  private def downcase_email
-    self.email = email.downcase.strip
   end
 
   # Password must contain at least one letter and at least one digit.

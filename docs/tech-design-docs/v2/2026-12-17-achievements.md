@@ -112,7 +112,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
   - Care logging should return in milliseconds (`check_achievements_job.rb:3`).
   - The cached aggregates avoid table scans.
   - One dispatcher: the job used to walk the catalogue itself and was the only path that skipped earned kinds, so login and the sweep re-ran condition queries and a change to one loop could miss the other (#171).
-  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:238`).
+  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:231`).
 
 ### 5.7 Login and daily-sweep events are checked inline
 

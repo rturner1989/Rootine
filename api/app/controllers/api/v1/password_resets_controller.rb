@@ -11,7 +11,9 @@ module Api
       # Leaking user-existence here would make this endpoint an oracle for
       # enumerating registered accounts.
       def create
-        user = User.find_by_normalized_email(params.dig(:password_reset, :email))
+        # to_s because a list of emails would match any one of them, under a
+        # throttle key of its own.
+        user = User.find_by(email: params.dig(:password_reset, :email).to_s)
 
         if user
           raw_token, _record = PasswordResetToken.generate(user)
