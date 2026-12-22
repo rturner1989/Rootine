@@ -212,13 +212,13 @@ class JournalStreamTest < ActiveSupport::TestCase
 
     assert_equal JournalStream::KINDS, counts.keys.map(&:to_s)
     assert_equal 13, counts.size
-    assert_equal [0], counts.values_at(:note, :measurement, :problem, :repotted, :cutting, :pruned, :treated, :rain).uniq
+    assert_equal [0], counts.values_at(:note, :measurement, :problem, :repotted, :cutting, :pruned, :treated).uniq
     assert_equal summary[:entry_count], counts.values.sum
     assert_operator counts[:water], :>, 0
   end
 
   test 'filtering to a kind with nothing to show finds nothing, not everything' do
-    [*JournalEntry::KINDS, *JournalStream::UNWRITTEN_KINDS].each do |kind|
+    [*JournalEntry::KINDS, JournalStream::RAIN].each do |kind|
       filtered = stream(kinds: [kind])
 
       assert_empty filtered.entries, kind
@@ -306,6 +306,82 @@ class JournalStreamTest < ActiveSupport::TestCase
 
     assert_equal 1, events.size
     assert_operator events.first[:occurred_at], :>=, 7.days.ago.beginning_of_day
+  end
+
+  test 'a rainy day is one row that lists its plants' do
+    rain_day = record_rain
+
+    entry = rosas_stream.entries.sole
+
+    assert_equal(
+      { id: "rain-#{rain_day.id}", rain_day_id: rain_day.id, kind: 'rain', occurred_at: 1.day.ago, plant: nil, rainfall_mm: 6.8 },
+      entry.except(:plants)
+    )
+    assert_equal rosas_plants.map(&:id), entry[:plants].pluck(:id)
+    assert_equal(
+      { id: plants(:olive).id, nickname: 'Olive',
+        species: { id: species(:snake_plant).id, common_name: 'Snake Plant', personality: 'chill' } },
+      entry[:plants].find { |plant| plant[:id] == plants(:olive).id }
+    )
+  end
+
+  test 'rain counts as one rainy day, and never as watering or plant activity' do
+    record_rain
+    plants(:olive).care_logs.create!(care_type: 'watering', performed_at: 2.days.ago)
+
+    summary = rosas_stream.summary
+
+    assert_equal [2, 1, 1], [summary[:entry_count], *summary[:kind_counts].values_at(:water, :rain)]
+    assert_equal 1, summary[:plant_count]
+    assert_equal([[plants(:olive).id, 1]], summary[:top_plants].map { |plant| plant.values_at(:id, :count) })
+    assert_equal([{ occurred_at: 2.days.ago, kind: 'water' }, { occurred_at: 1.day.ago, kind: 'rain' }], rosas_stream.calendar_events)
+  end
+
+  test 'filtered to plants, a rainy day lists only those, and goes when it watered none of them' do
+    record_rain
+    dry_plant = spaces(:rosas_patio).plants.create!(nickname: 'New', species: species(:snake_plant))
+
+    filtered = rosas_stream(plant_ids: [plants(:olive).id, dry_plant.id])
+    assert_equal [plants(:olive).id], filtered.entries.sole[:plants].pluck(:id)
+    assert_equal 1, filtered.summary[:kind_counts][:rain]
+
+    assert_nothing_listed rosas_stream(plant_ids: [dry_plant.id])
+  end
+
+  test 'filtering to waterings leaves rain out, and filtering to rain leaves waterings out' do
+    record_rain
+    plants(:olive).care_logs.create!(care_type: 'watering', performed_at: 2.days.ago)
+
+    { 'water' => 2.days.ago, 'rain' => 1.day.ago }.each do |kind, occurred_at|
+      filtered = rosas_stream(kinds: [kind])
+      assert_equal([[kind, occurred_at]], filtered.entries.map { |entry| entry.values_at(:kind, :occurred_at) })
+      assert_equal [{ occurred_at: occurred_at, kind: kind }], filtered.calendar_events
+      assert_equal 1, filtered.summary[:entry_count]
+    end
+  end
+
+  test 'a rainy day drops a deleted plant, and goes with its last one' do
+    record_rain
+
+    plants(:olive).destroy!
+    assert_equal [plants(:basil).id], rosas_stream.entries.sole[:plants].pluck(:id)
+
+    plants(:basil).destroy!
+    assert_nothing_listed rosas_stream
+  end
+
+  test 'an undone rainy day is not listed' do
+    record_rain.dismiss!
+
+    assert_nothing_listed rosas_stream
+  end
+
+  test 'a rainy day follows the cursor and the date range' do
+    record_rain
+
+    assert_empty rosas_stream(before: 1.day.ago.iso8601(3)).entries
+    assert_equal 1, rosas_stream(before: Time.current.iso8601(3)).entries.size
+    assert_nothing_listed rosas_stream(date_from: Date.current.iso8601)
   end
 
   test 'entry ids are prefixed with the kind' do
@@ -446,6 +522,24 @@ class JournalStreamTest < ActiveSupport::TestCase
 
   private def stream(user: @john, **)
     JournalStream.new(user, **)
+  end
+
+  private def rosas_stream(**)
+    stream(user: users(:rosa), **)
+  end
+
+  private def rosas_plants
+    [plants(:olive), plants(:basil)].sort_by(&:id)
+  end
+
+  private def record_rain
+    RainDay.record(user: users(:rosa), fell_on: Date.yesterday, rainfall_mm: 6.8, occurred_at: 1.day.ago)
+  end
+
+  private def assert_nothing_listed(stream)
+    assert_empty stream.entries
+    assert_empty stream.calendar_events
+    assert_equal 0, stream.summary[:entry_count]
   end
 
   private def create_photo(plant:, **attrs)

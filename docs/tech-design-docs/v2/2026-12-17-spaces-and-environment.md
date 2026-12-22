@@ -31,7 +31,7 @@ How the environment turns into a schedule is in the scheduling doc
 | ---- | ------- |
 | Space | Was "Room" until TICKET-020. Renamed because a patio isn't a room (`20461ed`). |
 | Environment | `light_level` (`low/medium/bright`), `temperature_level` (`cool/average/warm`), `humidity_level` (`dry/average/humid`). Defaults are `medium/average/average`. |
-| Open to rain | Whether rain reaches the plants in an outdoor space (`open_to_rain`, TICKET-111). Nothing acts on it yet: the rain job is in the v3 server foundations doc §8.5. |
+| Open to rain | Whether rain reaches the plants in an outdoor space (`open_to_rain`, TICKET-111). `RainDay.record` waters only the plants in open outdoor spaces; nothing calls it by itself until the rain job (v3 server foundations doc §8.5). |
 | Active / archived | `archived_at` nil or set. `GET /spaces` returns active spaces unless asked for `scope=archived` or `scope=all`. |
 
 ## 3. What exists
@@ -91,7 +91,7 @@ How the environment turns into a schedule is in the scheduling doc
 
 ### 5.2 Environment on the space, rescheduling on change
 
-- **What:** Changing any of the three levels re-saves every plant in the space inside the space update, so each recalculates (`space.rb:104`, `space.rb:162`).
+- **What:** Changing any of the three levels re-saves every plant in the space inside the space update, so each recalculates (`space.rb:105`, `space.rb:163`).
 - **Why:** Every plant in a room shares its window and humidity, so per-plant values were the wrong model (`space.rb:48`, TICKET-045 #46). Each plant re-runs its own `before_save` rather than the space recomputing inline. The values and the formula are in the scheduling doc §5.1.
 
 ### 5.3 Levels validate against the modifier keys
@@ -111,7 +111,7 @@ How the environment turns into a schedule is in the scheduling doc
 - **What:** `archived_at` hides a space from House and the pickers.
   - Onboarding Step 2 archives every active space the user unselects, and unarchives one they pick again. A space that holds plants can't be unselected: its tile is `aria-disabled` and points at a visible reason line (`Step2Spaces.tsx:118`).
   - The first-plant flow archives a space the user abandons. It's always still empty, because the plant is only saved on the last step (`StartJungleDialog.tsx:183`).
-  - `Space#must_be_empty_to_archive` refuses to archive a space with plants (base error `has_plants`). It runs only when `archived_at` goes from nil to set, so restoring is never blocked (`space.rb:95`, `:158`). `archive` / `unarchive` return true or false.
+  - `Space#must_be_empty_to_archive` refuses to archive a space with plants (base error `has_plants`). It runs only when `archived_at` goes from nil to set, so restoring is never blocked (`space.rb:96`, `:159`). `archive` / `unarchive` return true or false.
   - No plant can be created in or moved into an archived space (plants doc §5.6).
   - House lists archived spaces and restores them (§4.1).
 - **Why:** Unselecting a custom space during onboarding should keep it for re-toggling (`37f0ba5`). Archived spaces drop out of House and the pickers, but their plants would stay on Today and keep being notified, so archiving only ever hides empty spaces, and anything archived can be found and restored (decided 2026-12-17, PR #124).

@@ -32,16 +32,16 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 | Term | Meaning |
 | ---- | ------- |
-| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:271`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
+| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:260`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
 | Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring and the Organiser card both call it "Visit streak". |
 | Care streak | Consecutive days with a care log (`current_care_streak_days`). Drives the streak-at-risk tile, and the journal's and Me's "Care streak". |
-| Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:229`). |
-| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:293`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
+| Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:233`). |
+| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:297`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
 
 ## 3. What exists
 
 - **API:** `GET /api/v1/dashboard` (`api/app/controllers/api/v1/dashboard_controller.rb`), with an optional `date`. §7
-- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:167`, `:271`). §5
+- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:192`, `:260`). §5
 - **Client page:** `client/src/pages/Today.tsx`, reading `useDashboard`, `usePlants` and `useToday` (the profile zone's date). §4
 - **Client components** (`client/src/components/today/`):
   - `TodayHeader` and `StreakStat`;
@@ -87,7 +87,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours and darker rims (`DOT_EDGE`, 3:1 on the chip, since the dot alone says water or feed), not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
-  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:267`, #165).
+  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:256`, #165).
   - **`useToday` keeps the day in state,** re-checked by a timer at the zone's midnight and on focus or visibility, because timers stall while a laptop sleeps. It isn't read from the clock during render: the React Compiler caches `todayISO(timeZone)` while the zone is unchanged, so a render-time read stayed on yesterday (`useToday.ts:5`, #169).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:37`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The web app is desktop-only (min 1024px), so the phone swipe-to-complete was removed; every action keeps a click and keyboard path, and mobile will be its own app (TICKET-107, #179).
@@ -157,16 +157,16 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.3 Two streaks, cached, decaying on read
 
 - **What:**
-  - **Care streak:** bumped by each care log.
+  - **Care streak:** bumped by each care log a person makes; rain waterings don't count.
   - **Visit streak:** bumped by the first authenticated request of each day (auth doc §6).
   - Both are stored columns with a longest-ever partner, and read through `effective_*`, which returns 0 once the last activity is older than yesterday.
-  - `recompute_aggregates!` rebuilds the care streak from logs; the visit streak has no raw source to rebuild from.
-  - "Today" and "yesterday" are the user's calendar days. `BaseController` wraps every authenticated request in `Time.use_zone(current_user.time_zone)`, and `recompute_aggregates!` groups logs in the same zone. The zone comes from the browser, saved to the profile on sign-in and session restore (`base_controller.rb:10`, `user.rb:184`, `AuthContext.tsx:96`; #165, #171).
+  - `recompute_aggregates!` rebuilds the care streak from the person's own logs; the visit streak has no raw source to rebuild from.
+  - "Today" and "yesterday" are the user's calendar days. `BaseController` wraps every authenticated request in `Time.use_zone(current_user.time_zone)`, and `recompute_aggregates!` groups logs in the same zone. The zone comes from the browser, saved to the profile on sign-in and session restore (`base_controller.rb:10`, `user.rb:188`, `AuthContext.tsx:96`; #165, #171).
 - **Why:**
   - Splitting care from visits came with the R2 rewrite (PR #50).
-  - Bumps are O(1) and never scan care logs (`user.rb:202`).
-  - Decay on read means no nightly job, and achievement checks read the raw column at bump time, when it's fresh (`user.rb:231`).
-  - **The user's zone, not UTC:** with a UTC "today", a log at 23:30 in Sydney counted for the day before, and Today's day turned over at the wrong hour (`user.rb:184`; Rob, 17 Dec; #165).
+  - Bumps are O(1) and never scan care logs (`user.rb:206`).
+  - Decay on read means no nightly job, and achievement checks read the raw column at bump time, when it's fresh (`user.rb:235`).
+  - **The user's zone, not UTC:** with a UTC "today", a log at 23:30 in Sydney counted for the day before, and Today's day turned over at the wrong hour (`user.rb:188`; Rob, 17 Dec; #165).
 
 ### 5.4 Vitality excludes unknown
 

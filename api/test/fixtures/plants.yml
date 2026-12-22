@@ -51,6 +51,22 @@ wilty:
   last_watered_at: <%= 20.days.ago %>
   last_fed_at: <%= 80.days.ago %>
 
+olive:
+  space: rosas_patio
+  species: snake_plant
+  nickname: Olive
+  calculated_watering_days: 7
+  last_watered_at: <%= 5.days.ago %>
+  created_at: <%= 60.days.ago %>
+
+basil:
+  space: rosas_patio
+  species: snake_plant
+  nickname: Basil
+  calculated_watering_days: 7
+  last_watered_at: <%= 5.days.ago %>
+  created_at: <%= 60.days.ago %>
+
 fern_a: { space: grower_a_room, species: community_fern, nickname: Fern A, calculated_watering_days: 14, last_watered_at: <%= 2.days.ago %> }
 fern_b: { space: grower_b_room, species: community_fern, nickname: Fern B, calculated_watering_days: 14, last_watered_at: <%= 2.days.ago %> }
 fern_c: { space: grower_c_room, species: community_fern, nickname: Fern C, calculated_watering_days: 14, last_watered_at: <%= 2.days.ago %> }

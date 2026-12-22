@@ -22,6 +22,18 @@ class SpeciesCommunityTest < ActiveSupport::TestCase
     assert_equal 80, stats[:kept_on_schedule_pct]
   end
 
+  test 'the watering interval counts a gap only when a person watered at both ends' do
+    fern = plants(:fern_a)
+    CareLog.where(plant: Plant.where(species: species(:community_fern))).destroy_all
+    water(fern, days_ago: 30)
+    water(fern, days_ago: 26)
+    rain_day = users(:grower_a).rain_days.create!(fell_on: 20.days.ago, rainfall_mm: 6.8, occurred_at: 20.days.ago)
+    water(fern, days_ago: 20, rain_day: rain_day)
+    water(fern, days_ago: 1)
+
+    assert_equal 4, species(:community_fern).community_stats[:median_watering_days]
+  end
+
   test 'the grower floor is exactly five' do
     assert_equal 5, Species::COMMUNITY_MIN_GROWERS
   end
@@ -42,5 +54,9 @@ class SpeciesCommunityTest < ActiveSupport::TestCase
 
     assert_equal :unknown, plant.reload.water_status
     assert_equal 80, species(:community_fern).community_stats[:kept_on_schedule_pct]
+  end
+
+  private def water(plant, days_ago:, rain_day: nil)
+    plant.care_logs.create!(care_type: CareLog::WATERING, performed_at: days_ago.days.ago, rain_day: rain_day)
   end
 end

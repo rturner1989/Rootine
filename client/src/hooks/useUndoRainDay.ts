@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
-import { queryKeys } from '../api/queryKeys'
+import { invalidateAfterRain } from '../api/rainDayCache'
 import { NotFoundError } from '../errors/NotFoundError'
 
 // A 404 means the day is already gone (undone in another tab, or the first
@@ -18,15 +18,6 @@ export function useUndoRainDay() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deleteRainDay,
-    onSuccess: () => {
-      // The server takes back the rain's waterings and its bell note, and puts
-      // each plant's schedule back. Vitality on the profile reads those
-      // schedules.
-      queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: () => invalidateAfterRain(queryClient),
   })
 }

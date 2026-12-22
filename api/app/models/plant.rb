@@ -52,6 +52,10 @@ class Plant < ApplicationRecord
 
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
 
+  # Locked in one order, so two transactions over the same plants queue instead
+  # of deadlocking. OF plants leaves a joined space unlocked.
+  scope :in_lock_order, -> { order(:id).lock('FOR UPDATE OF plants') }
+
   validates :nickname, presence: true
   validate :space_must_be_active, if: :will_save_change_to_space_id?
 
@@ -68,10 +72,16 @@ class Plant < ApplicationRecord
             comparison: { less_than_or_equal_to: -> { Time.current }, greater_than_or_equal_to: -> { ANCHOR_LOOKBACK.ago } },
             allow_nil: true,
             if: :last_fed_at_changed?
-  validates :acquired_at, comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future }, allow_nil: true
+  validates :acquired_at,
+            comparison: { less_than_or_equal_to: -> { Date.current }, message: :in_future },
+            allow_nil: true,
+            if: :acquired_at_changed?
 
   before_save :calculate_schedule, if: :should_recalculate?
   before_create :set_initial_watered_at
+  # Ahead of deleting its care logs: undoing a rainy day locks the plant and then
+  # deletes a log, and the opposite order here could deadlock with it.
+  before_destroy :lock_row, prepend: true
   after_create_commit :increment_user_plants_count
   after_create_commit :check_plant_created_achievements
   after_update_commit :resolve_care_due_notifications
@@ -83,6 +93,34 @@ class Plant < ApplicationRecord
   def recalculate_schedule!
     calculate_schedule
     save!
+  end
+
+  # Deletes a rain watering and puts back what it changed. A date that has
+  # moved on since (watered again, or edited) is left alone.
+  #
+  # Only a watering logged since the rain can beat the remembered date. One
+  # logged before it was already weighed when that date was set, and may be one
+  # the person had corrected.
+  #
+  # Saved without validation because the date going back is not new input: the
+  # 12-month limit would refuse to restore a plant left longer than that.
+  def undo_rain_watering!(watering)
+    logged_since = care_logs.where(care_type: CareLog::WATERING, performed_at: ..watering.performed_at)
+                            .where('created_at > ?', watering.created_at)
+    remembered = watering.previous_last_watered_at
+    date_left = [remembered, logged_since.maximum(:performed_at)].compact.max
+
+    care_logs.by_rain.where(previous_last_watered_at: watering.performed_at).find_each do |other_rain|
+      logged_before_it = logged_since.where(performed_at: ...other_rain.performed_at)
+      date_before_it = [remembered, logged_before_it.maximum(:performed_at)].compact.max
+      # rubocop:disable-next Rails/SkipsModelValidations -- a log's own 12-month limit must not block the undo
+      other_rain.update_columns(previous_last_watered_at: date_before_it)
+    end
+    watering.destroy!
+
+    self.last_watered_at = date_left if last_watered_at == watering.performed_at
+    self.recovering_since = nil if watering.moved_last_watered_at? && recovering_since == watering.performed_at
+    save!(validate: false)
   end
 
   def water_status
@@ -375,6 +413,11 @@ class Plant < ApplicationRecord
   # rubocop:disable Rails/SkipsModelValidations -- atomic counter, no validations needed
   private def increment_user_plants_count
     User.increment_counter(:plants_count, user.id)
+  end
+
+  # Not lock!, which reloads: the count after the delete needs the loaded space.
+  private def lock_row
+    Plant.lock.where(id: id).pick(:id)
   end
 
   private def decrement_user_plants_count

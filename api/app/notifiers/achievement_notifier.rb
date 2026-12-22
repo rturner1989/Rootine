@@ -8,12 +8,6 @@ class AchievementNotifier < ApplicationNotifier
   TITLE = 'Achievement unlocked'
   URL = '/journal?kinds=achievement'
 
-  deliver_by :action_cable do |config|
-    config.channel = 'NotificationsChannel'
-    config.stream = -> { recipient }
-    config.message = -> { as_json }
-  end
-
   required_param :achievement_id
 
   notification_methods do

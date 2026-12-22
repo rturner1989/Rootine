@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-114: A rainy day waters the plants, and can be undone</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-114</div><h1>A rainy day waters the plants, and can be undone</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>A rainy day waters every outdoor plant the rain could reach: their schedules restart, the journal shows one row, and the bell gets one note. “It didn’t rain here” puts all of it back. Nothing records rain by itself yet: the hourly job is the next ticket.</p>
+<p>In one sentence: <strong>everything a rainy day does and undoes, finished before anything can trigger it.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110–116</span>Health, open to rain, feed fields, client, room fit, preferences</div><div class="plan-step current"><span class="num">114</span>Rainy day + undo</div><div class="plan-step "><span class="num">next</span>Hourly rain job</div><div class="plan-step "><span class="num">then</span>The hold</div><div class="plan-step "><span class="num">118 +</span>Journal entries, milestones</div></div>
+<p><strong>What came before:</strong> TICKET-111 lets a space be open to rain. TICKET-112 added the <code>rain_days</code> table and the feed’s empty rain fields. TICKET-113 taught the client to show a rainy day, its bell note and its undo.</p>
+<p><strong>What this unlocks:</strong> the hourly job only has to decide <em>whether</em> it rained and call this. Splitting them keeps the part that changes schedules separate from the part that talks to the weather provider.</p>
+<p><strong>Mental model:</strong> an <code>Order</code> that creates its line items in one transaction, and a cancel that puts the stock back.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/rain_day.rb</span><div class="role">Owns the two rules. Recording a day waters the plants and leaves the bell note. Dismissing one reverses it. Each is all or nothing.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/care_log.rb</span><div class="role">A rain watering moves the plant’s schedule like any other, remembers the date it replaced, and earns no credit.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">api/db/migrate/…</span><div class="role">Adds <code>care_logs.previous_last_watered_at</code>, nullable.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/controllers/api/v1/rain_days_controller.rb</span><div class="role"><code>destroy</code> only: “it didn’t rain here”.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">api/app/notifiers/rain_day_notifier.rb</span><div class="role">The bell note. Its kind comes out as <code>rain_day</code>, which the client already draws.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/journal_stream.rb</span><div class="role">One row per rainy day in the list, calendar and counts. Rain’s care logs leave everything the feed builds from care logs.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/user.rb, species.rb</span><div class="role">Stats count a person’s own care only.</div></div>
+</div>
+<div class="shape">Undo, plant by plant
+
+  last watered is still that rain's date   back to the later of: the date the rain
+                                           replaced, or a watering logged since
+  watered since, or date edited            left alone
+  a later rain replaced this rain's date   the later one now remembers what this
+                                           one replaced
+  recovering because of this rain          no longer recovering</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Recording takes a person, a date, the millimetres and the time it counts from (noon that day where the location is, never later than now). It waters every plant in that person’s active, outdoor, open-to-rain spaces that was <strong>created before that time</strong>, due or not.</li>
+<li>With no such plant, nothing is recorded. The same person and date twice records once, including when the first was undone.</li>
+<li>The rainy day, its waterings and its bell note are saved together or not at all.</li>
+<li>A rain watering follows the ordinary rules for the schedule: it never moves it backwards, it can start recovering, and it clears a water reminder.</li>
+<li>It gives no credit: no care count, no streak, no milestone check. The streak repair (<code>recompute_aggregates!</code>) counts a person’s own logs only, for the count and the dates.</li>
+<li>The community watering interval counts a gap only when both waterings, next to each other among <em>all</em> waterings, are a person’s own. The on-schedule percentage still reads water status, which rain does reset.</li>
+<li><strong>Bell:</strong> title “Rain watered 3 plants” (or “1 plant”), detail “Thu 10 Dec · 6.8 mm” with a whole number shown as “7 mm”. It opens the plant when rain watered only one that still exists, otherwise the Journal. Params as in §9.2.</li>
+<li>With care reminders off, no note is created, and existing rain notes are hidden and uncounted like the other care rows.</li>
+<li><strong><code>DELETE /api/v1/rain_days/:id</code></strong> undoes the day as in the diagram, in one transaction: its waterings and bell note go, the day itself stays marked dismissed. 204.</li>
+<li>Putting a date back is not new input: the 12-month limit on last-watered dates does not apply.</li>
+<li><strong>Access:</strong> the day is looked up among the person’s own that are not dismissed. Anyone else’s, or one already undone, is a 404.</li>
+<li><strong>Feed:</strong> a rain row as in §9.4, listing the watered plants that still exist; filtered to plants, only those. A day with none left to list has no row, count or calendar event. Filtering to waterings shows only a person’s own.</li>
+<li>Rain counts in the feed’s total and its own kind count, never in <code>plant_count</code> or <code>top_plants</code>.</li>
+<li><strong>Visual changes:</strong> none. The client already draws all of this.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Recording waters open outdoor plants only: not indoor, not a closed space, not an archived one, not another person’s, not a plant added at 18:00 that day. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Recording the same date twice, and again after an undo, changes nothing. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A failure while saving the last plant leaves no rainy day, no waterings and no note. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Care count, streak, milestones and last-care date are the same before and after, also after <code>recompute_aggregates!</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant watered by hand that afternoon keeps its later date; undoing the rain does not change it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with a hand watering logged for the same noon keeps that date after the undo. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Two rainy days: undoing the earlier, then the later, in either order, ends on the date before both. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A watering backdated to before the rain, logged after it, is where undo lands if it is the latest left. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant last watered over 12 months ago goes back to that date. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Undo clears recovering when that rain started it, and leaves it when it did not. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Undoing twice, or another person’s day, is a 404. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The rain row, calendar event and counts match §9.4, with and without plant and kind filters, and after a watered plant is deleted. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With hand, hand, rain, hand waterings, the community interval uses only the gap between the first two. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The note opens the plant for one, the Journal for several, and the Journal if that one plant was deleted. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With a rainy day recorded from the console: the Journal row, day popover, plant care history and bell note all show it, and “It didn’t rain here” removes it and puts the plants back on their schedule. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.5, §8.9, §9.2, §9.4, §10, §11.</p>
+<p><strong>The v3 prototype</strong> (link held locally): the bell’s rain note and the Journal’s rainy-day row. No prototype change.</p>
+<blockquote>The rainfall figure is a weather model’s estimate, so some rainy days will be wrong. (§8.5)</blockquote>
+<p><strong>Settled here, from §11:</strong> created before noon, not “that day”; where a note leads (the prototype wins); the note joins the muted types; the community interval rule. The doc is corrected to match and those rows leave §11.</p>
+<p>No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/db/migrate/*_add_previous_last_watered_at_to_care_logs.rb <span class="action">create</span></li>
+<li>api/app/models/{rain_day,care_log,plant,journal_stream,user,species}.rb <span class="action">extend</span></li>
+<li>api/app/controllers/api/v1/rain_days_controller.rb <span class="action">create</span></li>
+<li>api/app/notifiers/rain_day_notifier.rb <span class="action">create</span></li>
+<li>api/config/routes.rb <span class="action">extend</span></li>
+<li>api/test/ and fixtures: a person with a saved location and an outdoor space <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{plant-care-scheduling,journal-and-photos,notifications,species-and-encyclopedia}.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Days are the person’s.</strong> “Overdue” compares calendar days, so recording must run in their time zone. A job has none unless it is set.</li>
+<li><strong>The two credit hooks run after commit</strong> on <code>CareLog</code>. Skip them for a rain watering on the model, not by saving around callbacks: the schedule still has to move.</li>
+<li><strong>The 12-month limit</strong> runs whenever a last-watered date changes, so an ordinary save can refuse the undo. Going around it needs a reason beside it.</li>
+<li><strong>The bell is pushed live.</strong> The push must not go out for a rainy day that then fails to save.</li>
+<li><strong>Two undo clicks can arrive together.</strong> Lock the day so the second is a 404.</li>
+<li><strong>Destroying a rainy day already destroys its waterings</strong>, with no schedule put back. Undo is not that: it keeps the day.</li>
+<li><strong>Not recalculated on undo:</strong> whether a later watering would have counted as a rescue had this rain never been there.</li>
+<li><strong>The community figure is cached for a day.</strong> Its shape does not change, so the key stays.</li>
+<li><strong><code>UNWRITTEN_KINDS</code></strong> loses <code>rain</code> here and the rest in TICKET-118, built at the same time. Expect a small conflict when they are lined up.</li>
+<li><strong>Migrating the development database shuffles <code>schema.rb</code>.</strong> Keep only this ticket’s lines.</li>
+<li><strong>Not in this ticket:</strong> the weather request, the 5 mm rule, <code>rain_checked_on</code> (next ticket); <code>left_to_rain</code> (the hold).</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the heavy tier: the full API and client suites, <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and lint last. Accessibility and React review do not apply: no client change. <code>/browser-check</code> covers the one UI box. Then commit and run <code>/code-review high</code> on the final diff. The PR waits: this wave's PRs are lined up in one stack and opened together.</p></section>
+</div>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode, useEffect, useRef, useState } from 'react'
 import { cableConsumer } from '../api/cable'
 import { queryKeys } from '../api/queryKeys'
+import { invalidateAfterRain } from '../api/rainDayCache'
 import { useAuth } from '../hooks/useAuth'
 
 type NotificationsContextValue = {
@@ -10,6 +11,8 @@ type NotificationsContextValue = {
   openDrawer: () => void
   closeDrawer: () => void
 }
+
+const RAIN_DAY = 'rain_day'
 
 export const NotificationsContext = createContext<NotificationsContextValue | null>(null)
 
@@ -42,7 +45,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     const consumer = cableConsumer()
     subscriptionRef.current = consumer.subscriptions.create('NotificationsChannel', {
-      received: () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
+      received: (note: { kind: string }) => {
+        if (note.kind === RAIN_DAY) {
+          invalidateAfterRain(queryClient)
+          return
+        }
+
+        queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+      },
     })
     subscribedUserRef.current = userId
   }, [userId, queryClient])

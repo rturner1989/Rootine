@@ -4,15 +4,16 @@
 #
 # Table name: care_logs
 #
-#  id           :bigint           not null, primary key
-#  care_type    :string           not null
-#  narration    :string
-#  notes        :string
-#  performed_at :datetime         not null
-#  created_at   :datetime         not null
-#  updated_at   :datetime         not null
-#  plant_id     :bigint           not null
-#  rain_day_id  :bigint
+#  id                       :bigint           not null, primary key
+#  care_type                :string           not null
+#  narration                :string
+#  notes                    :string
+#  performed_at             :datetime         not null
+#  previous_last_watered_at :datetime
+#  created_at               :datetime         not null
+#  updated_at               :datetime         not null
+#  plant_id                 :bigint           not null
+#  rain_day_id              :bigint
 #
 # Indexes
 #
@@ -40,6 +41,8 @@ class CareLog < ApplicationRecord
   attribute :performed_on, :date
 
   scope :chronological, -> { order(performed_at: :desc) }
+  scope :by_person, -> { where(rain_day_id: nil) }
+  scope :by_rain, -> { where.not(rain_day_id: nil) }
 
   validates :care_type, presence: true, inclusion: { in: CARE_TYPES }
   validates :performed_at, presence: true
@@ -51,9 +54,13 @@ class CareLog < ApplicationRecord
   validate :performed_on_is_a_date
 
   before_validation :set_performed_at, on: :create
+  # Before the save, so before created_at is set: a log that had to wait for a
+  # rainy day being recorded or undone must count as logged after it.
+  before_save :lock_plant, if: :new_record?
+  before_create :remember_last_watered_at, if: :rain_day
   after_create :advance_plant_anchor
-  after_create_commit :update_user_aggregates
-  after_create_commit :check_care_logged_achievements
+  after_create_commit :update_user_aggregates, unless: :rain_day
+  after_create_commit :check_care_logged_achievements, unless: :rain_day
 
   def as_json(_options = {})
     {
@@ -70,6 +77,12 @@ class CareLog < ApplicationRecord
 
   def source
     rain_day ? SOURCE_RAIN : SOURCE_USER
+  end
+
+  # Whether this rain watering replaced the plant's last-watered date, rather
+  # than finding one as late or later already there.
+  def moved_last_watered_at?
+    previous_last_watered_at.nil? || previous_last_watered_at < performed_at
   end
 
   private def set_performed_at
@@ -89,6 +102,17 @@ class CareLog < ApplicationRecord
 
   private def performed_on_is_a_date
     errors.add(:performed_on, :invalid) if performed_on_before_type_cast.present? && !performed_on.is_a?(Date)
+  end
+
+  # Also reads the plant again: rain may have moved its date since it was loaded.
+  private def lock_plant
+    plant.lock!
+  end
+
+  # Remembered even when the anchor stays put: if the watering it found there
+  # is itself undone later, this is where its earlier date is kept.
+  private def remember_last_watered_at
+    self.previous_last_watered_at = plant.last_watered_at
   end
 
   # Forward-only so that backfilling an older watering into the journal

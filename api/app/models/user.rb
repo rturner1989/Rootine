@@ -119,7 +119,11 @@ class User < ApplicationRecord
   # Notification types each preference silences. Keyed by the column so
   # adding a preference is one entry, not a new branch.
   MUTED_NOTIFICATION_TYPES = {
-    notify_care_reminders: ['CareDue::WaterNotifier::Notification', 'CareDue::FeedNotifier::Notification'],
+    notify_care_reminders: %w[
+      CareDue::WaterNotifier::Notification
+      CareDue::FeedNotifier::Notification
+      RainDayNotifier::Notification
+    ],
     notify_achievements: ['AchievementNotifier::Notification']
   }.freeze
 
@@ -190,7 +194,7 @@ class User < ApplicationRecord
       # rubocop:disable-next Rails/SkipsModelValidations -- cached aggregate columns
       update_columns(
         plants_count: plants.count,
-        care_logs_count: care_logs.count,
+        care_logs_count: care_logs.by_person.count,
         current_care_streak_days: recompute_current_care_streak(dates),
         longest_care_streak_days: recompute_longest_care_streak(dates),
         last_care_logged_on: dates.last
@@ -387,7 +391,7 @@ class User < ApplicationRecord
     local_date = self.class.sanitize_sql_array(
       ["DISTINCT DATE(performed_at AT TIME ZONE 'UTC' AT TIME ZONE ?)", time_zone.tzinfo.identifier]
     )
-    care_logs.where.not(performed_at: nil).pluck(Arel.sql(local_date)).sort
+    care_logs.by_person.where.not(performed_at: nil).pluck(Arel.sql(local_date)).sort
   end
 
   # Shared bump logic for any streak (care or login). Returns the new
