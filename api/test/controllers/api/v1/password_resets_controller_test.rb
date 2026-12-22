@@ -40,6 +40,15 @@ class Api::V1::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'create ignores a list of emails' do
+    assert_no_enqueued_emails do
+      post api_v1_password_resets_path,
+        params: { password_reset: { email: [@user.email, 'nobody@example.com'] } },
+        as: :json
+    end
+    assert_response :accepted
+  end
+
   test 'create does not require authentication' do
     post api_v1_password_resets_path,
       params: { password_reset: { email: @user.email } },

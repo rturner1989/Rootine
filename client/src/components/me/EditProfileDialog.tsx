@@ -6,6 +6,7 @@ import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { useRemoveAvatar, useUpdateAvatar, useUpdateProfile } from '../../hooks/useProfile'
 import type { User } from '../../types/user'
 import { attempt } from '../../utils/attempt'
+import FieldReveal from '../form/FieldReveal'
 import TextInput from '../form/TextInput'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
@@ -36,6 +37,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
   // The picked file is held until save so the dialog can be cancelled —
   // uploading on pick would strand a new avatar behind a Cancel.
   const [pickedFile, setPickedFile] = useState<File | null>(null)
@@ -45,20 +47,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   // open on the saved values, so the user can retry the photo on its own.
   const [avatarFailure, setAvatarFailure] = useState<AvatarFailure | null>(null)
   const [retryingAvatar, setRetryingAvatar] = useState(false)
-
-  // Seeds the form once per open. `profile` is deliberately not a
-  // dependency: it's a query result, so any refetch — window focus, or
-  // another mutation invalidating it — hands back a new object and would
-  // re-run this, overwriting whatever the user had typed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on open, not on profile identity
-  useEffect(() => {
-    if (!open) return
-    setName(profile?.name ?? '')
-    setEmail(profile?.email ?? '')
-    setPickedFile(null)
-    setClearAvatar(false)
-    setAvatarFailure(null)
-  }, [open])
+  const [wasOpen, setWasOpen] = useState(false)
 
   // Object URLs leak until revoked, and a new one is minted per pick.
   useEffect(() => {
@@ -72,6 +61,9 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   }, [pickedFile])
 
   const shownAvatar = previewUrl ?? (clearAvatar ? null : profile?.avatar_url)
+  // Against the live profile, not the seeded one: once the email saves, the
+  // field goes even if a failed photo keeps the dialog open.
+  const emailChanged = email.trim().toLowerCase() !== (profile?.email ?? '')
   const initial = name?.[0]?.toUpperCase() ?? '?'
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
@@ -120,15 +112,35 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
     if (saved) finish()
   }
 
-  const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({
+  const { submitting, handleSubmit, fieldErrors, clearFieldErrors, formRef } = useFormSubmit({
     action: async () => {
-      await updateProfile.mutateAsync({ name, email })
+      // An unchanged email stays out: if it was changed in another tab, sending
+      // this tab's copy would ask to change it back.
+      await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
+      setCurrentPassword('')
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.
       if (await saveAvatar()) finish()
     },
     errorMessage: "Couldn't save your profile",
   })
+
+  // Seeds the form once per open, never on a new `profile`: a refetch would
+  // overwrite what the user had typed. Done in render rather than an effect,
+  // which would draw one frame with the last visit's email and flash the
+  // password field.
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setName(profile?.name ?? '')
+      setEmail(profile?.email ?? '')
+      setCurrentPassword('')
+      setPickedFile(null)
+      setClearAvatar(false)
+      setAvatarFailure(null)
+      clearFieldErrors()
+    }
+  }
 
   return (
     <Dialog open={open} onClose={onClose} title={TITLE}>
@@ -198,13 +210,26 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
             autoComplete="email"
             required
           />
+
+          <FieldReveal show={emailChanged}>
+            <TextInput
+              label="Current password"
+              type="password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              hint="Needed to change your email."
+              error={fieldErrors.currentPassword}
+              autoComplete="current-password"
+              required
+            />
+          </FieldReveal>
         </Card.Body>
 
         <Card.Footer divider={false} className="flex justify-end gap-2.5">
           <Action type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Action>
-          <Action type="submit" variant="primary" disabled={submitting}>
+          <Action type="submit" variant="primary" disabled={submitting || (emailChanged && !currentPassword)}>
             {submitting ? 'Saving…' : 'Save'}
           </Action>
         </Card.Footer>
