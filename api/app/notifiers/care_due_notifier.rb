@@ -25,6 +25,16 @@ class CareDueNotifier < ApplicationNotifier
     event.notifications.update_all(read_at: nil, created_at: Time.current, updated_at: Time.current)
   end
 
+  # Resolution destroys the event, so one surviving here means the plant has
+  # been due since the last reminder and already has its row.
+  def self.remind(user, plant, days_until:)
+    days_overdue = days_until.negative? ? -days_until : 0
+    existing = Noticed::Event.find_by(type: name, record: plant)
+    return refresh(existing, days_overdue: days_overdue) if existing
+
+    with(record: plant, plant_id: plant.id, plant_nickname: plant.nickname, days_overdue: days_overdue).deliver(user)
+  end
+
   notification_methods do
     def meta
       overdue = params[:days_overdue].to_i

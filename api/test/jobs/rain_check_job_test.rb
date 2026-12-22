@@ -274,6 +274,51 @@ class RainCheckJobTest < ActiveJob::TestCase
     assert_not_predicate @olive.reload, :left_to_rain?
   end
 
+  test 'a hold that ends dry sends the reminder the night\'s sweep left out' do
+    @rosa.update_columns(timezone: 'America/New_York')
+    Time.use_zone('America/New_York') do
+      Plant.where(space: @olive.space).update_all(last_watered_at: Time.zone.local(2026, 12, 9, 12))
+      @olive.update_columns(last_watered_at: Time.zone.local(2026, 12, 3, 12))
+      travel_to Time.zone.local(2026, 12, 10, 5)
+      answer_with { weather(rainfall_mm: 0.0, rain_probability: 80) }
+      RainCheckJob.perform_now
+
+      travel_to Time.zone.local(2026, 12, 11, 2)
+      NotificationsSweeperJob.perform_now
+      assert_empty reminders(@olive)
+
+      travel_to Time.zone.local(2026, 12, 11, 5)
+      answer_with { weather(rainfall_mm: 0.0) }
+      RainCheckJob.perform_now
+      assert_equal ['CareDue::WaterNotifier'], reminders(@olive)
+      assert_equal 1, @olive.noticed_events.where(type: 'CareDue::WaterNotifier').sole.params[:days_overdue]
+      assert_empty reminders(plants(:basil))
+    end
+  end
+
+  test 'a hold that ends without a forecast still sends the reminder, unless they are muted' do
+    @olive.update_columns(last_watered_at: 7.days.ago)
+    [[true, ['CareDue::WaterNotifier']], [false, []]].each do |wants_reminders, expected|
+      Noticed::Event.destroy_all
+      @olive.space.update_columns(rain_expected_on: Date.yesterday)
+      @rosa.update_columns(notify_care_reminders: wants_reminders, rain_checked_on: nil)
+      answer_with { nil }
+
+      RainCheckJob.perform_now
+
+      assert_equal expected, reminders(@olive)
+    end
+  end
+
+  test 'rain that came on the held day leaves nothing to remind about' do
+    @olive.update_columns(last_watered_at: 7.days.ago)
+    @olive.space.update_columns(rain_expected_on: Date.yesterday)
+
+    RainCheckJob.perform_now
+
+    assert_empty reminders(@olive)
+  end
+
   test 'a location a day ahead holds only once its date is the person\'s too, until their next morning' do
     @rosa.update_columns(timezone: 'America/Los_Angeles')
     travel_to Time.utc(2026, 12, 10, 13)
@@ -310,6 +355,8 @@ class RainCheckJobTest < ActiveJob::TestCase
   test 'holding takes the same queries however many plants are held' do
     answer_with { weather(rainfall_mm: 0.0, rain_probability: 80) }
     @olive.update_columns(last_watered_at: 7.days.ago)
+    RainCheckJob.perform_now
+    @rosa.update_columns(rain_checked_on: nil)
     one_held = count_queries { RainCheckJob.perform_now }
     Plant.where(space: @olive.space).update_all(last_watered_at: 7.days.ago)
     @rosa.update_columns(rain_checked_on: nil)

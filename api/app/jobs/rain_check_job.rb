@@ -22,16 +22,18 @@ class RainCheckJob < ApplicationJob
     end
   end
 
-  # Two steps that fail apart: rain that could not be recorded must not cost the
-  # person today's hold.
+  # Steps that fail apart: rain that could not be recorded must not cost the
+  # person today's hold, nor either of them the reminder a hold kept back.
   private def check(user)
     return unless user.claim_rain_check
 
+    held_spaces = user.spaces.where.not(rain_expected_on: nil).ids
     weather = self.class.client_class.rain_by_date(**user.weather_location.slice(:latitude, :longitude))
-    return unless weather
-
-    log_failure(user) { RainDay.record_yesterday(user: user, weather: weather) }
-    log_failure(user) { user.expect_rain(weather) }
+    if weather
+      log_failure(user) { RainDay.record_yesterday(user: user, weather: weather) }
+      log_failure(user) { user.expect_rain(weather) }
+    end
+    log_failure(user) { user.resume_water_reminders(held_spaces) }
   end
 
   # Logs the error's class only: its message can quote the request, and with it

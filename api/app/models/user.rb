@@ -300,6 +300,18 @@ class User < ApplicationRecord
     clear_held_water_reminders if rain_likely
   end
 
+  # Sent as a hold ends, because the daily sweep can be most of a day away: in
+  # the Americas it runs at night, while the hold is still in force.
+  def resume_water_reminders(space_ids)
+    return unless notify_care_reminders?
+
+    Time.use_zone(time_zone) do
+      plants.includes(:space).where(space_id: space_ids).select(&:needs_water?).each do |plant|
+        CareDue::WaterNotifier.remind(self, plant, days_until: plant.days_until_water)
+      end
+    end
+  end
+
   # Muting hides a family's existing notifications as well as stopping new
   # ones — a switch that leaves the drawer unchanged reads as broken. Both
   # filters hide rather than delete: unmuting restores, and the Journal
