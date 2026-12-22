@@ -32,7 +32,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 | Term | Meaning |
 | ---- | ------- |
-| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:253`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
+| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:254`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
 | Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring and the Organiser card both call it "Visit streak". |
 | Care streak | Consecutive days with a care log (`current_care_streak_days`). Drives the streak-at-risk tile, and the journal's and Me's "Care streak". |
 | Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:240`). |
@@ -41,7 +41,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ## 3. What exists
 
 - **API:** `GET /api/v1/dashboard` (`api/app/controllers/api/v1/dashboard_controller.rb`), with an optional `date`. §7
-- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:185`, `:253`). §5
+- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:186`, `:254`). §5
 - **Client page:** `client/src/pages/Today.tsx`, reading `useDashboard`, `usePlants` and `useToday` (the profile zone's date). §4
 - **Client components** (`client/src/components/today/`):
   - `TodayHeader` and `StreakStat`;
@@ -87,7 +87,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours and darker rims (`DOT_EDGE`, 3:1 on the chip, since the dot alone says water or feed), not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
-  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:249`, #165).
+  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:250`, #165).
   - **`useToday` keeps the day in state,** re-checked by a timer at the zone's midnight and on focus or visibility, because timers stall while a laptop sleeps. It isn't read from the clock during render: the React Compiler caches `todayISO(timeZone)` while the zone is unchanged, so a render-time read stayed on yesterday (`useToday.ts:5`, #169).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:37`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The web app is desktop-only (min 1024px), so the phone swipe-to-complete was removed; every action keeps a click and keyboard path, and mobile will be its own app (TICKET-107, #179).

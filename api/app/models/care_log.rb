@@ -110,7 +110,12 @@ class CareLog < ApplicationRecord
   # Forward-only so that backfilling an older watering into the journal
   # can't pull the schedule back. Edit Plant writes the anchors directly
   # and may still move them backwards; that's the user correcting the record.
+  #
+  # Locked and read again first: rain recorded or undone since the plant was
+  # loaded has moved the date. NO KEY, because inserting the log already holds
+  # a key lock on the plant, and two logs at once would deadlock on a full one.
   private def advance_plant_anchor
+    plant.lock!('FOR NO KEY UPDATE')
     anchor = PLANT_ANCHORS.fetch(care_type)
     current_anchor = plant.public_send(anchor)
     return if current_anchor && current_anchor > performed_at

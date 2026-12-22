@@ -259,6 +259,28 @@ class RainDayTest < ActiveSupport::TestCase
     end
   end
 
+  test 'undoing two of three rainy days recorded out of order leaves the third in force' do
+    newest, _oldest, middle = [1, 4, 2].map do |days_ago|
+      travel 1.minute
+      record_rain(days_ago: days_ago)
+    end
+
+    newest.dismiss!
+    assert_equal noon(2), @olive.reload.last_watered_at
+
+    middle.dismiss!
+    assert_equal noon(4), @olive.reload.last_watered_at
+  end
+
+  test 'a watering whose plant was loaded before the rain does not pull the date back' do
+    loaded_before_rain = Plant.find(@olive.id)
+    record_rain
+
+    water_by_hand(loaded_before_rain, noon(3))
+
+    assert_equal noon(1), @olive.reload.last_watered_at
+  end
+
   test 'undoing the earlier of two rainy days leaves the later one in force' do
     earlier = record_rain(days_ago: 3)
     record_rain(days_ago: 1)

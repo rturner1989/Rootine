@@ -94,8 +94,7 @@ class Plant < ApplicationRecord
   #
   # Only a watering logged since the rain can beat the remembered date. One
   # logged before it was already weighed when that date was set, and may be one
-  # the person had corrected. Another rain watering takes over the date by hand
-  # alone: counting rain there would have it remember its own time.
+  # the person had corrected.
   #
   # Saved without validation because the date going back is not new input: the
   # 12-month limit would refuse to restore a plant left longer than that.
@@ -103,12 +102,14 @@ class Plant < ApplicationRecord
     logged_since = care_logs.where(care_type: CareLog::WATERING, performed_at: ..watering.performed_at)
                             .where('created_at > ?', watering.created_at)
     remembered = watering.previous_last_watered_at
-    date_by_hand = [remembered, logged_since.by_person.maximum(:performed_at)].compact.max
     date_left = [remembered, logged_since.maximum(:performed_at)].compact.max
 
-    # rubocop:disable-next Rails/SkipsModelValidations -- a log's own 12-month limit must not block the undo
-    care_logs.by_rain.where(previous_last_watered_at: watering.performed_at)
-             .update_all(previous_last_watered_at: date_by_hand)
+    care_logs.by_rain.where(previous_last_watered_at: watering.performed_at).find_each do |other_rain|
+      logged_before_it = logged_since.where(performed_at: ...other_rain.performed_at)
+      date_before_it = [remembered, logged_before_it.maximum(:performed_at)].compact.max
+      # rubocop:disable-next Rails/SkipsModelValidations -- a log's own 12-month limit must not block the undo
+      other_rain.update_columns(previous_last_watered_at: date_before_it)
+    end
     watering.destroy!
 
     self.last_watered_at = date_left if last_watered_at == watering.performed_at
