@@ -447,6 +447,15 @@ class UserTest < ActiveSupport::TestCase
     assert_not Noticed::Notification.exists?(event_id: event_ids)
   end
 
+  test 'destroying a user locks their plants before touching a notification' do
+    statements = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { statements << payload[:sql] }, 'sql.active_record') { users(:john).destroy! }
+
+    plants_locked = statements.index { |sql| sql.include?('FOR UPDATE OF plants') }
+    first_notification = statements.index { |sql| sql.include?('noticed_') }
+    assert_operator plants_locked, :<, first_notification
+  end
+
   test 'destroying a user leaves other users\' notification events alone' do
     other = users(:jane)
     AchievementNotifier.with(record: nil, achievement_id: 1, label: 'Streak', emoji: '⭐').deliver(other)
