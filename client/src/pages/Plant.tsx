@@ -100,7 +100,7 @@ function renderLoading() {
 export default function Plant() {
   const { id } = useParams()
   const toast = useToast()
-  const { data: plant, isLoading, error, refetch } = usePlant(id)
+  const { data: plant, isPending, error, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -115,7 +115,9 @@ export default function Plant() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (isLoading) return renderLoading()
+  // Not isLoading: a first load paused offline is pending without fetching, and
+  // would fall through to the 404 for a plant that exists.
+  if (isPending) return renderLoading()
 
   // A failed background refetch keeps showing the cached plant; only a 404
   // means it's gone.
