@@ -166,13 +166,20 @@ class CheckAchievementsJobTest < ActiveJob::TestCase
     assert_empty @user.achievements
   end
 
+  test 'a plant deleted while its check runs leaves no milestone behind' do
+    Plant.find(@plant.id).destroy!
+
+    assert_nil Achievement.unlock!(user: @user, kind: 'first_measurement', source: @plant, metadata: { plant_nickname: 'Monty' })
+    assert_empty @user.achievements
+  end
+
   test 'two checks at the same moment earn one milestone and tell the person once' do
     first = measure(height_cm: 42.5)
     second = measure(height_cm: 43)
     other_check = -> { check(first) }
 
     assert_difference -> { @user.notifications.count }, 1 do
-      with_check_landing_before_insert(other_check) { check(second) }
+      with_check_landing_before_lock(other_check) { check(second) }
     end
 
     assert_equal 'first_measurement', @plant.achievements.sole.kind
@@ -194,13 +201,13 @@ class CheckAchievementsJobTest < ActiveJob::TestCase
     @plant.achievements.order(:kind).pluck(:kind)
   end
 
-  # Runs the other check after this one has found nothing earned and before it
-  # saves, the gap only the unique index closes.
-  private def with_check_landing_before_insert(other_check)
-    Achievement.define_singleton_method(:find_or_initialize_by) do |attributes|
-      singleton_class.remove_method(:find_or_initialize_by)
+  # Runs the other check after this one has read what is already earned and
+  # before it locks the plant, the gap the lock leaves.
+  private def with_check_landing_before_lock(other_check)
+    Achievement.define_singleton_method(:transaction) do |**options, &block|
+      singleton_class.remove_method(:transaction)
       other_check.call
-      new(attributes)
+      super(**options, &block)
     end
     yield
   end

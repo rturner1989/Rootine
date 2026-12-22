@@ -89,7 +89,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.3 "Once" is enforced by the database
 
-- **What:** There's a unique index on `(user_id, kind, source_type, source_id, milestone)` with `NULLS NOT DISTINCT`. `unlock!` uses `find_or_initialize_by` and returns the existing row on a repeat. On a race it rescues `RecordNotUnique` and re-fetches.
+- **What:** There's a unique index on `(user_id, kind, source_type, source_id, milestone)` with `NULLS NOT DISTINCT`. `unlock!` uses `find_or_initialize_by` and returns the existing row on a repeat. On a race it rescues `RecordNotUnique` and re-fetches. For a per-source kind it first locks the source's row and earns nothing if that is gone: no foreign key ties an achievement to its source, so a milestone saved just after its plant was deleted would otherwise stay for good.
 - **Why:**
   - Postgres treats NULLs as distinct by default. The first index therefore let user-level kinds (nil source) duplicate, and the fix migration deleted the duplicates (`20260503144943_fix_achievements_unique_index_nulls_not_distinct.rb:2`, TICKET-038).
   - Index plus rescue is the standard Rails idiom (TICKET-038 DHH review).
@@ -123,7 +123,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ### 5.8 Two surfaces: toast and splash
 
 - **What:** Login-streak kinds are `surface: :splash`. They skip the broadcast and wait in `GET /achievements/unseen` until dismissed.
-- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:135`, `achievement_catalogue.rb:28`).
+- **Why:** At login the cable subscription isn't ready, so a broadcast would be lost (`achievement.rb:138`, `achievement_catalogue.rb:28`).
 
 ### 5.9 Plant anniversaries
 
@@ -164,7 +164,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 Both remaining endpoints are scoped through `current_user`. Another user's id returns 404.
 
 - **`GET /api/v1/achievements`:** removed in #171, with `useAchievements` and the never-mounted `organiser/AchievementsWidget`; nothing else read it.
-- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:111`).
+- **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:114`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
 

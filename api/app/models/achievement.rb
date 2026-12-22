@@ -60,19 +60,22 @@ class Achievement < ApplicationRecord
   after_create_commit :broadcast_unlock
 
   # Idempotent unlock — repeat calls for the same (user, kind, source,
-  # milestone) are no-ops. Returns the Achievement (newly-created or existing).
+  # milestone) are no-ops. Returns the Achievement (newly-created or existing),
+  # or nil when the source is gone. Nothing in the database ties a row to its
+  # source, so the lock is what stops one landing just after a plant's delete.
   # The DB-level unique constraint catches the race when two callsites
   # try to unlock the same kind concurrently.
   def self.unlock!(user:, kind:, source: nil, milestone: nil, metadata: {})
     source_type = source ? source.class.base_class.name : nil
     attrs = { user: user, kind: kind.to_s, source_type: source_type, source_id: source&.id, milestone: milestone }
-    record = find_or_initialize_by(attrs)
-    return record if record.persisted?
 
-    record.earned_at = Time.current
-    record.metadata = metadata.deep_stringify_keys
-    record.save!
-    record
+    transaction do
+      next if source && source.class.lock.where(id: source.id).pick(:id).nil?
+
+      find_or_initialize_by(attrs).tap do |record|
+        record.update!(earned_at: Time.current, metadata: metadata.deep_stringify_keys) if record.new_record?
+      end
+    end
   rescue ActiveRecord::RecordNotUnique
     find_by(attrs)
   end
