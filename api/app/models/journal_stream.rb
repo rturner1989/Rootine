@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 # Read-only aggregation of event-shaped data scattered across CareLog,
-# PlantPhoto, Plant#acquired_at, Achievement, and RainDay. Drives the Journal
-# page.
+# PlantPhoto, Plant#acquired_at, Achievement, RainDay and JournalEntry. Drives
+# the Journal page.
 #
 # Each source query applies filters at the SQL level so the merge step
 # only sorts already-narrow result sets. Cursor pagination keys on
 # `occurred_at` — stable under concurrent writes, no OFFSET cost.
 #
-# Plant filter hides user-scope achievements (login_streak etc.), per
-# ticket guidance — they have no associated plant and would clutter a
+# Plant filter hides user-scope achievements (login_streak etc.) and notes
+# about the whole house — they have no associated plant and would clutter a
 # single-plant view.
 #
 # Rain is one row per rainy day, read from its care logs so that a day whose
@@ -21,10 +21,8 @@ class JournalStream
   ACHIEVEMENT = 'achievement'
   ACQUISITION = 'acquisition'
   RAIN = 'rain'
-  # Nothing writes these yet. They are listed so that filtering to one finds
-  # nothing: a kind missing from KINDS drops the filter and returns everything.
-  UNWRITTEN_KINDS = %w[note measurement problem repotted cutting pruned treated].freeze
-  KINDS = [*CareSchedule::CARE_KINDS, PHOTO, ACHIEVEMENT, ACQUISITION, RAIN, *UNWRITTEN_KINDS].freeze
+  # A kind missing from here drops the filter and returns everything.
+  KINDS = [*CareSchedule::CARE_KINDS, PHOTO, ACHIEVEMENT, ACQUISITION, RAIN, *JournalEntry::KINDS].freeze
   CARE_KIND_BY_TYPE = { CareLog::WATERING => CareSchedule::WATER, CareLog::FEEDING => CareSchedule::FEED }.freeze
 
   attr_reader :limit
@@ -75,12 +73,13 @@ class JournalStream
       photo_scope.pluck(:taken_at).map { |taken_at| { occurred_at: taken_at, kind: PHOTO } },
       acquisition_scope.pluck(:acquired_at).map { |acquired_at| { occurred_at: acquired_at.to_time, kind: ACQUISITION } },
       achievement_scope.pluck(:earned_at).map { |earned_at| { occurred_at: earned_at, kind: ACHIEVEMENT } },
-      rain_scope.pluck(:occurred_at).map { |occurred_at| { occurred_at: occurred_at, kind: RAIN } }
+      rain_scope.pluck(:occurred_at).map { |occurred_at| { occurred_at: occurred_at, kind: RAIN } },
+      written_scope.pluck(:created_at, :kind).map { |created_at, kind| { occurred_at: created_at, kind: kind } }
     ].flatten
   end
 
   private def merged_entries
-    [care_entries, photo_entries, acquisition_entries, achievement_entries, rain_entries]
+    [care_entries, photo_entries, acquisition_entries, achievement_entries, rain_entries, written_entries]
       .flatten
       .sort_by { |entry| entry[:occurred_at] }
       .reverse
@@ -100,10 +99,11 @@ class JournalStream
     apply_date_range(scope, :performed_at)
   end
 
+  # An entry's photo is shown and counted with its entry, never on its own.
   private def photo_scope
     return PlantPhoto.none unless kind_included?('photo')
 
-    scope = PlantPhoto.where(plant_id: user_plant_ids)
+    scope = PlantPhoto.where(plant_id: user_plant_ids, journal_entry_id: nil)
     scope = scope.where(plant_id: @plant_ids) if @plant_ids
     apply_date_range(scope, :taken_at)
   end
@@ -132,6 +132,15 @@ class JournalStream
     waterings = @user.care_logs.by_rain
     waterings = waterings.where(plant_id: @plant_ids) if @plant_ids
     apply_date_range(@user.rain_days.undismissed.where(id: waterings.select(:rain_day_id)), :occurred_at)
+  end
+
+  private def written_scope
+    kinds = JournalEntry::KINDS.select { |kind| kind_included?(kind) }
+    return @user.journal_entries.none if kinds.empty?
+
+    scope = @user.journal_entries.where(kind: kinds)
+    scope = scope.where(plant_id: @plant_ids) if @plant_ids
+    apply_date_range(scope, :created_at)
   end
 
   private def care_entries
@@ -164,6 +173,12 @@ class JournalStream
     paged(rain_scope, :occurred_at).includes(care_logs: { plant: :species }).map { |rain_day| rain_entry(rain_day) }
   end
 
+  private def written_entries
+    paged(written_scope, :created_at)
+      .includes(plant: :species, plant_photo: { image_attachment: :blob })
+      .map(&:as_json)
+  end
+
   # One shared aggregation pass feeding both plant_count and top_plants, so
   # neither re-scans the sources. Rain is left out: nobody cared for those
   # plants that day.
@@ -174,6 +189,7 @@ class JournalStream
       photo_scope.group(:plant_id).count.each { |id, count| tally[id] += count }
       acquisition_scope.pluck(:id).each { |id| tally[id] += 1 }
       achievement_scope.where(source_type: Plant.name).group(:source_id).count.each { |id, count| tally[id] += count }
+      written_scope.group(:plant_id).count.each { |id, count| tally[id] += count }
       tally.reject! { |id, _| id.nil? }
       tally
     end
@@ -190,6 +206,7 @@ class JournalStream
 
   private def kind_counts
     care_by_type = care_scope.group(:care_type).count
+    written_by_kind = written_scope.group(:kind).count
     {
       water: care_by_type[CareLog::WATERING] || 0,
       feed: care_by_type[CareLog::FEEDING] || 0,
@@ -197,7 +214,7 @@ class JournalStream
       achievement: achievement_scope.count,
       acquisition: acquisition_scope.count,
       rain: rain_scope.count,
-      **UNWRITTEN_KINDS.to_h { |kind| [kind.to_sym, 0] }
+      **JournalEntry::KINDS.to_h { |kind| [kind.to_sym, written_by_kind.fetch(kind, 0)] }
     }
   end
 
@@ -279,16 +296,6 @@ class JournalStream
   end
 
   private def plant_payload(plant)
-    return nil unless plant
-
-    {
-      id: plant.id,
-      nickname: plant.nickname,
-      species: plant.species && {
-        id: plant.species.id,
-        common_name: plant.species.common_name,
-        personality: plant.species.personality
-      }
-    }
+    plant&.journal_summary
   end
 end

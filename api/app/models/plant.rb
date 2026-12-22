@@ -32,7 +32,9 @@ class Plant < ApplicationRecord
   belongs_to :space, counter_cache: true
   belongs_to :species, optional: true
   has_many :care_logs, dependent: :destroy
+  # Photos before entries: an entry's photo points at it.
   has_many :plant_photos, dependent: :destroy
+  has_many :journal_entries, dependent: :destroy
   has_many :achievements, as: :source, dependent: :destroy
   has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
 
@@ -261,6 +263,15 @@ class Plant < ApplicationRecord
       last_fed_at: last_fed_at,
       acquired_at: acquired_at,
       created_at: created_at
+    }
+  end
+
+  # The slim shape every journal row carries its plant in.
+  def journal_summary
+    {
+      id: id,
+      nickname: nickname,
+      species: species && { id: species.id, common_name: species.common_name, personality: species.personality }
     }
   end
 

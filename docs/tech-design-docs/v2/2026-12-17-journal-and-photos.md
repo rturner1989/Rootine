@@ -15,7 +15,7 @@ on each plant's page, scoped to that plant.
 
 **How it works.**
 
-- One read model merges five sources (care logs, photos, plant acquisitions, achievements, rainy days) through the
+- One read model merges six sources (care logs, photos, plant acquisitions, achievements, rainy days, written entries) through the
   current user, filtered in SQL and paged by a timestamp cursor (§5.1–5.2).
 - The calendar asks for a compact, unpaginated list of the window's events, so a busy month can't be
   cut short (§5.3).
@@ -29,7 +29,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 | Term | Meaning |
 | ---- | ------- |
-| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`, `rain` (one row per rainy day, §4.6). The calendar shows achievement and acquisition as one "milestone" dot. Seven more can appear as a row but nothing writes them yet (§4.6): `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated`. |
+| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`, `rain` (one row per rainy day, §4.6). The calendar shows achievement and acquisition as one "milestone" dot. Seven more are written by the person through the API, though no screen writes one yet (§4.6): `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated`. |
 | Logged vs scheduled | Logged: something happened (filled dot with a 1px rim in a darker shade of its colour, `DOT_EDGE`). Scheduled: care is due (hollow ring in that darker shade), or overdue (coral, pulsing). The fills are under 3:1 on the calendar grounds and the dot is the only thing that shows the kind, so the rim carries WCAG 1.4.11's 3:1; the legend swatches sit beside their labels and match the logged dot. |
 | Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
 
@@ -100,7 +100,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:**
   - Written entries and rainy days draw as plain rows (`Entry.tsx`) in List, Week and the day details. The stats rail counts them in its total and does not list them.
   - A rainy day's row has "It didn't rain here". It opens a confirm that waits for the server, then the journal, plants, Today, notifications and profile refetch (`useUndoRainDay`). From the day popover, the popover closes first.
-  - The server sends a `rain` row for each rainy day on record, but nothing records one by itself yet (v3 server foundations §8.5). Nothing sends the written entries yet.
+  - The server sends written entries (v3 server foundations §9.3, §9.4), but no screen writes one yet. It sends a `rain` row for each rainy day on record, but nothing records one by itself yet (v3 server foundations §8.5).
 - **Why:**
   - The client rejects a journal kind it does not know, and one unknown row puts the whole Journal in its error state. So it learns every kind before the server can send one (v3 server foundations §6.1).
   - The confirm belongs to `Entries`, not the row, because closing the popover removes the row that asked.
@@ -110,9 +110,10 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 5.1 One query object over five sources
 
-- **What:** `JournalStream` reads care logs, photos, plants with an `acquired_at`, achievements, and rainy days, all through the current user. Each source is filtered in SQL, then merged and sorted newest first.
-  - Filtering to plants hides user-level achievements such as the login streak.
+- **What:** `JournalStream` reads care logs, photos, plants with an `acquired_at`, achievements, rainy days and written entries, all through the current user. Each source is filtered in SQL, then merged and sorted newest first.
+  - Filtering to plants hides user-level achievements such as the login streak, and notes about the whole house.
   - A rainy day is one row listing the plants it watered that still exist; filtered to plants, only those. With none left to list it has no row, count or calendar event. Its care logs are left out of `water` rows, counts and plant activity.
+  - A photo added with a written entry is shown inside that entry: one row, one count, one calendar event, never a `photo` one as well. The Photos tab still lists it (v3 server foundations §8.8).
   - The summary's streak is the global care streak, not filtered.
 - **Why:**
   - Filtering at the source means the merge only sorts already-narrow sets (`journal_stream.rb:3`).
@@ -145,7 +146,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **Why:**
   - Active Storage takes the declared type from the client, so checking it checks nothing (`attached_image_validator.rb:7`).
   - SVG can carry script and is served back to viewers (`attached_image_validator.rb:20`).
-  - 10MB because these come straight off a phone, and the largest seen was about 3MB (`plant_photo.rb:27`).
+  - 10MB because these come straight off a phone, and the largest seen was about 3MB (`plant_photo.rb:31`).
   - The real protection against a disguised upload is Active Storage serving blobs with `nosniff`; the type check is defence in depth.
 
 ### 5.6 Proxy URLs, and upload time as the photo date
@@ -154,7 +155,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - `image_url` is a Rails proxy path, so the blob streams through Rails rather than redirecting.
   - `taken_at` defaults to the upload time.
 - **Why:**
-  - A redirect points at the internal API host, which the browser can't reach behind the dev or production proxy (`plant_photo.rb:49`).
+  - A redirect points at the internal API host, which the browser can't reach behind the dev or production proxy (`plant_photo.rb:53`).
   - Upload time is the simplest date; reading EXIF is a later improvement. The API already accepts `taken_at`, so that needs no contract change (confirmed 2026-12-17).
 
 ## 6. Impact on other areas
@@ -172,15 +173,15 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 **Existing data**
 
-- **Deleting a plant** removes its care logs, photos and per-plant achievements, and with them their journal history (plants doc §5.3). Deleting a space does the same for each of its plants. Delete Plant's copy says photos go with the plant and offers no export, because there isn't one (PR #120).
+- **Deleting a plant** removes its care logs, photos, written entries and per-plant achievements, and with them their journal history (plants doc §5.3). Deleting a space does the same for each of its plants. Delete Plant's copy says photos go with the plant and offers no export, because there isn't one (PR #120).
 
 ## 7. APIs
 
 ### 7.1 `GET /api/v1/journal`
 
 - **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
-- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement), `rain_day_id`/`plants`/`rainfall_mm` (rain, whose `plant` is null).
-- **Kinds nothing writes yet:** `kinds` and `kind_counts` also take `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned` and `treated`. Their counts are zero and filtering to one finds nothing (v3 server foundations §6.1). A name outside the list is dropped, so a filter of only unknown names returns everything.
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement), `rain_day_id`/`plants`/`rainfall_mm` (rain, whose `plant` is null). A written entry's `id` is `entry-<record id>`, and it carries `entry_id`, `body`, `height_cm`, `new_leaves`, `image_url` and `photo_id` (v3 server foundations §9.3).
+- **Kinds:** `kinds` and `kind_counts` also take the seven written kinds and `rain`. A name outside the list is dropped, so a filter of only unknown names returns everything.
 
 <details><summary>Example response</summary>
 
@@ -213,15 +214,16 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 - **`GET /api/v1/photos`:** `plant_ids`, `date_from`, `date_to`, `before`, `limit`. Returns `{ photos: [{ id, image_url, caption, taken_at, plant: { id, nickname } }], next_cursor }`.
 - **`POST /api/v1/plants/:plant_id/plant_photos`:** multipart `plant_photo[image]`, plus optional `caption` and `taken_at`. Returns 201 with the photo, or 422 `{ errors: { image: [...] } }`.
-- **`DELETE /api/v1/plants/:plant_id/plant_photos/:id`:** 204. Another user's plant or photo returns 404.
+- **`DELETE /api/v1/plants/:plant_id/plant_photos/:id`:** 204. Another user's plant or photo returns 404. Deleting a written entry's photo leaves the entry.
 
 ## 8. Schema
 
 | Table | Columns that matter | Constraints, indexes, notes |
 | ----- | ------------------- | --------------------------- |
-| `plant_photos` | `plant_id`, `caption`, `taken_at`, Active Storage `image` | `taken_at` required (defaults to upload time); image required, validated by `AttachedImageValidator` |
+| `plant_photos` | `plant_id`, `journal_entry_id`, `caption`, `taken_at`, Active Storage `image` | `taken_at` required (defaults to upload time, or its entry's time); image required, validated by `AttachedImageValidator`; `journal_entry_id` nullable and unique, set on a photo added with a written entry |
+| `journal_entries` | `user_id`, `plant_id`, `kind`, `body`, `height_cm`, `new_leaves`, `created_at` | v3 server foundations §8.7, §10; the feed pages on `created_at` |
 
-The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants.acquired_at`, `achievements` and `rain_days`.
+The feed itself stores nothing: it reads `care_logs`, `plant_photos`, `plants.acquired_at`, `achievements`, `rain_days` and `journal_entries`.
 
 ## 9. Known gaps
 

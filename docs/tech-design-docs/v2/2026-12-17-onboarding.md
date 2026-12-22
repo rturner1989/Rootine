@@ -129,7 +129,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - String-backed so reordering the keys can't corrupt stored values (#40).
   - Labels stay a Ruby constant until translation is needed (#40; memory: project_i18n_strategy).
-  - `validate: { allow_nil: true }` turns a bad value into a 422 instead of a 500, and nil means "not picked yet" (`api/app/models/user.rb:132`).
+  - `validate: { allow_nil: true }` turns a bad value into a 422 instead of a 500, and nil means "not picked yet" (`api/app/models/user.rb:134`).
 
 ### 5.3 Identity and wizard behaviour are split
 
