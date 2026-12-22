@@ -320,7 +320,7 @@ watches them is still mounted: the page re-renders (the success toast) before it
 its observer rebuilds the removed query, and that fetch 404s too (seen in backlog row 097's browser
 check). So a delete's `onSuccess` removes the deleted record's queries that nothing watches, and
 leaves the watched ones out of the invalidation with a `partialMatchKey` predicate; they're
-garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:85`). Prefix
+garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:90`). Prefix
 matching covers the children: `plants.detail(id)` also matches `plants.careLogs(id, …)`.
 `useDeleteSpace` only removes `spaces.detail(id)`, which no page watches. Archiving needs
 nothing, because an archived space still loads.
@@ -362,18 +362,18 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:162`).
+   preloaded while the browser is idle (`AppLayout.tsx:164`).
 2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:93`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:134`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:135`): one page
    breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:28`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:29`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 
 Prefetch into the page only if it joins the **Prefetch** list on purpose.

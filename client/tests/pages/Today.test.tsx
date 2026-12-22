@@ -3,7 +3,6 @@ import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
-import { queryKeys } from '../../src/api/queryKeys'
 import type * as WeekCardModule from '../../src/components/today/week/WeekCard'
 import type * as UseDashboardModule from '../../src/hooks/useDashboard'
 import Today from '../../src/pages/Today'
@@ -71,15 +70,13 @@ describe('Today loading', () => {
 })
 
 describe('Today past midnight', () => {
-  it("moves the selection to the new day and refetches today's dashboard", () => {
+  it('moves the selection to the new day', () => {
     clock.dashboardLoaded = true
     clock.today = '2026-09-10'
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const invalidate = vi.spyOn(client, 'invalidateQueries')
     const { rerender } = renderToday(client)
     expect(screen.getByText('2026-09-10 today')).toBeInTheDocument()
-    expect(invalidate).not.toHaveBeenCalled()
 
     clock.today = '2026-09-11'
     act(() => {
@@ -93,6 +90,5 @@ describe('Today past midnight', () => {
     })
 
     expect(screen.getByText('2026-09-11 today')).toBeInTheDocument()
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.dashboard.all })
   })
 })

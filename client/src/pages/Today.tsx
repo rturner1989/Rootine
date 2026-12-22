@@ -1,6 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { queryKeys } from '../api/queryKeys'
+import { useState } from 'react'
 import Highlights from '../components/today/Highlights'
 import PlantsRow from '../components/today/PlantsRow'
 import StartJungleDialog from '../components/today/StartJungleDialog'
@@ -58,7 +56,6 @@ function renderLoadingBody() {
 export default function Today() {
   const { user } = useAuth()
   const { open: openAddPlant } = useAddPlant()
-  const queryClient = useQueryClient()
   const today = useToday()
   const [selectedDate, setSelectedDate] = useState(today)
   const [shownToday, setShownToday] = useState(today)
@@ -71,16 +68,6 @@ export default function Today() {
     if (selectedDate < today) setSelectedDate(today)
   }
   const isToday = selectedDate === today
-
-  // The undated dashboard query is "today" for every consumer; once the day
-  // turns over its cached tasks and week dots belong to yesterday.
-  const dayLoaded = useRef(today)
-  useEffect(() => {
-    if (dayLoaded.current === today) return
-
-    dayLoaded.current = today
-    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
-  }, [today, queryClient])
 
   // Pass undefined for today so we share the cache key with other consumers
   // of useDashboard. Only future-day previews carry the date param.

@@ -76,6 +76,8 @@ export function useUpdatePlant() {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      // Every photo carries its plant's nickname.
+      queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
       // Rescheduling on an environment change moves vitality.
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
       // Editing the care anchors clears the plant's care-due notification

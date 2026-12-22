@@ -89,11 +89,11 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 4.5 Cache
 
-- **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), on the default 2-minute staleTime, with previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
+- **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), on the default 2-minute staleTime, with previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120), and so do plant edits, because each photo carries the plant's nickname. The day changing invalidates `journal` (`useRefreshOnNewDay`), because the server dates overdue care to its own today.
 - **Why:**
   - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:56`).
   - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:58`).
-  - The hooks used to override staleTime to 30 seconds with no recorded reason. Every write that adds or removes a row already refreshes these keys, so the default is enough.
+  - The hooks used to override staleTime to 30 seconds with no recorded reason. Every write that changes a row refreshes these keys, and so does a new day, so the default is enough.
   - The general rule is CLAUDE.md "Mutation cache pattern".
 
 ### 4.6 Written entries and rainy days

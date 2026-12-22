@@ -80,7 +80,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **What:**
   - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:51`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:19`).
   - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:20`, #165).
-  - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard query is invalidated, because its cached tasks and dots belong to yesterday (`Today.tsx:67`, `:75`, #165).
+  - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard and journal queries are invalidated, because their cached tasks, dots and overdue care belong to yesterday (`Today.tsx:64`; `useRefreshOnNewDay`, run by `AppLayout` so it works from any page, #165).
   - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:75`, `:98`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:67`).
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
   - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:23`). `DayRituals` has no loading state of its own: the page skeleton covers the first load, and a picked day holds the previous rituals (§4.8).
@@ -138,7 +138,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 - **What:** Today reads the undated key `['dashboard']`; a picked day reads `['dashboard', date]` (`queryKeys.ts:22`). Previous data is held while a new day loads. Plant, care-log and space create, update, archive, unarchive and delete invalidate `dashboard`, and so does the day turning over (§4.3); weather has a 15-minute staleTime.
 - **Why:**
-  - Today passes no date so it shares the key with `StreakStat`, which reads the dashboard too (`Today.tsx:85`).
+  - Today passes no date so it shares the key with `StreakStat`, which reads the dashboard too (`Today.tsx:72`).
   - Holding previous data stops the rituals flashing empty on a day change (`useDashboard.ts:6`).
   - The general rule is CLAUDE.md "Mutation cache pattern". A space edit reschedules every plant in the space, so it invalidates the dashboard, the journal and the profile too (`useSpaces.ts:87`, #168).
 

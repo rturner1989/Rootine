@@ -117,6 +117,23 @@ describe('deleting a plant leaves nothing stale on screen', () => {
   })
 })
 
+// Journal entries and photos both carry the plant's nickname.
+describe('renaming a plant leaves no old name on screen', () => {
+  it.each([
+    ['the journal', queryKeys.journal.all],
+    ['the photos grid', queryKeys.photos.all],
+  ])('useUpdatePlant refreshes %s', async (_surface, queryKey) => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdatePlant(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: 1, space_id: 2, nickname: 'Fergus' })
+    })
+
+    expect(spy).toHaveBeenCalledWith({ queryKey })
+  })
+})
+
 // The detail page is still mounted while its delete settles, and re-renders
 // (the success toast) before it navigates away. Neither invalidating nor
 // removing its queries may refetch the deleted plant or its care logs.

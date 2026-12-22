@@ -95,7 +95,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - A cable message invalidates the query.
   - These mutations also invalidate it: marking one or all read, logging care, updating a plant, deleting a plant or a space, and updating the profile.
 - **Why:**
-  - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:78`, `useProfile.ts:46`, PR #105, PR #120).
+  - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:83`, `useProfile.ts:46`, PR #105, PR #120).
   - The general rule is CLAUDE.md "Mutation cache pattern".
   - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell, drawer or sidebar mounts (confirmed 2026-12-17; also TICKET-044, which set `staleTime: 30_000` on `useNotifications` and has cable updates replace polling: "no polling").
 

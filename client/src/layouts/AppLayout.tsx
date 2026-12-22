@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useLocalStorageState } from '../hooks/useLocalStorageState'
+import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { preloadAppPages } from '../pages/appPages'
 import { TRANSITION } from '../utils/motion'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
@@ -145,6 +146,7 @@ export default function AppLayout() {
   const location = useLocation()
   const previousPathRef = useRef(location.pathname)
 
+  useRefreshOnNewDay()
   const { isFirstRun } = useFirstRunReveal()
   const { user } = useAuth()
   const toast = useToast()
