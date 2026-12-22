@@ -37,6 +37,7 @@ module AchievementCatalogue
   CARE_LOGGED = :care_logged
   USER_LOGGED_IN = :user_logged_in
   DAILY_SWEEP = :daily_sweep
+  JOURNAL_ENTRY_SAVED = :journal_entry_saved
 
   KINDS = {
     'first_plant' => {
@@ -62,6 +63,26 @@ module AchievementCatalogue
       source_for: ->(plant) { plant },
       milestone_for: ->(plant) { plant&.anniversary&.dig(:day_count) },
       metadata_for: ->(_user, plant) { plant.anniversary.merge(plant_nickname: plant.nickname) }
+    },
+
+    'first_measurement' => {
+      emoji: '📏',
+      label: ->(metadata) { "First measurement of #{metadata['plant_nickname']}" },
+      notifier: :achievement,
+      trigger_event: JOURNAL_ENTRY_SAVED,
+      condition: ->(_user, entry) { entry&.measurement? },
+      source_for: ->(entry) { entry&.plant },
+      metadata_for: ->(_user, entry) { { plant_nickname: entry.plant.nickname } }
+    },
+
+    'first_new_leaf' => {
+      emoji: '🍃',
+      label: ->(metadata) { "#{metadata['plant_nickname']}'s first new leaf" },
+      notifier: :achievement,
+      trigger_event: JOURNAL_ENTRY_SAVED,
+      condition: ->(_user, entry) { entry&.new_leaves.present? },
+      source_for: ->(entry) { entry&.plant },
+      metadata_for: ->(_user, entry) { { plant_nickname: entry.plant.nickname } }
     },
 
     'first_care_log' => {

@@ -4,8 +4,8 @@
 # Distinct from notifications (transient) and goals (in-progress).
 #
 # The catalogue of every achievement kind lives in AchievementCatalogue.
-# Adding a new achievement = ONE entry in that module. Plant.rb,
-# CareLog.rb, and the sweeper just call Achievement.check_triggers
+# Adding a new achievement = ONE entry in that module. Plant, CareLog,
+# JournalEntry and the sweeper just call Achievement.check_triggers
 # (directly or via CheckAchievementsJob) with an event name; the
 # dispatcher matches kinds to the event and unlocks whatever conditions
 # are met.

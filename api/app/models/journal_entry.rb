@@ -55,6 +55,7 @@ class JournalEntry < ApplicationRecord
   validate :image_must_make_a_photo, if: :image
 
   after_save :replace_photo, if: :image
+  after_save_commit :check_growth_achievements
 
   # Held here, not handed to the association: build_plant_photo and
   # plant_photo= delete the current photo at once, before the new image has
@@ -113,5 +114,14 @@ class JournalEntry < ApplicationRecord
     reload_plant_photo&.destroy!
     new_photo.update!(journal_entry: self, taken_at: created_at)
     self.image = nil
+  end
+
+  private def check_growth_achievements
+    CheckAchievementsJob.perform_later(
+      event: AchievementCatalogue::JOURNAL_ENTRY_SAVED,
+      user_id: user_id,
+      source_type: JournalEntry.name,
+      source_id: id
+    )
   end
 end

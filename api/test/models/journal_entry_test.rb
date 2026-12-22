@@ -5,6 +5,7 @@ require 'test_helper'
 class JournalEntryTest < ActiveSupport::TestCase
   include ActionDispatch::TestProcess::FixtureFile
   include ActiveJob::TestHelper
+  include ActionCable::TestHelper
 
   setup do
     @john = users(:john)
@@ -211,6 +212,46 @@ class JournalEntryTest < ActiveSupport::TestCase
   test 'the kinds a person can pin are the optional entry kinds' do
     assert_same JournalEntry::OPTIONAL_KINDS, User::PINNABLE_ENTRY_KINDS
     assert_empty User::PINNABLE_ENTRY_KINDS - JournalEntry::KINDS
+  end
+
+  test 'creating and changing an entry each queue one milestone check, deleting queues none' do
+    entry = build('measurement', height_cm: 42.5)
+    check = ->(saved) { { event: :journal_entry_saved, user_id: @john.id, source_type: 'JournalEntry', source_id: saved.id } }
+
+    assert_enqueued_jobs(1, only: CheckAchievementsJob) { entry.save! }
+    assert_enqueued_with(job: CheckAchievementsJob, args: [check.call(entry)])
+    assert_enqueued_jobs(1, only: CheckAchievementsJob) { entry.update!(new_leaves: 1) }
+    assert_no_enqueued_jobs(only: CheckAchievementsJob) do
+      assert_not entry.update(new_leaves: 100)
+      entry.destroy!
+    end
+  end
+
+  test 'a milestone earned by an entry shows in the bell, the toast and the plant journal' do
+    @spike.achievements.destroy_all
+
+    assert_broadcasts(AchievementsChannel.broadcasting_for(@john), 2) do
+      perform_enqueued_jobs { build('measurement', new_leaves: 1).save! }
+    end
+
+    labels = ['First measurement of Spike', "Spike's first new leaf"]
+    assert_equal ['📏 First measurement of Spike', "🍃 Spike's first new leaf"],
+                 @john.notifications.order(:id).map(&:meta)
+    rows = JournalStream.new(@john, plant_ids: [@spike.id], kinds: ['achievement']).entries
+    assert_equal labels, rows.pluck(:label).sort
+    assert_equal [@spike.id], rows.map { |row| row[:plant][:id] }.uniq
+  end
+
+  test 'with achievements muted a milestone is earned and toasted, with no bell row' do
+    @john.update!(notify_achievements: false)
+
+    assert_broadcasts(AchievementsChannel.broadcasting_for(@john), 1) do
+      assert_no_difference('Noticed::Notification.count') do
+        perform_enqueued_jobs { build('measurement', height_cm: 42.5).save! }
+      end
+    end
+
+    assert_equal 'first_measurement', @spike.achievements.sole.kind
   end
 
   private def build(kind, plant: @spike, **)

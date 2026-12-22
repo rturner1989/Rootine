@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TICKET-121: A plant’s first measurement and first new leaf are milestones</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+<div class="header"><div class="id">TICKET-121</div><h1>A plant’s first measurement and first new leaf are milestones</h1>
+<div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The first time a person measures a plant, and the first time they record a new leaf on it, the plant earns a milestone. Each is earned once per plant and arrives the way achievements already do: a toast, a bell row and a journal row.</p>
+<p>In one sentence: <strong>writing about growth gets noticed, the first time.</strong></p></section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip"><div class="plan-step done"><span class="num">110–116</span>Health, open to rain, feed fields, client, room fit, preferences</div><div class="plan-step done"><span class="num">118</span>Journal entries</div><div class="plan-step done"><span class="num">114, 119, 120</span>Rainy day, rain job, the hold</div><div class="plan-step current"><span class="num">121</span>Growth milestones</div><div class="plan-step "><span class="num">next</span>v3 screens</div></div>
+<p><strong>What came before:</strong> TICKET-118 lets a person write a measurement. The achievement catalogue already gives a plant its anniversaries.</p>
+<p><strong>What this unlocks:</strong> this is the last ticket of the server foundations doc. The house, room and plant screens can later show the milestone on the plant’s pot.</p>
+<p><strong>Mental model:</strong> an <code>after_commit</code> that hands the entry to a job, and two more rows in a lookup table.</p></section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/achievement_catalogue.rb</span><div class="role">The two kinds and the event that checks them. Each says what earns it, that it belongs to the plant, and its label and emoji.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/journal_entry.rb</span><div class="role">Queues the check once an entry is saved, new or changed.</div></div>
+</div>
+<div class="shape">Kind                Earned by                               Label                          Emoji
+  first_measurement   a plant’s first measurement entry       First measurement of Monty     📏
+  first_new_leaf      its first measurement with a new leaf   Monty's first new leaf         🍃</div></section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>A measurement entry earns its plant <code>first_measurement</code>. One with a new leaf also earns <code>first_new_leaf</code>. One entry can earn both.</li>
+<li>Both are checked in a job, when an entry is created and when it is changed.</li>
+<li>Each is earned once per plant, whatever is written, changed or deleted later.</li>
+<li>The label uses the plant’s nickname as it was when the milestone was earned.</li>
+<li>An earned milestone stays when its entry is cleared or deleted. It goes with the plant, like an anniversary.</li>
+<li>An entry gone before the job runs earns nothing.</li>
+<li><strong>Access:</strong> no new endpoint. The person and the plant come from the saved entry.</li>
+<li><strong>Muted achievements:</strong> as for every other kind, muting hides the bell row only.</li>
+<li><strong>Visual changes:</strong> no new element. The two labels appear in the existing toast, bell row and journal row. No screen writes an entry yet, so today only the API can earn them.</li>
+</ol></section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A height earns the first measurement and not the leaf. An entry with a new leaf earns both. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A new leaf on a later entry, or added by an edit, earns the leaf then. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>However many entries a plant has, it earns each once. Two checks at the same moment earn one and tell the person once. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Clearing the leaf count or deleting the entry leaves the milestone, and a later entry does not earn it again. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The label keeps the nickname the plant had, after a rename. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Notes, problems and the four optional kinds earn nothing. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each plant earns its own; no other plant is touched. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An entry, or a plant, deleted before the job runs earns nothing and raises nothing. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Creating and changing an entry each queue one check. A refused change and a delete queue none. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Both show in the bell with the doc’s label and emoji, and in the plant’s journal. With achievements muted: earned and toasted, no bell row. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p><a class="plan-link" href="../../tech-design-docs/v3/2026-12-21-server-foundations.md">Tech design doc: v3 server foundations</a> §8.11, §9.3, §9.5. <a class="plan-link" href="../../tech-design-docs/v2/2026-12-17-achievements.md">Achievements</a> §5.2 to §5.6.</p>
+<blockquote>An earned milestone stays if the entry is later deleted or its leaf count cleared. (§8.11)</blockquote>
+<p><strong>The v3 prototype</strong> (link held locally): no change. No plan document: the ticket is small enough to build from.</p></section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>api/app/models/{achievement_catalogue,journal_entry}.rb <span class="action">extend</span></li>
+<li>api/test/jobs/check_achievements_job_test.rb, api/test/models/journal_entry_test.rb <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-21-server-foundations.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v2/{achievements,journal-and-photos,notifications}.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>One commit callback for both create and change.</strong> Declaring the same method under <code>after_create_commit</code> and <code>after_update_commit</code> silently keeps only the second.</li>
+<li><strong>The dispatcher reads the source before the condition,</strong> so both have to cope with an entry that is gone.</li>
+<li><strong>The database enforces “once”.</strong> The unique index covers two jobs at the same moment; <code>unlock!</code> already handles losing that race.</li>
+<li><strong>Two milestones from one entry are two toasts and two bell rows.</strong> Nothing groups them.</li>
+<li><strong>The client needs no change:</strong> an achievement’s kind is any string there, and its label and emoji come from the server.</li>
+<li><strong>Not in this ticket:</strong> the gold dot on the plant’s pot (house, room and plant levels), growth totals and the height chart (plant level), and any screen that writes an entry.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: the full API and client suites, <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and lint last. Accessibility and React review do not apply: no client change. Then commit and run <code>/code-review high</code> on the final diff. The PR waits for its place in the stack.</p></section>
+</div>
+</body>
+</html>

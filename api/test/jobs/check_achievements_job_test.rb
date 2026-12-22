@@ -82,4 +82,126 @@ class CheckAchievementsJobTest < ActiveJob::TestCase
       CheckAchievementsJob.perform_now(event: 'plant_created', user_id: 999_999)
     end
   end
+
+  test 'a height earns the first measurement and not the first new leaf' do
+    check(measure(height_cm: 42.5))
+
+    milestone = @plant.achievements.sole
+    assert_equal ['first_measurement', @user], [milestone.kind, milestone.user]
+    assert_equal ["First measurement of #{@plant.nickname}", '📏'], [milestone.label, milestone.emoji]
+  end
+
+  test 'a first entry with a new leaf earns both' do
+    check(measure(new_leaves: 1))
+
+    assert_equal %w[first_measurement first_new_leaf], earned_kinds
+    leaf = @plant.achievements.find_by!(kind: 'first_new_leaf')
+    assert_equal ["#{@plant.nickname}'s first new leaf", '🍃'], [leaf.label, leaf.emoji]
+  end
+
+  test 'a new leaf on a later entry, or added by an edit, earns only the leaf' do
+    entry = measure(height_cm: 42.5)
+    check(entry)
+
+    assert_difference -> { Achievement.count }, 1 do
+      entry.update!(new_leaves: 2)
+      check(entry)
+      check(measure(new_leaves: 1))
+    end
+    assert_equal %w[first_measurement first_new_leaf], earned_kinds
+  end
+
+  test 'a milestone stays when its entry is cleared or deleted, and is not earned again' do
+    entry = measure(height_cm: 42.5, new_leaves: 1)
+    check(entry)
+    earned = @plant.achievements.order(:id).to_a
+
+    entry.update!(new_leaves: nil)
+    check(entry)
+    entry.destroy!
+    check(measure(height_cm: 43, new_leaves: 1))
+
+    assert_equal earned, @plant.achievements.order(:id).to_a
+  end
+
+  test 'a milestone keeps the nickname the plant had' do
+    check(measure(height_cm: 42.5))
+    label = @plant.achievements.sole.label
+
+    @plant.update!(nickname: 'Monty')
+    check(measure(height_cm: 43))
+
+    assert_equal label, @plant.achievements.sole.label
+  end
+
+  test 'each plant earns its own' do
+    other_plant = @user.plants.where.not(id: @plant.id).first
+    check(measure(height_cm: 42.5))
+    assert_empty other_plant.achievements
+
+    check(measure(plant: other_plant, height_cm: 10))
+
+    assert_equal 'first_measurement', other_plant.achievements.sole.kind
+    assert_equal 'first_measurement', @plant.achievements.sole.kind
+  end
+
+  test 'no other kind of entry earns a growth milestone' do
+    (JournalEntry::KINDS - [JournalEntry::MEASUREMENT]).each do |kind|
+      check(@user.journal_entries.create!(kind: kind, plant: @plant, body: 'A new leaf!'))
+    end
+    check(@user.journal_entries.create!(kind: 'note', body: 'Heating came on.'))
+
+    assert_empty @user.achievements
+  end
+
+  test 'an entry or plant deleted before the check earns nothing' do
+    entry = measure(height_cm: 42.5, new_leaves: 1)
+    entry.destroy!
+    check(entry)
+    assert_empty @user.achievements
+
+    entry = measure(height_cm: 42.5, new_leaves: 1)
+    @plant.destroy!
+    check(entry)
+    assert_empty @user.achievements
+  end
+
+  test 'two checks at the same moment earn one milestone and tell the person once' do
+    first = measure(height_cm: 42.5)
+    second = measure(height_cm: 43)
+    other_check = -> { check(first) }
+
+    assert_difference -> { @user.notifications.count }, 1 do
+      with_check_landing_before_insert(other_check) { check(second) }
+    end
+
+    assert_equal 'first_measurement', @plant.achievements.sole.kind
+  end
+
+  private def measure(plant: @plant, **)
+    @user.journal_entries.create!(kind: JournalEntry::MEASUREMENT, plant: plant, **)
+  end
+
+  private def check(entry)
+    perform_enqueued_jobs(except: CheckAchievementsJob) do
+      CheckAchievementsJob.perform_now(
+        event: 'journal_entry_saved', user_id: @user.id, source_type: 'JournalEntry', source_id: entry.id
+      )
+    end
+  end
+
+  private def earned_kinds
+    @plant.achievements.order(:kind).pluck(:kind)
+  end
+
+  # Runs the other check after this one has found nothing earned and before it
+  # saves, the gap only the unique index closes.
+  private def with_check_landing_before_insert(other_check)
+    Achievement.define_singleton_method(:find_or_initialize_by) do |attributes|
+      singleton_class.remove_method(:find_or_initialize_by)
+      other_check.call
+      new(attributes)
+    end
+    yield
+  end
 end
