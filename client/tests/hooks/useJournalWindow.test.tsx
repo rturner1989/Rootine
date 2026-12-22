@@ -40,7 +40,7 @@ function servePages(pages: JournalEntry[][]) {
 
 function makeWrapper({
   strict = false,
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } }),
 } = {}) {
   return function Wrapper({ children }: { children: ReactNode }) {
     const tree = <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -97,7 +97,7 @@ describe('useJournalWindow', () => {
 
   it('requests each remaining page once when StrictMode double-runs the mount effect', async () => {
     servePages([[waterEntry('a')], [waterEntry('b')], [waterEntry('c')]])
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
     queryClient.setQueryData(queryKeys.journal.list(normalizeJournalFilters(WINDOW)), {
       pages: [{ entries: [waterEntry('a')], next_cursor: '1', summary: EMPTY_SUMMARY }],
       pageParams: [null],

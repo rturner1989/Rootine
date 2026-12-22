@@ -55,7 +55,6 @@ export function useJournal(filters: JournalFilters = {}, { enabled = true } = {}
       request(`/api/v1/journal?${buildQuery(normalized, pageParam)}`, journalIndexResponseSchema),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-    staleTime: 30_000,
     placeholderData: keepPreviousData,
     enabled,
   })

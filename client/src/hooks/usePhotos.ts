@@ -50,7 +50,6 @@ export function usePhotos(filters: PhotoFilters = {}) {
     queryFn: ({ pageParam }) => request(`/api/v1/photos?${buildQuery(normalized, pageParam)}`, photoFeedResponseSchema),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-    staleTime: 30_000,
     placeholderData: keepPreviousData,
   })
 }

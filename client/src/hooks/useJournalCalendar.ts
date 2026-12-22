@@ -45,7 +45,6 @@ export function journalCalendarQuery(range: DateRange, filters: JournalCalendarF
   return queryOptions({
     queryKey: queryKeys.journal.calendar(range.from, range.to, normalized),
     queryFn: () => request(`/api/v1/journal/calendar?${buildQuery(range, normalized)}`, journalCalendarResponseSchema),
-    staleTime: 30_000,
   })
 }
 
