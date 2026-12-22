@@ -35,7 +35,7 @@
 | ---- | ------- |
 | Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:86`). `unknown` means no schedule or no last date. |
 | Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:97`). |
-| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:257`). |
+| Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:250`). |
 
 ## 4. Scope
 
@@ -186,7 +186,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - a **rainy day** is recorded: the date and the millimetres. One per person per date, enforced by the database;
   - every plant in those spaces that existed that day (`created_at`) gets a watering dated noon that day where the location is, and never later than now, due or not, so its schedule restarts. With no such plant, nothing is recorded;
   - that watering is a care log belonging to the rainy day, so plant care history stays the one record of when soil was watered. It moves the anchor and can set `recovering_since`, like any watering, and remembers the last-watered date it replaced;
-  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:192`) counts a person's own logs only. The community watering figure measures gaps between all waterings and keeps only those that end in a person's own, so rain neither shortens nor stretches it;
+  - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:185`) counts a person's own logs only. The community watering figure measures gaps between all waterings and keeps only those that end in a person's own, so rain neither shortens nor stretches it;
   - the rainy day, its waterings and its bell note are saved together or not at all.
 
   **2. Today's forecast sets the hold.** If the chance of rain is 60% or more, each of those spaces is marked "rain expected" for that date (§8.6). The two steps are independent: if saving step 1 fails, step 2 still runs.
