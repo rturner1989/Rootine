@@ -13,4 +13,14 @@ describe('FieldReveal', () => {
     rerender(<FieldReveal show={false}>Current password</FieldReveal>)
     await waitFor(() => expect(screen.queryByText('Current password')).not.toBeInTheDocument())
   })
+
+  it('stops an empty required field from blocking the form while it fades out', () => {
+    const field = <input aria-label="Current password" required />
+    const { rerender } = render(<FieldReveal show>{field}</FieldReveal>)
+    expect(screen.getByLabelText<HTMLInputElement>('Current password').matches(':invalid')).toBe(true)
+
+    rerender(<FieldReveal show={false}>{field}</FieldReveal>)
+
+    expect(screen.getByLabelText<HTMLInputElement>('Current password')).toBeDisabled()
+  })
 })

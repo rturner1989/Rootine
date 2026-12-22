@@ -120,12 +120,12 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       // change made on another device.
       await updateProfile.mutateAsync(emailChanged ? { name, email, currentPassword } : { name })
       setCurrentPassword('')
+      // The password field goes now, and would take the focus with it if Enter
+      // was pressed there.
+      if (emailChanged && document.activeElement?.matches('body, [type="password"]')) photoButtonRef.current?.focus()
       // Avatar work runs after the profile save so a rejected email
       // doesn't leave a new picture attached to unsaved details.
       if (await saveAvatar()) finish()
-      // The password field is going, and takes the focus with it if Enter was
-      // pressed there. Focus anywhere else is the user's, so it stays.
-      else if (document.activeElement?.matches('body, [type="password"]')) photoButtonRef.current?.focus()
     },
     errorMessage: "Couldn't save your profile",
   })

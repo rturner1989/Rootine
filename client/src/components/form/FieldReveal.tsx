@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 
@@ -15,6 +15,18 @@ export type FieldRevealProps = {
   children: ReactNode
 }
 
+// Disabled while it fades out: a required field left empty would otherwise
+// block the form for as long as the fade lasts.
+function FieldWhilePresent({ children }: { children: ReactNode }) {
+  const isPresent = useIsPresent()
+
+  return (
+    <fieldset disabled={!isPresent} role="presentation" className="contents">
+      {children}
+    </fieldset>
+  )
+}
+
 // A form field that depends on another one: it fades in when it applies and
 // out when it stops applying. A field already there on open doesn't animate.
 export default function FieldReveal({ show, className, children }: FieldRevealProps) {
@@ -24,7 +36,7 @@ export default function FieldReveal({ show, className, children }: FieldRevealPr
     <AnimatePresence initial={false}>
       {show && (
         <motion.div {...fieldMotion} className={className}>
-          {children}
+          <FieldWhilePresent>{children}</FieldWhilePresent>
         </motion.div>
       )}
     </AnimatePresence>
