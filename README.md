@@ -40,7 +40,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
 - **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
   - fifteen GritQL plugins for Biome (registry-only query keys, no phone breakpoints, coral edges at 3:1, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, no ternaries inside object or array literals, motion timings from shared tokens, and more);
-  - seven custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards);
+  - nine custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards, no hand-written 404s, no ternaries inside hash or array literals);
   - a test-layout check (tests mirror `src/`, never colocated);
   - a React Compiler bail-out check;
   - a comment check (no comments inside multi-line constructs, no ticket references, banners or unowned TODOs).

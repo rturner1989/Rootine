@@ -45,8 +45,7 @@ module Api
       end
 
       private def set_space
-        @space = current_user.spaces.find_by(id: params.dig(:plant, :space_id))
-        render json: { error: 'Space not found' }, status: :not_found unless @space
+        @space = current_user.spaces.find(params.dig(:plant, :space_id).to_s)
       end
 
       # Create always needs a space; update only moves the plant when one is sent.
@@ -57,7 +56,7 @@ module Api
       # Species is a shared catalogue, not owned by the user, so a miss is a
       # bad value on the form rather than someone else's record: 422, not 404.
       private def set_species
-        @species = Species.find_by(id: params.dig(:plant, :species_id))
+        @species = Species.find_by(id: params.dig(:plant, :species_id).to_s)
         return if @species
 
         render json: { errors: { species: [I18n.t('activerecord.errors.models.plant.attributes.species.not_found')] } },
@@ -69,8 +68,7 @@ module Api
       end
 
       private def set_plant
-        @plant = current_user.plants.includes(:space, species: { image_attachment: :blob }).find_by(id: params[:id])
-        render json: { error: 'Not found' }, status: :not_found unless @plant
+        @plant = current_user.plants.includes(:space, species: { image_attachment: :blob }).find(params[:id])
       end
 
       # The foreign keys are expected so a move-only PATCH isn't rejected as

@@ -23,8 +23,7 @@ module Api
         end
 
         private def set_space
-          @space = current_user.spaces.find_by(id: params[:space_id])
-          render json: { error: 'Not found' }, status: :not_found unless @space
+          @space = current_user.spaces.find(params[:space_id])
         end
       end
     end

@@ -34,7 +34,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ## 3. What exists
 
-- **Calculation:** `Plant#calculate_schedule`, a `before_save` (`api/app/models/plant.rb:450`). §5.1–5.3
+- **Calculation:** `Plant#calculate_schedule`, a `before_save` (`api/app/models/plant.rb:451`). §5.1–5.3
 - **Modifiers:** `Space::LIGHT_MODIFIERS`, `TEMPERATURE_MODIFIERS`, `HUMIDITY_MODIFIERS` (`api/app/models/space.rb:54`). Validation reads their `.keys`. §5.1
 - **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:126–199`). §5.5
 - **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:121`), plus anchors editable directly on the plant. §5.4
@@ -74,13 +74,13 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 5.3 Stored, and recalculated when inputs change
 
-- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:380`). A change to a space's environment re-saves every plant in it (`space.rb:111`, `Plant#recalculate_schedule!`).
-- **Why:** Storing rather than computing on read: reason not recorded. The space callback exists because `should_recalculate?` only watches the plant's own columns (`plant.rb:380`, TICKET-045 #46).
+- **What:** Intervals are columns, computed in `before_save` when the plant is new or its species or space changes (`plant.rb:381`). A change to a space's environment re-saves every plant in it (`space.rb:111`, `Plant#recalculate_schedule!`).
+- **Why:** Storing rather than computing on read: reason not recorded. The space callback exists because `should_recalculate?` only watches the plant's own columns (`plant.rb:381`, TICKET-045 #46).
 - The space re-save runs in `after_update`, inside the space's transaction: one plant that fails to save rolls back the environment change. The anchor bounds only run when an anchor changes (§5.4), so a long-neglected plant no longer trips this.
 
 ### 5.4 Anchored on last care; no adaptive interval
 
-- **What:** Each `CareLog` moves the matching anchor forward to its `performed_at`. A log older than the current anchor is recorded, and shows in the journal, but leaves the anchor alone (`care_log.rb:121`). Edit Plant can also set the anchors directly, backwards included. A new plant with no water date is anchored on creation time (`plant.rb:392`).
+- **What:** Each `CareLog` moves the matching anchor forward to its `performed_at`. A log older than the current anchor is recorded, and shows in the journal, but leaves the anchor alone (`care_log.rb:121`). Edit Plant can also set the anchors directly, backwards included. A new plant with no water date is anchored on creation time (`plant.rb:393`).
 - **Why:** Re-anchoring on every log is simple and corrects itself as soon as care is logged. Forward-only, so backfilling an older watering into the journal can't pull the schedule back; Edit Plant moving it backwards is the user correcting the record (decided 2026-11-12, PR #123). An interval that slides toward the user's actual habits is deliberately Phase 2 (decided 2026-05-08).
 - **Anchor bounds:** an anchor must be in the past and no more than `Plant::ANCHOR_LOOKBACK` (12 months) ago (`plant.rb:67`). This clamps absurd input from the date pickers (commit `52f43c0`). The bounds run only when that anchor changes: they guard input, not age, so a plant left unwatered for a year can still be renamed or rescheduled by its space (PR #123). `CareLog` validates `performed_at` against the same bounds (`care_log.rb:51`).
 
@@ -125,7 +125,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 **Background behaviour**
 
-- **Care-due notifications:** `NotificationsSweeperJob` runs at 07:00 UTC and notifies on `overdue` / `due_today`, except the watering of a plant left to the rain (§5.9). Changing an anchor resolves the notification when the status is no longer due (`plant.rb:406`, #105). "Due today" is approximate for distant time zones (`api/config/schedule.yml`).
+- **Care-due notifications:** `NotificationsSweeperJob` runs at 07:00 UTC and notifies on `overdue` / `due_today`, except the watering of a plant left to the rain (§5.9). Changing an anchor resolves the notification when the status is no longer due (`plant.rb:407`, #105). "Due today" is approximate for distant time zones (`api/config/schedule.yml`).
 - **Rain:** `RainCheckJob` runs hourly and can move the water anchor of every plant in an open outdoor space (§5.4). From today's forecast it also marks those spaces as expecting rain, which is what holds a watering (§5.9).
 - **Streaks and achievements:** every `CareLog` a person makes bumps their care streak and queues `CheckAchievementsJob`. A rain watering does neither.
 
@@ -167,7 +167,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 #### `PATCH /api/v1/plants/:id`: relied on
 
-- **Request:** accepts `last_watered_at` and `last_fed_at` (`plants_controller.rb:62`), and `space_id`, which moves the plant and recalculates its intervals (§5.3). The move's rules live in the plants doc.
+- **Request:** accepts `last_watered_at` and `last_fed_at` (`plants_controller.rb:77`), and `space_id`, which moves the plant and recalculates its intervals (§5.3). The move's rules live in the plants doc.
 - **Errors:** 422 when a changed anchor is in the future or more than 12 months ago.
 - **Side effects:** resolves a care-due notification when the plant is no longer due, and the water one when the plant is left to the rain.
 
