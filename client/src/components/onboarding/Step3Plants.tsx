@@ -125,7 +125,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
                   <span className="text-ink">{plant.nickname}</span>
                   {plant.species?.common_name && (
                     <span className="text-ink-soft font-medium text-[10px]">
-                      · {plant.species.common_name} · {plant.space?.name}
+                      · {plant.species.common_name} · {plant.space.name}
                     </span>
                   )}
                   <ActionIcon

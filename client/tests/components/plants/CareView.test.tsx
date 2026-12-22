@@ -5,13 +5,14 @@ import { expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
 import CareView from '../../../src/components/plants/CareView'
 import type { CareLog } from '../../../src/types/careLog'
-import type { Plant } from '../../../src/types/plant'
+import { plantSchema } from '../../../src/types/plant'
+import plantsFixture from '../../fixtures/api/plants-index.json'
 
 vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
 
-// The history panel reads only the id; the panels beside it cope with a plant
-// that has no species or space.
-const PLANT = { id: 7, nickname: 'Olive' } as unknown as Plant
+// No species and no watering interval, so the schedule panel draws no 💧 of its
+// own and the only one on the page is the history's.
+const PLANT = plantSchema.parse({ ...plantsFixture[0], species: null, calculated_watering_days: null })
 
 const USER_WATERING: CareLog = {
   id: 1,

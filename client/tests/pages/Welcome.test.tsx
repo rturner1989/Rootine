@@ -8,13 +8,17 @@ import Welcome from '../../src/pages/Welcome'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 
-import type { OnboardingIntent } from '../../src/types/user'
+import type { User } from '../../src/types/user'
 
-let mockUser: { onboarded: boolean; onboarding_intent: OnboardingIntent | null; onboarding_step_reached: number } = {
+type MockUser = Pick<User, 'name' | 'onboarded' | 'onboarding_intent' | 'onboarding_step_reached'>
+
+const NEW_USER: MockUser = {
+  name: 'Rob Turner',
   onboarded: false,
   onboarding_intent: null,
   onboarding_step_reached: 0,
 }
+let mockUser = NEW_USER
 const updateUser = vi.fn()
 const markOnboarded = vi.fn()
 
@@ -39,7 +43,7 @@ function renderWizardAt(path: string) {
 }
 
 beforeEach(() => {
-  mockUser = { onboarded: false, onboarding_intent: null, onboarding_step_reached: 0 }
+  mockUser = NEW_USER
   updateUser.mockReset().mockResolvedValue({})
   markOnboarded.mockReset().mockResolvedValue(undefined)
 })

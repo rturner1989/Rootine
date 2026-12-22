@@ -34,8 +34,8 @@ function buildQuery({ from, to }: DateRange, filters: NormalizedCalendarFilters)
   const params = new URLSearchParams()
   params.set('date_from', from)
   params.set('date_to', to)
-  if (filters.plantIds?.length) params.set('plant_ids', filters.plantIds.join(','))
-  if (filters.kinds?.length) params.set('kinds', filters.kinds.join(','))
+  if (filters.plantIds) params.set('plant_ids', filters.plantIds.join(','))
+  if (filters.kinds) params.set('kinds', filters.kinds.join(','))
   return params.toString()
 }
 

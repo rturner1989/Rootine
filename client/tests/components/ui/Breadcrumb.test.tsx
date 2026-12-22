@@ -15,11 +15,6 @@ describe('Breadcrumb', () => {
       expect(container.firstChild).toBeNull()
     })
 
-    it('returns null when items is undefined', () => {
-      const { container } = renderWithRouter(<Breadcrumb />)
-      expect(container.firstChild).toBeNull()
-    })
-
     it('renders a nav with aria-label="Breadcrumb"', () => {
       renderWithRouter(<Breadcrumb items={[{ label: 'Home' }]} />)
       expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument()

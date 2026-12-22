@@ -29,8 +29,7 @@ function needsCare(plant: Plant): boolean {
   return plant.water_status === 'overdue' || plant.feed_status === 'overdue'
 }
 
-function envHintFor(space: Space): string | null {
-  if (!space.light_level || !space.humidity_level) return null
+function envHintFor(space: Space): string {
   const light = capitalise(space.light_level)
   return `${light} · ${space.humidity_level} humidity`
 }
@@ -77,8 +76,8 @@ function weatherPillFor(today: CurrentWeather | null | undefined): RoomCardWeath
   if (!today) return null
 
   return {
-    icon: today.icon ?? '☀',
-    label: today.detail ?? today.label,
+    icon: today.icon,
+    label: today.detail,
     scheme: today.scheme,
   }
 }
@@ -186,7 +185,7 @@ function buildRoomCards(spaces: Space[] | undefined, plants: Plant[] | undefined
 
   const visibleSpaces = trimmedQuery ? spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery)) : spaces
   return visibleSpaces.map((space) => {
-    const spacePlants = plants.filter((plant) => plant.space?.id === space.id)
+    const spacePlants = plants.filter((plant) => plant.space.id === space.id)
     return {
       space,
       peek: peekFor(spacePlants),

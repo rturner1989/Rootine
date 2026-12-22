@@ -34,7 +34,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
   }
 
   function plantSummary(spaceId: number) {
-    const inSpace = plants.filter((plant) => plant.space?.id === spaceId)
+    const inSpace = plants.filter((plant) => plant.space.id === spaceId)
     if (inSpace.length === 0) return 'No plants yet'
     const names = inSpace
       .slice(0, 3)

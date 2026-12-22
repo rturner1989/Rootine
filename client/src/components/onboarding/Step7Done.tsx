@@ -36,7 +36,7 @@ export default function Step7Done({ createdPlants = [], onFinish, finishing = fa
   const intent = user?.onboarding_intent ?? null
   const intentConfig = getIntentConfig(intent)
   const completionCta = intentConfig?.completionCta ?? 'Enter your greenhouse'
-  const firstName = user?.name?.split(' ')[0]
+  const firstName = user?.name.split(' ')[0]
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

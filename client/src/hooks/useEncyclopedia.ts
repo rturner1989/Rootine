@@ -3,12 +3,12 @@ import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { speciesBrowsePayloadSchema, speciesGroupedPayloadSchema } from '../types/species'
 
-// Mirrors the FilterDraft shape readEncyclopediaFilters (untyped JS,
-// components/encyclopedia/filter/config.js) produces off ENCYCLOPEDIA_FILTER_SCHEMA.
+// Mirrors EncyclopediaFilterState in components/encyclopedia/filter/config.ts,
+// which fills in every key: an unset filter is null or an empty list.
 type EncyclopediaFilters = {
-  petSafe?: boolean | null
-  difficulty?: string[]
-  light?: string[]
+  petSafe: boolean | null
+  difficulty: string[]
+  light: string[]
 }
 
 // pet_safe is only sent when explicitly true — the browse endpoint treats a
@@ -18,8 +18,8 @@ type EncyclopediaFilters = {
 function browseQuery(filters: EncyclopediaFilters): string {
   const params = new URLSearchParams({ browse: '1' })
   if (filters.petSafe) params.set('pet_safe', 'true')
-  if (filters.difficulty?.length) params.set('difficulty', filters.difficulty.join(','))
-  if (filters.light?.length) params.set('light', filters.light.join(','))
+  if (filters.difficulty.length > 0) params.set('difficulty', filters.difficulty.join(','))
+  if (filters.light.length > 0) params.set('light', filters.light.join(','))
   return params.toString()
 }
 

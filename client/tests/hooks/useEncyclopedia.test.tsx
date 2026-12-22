@@ -22,12 +22,14 @@ function wrapper({ children }: { children: ReactNode }) {
 // itself is a required number.
 const EMPTY_FACETS = { pet_safe: 0, difficulty: {}, light: {} } satisfies SpeciesFacets
 
+const NO_FILTERS = { petSafe: null, difficulty: [], light: [] }
+
 describe('useEncyclopediaBrowse', () => {
   afterEach(() => mockedRequest.mockReset())
 
   it('requests browse mode with no filters', async () => {
     mockedRequest.mockResolvedValue({ species: [], facets: EMPTY_FACETS } satisfies SpeciesBrowsePayload)
-    const { result } = renderHook(() => useEncyclopediaBrowse({}), { wrapper })
+    const { result } = renderHook(() => useEncyclopediaBrowse(NO_FILTERS), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(mockedRequest).toHaveBeenCalledWith('/api/v1/species?browse=1', speciesBrowsePayloadSchema)
@@ -68,7 +70,7 @@ describe('useEncyclopediaGrouped', () => {
 
   it('requests grouped browse with the group=spaces param', async () => {
     mockedRequest.mockResolvedValue({ groups: [] } satisfies SpeciesGroupedPayload)
-    const { result } = renderHook(() => useEncyclopediaGrouped({}), { wrapper })
+    const { result } = renderHook(() => useEncyclopediaGrouped(NO_FILTERS), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     const url = mockedRequest.mock.calls[0][0]

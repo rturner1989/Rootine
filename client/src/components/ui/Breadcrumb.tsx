@@ -9,12 +9,12 @@ export type BreadcrumbItem = {
 }
 
 export type BreadcrumbProps = {
-  items?: BreadcrumbItem[]
+  items: BreadcrumbItem[]
   className?: string
 }
 
 export default function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
-  if (!items?.length) return null
+  if (items.length === 0) return null
 
   return (
     <nav aria-label="Breadcrumb" className={className}>

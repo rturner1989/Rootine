@@ -57,14 +57,14 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 4.1 Three page states, and an empty state per missing step
 
 - **What:**
-  - **First load:** the header renders straight away and a skeleton fills the body (`Today.tsx:26`). A failed dashboard fetch shows a full-page 500 with Try again. Widgets with their own query (the weather strip, the week strip's days, the streak ring) draw their own skeletons (§4.3, §4.6).
+  - **First load:** the header renders straight away and a skeleton fills the body (`Today.tsx:26`) until there is data or an error. A first load paused offline keeps the skeleton too. A failed dashboard fetch shows a full-page 500 with Try again. Widgets with their own query (the weather strip, the week strip's days, the streak ring) draw their own skeletons (§4.3, §4.6).
   - **No spaces:** "Start your jungle" opens `StartJungleDialog`: pick or name a space, pick a species, fill in details, then land on the new plant's page.
   - **Spaces but no plants:** "Your jungle starts here" opens the shared Add Plant dialog.
   - **Otherwise:** weather strip, Heads up, This week, What you've got, top to bottom.
 - **Why:**
   - A plant needs a space (`plants.space_id` is not null, plants doc §8), so a user with no space can't use Add Plant directly. The first-plant flow does all three steps in one dialog (PR #60).
   - The flow archives a space the user abandons (spaces doc §5.5).
-  - Skeletons key off first load only (app shell doc §5.7).
+  - Skeletons key off first load only (app shell doc §5.7). The page reads `isPending`, not `isLoading`: offline, TanStack pauses the first fetch, so `isLoading` is false with no data and no error, and the page used to show "Start your jungle" to someone with plants.
   - Cards covered by the page skeleton carry no loading branch of their own; widgets on a separate query, or mounted elsewhere too, keep one (CLAUDE.md "Loading states" and "Cards").
 
 ### 4.2 Heads up
@@ -79,17 +79,17 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 - **What:**
   - A seven-day strip, each day showing the weekday, date, the forecast icon and water and feed counts. Today is marked with an emerald ring and label; "today" is the profile zone's date from `useToday`, not the browser's (`WeekStrip.tsx:51`, #172). The seven days sit in one 7-column row (`WeekStrip.tsx:19`).
-  - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:21`, #165).
+  - Picking a day refetches the dashboard with `?date=` and lists that day's rituals, sorted overdue, then due today, then upcoming. On a future day, care that only comes due by then shows an "Upcoming" pill and "Due Sat 19 Dec", not "Due today" (`DayRituals.tsx:20`, #165).
   - **Midnight:** at the profile zone's midnight, or when the tab regains focus after it, Today moves to the new day. A selection left on yesterday moves to today, and the dashboard query is invalidated, because its cached tasks and dots belong to yesterday (`Today.tsx:67`, `:75`, #165).
-  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:90`, `:114`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:76`).
+  - **Today's rows act:** clicking a row, or pressing Enter on it, opens the action wheel centred on the screen, with the row's care type as the primary spoke (`DayRituals.tsx:75`, `:98`). Closing the wheel (Esc, the scrim, or a spoke) returns focus to the row, unless the spoke moved focus on (a navigation or a dialog) (`ActionWheel.tsx`). The footer hint reads "click a row to log care" (`WeekCard.tsx:67`).
   - **Other days are read-only** previews, rendered as plain rows, not disabled buttons.
-  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:23`). `DayRituals` draws `Skeleton.Rows` while loading (`DayRituals.tsx:48`); on Today the page skeleton covers the first load and a picked day holds the previous rituals (§4.8), so that branch rarely shows.
+  - **Loading:** while the forecast loads, the strip draws seven placeholder chips in the loaded chips' frame (`WeekStrip.tsx:23`). `DayRituals` has no loading state of its own: the page skeleton covers the first load, and a picked day holds the previous rituals (§4.8).
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours and darker rims (`DOT_EDGE`, 3:1 on the chip, since the dot alone says water or feed), not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
   - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:323`, #165).
   - **`useToday` keeps the day in state,** re-checked by a timer at the zone's midnight and on focus or visibility, because timers stall while a laptop sleeps. It isn't read from the clock during render: the React Compiler caches `todayISO(timeZone)` while the zone is unchanged, so a render-time read stayed on yesterday (`useToday.ts:5`, #169).
-  - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:37`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
+  - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:35`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The web app is desktop-only (min 1024px), so the phone swipe-to-complete was removed; every action keeps a click and keyboard path, and mobile will be its own app (TICKET-107, #179).
   - The strip's days come from the weather forecast rather than the calendar: it was designed to show weather and care dots together, and the forecast already gives seven local days (confirmed 2026-12-17; also TICKET-038, "7-day strip with weather + care dots"). A failed forecast means no days, which is a gap (§9).
   - The placeholder chips share `CHIP_FRAME_CLASSES` with the real chips so the two can't drift; before them the strip rendered nothing until the forecast arrived (PR #152).
@@ -116,7 +116,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
     - With no saved location, the forecast is for Greenwich and the strip shows **Use my location**. That saves the browser's coordinates to the profile as "Your location" and refetches the weather.
     - On an insecure origin it says so instead of asking.
     - While the forecast loads, the strip shows a skeleton at its loaded size (`WeatherWidget.tsx:94`).
-  - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:61`).
+  - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:61`). A first load paused offline keeps them too.
   - **Organiser:** on Today the drawer holds only Goals; elsewhere it adds the weather card and the streak.
 - **Why:**
   - The milestones port the v2 mockup (`StreakStat.tsx:15`, mockup 17).

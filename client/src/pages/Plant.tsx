@@ -57,10 +57,8 @@ type PlantMenuAction = {
   message?: string
 }
 
-function ageLabel(plant: PlantRecord): string | null {
-  const anchor = plant.acquired_at ?? plant.created_at
-  if (!anchor) return null
-  return `${plantAgeLabel(anchor)} with you`
+function ageLabel(plant: PlantRecord): string {
+  return `${plantAgeLabel(plant.acquired_at ?? plant.created_at)} with you`
 }
 
 function primaryActionFor(plant: PlantRecord): 'water' | 'feed' | null {
@@ -287,16 +285,12 @@ export default function Plant() {
             <p className="font-display italic text-sm text-ink-soft">{plant.species.scientific_name}</p>
           )}
           <div className="flex items-center flex-wrap gap-2 mt-2">
-            {plant.space?.name && (
-              <Badge scheme="emerald" size="sm" icon={<FontAwesomeIcon icon={faLocationDot} className="w-2.5 h-2.5" />}>
-                {plant.space.name}
-              </Badge>
-            )}
-            {ageText && (
-              <Badge scheme="sunshine" size="sm" icon={<FontAwesomeIcon icon={faClock} className="w-2.5 h-2.5" />}>
-                {ageText}
-              </Badge>
-            )}
+            <Badge scheme="emerald" size="sm" icon={<FontAwesomeIcon icon={faLocationDot} className="w-2.5 h-2.5" />}>
+              {plant.space.name}
+            </Badge>
+            <Badge scheme="sunshine" size="sm" icon={<FontAwesomeIcon icon={faClock} className="w-2.5 h-2.5" />}>
+              {ageText}
+            </Badge>
           </div>
         </div>
       </header>

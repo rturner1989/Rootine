@@ -65,7 +65,7 @@ export default function Accordion({
             <WeatherPill icon={weatherToday.icon} label={weatherToday.label} scheme={weatherToday.scheme} size="sm" />
           )}
           <span className="ml-auto text-[10px] font-bold uppercase tracking-[0.08em] text-ink-softer not-italic font-sans">
-            {pluralize(space.plants_count ?? 0, 'plant')} · {space.category}
+            {pluralize(space.plants_count, 'plant')} · {space.category}
           </span>
         </Action>
 

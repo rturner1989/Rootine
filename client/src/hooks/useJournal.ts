@@ -37,8 +37,8 @@ export function normalizeJournalFilters(filters: JournalFilters = {}): Normalize
 
 function buildQuery(filters: NormalizedJournalFilters, cursor: string | null): string {
   const params = new URLSearchParams()
-  if (filters.plantIds?.length) params.set('plant_ids', filters.plantIds.join(','))
-  if (filters.kinds?.length) params.set('kinds', filters.kinds.join(','))
+  if (filters.plantIds) params.set('plant_ids', filters.plantIds.join(','))
+  if (filters.kinds) params.set('kinds', filters.kinds.join(','))
   if (filters.dateFrom) params.set('date_from', filters.dateFrom)
   if (filters.dateTo) params.set('date_to', filters.dateTo)
   params.set('limit', String(filters.limit))
@@ -54,7 +54,7 @@ export function useJournal(filters: JournalFilters = {}, { enabled = true } = {}
     queryFn: ({ pageParam }) =>
       request(`/api/v1/journal?${buildQuery(normalized, pageParam)}`, journalIndexResponseSchema),
     initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage?.next_cursor ?? undefined,
+    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
     enabled,

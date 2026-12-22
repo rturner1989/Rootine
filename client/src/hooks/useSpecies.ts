@@ -27,7 +27,7 @@ export function useSpeciesSearch(query: string) {
         ? request(`/api/v1/species?q=${encodeURIComponent(query)}`, z.array(speciesIndexResultSchema))
         : request('/api/v1/species', z.array(speciesSchema)),
     placeholderData: (previousData, previousQuery) => {
-      const previousWasSearching = previousQuery?.queryKey?.[1] === 'search'
+      const previousWasSearching = previousQuery?.queryKey[1] === 'search'
       return previousWasSearching === isSearching ? previousData : undefined
     },
     staleTime: 1000 * 60 * 5,

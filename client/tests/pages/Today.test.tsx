@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import type * as WeekCardModule from '../../src/components/today/week/WeekCard'
@@ -20,7 +20,7 @@ vi.mock('../../src/hooks/useDashboard', async (importOriginal) => {
   return {
     useDashboard: (date?: string | null) => {
       const query = actual.useDashboard(date)
-      return clock.dashboardLoaded ? { data: dashboardFixture, isLoading: false, error: null, refetch: vi.fn() } : query
+      return clock.dashboardLoaded ? { data: dashboardFixture, isPending: false, error: null, refetch: vi.fn() } : query
     },
   }
 })
@@ -43,6 +43,8 @@ function renderToday(client = new QueryClient({ defaultOptions: { queries: { ret
 }
 
 describe('Today loading', () => {
+  afterEach(() => onlineManager.setOnline(true))
+
   it('keeps the greeting and shows the page placeholders in a busy region on first load', () => {
     clock.dashboardLoaded = false
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
@@ -53,6 +55,18 @@ describe('Today loading', () => {
     expect(statuses).toContain('Loading your plants…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rob')
+  })
+
+  // Offline, TanStack pauses the query: still pending, but not fetching and with no error.
+  it('keeps the placeholders when the first load is paused offline, never the empty state', () => {
+    clock.dashboardLoaded = false
+    vi.mocked(request).mockClear()
+    onlineManager.setOnline(false)
+    renderToday()
+
+    expect(request).not.toHaveBeenCalled()
+    expect(screen.queryByText('Get started')).toBeNull()
+    expect(screen.getByText('Loading your plants…')).toBeInTheDocument()
   })
 })
 

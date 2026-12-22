@@ -37,7 +37,7 @@ export default function ErrorState({
     if (!actionsRef.current) return
     const frame = requestAnimationFrame(() => {
       const focusable = actionsRef.current?.querySelector<HTMLElement>('a, button, [tabindex]:not([tabindex="-1"])')
-      focusable?.focus?.()
+      focusable?.focus()
     })
     return () => cancelAnimationFrame(frame)
   }, [])

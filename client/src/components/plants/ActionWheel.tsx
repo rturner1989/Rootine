@@ -89,9 +89,11 @@ export default function ActionWheel({
 
   function restoreFocusIfLost() {
     const opener = openerRef.current
+    if (!opener) return
+
     const focused = document.activeElement
     const focusLost = !focused || focused === document.body || overlayRef.current?.contains(focused)
-    if (focusLost && opener?.isConnected) opener.focus()
+    if (focusLost && opener.isConnected) opener.focus()
   }
 
   const restoreOnClose = useEffectEvent(restoreFocusIfLost)

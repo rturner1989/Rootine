@@ -63,7 +63,7 @@ export function useWeatherLocation() {
   return {
     saveCurrentLocation,
     clearLocation,
-    locating: locating || (updateProfile.isPending && updateProfile.variables?.latitude != null),
+    locating: locating || (updateProfile.isPending && updateProfile.variables.latitude != null),
     busy: locating || updateProfile.isPending,
   }
 }

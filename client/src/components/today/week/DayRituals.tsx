@@ -6,7 +6,6 @@ import PlantActionWheel from '../../plants/ActionWheel'
 import PlantAvatar from '../../plants/Avatar'
 import Action from '../../ui/Action'
 import EmptyState from '../../ui/EmptyState'
-import Skeleton from '../../ui/Skeleton'
 
 type DashboardTask = DashboardResponse['tasks'][number]
 
@@ -30,28 +29,13 @@ export type DayRitualsProps = {
   tasks?: DashboardTask[]
   plants?: Plant[]
   selectedDate?: string
-  isLoading?: boolean
   isToday?: boolean
 }
 
 // Future-day rituals are read-only — previewing what's coming, not
 // acting on it.
-export default function DayRituals({
-  tasks = [],
-  plants = [],
-  selectedDate,
-  isLoading,
-  isToday = true,
-}: DayRitualsProps) {
+export default function DayRituals({ tasks = [], plants = [], selectedDate, isToday = true }: DayRitualsProps) {
   const sorted = [...tasks].sort((a, b) => (STATE_PRIORITY[a.due_state] ?? 9) - (STATE_PRIORITY[b.due_state] ?? 9))
-
-  if (isLoading) {
-    return (
-      <Skeleton.Region label="Loading rituals…">
-        <Skeleton.Rows count={3} className="-mx-2" />
-      </Skeleton.Region>
-    )
-  }
 
   if (sorted.length === 0) {
     return <RitualsEmpty isToday={isToday} />

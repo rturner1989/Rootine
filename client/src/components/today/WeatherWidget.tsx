@@ -59,7 +59,7 @@ function StripVariant({ today, locationLabel, isDefaultLocation, week }: StripVa
               <strong className="font-bold text-ink">{tomorrowLabel}</strong>
               {' · '}
               {tomorrow.label.toLowerCase()}
-              {today.next_day?.rain_probability != null ? ` ${today.next_day.rain_probability}%` : ''}
+              {today.next_day.rain_probability != null ? ` ${today.next_day.rain_probability}%` : ''}
             </span>
           )}
         </div>

@@ -71,7 +71,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   usePrefetchAdjacentMonths(cursor, calendarFilters, {
     enabled: view === 'month' && calendarQuery.isSuccess && !calendarQuery.isPlaceholderData,
   })
-  const summary = isList ? journalQuery.data?.pages?.[0]?.summary : calendarQuery.data?.summary
+  const summary = isList ? journalQuery.data?.pages[0]?.summary : calendarQuery.data?.summary
 
   // Stats rail is the all-plants journal's concern — a single
   // scoped plant doesn't warrant "most active plants".

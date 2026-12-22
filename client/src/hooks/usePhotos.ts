@@ -31,7 +31,7 @@ function normalizePhotoFilters(filters: PhotoFilters = {}): NormalizedPhotoFilte
 
 function buildQuery(filters: NormalizedPhotoFilters, cursor: string | null): string {
   const params = new URLSearchParams()
-  if (filters.plantIds?.length) params.set('plant_ids', filters.plantIds.join(','))
+  if (filters.plantIds) params.set('plant_ids', filters.plantIds.join(','))
   if (filters.dateFrom) params.set('date_from', filters.dateFrom)
   if (filters.dateTo) params.set('date_to', filters.dateTo)
   params.set('limit', String(DEFAULT_LIMIT))
@@ -49,7 +49,7 @@ export function usePhotos(filters: PhotoFilters = {}) {
     queryKey: queryKeys.photos.list(normalized),
     queryFn: ({ pageParam }) => request(`/api/v1/photos?${buildQuery(normalized, pageParam)}`, photoFeedResponseSchema),
     initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage?.next_cursor ?? undefined,
+    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
   })

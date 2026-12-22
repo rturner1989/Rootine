@@ -184,7 +184,7 @@ export default function AppLayout() {
   useEffect(() => {
     if (!isFirstRun || !user || welcomeToastFiredRef.current) return
     welcomeToastFiredRef.current = true
-    const firstName = user.name?.split(' ')[0] ?? 'there'
+    const firstName = user.name.split(' ')[0]
     toast.info(`Welcome, ${firstName} 🌿`)
   }, [isFirstRun, user, toast])
 

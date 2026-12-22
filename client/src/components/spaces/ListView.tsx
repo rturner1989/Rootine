@@ -34,7 +34,7 @@ export default function ListView({
 }: ListViewProps) {
   const { open: openAddPlant } = useAddPlant()
   const [openSpaceId, setOpenSpaceId] = useState<number | null>(() => {
-    const firstNonEmpty = spaces.find((space) => plants.some((plant) => plant.space?.id === space.id))
+    const firstNonEmpty = spaces.find((space) => plants.some((plant) => plant.space.id === space.id))
     return firstNonEmpty?.id ?? spaces[0]?.id ?? null
   })
 
@@ -113,6 +113,6 @@ function groupPlantsBySpace(spaces: Space[], plants: Plant[], filteredSpaceId: n
   }
   return visibleSpaces.map((space) => ({
     space,
-    plants: plants.filter((plant) => plant.space?.id === space.id),
+    plants: plants.filter((plant) => plant.space.id === space.id),
   }))
 }

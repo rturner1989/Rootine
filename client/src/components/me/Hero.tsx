@@ -16,7 +16,7 @@ export type HeroProps = {
 
 export default function Hero({ profile, onEdit }: HeroProps) {
   const signOut = useSignOut()
-  const initial = profile?.name?.[0]?.toUpperCase() ?? '?'
+  const initial = profile?.name[0]?.toUpperCase() ?? '?'
   const joined = formatLongDate(profile?.joined_on)
   const meta = [profile?.email, joined && `joined ${joined}`].filter(Boolean).join(' · ')
 

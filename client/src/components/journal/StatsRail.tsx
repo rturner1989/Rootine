@@ -3,7 +3,7 @@ import type { JournalCalendarSummary } from '../../types/journal'
 import Action from '../ui/Action'
 import Heading from '../ui/Heading'
 import Skeleton from '../ui/Skeleton'
-import { FILTER_KINDS, type FilterKind, KIND_DOT, KIND_LABEL } from './filter/config'
+import { FILTER_KINDS, KIND_DOT, KIND_LABEL } from './filter/config'
 import PlantThumb from './filter/PlantThumb'
 
 function RailBlock({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -66,11 +66,11 @@ function LoadingBlocks() {
 }
 
 function SummaryBlocks({ summary }: { summary: JournalCalendarSummary }) {
-  const entryCount = summary.entry_count ?? 0
-  const kindCounts: Partial<Record<FilterKind, number>> = summary.kind_counts ?? {}
-  const topPlants = summary.top_plants ?? []
-  const streakDays = summary.streak?.days ?? 0
-  const activeKinds = FILTER_KINDS.filter((kind) => (kindCounts[kind] ?? 0) > 0)
+  const entryCount = summary.entry_count
+  const kindCounts = summary.kind_counts
+  const topPlants = summary.top_plants
+  const streakDays = summary.streak.days
+  const activeKinds = FILTER_KINDS.filter((kind) => kindCounts[kind] > 0)
 
   return (
     <>

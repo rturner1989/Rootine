@@ -39,7 +39,7 @@ export type CareRingsRowProps = {
 
 export default function CareRingsRow({ plant }: CareRingsRowProps) {
   const speciesFeeds = Boolean(plant.species?.feeding_frequency_days)
-  const lightLevel = plant.space?.light_level
+  const lightLevel = plant.space.light_level
   const mood = moodFor(plant)
 
   return (
@@ -64,8 +64,8 @@ export default function CareRingsRow({ plant }: CareRingsRowProps) {
       )}
       <CareRing
         label="Light"
-        value={lightLevel ? LIGHT_LEVEL_LABEL[lightLevel] : 'Not tracked'}
-        fill={lightLevel ? LIGHT_LEVEL_FILL[lightLevel] : 0}
+        value={LIGHT_LEVEL_LABEL[lightLevel]}
+        fill={LIGHT_LEVEL_FILL[lightLevel]}
         scheme="sunshine"
         icon="☀"
       />
