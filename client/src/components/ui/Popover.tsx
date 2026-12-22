@@ -204,7 +204,7 @@ export default function Popover({
   useEffect(() => {
     if (!open || !modal) return
     const trigger = anchorRef?.current
-    return () => trigger?.focus?.()
+    return () => trigger?.focus()
   }, [open, modal, anchorRef])
 
   // Portal mode anchors to the trigger's bounding rect. useLayoutEffect

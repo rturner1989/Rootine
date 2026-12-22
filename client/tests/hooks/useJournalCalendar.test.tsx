@@ -14,7 +14,7 @@ vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 const mockedRequest = vi.mocked(request)
 
 function makeWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   }

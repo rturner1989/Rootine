@@ -76,7 +76,7 @@ function UserAvatar({ user }: { user: User }) {
   return (
     <Avatar
       src={user.avatar_url ?? undefined}
-      fallback={<span className="text-emerald font-bold">{user.name?.[0]?.toUpperCase() ?? '?'}</span>}
+      fallback={<span className="text-emerald font-bold">{user.name[0]?.toUpperCase() ?? '?'}</span>}
       size="sm"
       shape="circle"
     />

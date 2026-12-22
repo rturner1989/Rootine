@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -37,7 +37,10 @@ function renderWidget() {
 }
 
 describe('StreakStat', () => {
-  afterEach(() => vi.mocked(request).mockReset())
+  afterEach(() => {
+    vi.mocked(request).mockReset()
+    onlineManager.setOnline(true)
+  })
 
   it('shows a placeholder, not a zero streak, while the dashboard loads', () => {
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
@@ -45,6 +48,15 @@ describe('StreakStat', () => {
     renderWidget()
     expect(screen.getByRole('status')).toHaveTextContent('Loading your streak…')
     expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText('Visit streak')).not.toBeInTheDocument()
+  })
+
+  it('keeps the placeholder when the first load is paused offline', () => {
+    onlineManager.setOnline(false)
+
+    renderWidget()
+    expect(request).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your streak…')
     expect(screen.queryByText('Visit streak')).not.toBeInTheDocument()
   })
 

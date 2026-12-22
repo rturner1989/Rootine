@@ -11,10 +11,10 @@ export function spaceMatchesQuery(space: Space, plants: Plant[], query?: string 
   if (!query) return true
   const needle = query.trim().toLowerCase()
   if (!needle) return true
-  if (space.name?.toLowerCase().includes(needle)) return true
+  if (space.name.toLowerCase().includes(needle)) return true
   return plants.some(
     (plant) =>
-      plant.space?.id === space.id &&
-      (plant.nickname?.toLowerCase().includes(needle) || plant.species?.common_name?.toLowerCase().includes(needle)),
+      plant.space.id === space.id &&
+      (plant.nickname.toLowerCase().includes(needle) || plant.species?.common_name.toLowerCase().includes(needle)),
   )
 }

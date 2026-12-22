@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { ToastProvider } from '../../src/context/ToastContext'
 import { NotFoundError } from '../../src/errors/NotFoundError'
@@ -27,6 +27,8 @@ function renderPlant() {
 }
 
 describe('Plant loading', () => {
+  afterEach(() => onlineManager.setOnline(true))
+
   it('shows the plant-detail placeholders in a busy region on first load', () => {
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
     renderPlant()
@@ -34,6 +36,16 @@ describe('Plant loading', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Loading this plant…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+
+  it('keeps the placeholders when the first load is paused offline, never the 404', () => {
+    vi.mocked(request).mockClear()
+    onlineManager.setOnline(false)
+    renderPlant()
+
+    expect(request).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading this plant…')
+    expect(screen.queryByText(/in your greenhouse/)).not.toBeInTheDocument()
   })
 })
 

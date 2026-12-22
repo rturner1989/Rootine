@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JournalEntry } from '../../src/types/journal'
 import { groupEntriesByDay } from '../../src/utils/journalGrouping'
 import { waterEntry } from '../helpers/journal'
@@ -11,6 +11,11 @@ function isoAt(daysAgo: number, hours = 12, minutes = 0): string {
 }
 
 describe('groupEntriesByDay', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
   it('returns an empty array for empty input', () => {
     expect(groupEntriesByDay([])).toEqual([])
   })
@@ -36,6 +41,14 @@ describe('groupEntriesByDay', () => {
     expect(relatives).toContain('Yesterday')
     // Absolute date sits alongside the relative word.
     expect(groups[0].dateLabel).toMatch(/[A-Za-z]/)
+  })
+
+  it('still finds yesterday on the 25-hour day the clocks go back', () => {
+    vi.stubEnv('TZ', 'Europe/London')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-25T23:30:00Z'))
+
+    expect(groupEntriesByDay([waterEntry('a', '2026-10-24T12:00:00Z')])[0].relativeLabel).toBe('Yesterday')
   })
 
   it('labels older days with a weekday relative word + day/month date', () => {

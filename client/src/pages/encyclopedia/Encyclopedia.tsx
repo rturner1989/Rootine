@@ -97,7 +97,7 @@ export default function Encyclopedia() {
         )
       }
 
-      const groups = grouped.data?.groups ?? []
+      const { groups } = grouped.data
       if (groups.length === 0) {
         return (
           <EmptyState

@@ -1,6 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { queryKeys } from '../api/queryKeys'
+import { useState } from 'react'
 import Highlights from '../components/today/Highlights'
 import PlantsRow from '../components/today/PlantsRow'
 import StartJungleDialog from '../components/today/StartJungleDialog'
@@ -58,7 +56,6 @@ function renderLoadingBody() {
 export default function Today() {
   const { user } = useAuth()
   const { open: openAddPlant } = useAddPlant()
-  const queryClient = useQueryClient()
   const today = useToday()
   const [selectedDate, setSelectedDate] = useState(today)
   const [shownToday, setShownToday] = useState(today)
@@ -72,30 +69,16 @@ export default function Today() {
   }
   const isToday = selectedDate === today
 
-  // The undated dashboard query is "today" for every consumer; once the day
-  // turns over its cached tasks and week dots belong to yesterday.
-  const dayLoaded = useRef(today)
-  useEffect(() => {
-    if (dayLoaded.current === today) return
-
-    dayLoaded.current = today
-    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
-  }, [today, queryClient])
-
   // Pass undefined for today so we share the cache key with other consumers
   // of useDashboard. Only future-day previews carry the date param.
-  const { data, isLoading, error, refetch } = useDashboard(isToday ? undefined : selectedDate)
+  const { data, isPending, error, refetch } = useDashboard(isToday ? undefined : selectedDate)
   const { data: plants = [] } = usePlants()
 
-  const tasks = data?.tasks ?? []
-  const tasksByDay = data?.tasks_by_day ?? {}
-  const totalPlants = data?.stats?.total_plants ?? 0
-  const totalSpaces = data?.stats?.total_spaces ?? 0
-  const firstName = user?.name?.split(' ')[0]
-  const noPlants = totalPlants === 0
-  const noSpaces = totalSpaces === 0
+  const firstName = user?.name.split(' ')[0]
 
-  if (isLoading) {
+  // Not isLoading: a first load paused offline is pending without fetching,
+  // and would fall through to "Start your jungle" for someone with plants.
+  if (isPending) {
     return (
       <div className="flex flex-col flex-1 gap-6 px-6 py-6 overflow-x-hidden">
         <TodayHeader firstName={firstName} />
@@ -122,6 +105,10 @@ export default function Today() {
       />
     )
   }
+
+  const { tasks, tasks_by_day: tasksByDay, stats } = data
+  const noPlants = stats.total_plants === 0
+  const noSpaces = stats.total_spaces === 0
 
   function renderBody() {
     if (noSpaces) {
@@ -174,10 +161,9 @@ export default function Today() {
           tasksByDay={tasksByDay}
           selectedDate={selectedDate}
           onSelectDate={setSelectedDate}
-          isLoading={isLoading}
           isToday={isToday}
         />
-        <PlantsRow plants={plants} spacesCount={totalSpaces} />
+        <PlantsRow plants={plants} spacesCount={stats.total_spaces} />
       </div>
     )
   }

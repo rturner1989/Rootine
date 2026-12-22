@@ -180,7 +180,7 @@ function buildTiles(data?: DashboardResponse): HighlightTileData[] {
 // Dedupe across plants_needing_water + plants_needing_feeding (a plant
 // can be in both) so we don't surface the same nickname twice.
 function findSickPlants(data: DashboardResponse): Plant[] {
-  const candidates = [...(data.plants_needing_water ?? []), ...(data.plants_needing_feeding ?? [])]
+  const candidates = [...data.plants_needing_water, ...data.plants_needing_feeding]
   const overdue = candidates.filter((plant) => plant.water_status === 'overdue' || plant.feed_status === 'overdue')
   const seen = new Map<number, Plant>()
   for (const plant of overdue) {
@@ -190,8 +190,8 @@ function findSickPlants(data: DashboardResponse): Plant[] {
 }
 
 function computeStreakAtRisk(data: DashboardResponse): { sub: string } | null {
-  const careStreak = data?.streak?.care_current ?? 0
-  const tasksRemaining = data?.tasks?.length ?? 0
+  const careStreak = data.streak.care_current
+  const tasksRemaining = data.tasks.length
   if (careStreak < 3 || tasksRemaining === 0) return null
 
   return {

@@ -16,7 +16,7 @@ export type CalendarBodyProps = {
   isWeek: boolean
   cursor: Date
   filters: CalendarFilters
-  now: Date
+  today: Date
   selectedKey: string | null
   onOpenDay: (cell: CalendarCell, element: HTMLButtonElement) => void
   periodLabel: string
@@ -33,7 +33,7 @@ export default function CalendarBody({
   isWeek,
   cursor,
   filters,
-  now,
+  today,
   selectedKey,
   onOpenDay,
   periodLabel,
@@ -79,7 +79,7 @@ export default function CalendarBody({
         weekStart={startOfWeek(cursor)}
         scheduled={scheduled}
         filters={filters}
-        today={now}
+        today={today}
         fill={fill}
         onUndoRain={onUndoRain}
       />
@@ -88,12 +88,12 @@ export default function CalendarBody({
 
   // Count of tasks overdue as of today (all land on today's date) — drives
   // the red badge that cuts through today's green identity in the month grid.
-  const todayKey = isoDateKey(now)
+  const todayKey = isoDateKey(today)
   const overdueTodayCount = scheduled.filter((item) => item.state === 'overdue' && item.date === todayKey).length
 
   return (
     <MonthGrid
-      weeks={buildCalendarGrid(cursor, { events: query.data?.events, scheduled })}
+      weeks={buildCalendarGrid(cursor, { events: query.data?.events, scheduled }, { today })}
       selectedKey={selectedKey}
       overdueTodayCount={overdueTodayCount}
       onOpenDay={onOpenDay}

@@ -84,7 +84,7 @@ export default function RoomCard({
           <ul className="peek-row list-none p-0">
             {visiblePeek.map((plant, index) => (
               <li
-                key={plant.id ?? index}
+                key={plant.id}
                 className={`relative ${index === 0 ? 'ml-0' : '-ml-1.5'} ${
                   plant.urgent ? 'rounded-full ring-2 ring-coral-edge shadow-[0_2px_6px_rgba(255,107,61,0.2)]' : ''
                 }`}
@@ -125,7 +125,7 @@ function PeekPlantLink({ plant }: { plant: RoomCardPeekPlant }) {
     <Link
       to={`/plants/${plant.id}`}
       {...prefetchHandlers}
-      aria-label={`View ${plant.nickname ?? plant.species?.common_name ?? 'plant'}`}
+      aria-label={`View ${plant.nickname}`}
       className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-paper-warm"
     >
       <PlantAvatar imageUrl={plant.species?.image_url} size="xs" shape="circle" />

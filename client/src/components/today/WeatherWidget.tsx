@@ -1,5 +1,6 @@
 import { useWeather } from '../../hooks/useWeather'
 import type { CurrentWeather, ForecastDay } from '../../types/weather'
+import { parseLocalDate } from '../../utils/dateInput'
 import DialogCard from '../ui/DialogCard'
 import WidgetError from '../ui/errors/WidgetError'
 import Skeleton from '../ui/Skeleton'
@@ -11,11 +12,6 @@ const HEADER_ICON = <WeatherIcon scheme="heat" iconName="sun" size={22} classNam
 const DAY_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const TODAY_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
 const TOMORROW_FORMATTER = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
-
-function parseLocalDate(isoDate: string): Date {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
 
 type StripVariantProps = {
   today: CurrentWeather
@@ -59,7 +55,7 @@ function StripVariant({ today, locationLabel, isDefaultLocation, week }: StripVa
               <strong className="font-bold text-ink">{tomorrowLabel}</strong>
               {' · '}
               {tomorrow.label.toLowerCase()}
-              {today.next_day?.rain_probability != null ? ` ${today.next_day.rain_probability}%` : ''}
+              {today.next_day.rain_probability != null ? ` ${today.next_day.rain_probability}%` : ''}
             </span>
           )}
         </div>

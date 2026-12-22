@@ -20,6 +20,12 @@ export function formatLocalDate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
+// Local midnight: `new Date('YYYY-MM-DD')` reads UTC, a day early west of it.
+export function parseLocalDate(isoDate: string): Date {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 // Milliseconds until the next midnight in `timeZone` (the device's when
 // omitted), for re-reading "today" the moment the date turns over.
 export function msUntilMidnight(timeZone?: string | null): number {

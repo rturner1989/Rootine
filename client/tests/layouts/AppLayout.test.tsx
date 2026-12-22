@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react'
 import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
 
 // The real preload imports every page module mid-test, which slows the run
@@ -11,6 +12,7 @@ vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promis
 
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => ({ isFirstRun: false }) }))
+vi.mock('../../src/hooks/useRefreshOnNewDay', () => ({ useRefreshOnNewDay: vi.fn() }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: () => {} }) }))
 
 // Stands in for the sidebar's collapse toggle, so the layout's persistence
@@ -80,6 +82,15 @@ function routePageOf(text: string): HTMLElement {
   if (!page) throw new Error(`no route page around "${text}"`)
   return page
 }
+
+describe('AppLayout day change', () => {
+  it('watches for the new day on a page that shows neither the dashboard nor the journal', () => {
+    vi.mocked(useRefreshOnNewDay).mockClear()
+    renderAt('/house')
+
+    expect(useRefreshOnNewDay).toHaveBeenCalled()
+  })
+})
 
 describe('AppLayout page transitions', () => {
   it('renders the first page in place, without an entrance', () => {

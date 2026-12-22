@@ -73,7 +73,7 @@ export default function CareView({ plant }: CareViewProps) {
 
 function SchedulePanel({ plant }: CareViewProps) {
   const speciesFeeds = Boolean(plant.species?.feeding_frequency_days)
-  const spaceTuning = plant.space?.name ? `Tuned to ${plant.space.name}` : null
+  const spaceTuning = `Tuned to ${plant.space.name}`
 
   return (
     <Card variant="paper-warm" className="p-5 gap-3">
@@ -83,14 +83,14 @@ function SchedulePanel({ plant }: CareViewProps) {
           <PanelRow
             icon="💧"
             label="Watering"
-            sub={`Every ${pluralize(plant.calculated_watering_days, 'day')}${spaceTuning ? ` · ${spaceTuning}` : ''}`}
+            sub={`Every ${pluralize(plant.calculated_watering_days, 'day')} · ${spaceTuning}`}
           />
         )}
         {speciesFeeds && (
           <PanelRow
             icon="🌱"
             label="Feeding"
-            sub={`Every ${pluralize(plant.calculated_feeding_days ?? 0, 'day')}${spaceTuning ? ` · ${spaceTuning}` : ''}`}
+            sub={`Every ${pluralize(plant.calculated_feeding_days ?? 0, 'day')} · ${spaceTuning}`}
           />
         )}
       </Card.Body>
@@ -216,23 +216,19 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
 
   return (
     <Card variant="paper-warm" className="p-5 gap-3">
-      <PanelHeader title="Environment fit" hint={space?.name ? `vs ${space.name}` : null} />
+      <PanelHeader title="Environment fit" hint={`vs ${space.name}`} />
       <Card.Body className="!flex-none !overflow-visible flex flex-col">
         {ENV_AXES.map((axis) => {
           const ideal = species?.[axis.suggestKey]
-          const current = space?.[axis.currentKey]
-          const matched = ideal && current && ideal === current
+          const current = space[axis.currentKey]
+          const matched = ideal === current
           const sub = (
             <>
               Wants <span className="font-bold text-ink">{capitalise(ideal) || 'no preference'}</span>
-              {current && (
-                <>
-                  {' · '}has <span className="font-bold text-ink">{capitalise(current)}</span>
-                </>
-              )}
+              {' · '}has <span className="font-bold text-ink">{capitalise(current)}</span>
             </>
           )
-          const action = ideal && current && (
+          const action = ideal && (
             <span
               className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                 matched ? 'bg-mint text-emerald' : 'bg-coral/15 text-coral-deep'
@@ -243,15 +239,13 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
           )
           return <PanelRow key={axis.key} faIcon={axis.icon} label={axis.label} sub={sub} action={action} />
         })}
-        {space?.id && (
-          <Action
-            to={`/house?view=list&space_id=${space.id}`}
-            variant="ghost"
-            className="self-start text-[11px] font-bold tracking-[0.04em] uppercase text-emerald mt-3"
-          >
-            Edit in {space.name} →
-          </Action>
-        )}
+        <Action
+          to={`/house?view=list&space_id=${space.id}`}
+          variant="ghost"
+          className="self-start text-[11px] font-bold tracking-[0.04em] uppercase text-emerald mt-3"
+        >
+          Edit in {space.name} →
+        </Action>
       </Card.Body>
     </Card>
   )

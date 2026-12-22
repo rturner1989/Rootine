@@ -43,8 +43,8 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
   // biome-ignore lint/correctness/useExhaustiveDependencies: id-based dep is intentional — see comment above
   useEffect(() => {
     if (open && plant) {
-      setNickname(plant.nickname ?? '')
-      setSpaceId(plant.space_id ?? null)
+      setNickname(plant.nickname)
+      setSpaceId(plant.space_id)
       setNotes(plant.notes ?? '')
       setAcquiredAt(plant.acquired_at ?? '')
     }
@@ -54,9 +54,9 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
 
   const dirty =
     plant != null &&
-    (nickname.trim() !== (plant.nickname ?? '').trim() ||
+    (nickname.trim() !== plant.nickname.trim() ||
       spaceId !== plant.space_id ||
-      (notes ?? '') !== (plant.notes ?? '') ||
+      notes !== (plant.notes ?? '') ||
       acquiredAt !== (plant.acquired_at ?? ''))
 
   const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({

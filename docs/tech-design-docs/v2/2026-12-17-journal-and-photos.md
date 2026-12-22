@@ -46,7 +46,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:** `/journal` shows every plant, with a desktop-only stats rail. Plant Detail embeds the same component scoped to that plant: no stats rail, no plant filter, and an Add photo button on its Photos tab. Month is the default view.
 - **Why:**
   - Sharing the component was a deliberate choice over a separate plant journal (TICKET-060, #66).
-  - "Most active plants" means nothing for one plant, and the streak is user-wide (TICKET-061; `Entries.tsx:79`).
+  - "Most active plants" means nothing for one plant, and the streak is user-wide (TICKET-061; `Entries.tsx:81`).
   - Month as default was your call when the timeline and calendar merged (TICKET-064 ticket).
   - Uploads happen per plant, because a photo belongs to one (`tests/pages/journal.spec.ts:115`).
 
@@ -57,7 +57,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - Photos ignores kinds.
   - The filter opens as a popover.
   - Only the first five kinds can be filtered by (`FILTER_KINDS`, `filter/config.ts`). A newer kind in the address is ignored.
-- **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:50`).
+- **Why:** The window already limits the calendar, so a date chip there would mislead (`ActiveChips.tsx:19`, `Entries.tsx:52`).
 
 ### 4.3 Calendar reading rules
 
@@ -89,10 +89,11 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 4.5 Cache
 
-- **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), with a 30-second staleTime and previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120).
+- **What:** Journal queries are infinite (List, Photos, and week and day details, which walk every page) or single (calendar), on the default 2-minute staleTime, with previous data held through filter and period changes. Only the active view fetches. Care logs, plant changes, space deletes and photo changes invalidate the `journal` keys. Photo changes and plant and space deletes also invalidate `photos`, because a delete cascades through the plant's photos (PR #120), and so do plant edits, because each photo carries the plant's nickname. The day changing invalidates `journal` (`useRefreshOnNewDay`), because the server dates overdue care to its own today. `Entries` takes its day from `useToday` and passes it to the week and month views, so the day labels and overdue badge move with the data.
 - **Why:**
-  - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:40`).
+  - Holding previous data stops a spinner flash on every change (`useJournalCalendar.ts:56`).
   - A photo is also a timeline entry, so a stale journal would still show a deleted photo (`usePhotos.ts:58`).
+  - The hooks used to override staleTime to 30 seconds with no recorded reason. Every write that changes a row refreshes these keys, and so does a new day, so the default is enough.
   - The general rule is CLAUDE.md "Mutation cache pattern".
 
 ### 4.6 Written entries and rainy days

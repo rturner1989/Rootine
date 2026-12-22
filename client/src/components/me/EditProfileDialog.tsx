@@ -66,7 +66,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
   const savedEmail = profile?.email ?? ''
   const typedEmail = email.trim().toLowerCase()
   const emailChanged = typedEmail !== savedEmail
-  const initial = name?.[0]?.toUpperCase() ?? '?'
+  const initial = name[0]?.toUpperCase() ?? '?'
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]

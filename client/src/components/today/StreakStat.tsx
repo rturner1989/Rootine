@@ -16,7 +16,7 @@ export type StreakStatProps = {
 // Reuses the ProgressRing primitive established in onboarding so the
 // shape stays consistent across surfaces.
 export default function StreakStat({ className = '' }: StreakStatProps) {
-  const { data, isLoading, isError, refetch } = useDashboard()
+  const { data, isPending, isError, refetch } = useDashboard()
 
   // Mounted inline in the page header and inside a DialogCard in the
   // Organiser drawer — both budget for exactly a 72px ring, not a
@@ -56,8 +56,9 @@ export default function StreakStat({ className = '' }: StreakStatProps) {
   }
 
   // Without this the ring reads "0 day streak" until the dashboard lands,
-  // which looks like a lost streak rather than one on its way.
-  if (isLoading) {
+  // which looks like a lost streak rather than one on its way. isPending
+  // covers a first load paused offline too; isLoading doesn't.
+  if (isPending) {
     return (
       <Skeleton.Region label="Loading your streak…">
         <ProgressRing value={0} size={72} strokeWidth={5} trackColor="var(--paper-deep)" className={className}>
@@ -70,7 +71,7 @@ export default function StreakStat({ className = '' }: StreakStatProps) {
     )
   }
 
-  const current = data?.streak?.current ?? 0
+  const { current } = data.streak
   const target = nextMilestone(current)
   const percent = Math.min(100, Math.round((current / target) * 100))
 

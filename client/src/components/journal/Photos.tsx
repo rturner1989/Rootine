@@ -140,7 +140,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
               key={photo.id}
               variant="unstyled"
               type="button"
-              aria-label={`View ${photo.caption || `photo of ${photo.plant?.nickname ?? 'a plant'}`}`}
+              aria-label={`View ${photo.caption || `photo of ${photo.plant.nickname}`}`}
               onClick={() => setActiveIndex(index)}
               className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-md border border-paper-edge cursor-pointer transition-transform hover:scale-[0.99]"
             >

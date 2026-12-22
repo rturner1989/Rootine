@@ -57,10 +57,8 @@ type PlantMenuAction = {
   message?: string
 }
 
-function ageLabel(plant: PlantRecord): string | null {
-  const anchor = plant.acquired_at ?? plant.created_at
-  if (!anchor) return null
-  return `${plantAgeLabel(anchor)} with you`
+function ageLabel(plant: PlantRecord): string {
+  return `${plantAgeLabel(plant.acquired_at ?? plant.created_at)} with you`
 }
 
 function primaryActionFor(plant: PlantRecord): 'water' | 'feed' | null {
@@ -102,7 +100,7 @@ function renderLoading() {
 export default function Plant() {
   const { id } = useParams()
   const toast = useToast()
-  const { data: plant, isLoading, error, refetch } = usePlant(id)
+  const { data: plant, isPending, error, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -117,7 +115,9 @@ export default function Plant() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (isLoading) return renderLoading()
+  // Not isLoading: a first load paused offline is pending without fetching, and
+  // would fall through to the 404 for a plant that exists.
+  if (isPending) return renderLoading()
 
   // A failed background refetch keeps showing the cached plant; only a 404
   // means it's gone.
@@ -287,16 +287,12 @@ export default function Plant() {
             <p className="font-display italic text-sm text-ink-soft">{plant.species.scientific_name}</p>
           )}
           <div className="flex items-center flex-wrap gap-2 mt-2">
-            {plant.space?.name && (
-              <Badge scheme="emerald" size="sm" icon={<FontAwesomeIcon icon={faLocationDot} className="w-2.5 h-2.5" />}>
-                {plant.space.name}
-              </Badge>
-            )}
-            {ageText && (
-              <Badge scheme="sunshine" size="sm" icon={<FontAwesomeIcon icon={faClock} className="w-2.5 h-2.5" />}>
-                {ageText}
-              </Badge>
-            )}
+            <Badge scheme="emerald" size="sm" icon={<FontAwesomeIcon icon={faLocationDot} className="w-2.5 h-2.5" />}>
+              {plant.space.name}
+            </Badge>
+            <Badge scheme="sunshine" size="sm" icon={<FontAwesomeIcon icon={faClock} className="w-2.5 h-2.5" />}>
+              {ageText}
+            </Badge>
           </div>
         </div>
       </header>

@@ -136,7 +136,7 @@ export default function PhotoLightbox({
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label={photo.caption || `Photo of ${photo.plant?.nickname ?? 'a plant'}`}
+            aria-label={photo.caption || `Photo of ${photo.plant.nickname}`}
             className="relative flex flex-col items-center gap-3 max-w-[92vw] max-h-[92vh]"
           >
             <div className="absolute -top-1 right-0 -translate-y-full flex items-center gap-2">
@@ -189,7 +189,7 @@ export default function PhotoLightbox({
             <motion.img
               key={photo.id}
               src={photo.image_url ?? undefined}
-              alt={photo.caption || `Photo of ${photo.plant?.nickname ?? 'a plant'}`}
+              alt={photo.caption || `Photo of ${photo.plant.nickname}`}
               draggable={false}
               className="max-w-full max-h-[80vh] object-contain rounded-md shadow-warm-lg select-none"
               {...imageMotion}
@@ -198,8 +198,7 @@ export default function PhotoLightbox({
             <div className="text-center text-ink">
               {photo.caption && <p className="text-sm font-medium">{photo.caption}</p>}
               <p className="text-xs text-ink">
-                {photo.plant?.nickname ? `${photo.plant.nickname} · ` : ''}
-                {formatLongDate(photo.taken_at)}
+                {photo.plant.nickname} · {formatLongDate(photo.taken_at)}
               </p>
             </div>
           </div>
