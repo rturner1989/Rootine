@@ -35,16 +35,73 @@ class Api::V1::ProfilesControllerTest < ActionDispatch::IntegrationTest
 
   test 'update with invalid email returns error' do
     patch api_v1_profile_path, headers: auth_headers(@user),
-      params: { user: { email: 'not-an-email' } }, as: :json
+      params: { current_password: 'greenthumb99', user: { email: 'not-an-email' } }, as: :json
 
     assert_response :unprocessable_content
+    assert_equal ['is invalid'], response.parsed_body['errors']['email']
   end
 
-  test 'update with duplicate email returns error' do
+  test "changing to another account's email, in any capitals, is refused on email" do
+    ['jane@doe.com', 'JANE@DOE.COM', ' Jane@Doe.com '].each do |email|
+      patch api_v1_profile_path, headers: auth_headers(@user),
+        params: { current_password: 'greenthumb99', user: { email: email } }, as: :json
+
+      assert_response :unprocessable_content
+      assert_equal ['has already been taken'], response.parsed_body['errors']['email']
+      assert_equal 'john@doe.com', @user.reload.email
+    end
+  end
+
+  test 'changing the email with a missing or wrong password saves nothing' do
+    [{}, { current_password: '' }, { current_password: 'wrong-password' }].each do |password_params|
+      patch api_v1_profile_path, headers: auth_headers(@user),
+        params: { user: { name: 'Updated Name', email: 'new@doe.com' }, **password_params }, as: :json
+
+      assert_response :unprocessable_content
+      assert_equal({ 'current_password' => ['is incorrect'] }, response.parsed_body['errors'])
+      @user.reload
+      assert_equal 'john@doe.com', @user.email
+      assert_equal 'John Doe', @user.name
+    end
+  end
+
+  test 'changing the email with the right password saves it, and signing in uses it' do
     patch api_v1_profile_path, headers: auth_headers(@user),
-      params: { user: { email: 'jane@doe.com' } }, as: :json
+      params: { current_password: 'greenthumb99', user: { email: ' New@Doe.com ' } }, as: :json
+
+    assert_response :ok
+    assert_equal 'new@doe.com', response.parsed_body['email']
+
+    post api_v1_session_path, params: { session: { email: 'new@doe.com', password: 'greenthumb99' } }, as: :json
+
+    assert_response :ok
+    assert_equal @user.id, response.parsed_body['user']['id']
+  end
+
+  test 'sending the same email, however it is typed, needs no password' do
+    ['john@doe.com', 'JOHN@DOE.COM', ' john@doe.com '].each_with_index do |email, index|
+      patch api_v1_profile_path, headers: auth_headers(@user),
+        params: { user: { name: "Updated Name #{index}", email: email } }, as: :json
+
+      assert_response :ok
+      @user.reload
+      assert_equal "Updated Name #{index}", @user.name
+      assert_equal 'john@doe.com', @user.email
+    end
+  end
+
+  test 'a null email still needs the password' do
+    patch api_v1_profile_path, headers: auth_headers(@user), params: { user: { email: nil } }, as: :json
 
     assert_response :unprocessable_content
+    assert_equal ['is incorrect'], response.parsed_body['errors']['current_password']
+  end
+
+  test 'update without a user is a bad request' do
+    patch api_v1_profile_path, headers: auth_headers(@user),
+      params: { current_password: 'greenthumb99' }, as: :json
+
+    assert_response :bad_request
   end
 
   test 'update onboarding_intent and onboarding_step_reached' do
