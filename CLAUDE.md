@@ -166,7 +166,7 @@ Read by the global `/browser-check` skill on every run.
 
 Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's calls on top of them.
 
-- **404 for "not yours", 422 for "yours but not allowed".** Ownership is the scoped lookup in the controller (`current_user.spaces.find(params[:id])`). A miss raises `RecordNotFound`, which `ApplicationController` answers with the one 404, so another user's ids are indistinguishable from missing ones. Don't write that 404 by hand; the older controllers that do move over when they are next touched. An id from the request body gets `.to_s` first: `find` given a list returns a list. State rules (archived, too old, wrong status) are model validations, so they come back as 422 `{ errors: { field: [...] } }` the client maps onto the field.
+- **404 for "not yours", 422 for "yours but not allowed".** Ownership is the scoped lookup in the controller (`current_user.spaces.find(params[:id])`). A miss raises `RecordNotFound`, which `ApplicationController` answers with the one 404, so another user's ids are indistinguishable from missing ones. Don't write that 404 by hand (`Plantcare/HandWrittenNotFound` fails on it); where there is no `find` to miss, raise `ActiveRecord::RecordNotFound`. An id from the request body gets `.to_s` first: `find` given a list returns a list. State rules (archived, too old, wrong status) are model validations, so they come back as 422 `{ errors: { field: [...] } }` the client maps onto the field.
 - **Foreign keys never mass-assign.** Find the associated record through `current_user`, then assign the object (`@plant.space = @space`). If the key arrives inside the resource params, permit it so `params.expect` doesn't 400 a request that only carries it, then `.except` it from the attributes you pass to `update`.
 - **One `before_action` per method name.** A second `before_action :set_space, only: [...]` silently replaces the first. Use one declaration with `only:` plus `if:` for the per-action condition.
 - **Validation messages are fragments in `config/locales/en.yml`** that read after the attribute name, like Rails' own ("Performed at can't be in the future"). Pass a symbol — `message: :in_future`, `errors.add(:space, :archived)` — and define it under `activerecord.errors.models.<model>.attributes.<attr>`. RuboCop's `Rails/I18nLocaleTexts` rejects inline strings. English-only for now; the locale file is the one place a translation would land.
@@ -934,6 +934,8 @@ keeps coming back in review.
 | `import type` for type-only imports | TypeScript `verbatimModuleSyntax` (`tsconfig.json:12`) |
 | Responses validated with Zod `.parse` | `request(path, schema)` requires a schema and parses (`request` in `api/client.ts`) |
 | RuboCop + rubocop-rails, incl. `Rails/I18nLocaleTexts` | `rubocop` in CI; `lint.sh` runs `-A` |
+| No hand-written 404 (`render` / `head` with `:not_found`) and no `find_by(id:)` on a scope in a controller; `find` raises and `ApplicationController` answers. `find_by` on a bare model passes (the signed-in user, a catalogue species) | RuboCop `Plantcare/HandWrittenNotFound` |
+| No ternary as a hash value or array element in a Ruby literal: name it on the line above. Keyword arguments pass | RuboCop `Plantcare/TernaryInLiteral` |
 | Brakeman, bundler-audit, `npm audit --audit-level=high` | CI `security` jobs and `lint.sh` |
 | No nested ternaries (`noNestedTernary`) | Biome |
 | No barrel files (`noBarrelFile`, `noReExportAll`) | Biome |
@@ -975,5 +977,5 @@ job it needs failed or was cancelled, and passes when the path filter skipped th
 Review-only: everything else here, including naming beyond single letters, comments,
 render-branching helpers, the component buckets beyond ui/'s imports, dialog conventions beyond
 Cancel, the icon paradigm, the Prefetch list, the four card states, and the Rails controller
-rules. The pre-commit gate's review triad is where they're
+rules without a row above. The pre-commit gate's review triad is where they're
 caught.

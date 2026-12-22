@@ -27,8 +27,7 @@ module Api
         end
 
         private def set_photo
-          @photo = @plant.plant_photos.find_by(id: params[:id])
-          render json: { error: 'Not found' }, status: :not_found unless @photo
+          @photo = @plant.plant_photos.find(params[:id])
         end
 
         private def photo_params

@@ -30,7 +30,7 @@ class PhotoFeed
   def next_cursor
     return nil if photos.size < @limit
 
-    photos.last[:taken_at]&.iso8601(3)
+    photos.last[:taken_at].iso8601(3)
   end
 
   private def records
