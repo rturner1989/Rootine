@@ -9,6 +9,12 @@ class PerenualClient < ApplicationClient
   OPEN_TIMEOUT = 3
   READ_TIMEOUT = 8
 
+  SEARCH_TTL = 24.hours
+
+  # A day longer than a search, so a result read from a cached search can still
+  # be opened until the next day.
+  SUMMARY_TTL = SEARCH_TTL + 1.day
+
   HARDINESS_ZONE_TEMPS = {
     '1' => { min: -51.1, max: -45.6 },
     '2' => { min: -45.6, max: -40.0 },
@@ -36,16 +42,25 @@ class PerenualClient < ApplicationClient
     faraday.response :json
   end
 
+  # Failures are logged by class alone here and in #details: Faraday's message
+  # quotes the URL, and so the API key.
   def search(query)
     return [] unless @reachable
 
-    Rails.cache.fetch("perenual_search:#{query.to_s.downcase.strip}", expires_in: 24.hours) do
+    Rails.cache.fetch("perenual_search:#{query.to_s.downcase.strip}", expires_in: SEARCH_TTL) do
       response = @conn.get('species-list', q: query, indoor: 1)
-      (response.body['data'] || []).reject { |result| group_rollup?(result) }
+      results = (response.body['data'] || []).reject { |result| group_rollup?(result) }
+      remember_summaries(results)
+      results
     end
   rescue Faraday::Error => e
-    Rails.logger.error("Perenual search failed: #{e.message}")
+    Rails.logger.error("Perenual search failed: #{e.class}")
     []
+  end
+
+  # What a recent search said about one species, or nil if none returned it.
+  def summary(perenual_id)
+    Rails.cache.read(summary_key(perenual_id))
   end
 
   def details(perenual_id)
@@ -54,7 +69,7 @@ class PerenualClient < ApplicationClient
     response = @conn.get("species/details/#{perenual_id}")
     response.body
   rescue Faraday::Error => e
-    Rails.logger.error("Perenual details failed for #{perenual_id}: #{e.message}")
+    Rails.logger.error("Perenual details failed for #{perenual_id}: #{e.class}")
     nil
   end
 
@@ -79,6 +94,14 @@ class PerenualClient < ApplicationClient
       source: Species::PERENUAL_SOURCE,
       external_id: data['id'].to_s
     )
+  end
+
+  private def remember_summaries(results)
+    Rails.cache.write_multi(results.index_by { |result| summary_key(result['id']) }, expires_in: SUMMARY_TTL)
+  end
+
+  private def summary_key(perenual_id)
+    "perenual_summary:#{perenual_id}"
   end
 
   # Perenual's search results include taxonomic rollups like "Tulipa (group)"

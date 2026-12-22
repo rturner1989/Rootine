@@ -36,4 +36,51 @@ class PerenualClientTest < ActiveSupport::TestCase
     assert_equal 'Toxic to pets', species.toxicity
     assert_includes species.care_tips, 'Keep away from pets'
   end
+
+  test 'a searched species can still be described after the search itself has expired' do
+    body = { data: [
+      { id: 501, common_name: 'Gardenia', scientific_name: ['Gardenia jasminoides'] },
+      { id: 502, common_name: 'Rose', scientific_name: ['Rosa (group)'] }
+    ] }
+    connection = Faraday.new(url: PerenualClient::BASE_URL) do |faraday|
+      faraday.response :json
+      faraday.adapter(:test) do |stub|
+        stub.get('/api/v2/species-list') { [200, { 'Content-Type' => 'application/json' }, body.to_json] }
+      end
+    end
+    client = PerenualClient.new(connection: connection)
+    Rails.cache.clear
+
+    client.search('gardenia')
+    travel PerenualClient::SEARCH_TTL + 1.hour
+
+    assert_equal 'Gardenia', client.summary('501')['common_name']
+    assert_nil client.summary('502')
+    assert_nil client.summary('503')
+  ensure
+    Rails.cache.clear
+  end
+
+  test 'a failed call keeps the API key out of the log' do
+    output = StringIO.new
+    logger = Logger.new(output)
+    Rails.logger.broadcast_to(logger)
+    failing = Faraday.new(url: PerenualClient::BASE_URL, params: { key: 'secret-key' }) do |faraday|
+      faraday.response :raise_error
+      faraday.adapter(:test) do |stub|
+        stub.get('/api/v2/species-list') { [500, {}, ''] }
+        stub.get('/api/v2/species/details/501') { [500, {}, ''] }
+      end
+    end
+    client = PerenualClient.new(connection: failing)
+
+    assert_empty client.search('gardenia')
+    assert_nil client.details('501')
+
+    assert_match(/Perenual search failed/, output.string)
+    assert_match(/Perenual details failed for 501/, output.string)
+    assert_no_match(/secret-key/, output.string)
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
 end

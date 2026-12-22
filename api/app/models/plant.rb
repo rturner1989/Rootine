@@ -369,10 +369,11 @@ class Plant < ApplicationRecord
   private def upcoming_due_dates(next_on, interval, from, to)
     today = Date.current
     dates = []
-    date = next_on
+    intervals_before_window = [((from - next_on) / interval).ceil, 0].max
+    date = next_on + (intervals_before_window * interval)
     while date <= to
       state = date == today ? DUE_TODAY : SCHEDULED
-      dates << { date: date, state: state } if date >= from
+      dates << { date: date, state: state }
       date += interval.days
     end
     dates

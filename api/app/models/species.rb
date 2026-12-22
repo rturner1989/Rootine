@@ -89,8 +89,13 @@ class Species < ApplicationRecord
   CONDITION_OK = 'ok'
 
   STALE_AFTER = 7.days
+
+  # A species stays stale while Perenual is failing, so without a pause every
+  # open would spend another call from the daily quota.
+  REFRESH_RETRY_AFTER = 1.hour
   POPULAR_CACHE_KEY = 'species:popular:v2'
   PERENUAL_SOURCE = 'perenual'
+  PERENUAL_ID = /\A[1-9]\d{0,9}\z/
   POPULAR_LIMIT = 10
   SEARCH_LOCAL_LIMIT = 10
   SEARCH_RESULTS_LIMIT = 20
@@ -187,18 +192,16 @@ class Species < ApplicationRecord
     (local_results + perenual_results).first(SEARCH_RESULTS_LIMIT)
   end
 
-  def self.find_or_fetch_from_api(perenual_id, fallback: {}, client: PerenualClient.new)
-    existing = find_by(source: PERENUAL_SOURCE, external_id: perenual_id.to_s)
+  # The id goes into the URL Perenual is called with, so only a plain number
+  # gets that far. Nil for anything else, and for a species nobody can describe.
+  def self.find_or_fetch_from_api(perenual_id, client: PerenualClient.new)
+    perenual_id = perenual_id.to_s
+    return nil unless perenual_id.match?(PERENUAL_ID)
+
+    existing = find_by(source: PERENUAL_SOURCE, external_id: perenual_id)
     return existing.refresh_if_stale!(client: client) if existing
 
-    details = client.details(perenual_id)
-
-    species = if details
-      client.build_species(details).tap { |built| built.details_synced_at = Time.current }
-    elsif fallback[:common_name].present?
-      build_fallback_from_search(perenual_id, fallback)
-    end
-
+    species = build_from_details(perenual_id, client) || build_from_summary(perenual_id, client)
     return nil unless species
 
     unless species.save
@@ -209,13 +212,26 @@ class Species < ApplicationRecord
     species
   end
 
-  def self.build_fallback_from_search(perenual_id, data)
+  private_class_method def self.build_from_details(perenual_id, client)
+    details = client.details(perenual_id)
+    return nil unless details
+
+    client.build_species(details).tap { |built| built.details_synced_at = Time.current }
+  end
+
+  # Every user sees a saved species, so its name and image come from our own
+  # search of Perenual, never from the request.
+  private_class_method def self.build_from_summary(perenual_id, client)
+    summary = client.summary(perenual_id)
+    return nil unless summary
+
+    result = SpeciesSearchResult.new(summary)
     new(
-      common_name: data[:common_name],
-      scientific_name: data[:scientific_name].presence,
-      image_url: data[:image_url].presence,
+      common_name: result.common_name,
+      scientific_name: result.scientific_name,
+      image_url: result.image_url,
       source: PERENUAL_SOURCE,
-      external_id: perenual_id.to_s,
+      external_id: perenual_id,
       watering_frequency_days: 7,
       feeding_frequency_days: 30
     )
@@ -223,9 +239,13 @@ class Species < ApplicationRecord
 
   def refresh_if_stale!(client: PerenualClient.new)
     return self unless external_id.present? && stale_details?
+    return self if Rails.cache.exist?(refresh_failed_key)
 
     details = client.details(external_id)
-    return self unless details
+    if details.nil?
+      Rails.cache.write(refresh_failed_key, true, expires_in: REFRESH_RETRY_AFTER)
+      return self
+    end
 
     fresh = client.build_species(details)
     assign_attributes(fresh.attributes.except('id', 'created_at', 'updated_at', 'popular', 'image_source_url'))
@@ -314,6 +334,10 @@ class Species < ApplicationRecord
   end
 
   # More light than a species needs is fine; only too little counts against it.
+  private def refresh_failed_key
+    "species:#{id}:refresh_failed"
+  end
+
   private def light_verdict(space)
     LIGHT_RANK[space.light_level] < LIGHT_RANK[suggested_light_level] ? 'too_dark' : CONDITION_OK
   end

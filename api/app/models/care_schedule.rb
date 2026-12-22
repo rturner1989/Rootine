@@ -11,6 +11,10 @@ class CareSchedule
   FEED = 'feed'
   CARE_KINDS = [WATER, FEED].freeze
 
+  # The month grid shows 42. Without a limit one request can ask for centuries
+  # of due dates for every plant.
+  MAX_DAYS_AHEAD = 100
+
   def initialize(user, from:, to:, plant_ids: nil, kinds: nil)
     @user = user
     @plant_ids = Array(plant_ids).map(&:to_i).reject(&:zero?).presence
@@ -18,7 +22,7 @@ class CareSchedule
     # %w[water] = that subset.
     @kinds = kinds.nil? ? nil : Array(kinds).map(&:to_s) & CARE_KINDS
     @from = to_date(from)
-    @to = to_date(to)
+    @to = capped(to_date(to))
   end
 
   def entries
@@ -50,6 +54,14 @@ class CareSchedule
       plant_id: plant.id,
       plant_nickname: plant.nickname
     }
+  end
+
+  # Counted from today when the window starts earlier, because nothing is
+  # scheduled in the past.
+  private def capped(to)
+    return to unless @from && to
+
+    [to, [@from, Date.current].max + MAX_DAYS_AHEAD].min
   end
 
   private def to_date(value)

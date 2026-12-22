@@ -131,9 +131,10 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ### 5.3 The calendar gets compact, unpaginated events
 
-- **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. The client buckets the events by local day.
+- **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. Scheduled care stops 100 days ahead, counted from the later of today and `date_from` (`CareSchedule::MAX_DAYS_AHEAD`). The client buckets the events by local day.
 - **Why:**
   - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:63`).
+  - The month grid shows 42 days. Without the cap one request could ask for centuries of due dates (TICKET-122).
   - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:63`).
 
 ### 5.4 Photos share one feed

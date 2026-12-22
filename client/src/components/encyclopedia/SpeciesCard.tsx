@@ -16,20 +16,13 @@ const TONE_SCHEME = { safe: 'emerald', toxic: 'coral', unknown: 'neutral' } as c
 // species page. Card is a plain div (not polymorphic), so the Link wraps it
 // — the outer Link is the single role="link".
 // Local species link by id; Perenual search results (no id yet) carry their
-// perenual_id + a name/image fallback so the detail page can fetch + persist
-// them on arrival.
+// perenual_id so the detail page can fetch + persist them on arrival.
 function detailPath(species: SpeciesIndexResult): string {
   // perenual_id only exists on the not-yet-cached search-result member of
   // the union — presence narrows to it more reliably than comparing id to
   // null, since id: number on the other member isn't a literal type.
   if ('perenual_id' in species) {
-    const params = new URLSearchParams({
-      perenual_id: String(species.perenual_id),
-      common_name: species.common_name ?? '',
-      scientific_name: species.scientific_name ?? '',
-      image_url: species.image_url ?? '',
-    })
-    return `/encyclopedia/species/lookup?${params}`
+    return `/encyclopedia/species/lookup?perenual_id=${species.perenual_id}`
   }
 
   return `/encyclopedia/species/${species.id}`
