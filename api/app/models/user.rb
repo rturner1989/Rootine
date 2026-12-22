@@ -432,7 +432,11 @@ class User < ApplicationRecord
   # A user-level achievement's event has no plant to cascade through, so
   # without this it outlives the account. Every event has one recipient,
   # and destroying it deletes its notifications.
+  #
+  # Plants are locked first, as everything that writes a reminder does, or this
+  # could deadlock with the daily sweep.
   private def destroy_notification_events
+    plants.in_lock_order.pluck(:id)
     Noticed::Event.where(id: notifications.select(:event_id)).destroy_all
   end
 
