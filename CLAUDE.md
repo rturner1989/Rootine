@@ -888,6 +888,17 @@ pattern doesn't change depending on how a given component happens to be declared
 members that stop callers passing both. Components forwarding into it (`ActionIcon`) inherit
 that union rather than re-declaring one.
 
+**A type says what can really arrive. `?` is not a safety net.** `note?: { kind?: string }` claims two
+things may be missing; when neither can be, every reader has to handle cases that never happen, and
+the compiler stops telling us which ones do.
+
+- **Always there → required.** No `?`, so no check downstream.
+- **Can be empty → `| null`** (`.nullable()` in a schema), matching what the server sends. The type names
+  the case and the caller must deal with it, in a guard clause.
+- **`?` only when leaving it out is a real choice:** an optional component prop (`className?`), or a
+  field sent on some requests and not others. Not for "might be null", and not to quiet the compiler.
+- **`.optional()` in a schema** only when the server leaves the key out of some responses (`user.stats`).
+
 **`useState` with a null initial value needs an explicit generic.** `useState(null)` infers
 `null` and rejects every later set. The form-error pattern becomes
 `useState<FieldError | null>(null)`.
