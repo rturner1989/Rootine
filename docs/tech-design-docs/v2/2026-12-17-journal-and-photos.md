@@ -15,7 +15,7 @@ on each plant's page, scoped to that plant.
 
 **How it works.**
 
-- One read model merges four sources (care logs, photos, plant acquisitions, achievements) through the
+- One read model merges five sources (care logs, photos, plant acquisitions, achievements, rainy days) through the
   current user, filtered in SQL and paged by a timestamp cursor (§5.1–5.2).
 - The calendar asks for a compact, unpaginated list of the window's events, so a busy month can't be
   cut short (§5.3).
@@ -29,7 +29,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 | Term | Meaning |
 | ---- | ------- |
-| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`. The calendar shows achievement and acquisition as one "milestone" dot. Eight more can appear as a row but nothing writes them yet (§4.6): `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated`, `rain`. |
+| Entry kinds | `water`, `feed`, `photo`, `achievement`, `acquisition`, `rain` (one row per rainy day, §4.6). The calendar shows achievement and acquisition as one "milestone" dot. Seven more can appear as a row but nothing writes them yet (§4.6): `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated`. |
 | Logged vs scheduled | Logged: something happened (filled dot with a 1px rim in a darker shade of its colour, `DOT_EDGE`). Scheduled: care is due (hollow ring in that darker shade), or overdue (coral, pulsing). The fills are under 3:1 on the calendar grounds and the dot is the only thing that shows the kind, so the rim carries WCAG 1.4.11's 3:1; the legend swatches sit beside their labels and match the logged dot. |
 | Summary | Whole-set totals for the current filters, ignoring pagination: entry count, plant count, per-kind counts, top 5 plants, care streak. |
 
@@ -100,7 +100,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **What:**
   - Written entries and rainy days draw as plain rows (`Entry.tsx`) in List, Week and the day details. The stats rail counts them in its total and does not list them.
   - A rainy day's row has "It didn't rain here". It opens a confirm that waits for the server, then the journal, plants, Today, notifications and profile refetch (`useUndoRainDay`). From the day popover, the popover closes first.
-  - Nothing sends these rows yet, and the undo endpoint does not exist yet (v3 server foundations §8.5, §9.2).
+  - The server sends a `rain` row for each rainy day on record, but nothing records one by itself yet (v3 server foundations §8.5). Nothing sends the written entries yet.
 - **Why:**
   - The client rejects a journal kind it does not know, and one unknown row puts the whole Journal in its error state. So it learns every kind before the server can send one (v3 server foundations §6.1).
   - The confirm belongs to `Entries`, not the row, because closing the popover removes the row that asked.
@@ -108,14 +108,15 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 
 ## 5. Decisions and justifications
 
-### 5.1 One query object over four sources
+### 5.1 One query object over five sources
 
-- **What:** `JournalStream` reads care logs, photos, plants with an `acquired_at`, and achievements, all through the current user. Each source is filtered in SQL, then merged and sorted newest first.
+- **What:** `JournalStream` reads care logs, photos, plants with an `acquired_at`, achievements, and rainy days, all through the current user. Each source is filtered in SQL, then merged and sorted newest first.
   - Filtering to plants hides user-level achievements such as the login streak.
+  - A rainy day is one row listing the plants it watered that still exist; filtered to plants, only those. With none left to list it has no row, count or calendar event. Its care logs are left out of `water` rows, counts and plant activity.
   - The summary's streak is the global care streak, not filtered.
 - **Why:**
   - Filtering at the source means the merge only sorts already-narrow sets (`journal_stream.rb:3`).
-  - User-level achievements have no plant and would clutter a single-plant view (`journal_stream.rb:11`).
+  - User-level achievements have no plant and would clutter a single-plant view (`journal_stream.rb:12`).
   - The streak is labelled "Care streak" to tell it apart from Today's login streak (TICKET-061).
 
 ### 5.2 Cursor paging on the event time
@@ -124,14 +125,14 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
   - An acquisition is a date, so its time is midnight. A page whose cursor falls later that same day still includes it; only a cursor at exactly midnight has passed it.
 - **Why:**
   - A time cursor is stable under concurrent writes and avoids OFFSET (`journal_stream.rb:3`, CLAUDE.md "Pagination"). Millisecond precision matters because a whole-second cursor leaked the boundary row into the next page (TICKET-059).
-  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:129`, PR #127).
+  - Comparing the acquisition's date strictly before the cursor's date dropped a same-day acquisition from both pages when a page ended on a later event that day (`journal_stream.rb:143`, PR #127).
 
 ### 5.3 The calendar gets compact, unpaginated events
 
 - **What:** `GET /journal/calendar` returns every matching `{ occurred_at, kind }` in the window, the scheduled care from `CareSchedule`, and the summary. The client buckets the events by local day.
 - **Why:**
-  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:58`).
-  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:58`).
+  - Full entries are much heavier, and the 30-per-page cap would silently cut a busy month (`journal_stream.rb:63`).
+  - Raw timestamps let the calendar group by the same local day as the list (`journal_stream.rb:63`).
 
 ### 5.4 Photos share one feed
 
@@ -178,8 +179,8 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 ### 7.1 `GET /api/v1/journal`
 
 - **Request:** `plant_ids` and `kinds` (comma-separated or array form), `date_from`, `date_to`, `before` (the cursor), `limit` (1–100).
-- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement).
-- **Kinds nothing writes yet:** `kinds` and `kind_counts` also take `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned`, `treated` and `rain`. Their counts are zero and filtering to one finds nothing (v3 server foundations §6.1). A name outside the list is dropped, so a filter of only unknown names returns everything.
+- **Response:** `{ entries, next_cursor, summary }`. An entry has `id` (`<kind>-<record id>`), `kind`, `occurred_at` and `plant` (nullable), plus per-kind fields: `notes` and `narration` (care; the narrator's line, null when there is none), `caption`/`image_url` (photo), `label`/`emoji` (achievement), `rain_day_id`/`plants`/`rainfall_mm` (rain, whose `plant` is null).
+- **Kinds nothing writes yet:** `kinds` and `kind_counts` also take `note`, `measurement`, `problem`, `repotted`, `cutting`, `pruned` and `treated`. Their counts are zero and filtering to one finds nothing (v3 server foundations §6.1). A name outside the list is dropped, so a filter of only unknown names returns everything.
 
 <details><summary>Example response</summary>
 
@@ -220,7 +221,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 | ----- | ------------------- | --------------------------- |
 | `plant_photos` | `plant_id`, `caption`, `taken_at`, Active Storage `image` | `taken_at` required (defaults to upload time); image required, validated by `AttachedImageValidator` |
 
-The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants.acquired_at` and `achievements`.
+The journal itself stores nothing: it reads `care_logs`, `plant_photos`, `plants.acquired_at`, `achievements` and `rain_days`.
 
 ## 9. Known gaps
 

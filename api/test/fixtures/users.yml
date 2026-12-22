@@ -62,3 +62,14 @@ grower_e:
   name: Grower E
   email: grower_e@example.com
   password_digest: <%= BCrypt::Password.create("greenthumb99") %>
+
+# Has a saved location and an outdoor space the rain reaches. Reykjavik keeps
+# UTC all year, so noon there is noon in the tests' default zone.
+rosa:
+  name: Rosa Rain
+  email: rosa@example.com
+  password_digest: <%= BCrypt::Password.create("greenthumb99") %>
+  latitude: 64.1466
+  longitude: -21.9426
+  location_label: Reykjavik
+  timezone: Atlantic/Reykjavik

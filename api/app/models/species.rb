@@ -357,15 +357,21 @@ class Species < ApplicationRecord
   # Median days between consecutive waterings across every grower, computed in
   # Postgres: LAG pairs each log with the previous one for its plant, and
   # percentile_cont takes the median gap — no care_log rows loaded into Ruby.
+  # The figure is people's habit, so a gap counts only when a person watered at
+  # both ends. Rain is dropped after the pairing: dropped before it, the gap
+  # across a rainy day would read as one long one.
   private def median_watering_interval_days
     sql = ActiveRecord::Base.sanitize_sql_array([<<~SQL.squish, id, CareLog::WATERING])
       WITH gaps AS (
-        SELECT EXTRACT(EPOCH FROM performed_at
-                 - LAG(performed_at) OVER (PARTITION BY plant_id ORDER BY performed_at)) / 86400.0 AS gap_days
+        SELECT EXTRACT(EPOCH FROM performed_at - LAG(performed_at) OVER plant_waterings) / 86400.0 AS gap_days,
+               rain_day_id,
+               LAG(rain_day_id) OVER plant_waterings AS previous_rain_day_id
         FROM care_logs
         WHERE plant_id IN (SELECT id FROM plants WHERE species_id = ?) AND care_type = ?
+        WINDOW plant_waterings AS (PARTITION BY plant_id ORDER BY performed_at, id)
       )
-      SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gap_days) FROM gaps WHERE gap_days IS NOT NULL
+      SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gap_days) FROM gaps
+      WHERE gap_days IS NOT NULL AND rain_day_id IS NULL AND previous_rain_day_id IS NULL
     SQL
 
     self.class.connection.select_value(sql)&.round

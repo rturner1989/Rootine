@@ -44,6 +44,12 @@ janes_kitchen:
   icon: kitchen
   category: indoor
 
+rosas_patio:
+  user: rosa
+  name: Patio
+  icon: patio
+  category: outdoor
+
 grower_a_room: { user: grower_a, name: Room A, icon: couch, category: indoor, light_level: medium }
 grower_b_room: { user: grower_b, name: Room B, icon: couch, category: indoor, light_level: medium }
 grower_c_room: { user: grower_c, name: Room C, icon: couch, category: indoor, light_level: medium }

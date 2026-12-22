@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Shared base for water + feed care-due notifiers. Subclasses define
-# `title` only — meta, url, delivery, and required params are common.
+# `title` only — meta, url and required params are common.
 #
 # Two subclasses (CareDue::WaterNotifier + CareDue::FeedNotifier) instead
 # of one notifier with a `care_kind` discriminator: cleaner dedup queries
@@ -9,12 +9,6 @@
 # filtering in Ruby) and clearer semantics (water and feed are different
 # events).
 class CareDueNotifier < ApplicationNotifier
-  deliver_by :action_cable do |config|
-    config.channel = 'NotificationsChannel'
-    config.stream = -> { recipient }
-    config.message = -> { as_json }
-  end
-
   required_param :plant_id
   required_param :days_overdue
 

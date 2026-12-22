@@ -102,17 +102,17 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 5.5 Achievement is canonical, and delivery follows the commit
 
-- **What:** Callers never call a notifier. `after_create_commit` on `Achievement` delivers `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out. It also broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:28`, #169).
+- **What:** Callers never call a notifier. `after_create_commit` on `Achievement` delivers `AchievementNotifier` when the kind sets `notifier: :achievement` and the user hasn't opted out. It also broadcasts on `AchievementsChannel` when the surface is toast. The notification's `url` is `/journal?kinds=achievement` for every kind, since each one has a home in the Journal and user-level ones have no plant to open (`achievement_notifier.rb:22`, #169).
 - **Why:** The unique row guarantees one unlock means one notification (former `docs/achievements.md`, "Coupling B"). The opt-out gates only the bell, not the toast (`7353cb0`); the details live in the notifications doc §5.6.
 
 ### 5.6 In-request events are checked in a job, against cached aggregates
 
-- **What:** `Plant` and `CareLog` enqueue `CheckAchievementsJob` after commit, which only loads the user and source and calls `Achievement.check_triggers`. That is the one dispatcher (#171): it loads the user's earned `(kind, source_type, source_id, milestone)` keys once and skips those kinds before evaluating any condition, for the job and the inline callers in §5.7 alike. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans.
+- **What:** `Plant` and `CareLog` enqueue `CheckAchievementsJob` after commit (a rain watering does not), which only loads the user and source and calls `Achievement.check_triggers`. That is the one dispatcher (#171): it loads the user's earned `(kind, source_type, source_id, milestone)` keys once and skips those kinds before evaluating any condition, for the job and the inline callers in §5.7 alike. Conditions read cached `User` columns (`care_logs_count`, `current_care_streak_days`, `current_login_streak_days`), not scans.
 - **Why:**
   - Care logging should return in milliseconds (`check_achievements_job.rb:3`).
   - The cached aggregates avoid table scans.
   - One dispatcher: the job used to walk the catalogue itself and was the only path that skipped earned kinds, so login and the sweep re-ran condition queries and a change to one loop could miss the other (#171).
-  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:236`).
+  - Conditions may read the raw streak column, not the lazy-decayed accessor, because they run right after the bump while the cache is fresh (`user.rb:240`).
 
 ### 5.7 Login and daily-sweep events are checked inline
 
@@ -130,7 +130,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **What:** Each daily sweep asks `Plant#anniversary` for the latest milestone the plant has reached on the user's date: day 30, day 100, then each yearly anniversary, counted from `acquired_at` and falling back to `created_at`. It unlocks `plant_anniversary` with that day count as the milestone, unless the plant already has it. The label ("100 days with Wilty", "1 year with Wilty") is built from `day_count`, `years` and `plant_nickname`, copied into `metadata` at unlock.
 - **Why:**
   - Day 30 and day 100 come from the plan's milestone set (plan 2026-04-24 B6, `Plant::ANNIVERSARY_DAYS`). The plan's day 365 became every yearly anniversary (#165).
-  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:177`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
+  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:200`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
   - **`acquired_at` rather than `created_at`:** anniversaries first counted from `created_at` (the v2 plan's choice; `acquired_at` only arrived with TICKET-089, #127). Rob decided on 17 Dec to count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105), and #165 shipped it.
   - **Nickname snapshot:** the label renders without loading the plant, and keeps the name the plant had when it earned the badge, even if it's later renamed or deleted (confirmed 2026-12-17).
 
@@ -149,10 +149,10 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ## 6. Impact on other areas
 
 - **Notifications:** all seven kinds set `notifier: :achievement`, so every unlock is a bell row unless opted out (notifications doc §5.6).
-- **Journal:** `JournalStream` reads `achievements` as one of its four sources. The calendar's milestone dot and the stats rail's counts include them (journal doc §5.1).
+- **Journal:** `JournalStream` reads `achievements` as one of its five sources. The calendar's milestone dot and the stats rail's counts include them (journal doc §5.1).
 - **Auth:** every authenticated endpoint can run the login checks on the day's first request (auth doc §6).
-- **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:54`).
-- **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:147`, #169).
+- **Care logging:** `CareLog` declares `update_user_aggregates` before `check_care_logged_achievements`. With `load_defaults 8.1`, after-commit callbacks run in the order they're declared, so the streak is bumped before the job is enqueued. Reordering them, or reading counters in a new kind, depends on that order (`care_log.rb:58`).
+- **Plant, space and account delete:** these cascade as in §5.10. Account delete destroys the user's Noticed events first, user-level achievement events included (`user.rb:151`, #169).
 
 ## 7. APIs
 

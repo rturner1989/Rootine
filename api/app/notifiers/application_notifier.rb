@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class ApplicationNotifier < Noticed::Event
+  deliver_by :action_cable do |config|
+    config.channel = 'NotificationsChannel'
+    config.stream = -> { recipient }
+    config.message = -> { as_json }
+  end
+
   # Stable string the client switches on. `CareDue::WaterNotifier` (or its
   # `::Notification` type) → `'care_due_water'`, `AchievementNotifier` →
   # `'achievement'`. Keeps client templates decoupled from Ruby class names

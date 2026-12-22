@@ -50,6 +50,10 @@ class Plant < ApplicationRecord
 
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
 
+  # Locked in one order, so two transactions over the same plants queue instead
+  # of deadlocking. OF plants leaves a joined space unlocked.
+  scope :in_lock_order, -> { order(:id).lock('FOR UPDATE OF plants') }
+
   validates :nickname, presence: true
   validate :space_must_be_active, if: :will_save_change_to_space_id?
 
@@ -81,6 +85,25 @@ class Plant < ApplicationRecord
   def recalculate_schedule!
     calculate_schedule
     save!
+  end
+
+  # Deletes a rain watering and puts back what it changed. A date that has
+  # moved on since (watered again, or edited) is left alone.
+  #
+  # Saved without validation because the date going back is not new input: the
+  # 12-month limit would refuse to restore a plant left longer than that.
+  def undo_rain_watering!(watering)
+    # rubocop:disable-next Rails/SkipsModelValidations -- a log's own 12-month limit must not block the undo
+    care_logs.by_rain.where(previous_last_watered_at: watering.performed_at)
+             .update_all(previous_last_watered_at: watering.previous_last_watered_at)
+    watering.destroy!
+
+    if last_watered_at == watering.performed_at
+      latest_watering_left = care_logs.where(care_type: CareLog::WATERING).maximum(:performed_at)
+      self.last_watered_at = [watering.previous_last_watered_at, latest_watering_left].compact.max
+    end
+    self.recovering_since = nil if watering.moved_last_watered_at? && recovering_since == watering.performed_at
+    save!(validate: false)
   end
 
   def water_status

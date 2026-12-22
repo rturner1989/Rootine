@@ -108,7 +108,7 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 
 ### 5.6 Community figures with a privacy floor
 
-- **What:** `community_stats` returns grower count, median days between waterings, typical light and kept-on-schedule %, or `nil` below 5 growers. It's cached 24 hours as `species:<id>:community:v1`. The median runs in Postgres, and plants with no trackable schedule are left out of the on-schedule figure entirely.
+- **What:** `community_stats` returns grower count, median days between waterings, typical light and kept-on-schedule %, or `nil` below 5 growers. It's cached 24 hours as `species:<id>:community:v1`. The median runs in Postgres and counts a gap only when a person made both waterings; one with rain at either end is left out. Plants with no trackable schedule are left out of the on-schedule figure entirely.
 - **Why:**
   - Below 5 growers the numbers describe one or two identifiable people, not a pattern (`species.rb:51`, PR #89).
   - An encyclopedia tolerates day-old figures (`species.rb:277`).

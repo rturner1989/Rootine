@@ -56,6 +56,8 @@ Rails.application.routes.draw do
         resource :suitability, only: [:show], controller: 'species_suitability'
       end
 
+      resources :rain_days, only: [:destroy]
+
       resource :dashboard, only: [:show], controller: 'dashboard'
       resource :weather, only: [:show], controller: 'weather'
       resources :achievements, only: [:update]

@@ -84,6 +84,7 @@ class Space < ApplicationRecord
 
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
+  scope :reached_by_rain, -> { active.outdoor.where(open_to_rain: true) }
 
   validates :name, presence: true, uniqueness: { scope: :user_id, case_sensitive: false }
   validates :icon, inclusion: { in: ICONS }, allow_blank: true
