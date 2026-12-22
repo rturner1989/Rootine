@@ -13,30 +13,35 @@ Rack::Attack.enabled = ActiveModel::Type::Boolean.new.cast(
   ENV.fetch('RACK_ATTACK_ENABLED', Rails.env.production?)
 )
 
-unreadable_errors = [ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError]
-
-# The parameters the controller will see, whatever carried them: a JSON body, a
-# form body or the query string. Reading them any other way here leaves a
-# request shape that signs in without being counted. A request Rails can't read
-# has none; the controller refuses it, and the address limits still count it.
-controller_params = ->(req) do
-  ActionDispatch::Request.new(req.env).parameters
-rescue *unreadable_errors
-  {}
+# The request as the controller will read it, whatever carried its parameters: a
+# JSON body, a form body or the query string. Reading them any other way here
+# leaves a request shape that signs in without being counted.
+#
+# Nil when Rails can't read it. Rails has many errors for that, and one that
+# escaped would skip the address limits below. The controller parses the same
+# way, so it hits the same error and refuses the request.
+readable_request = ->(req) do
+  request = ActionDispatch::Request.new(req.env)
+  request.parameters
+  request
+rescue StandardError
+  nil
 end
+
+controller_params = ->(req) { readable_request.call(req)&.parameters || {} }
 
 # Rails wraps a bare JSON body ({ "email": … }) under the controller's name, so
 # an email outside its usual key signs in just as well. It wraps the body alone,
 # so an email in the query string beside it is a decoy.
 read_email = ->(req, key) do
-  request = ActionDispatch::Request.new(req.env)
+  request = readable_request.call(req)
+  next unless request
+
   fields = request.parameters.fetch(key) { request.request_parameters }
   email = fields['email'] if fields.is_a?(Hash)
   next unless email.is_a?(String)
 
   User.normalize_value_for(:email, email).presence
-rescue *unreadable_errors
-  nil
 end
 
 # ActionDispatch::RemoteIp resolves the client address ahead of this

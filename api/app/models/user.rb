@@ -183,6 +183,13 @@ class User < ApplicationRecord
     ActionCable.server.remote_connections.where(current_user: self).disconnect
   end
 
+  # False with no errors when the link is no longer good. Checked again under the
+  # lock: an email or password change landing at the same moment uses the link
+  # up, and must win.
+  def reset_password(token, password_attributes)
+    with_lock { token.reload.usable? && update(password_attributes) }
+  end
+
   # Cached aggregate columns maintained by callbacks (Plant + CareLog +
   # auth touch). Reads are O(1). If the cache ever drifts (manual SQL
   # inserts, fixture loads, etc.), call recompute_aggregates! to rebuild

@@ -86,6 +86,27 @@ class RequestLimitsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'a content type or form body the limiter cannot read still counts against the address' do
+    oversized_boundary = "multipart/form-data; boundary=#{'a' * 300}"
+
+    with_production_error_pages do
+      with_throttling do
+        15.times do
+          post '/api/v1/session', params: 'x', headers: { 'CONTENT_TYPE' => 'nonsense' }
+          assert_response :not_acceptable
+
+          # Raised by the controller's own read, which only runs once the limiter has let it through.
+          assert_raises(Rack::Multipart::BoundaryTooLongError) do
+            post '/api/v1/session', params: 'x', headers: { 'CONTENT_TYPE' => oversized_boundary }
+          end
+        end
+
+        post_json('/api/v1/session', { session: { email: 'someone@else.com', password: 'x' } }, nil)
+        assert_response :too_many_requests
+      end
+    end
+  end
+
   test 'the controller still reads the body after the limiter has' do
     with_throttling do
       post_json('/api/v1/session', { session: { email: EMAIL, password: 'greenthumb99' } }, 0)

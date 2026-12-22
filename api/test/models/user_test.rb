@@ -515,6 +515,18 @@ class UserTest < ActiveSupport::TestCase
     assert_equal user.stats, user.as_json(stats: true)[:stats]
   end
 
+  test 'reset_password refuses a link that was used up after it was loaded' do
+    user = users(:john)
+    _raw_token, token = PasswordResetToken.generate(user)
+    assert_predicate token, :usable?
+    User.find(user.id).update!(email: 'moved@doe.com')
+
+    assert_not user.reset_password(token, password: 'newpassword1', password_confirmation: 'newpassword1')
+
+    assert_empty user.errors
+    assert user.reload.authenticate('greenthumb99')
+  end
+
   test 'revoke_sessions! revokes every usable refresh token' do
     user = users(:john)
     _raw_a, token_a = RefreshToken.generate(user)
