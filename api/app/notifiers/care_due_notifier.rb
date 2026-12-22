@@ -19,10 +19,29 @@ class CareDueNotifier < ApplicationNotifier
   #
   # Back to unread and re-dated, because it is a live task again today, not
   # a week-old one the user has already dealt with.
+  #
+  # Notifications before their event, the order a delete takes them in, so a
+  # watering logged at the same moment cannot deadlock with this.
   def self.refresh(event, days_overdue:)
-    event.update!(params: event.params.merge(days_overdue: days_overdue))
     # rubocop:disable-next Rails/SkipsModelValidations -- Noticed rows, no validations to run
     event.notifications.update_all(read_at: nil, created_at: Time.current, updated_at: Time.current)
+    event.update!(params: event.params.merge(days_overdue: days_overdue))
+  end
+
+  # Resolution destroys the event, so one surviving here means the plant has
+  # been due since the last reminder and already has its row. The lock keeps the
+  # daily sweep and the rain check, which can overlap, from each adding one.
+  def self.remind(user, plant, days_until:)
+    days_overdue = days_until.negative? ? -days_until : 0
+
+    transaction do
+      next unless Plant.lock.where(id: plant.id).pick(:id)
+
+      existing = Noticed::Event.find_by(type: name, record: plant)
+      next refresh(existing, days_overdue: days_overdue) if existing
+
+      with(record: plant, plant_id: plant.id, plant_nickname: plant.nickname, days_overdue: days_overdue).deliver(user)
+    end
   end
 
   notification_methods do

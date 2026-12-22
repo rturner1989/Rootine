@@ -152,4 +152,60 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 6, 11), @user.reload.last_login_on
     assert_equal 4, @user.current_login_streak_days
   end
+
+  test 'a watering left to the rain is off today, feed is not, and later days still count it' do
+    travel_to Time.utc(2026, 12, 10, 8) do
+      olive = hold_olive
+      water_id, feed_id = %w[water feed].map { |kind| "plant-#{olive.id}-#{kind}" }
+
+      get api_v1_dashboard_path, headers: auth_headers(users(:rosa)), as: :json
+
+      json = response.parsed_body
+      assert_empty json['plants_needing_water']
+      assert_equal([['Olive', true, ['feed']]], json['plants_needing_feeding'].map { |plant| plant.values_at('nickname', 'left_to_rain', 'care_due') })
+      assert_equal [feed_id], json['tasks'].pluck('id')
+      assert_equal [0, 1, 1], json['tasks_by_day'].values.first(3).pluck('water')
+
+      get api_v1_dashboard_path(date: '2026-12-11'), headers: auth_headers(users(:rosa)), as: :json
+
+      assert_equal [water_id, feed_id], response.parsed_body['tasks'].pluck('id')
+    end
+  end
+
+  test 'closing the space to rain puts the watering back on today at once' do
+    travel_to Time.utc(2026, 12, 10, 8) do
+      hold_olive
+      patch api_v1_space_path(spaces(:rosas_patio)), headers: auth_headers(users(:rosa)), params: { space: { open_to_rain: false } }, as: :json
+
+      get api_v1_dashboard_path, headers: auth_headers(users(:rosa)), as: :json
+
+      assert_equal ['Olive'], response.parsed_body['plants_needing_water'].pluck('nickname')
+    end
+  end
+
+  test 'held plants add no queries of their own' do
+    travel_to Time.utc(2026, 12, 10, 8) do
+      hold_olive
+      headers = auth_headers(users(:rosa))
+      get api_v1_dashboard_path, headers: headers, as: :json
+      one_held = count_queries { get api_v1_dashboard_path, headers: headers, as: :json }
+      Plant.where(space: spaces(:rosas_patio)).update_all(last_watered_at: 7.days.ago)
+
+      assert_equal(one_held, count_queries { get api_v1_dashboard_path, headers: headers, as: :json })
+    end
+  end
+
+  private def hold_olive
+    plants(:basil).update_columns(last_watered_at: Time.current)
+    spaces(:rosas_patio).update_columns(rain_expected_on: Date.current)
+    plants(:olive).tap do |olive|
+      olive.update_columns(last_watered_at: 7.days.ago, last_fed_at: 31.days.ago, calculated_feeding_days: 30)
+    end
+  end
+
+  private def count_queries(&)
+    count = 0
+    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'sql.active_record', &)
+    count
+  end
 end

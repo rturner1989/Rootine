@@ -26,6 +26,11 @@ describe('plantSchema', () => {
     expect(plantSchema.safeParse(broken).success).toBe(false)
   })
 
+  it('rejects a plant that does not say whether it is left to the rain', () => {
+    const { left_to_rain: _leftToRain, ...withoutTheHold } = plantsFixture[0]
+    expect(plantSchema.safeParse(withoutTheHold).success).toBe(false)
+  })
+
   it('rejects a plant missing its space, which the House groups by', () => {
     const { space: _space, ...withoutSpace } = plantsFixture[0]
     expect(plantSchema.safeParse(withoutSpace).success).toBe(false)

@@ -13,6 +13,7 @@
 #  name              :string           not null
 #  open_to_rain      :boolean          default(TRUE), not null
 #  plants_count      :integer          default(0), not null
+#  rain_expected_on  :date
 #  temperature_level :string           default("average"), not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
@@ -36,6 +37,9 @@ class Space < ApplicationRecord
 
   # Outdoor by category, but rain cannot reach them.
   SHELTERED_ICONS = %w[greenhouse].freeze
+
+  # Percent chance of rain in a day from which outdoor watering can wait for it.
+  RAIN_EXPECTED_PROBABILITY = 60
 
   CATEGORY_LABELS = {
     indoor: 'Indoor',
@@ -97,6 +101,8 @@ class Space < ApplicationRecord
 
   # The column defaults to true, so its value can't say whether one was given.
   before_validation :set_open_to_rain_from_icon, on: :create, unless: :open_to_rain_came_from_user?
+  # Otherwise a space closed and reopened the same day would be held again.
+  before_save :forget_expected_rain, unless: :reached_by_rain?
 
   # When a space's env shifts, every plant that lives in it needs a fresh
   # schedule — the modifier hashes flow through Plant#calculate_schedule
@@ -124,6 +130,19 @@ class Space < ApplicationRecord
     archived_at.present?
   end
 
+  def reached_by_rain?
+    !archived? && outdoor? && open_to_rain?
+  end
+
+  # In force on its date and into the next morning, until the hour the rain job
+  # decides again, so a hold does not lapse at midnight.
+  def rain_expected?
+    return false unless rain_expected_on && reached_by_rain?
+    return true if rain_expected_on == Date.current
+
+    rain_expected_on == Date.yesterday && Time.current.hour < User::RAIN_CHECK_HOUR
+  end
+
   def as_json(_options = {})
     {
       id: id,
@@ -142,6 +161,10 @@ class Space < ApplicationRecord
 
   private def set_open_to_rain_from_icon
     self.open_to_rain = SHELTERED_ICONS.exclude?(icon)
+  end
+
+  private def forget_expected_rain
+    self.rain_expected_on = nil
   end
 
   private def env_changed?

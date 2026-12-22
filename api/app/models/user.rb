@@ -281,6 +281,40 @@ class User < ApplicationRecord
     self.class.where(id: id, rain_checked_on: rain_checked_on).update_all(rain_checked_on: now.to_date) == 1
   end
 
+  # Today is the saved location's, from the forecast itself. Written on a dry day
+  # too: where the location is a day ahead, the last mark can still be in force.
+  def expect_rain(weather)
+    today = weather[:today]
+    rain_probability = weather[:days].dig(today, :rain_probability)
+    rain_likely = rain_probability.present? && rain_probability >= Space::RAIN_EXPECTED_PROBABILITY
+
+    # rubocop:disable-next Rails/SkipsModelValidations -- one statement, so a space closed to rain meanwhile is not marked
+    spaces.reached_by_rain.update_all(rain_expected_on: (today if rain_likely))
+    clear_held_water_reminders if rain_likely
+  end
+
+  # Today's date too: where the location is a day ahead, that is the mark that
+  # has been in force since midnight.
+  def spaces_held_until_today
+    today = Time.current.in_time_zone(time_zone).to_date
+    spaces.where(rain_expected_on: today.yesterday..today)
+  end
+
+  # Sent as a hold ends, because the daily sweep can be most of a day away: in
+  # the Americas it runs at night, while the hold is still in force. A plant that
+  # kept its reminder was never held, and only the sweep refreshes those.
+  def resume_water_reminders(space_ids)
+    return unless notify_care_reminders?
+
+    Time.use_zone(time_zone) do
+      due = plants.includes(:space).where(space_id: space_ids).select(&:needs_water?)
+      reminded = Noticed::Event.where(type: 'CareDue::WaterNotifier', record: due).pluck(:record_id)
+      due.reject { |plant| plant.id.in?(reminded) }.each do |plant|
+        CareDue::WaterNotifier.remind(self, plant, days_until: plant.days_until_water)
+      end
+    end
+  end
+
   # Muting hides a family's existing notifications as well as stopping new
   # ones — a switch that leaves the drawer unchanged reads as broken. Both
   # filters hide rather than delete: unmuting restores, and the Journal
@@ -380,10 +414,22 @@ class User < ApplicationRecord
     }
   end
 
+  # "Due" compares the user's calendar days, and a job has no zone set.
+  private def clear_held_water_reminders
+    Time.use_zone(time_zone) do
+      held_plants = plants.includes(:space).select(&:left_to_rain?)
+      Noticed::Event.where(type: 'CareDue::WaterNotifier', record: held_plants).destroy_all
+    end
+  end
+
   # A user-level achievement's event has no plant to cascade through, so
   # without this it outlives the account. Every event has one recipient,
   # and destroying it deletes its notifications.
+  #
+  # Plants are locked first, as everything that writes a reminder does, or this
+  # could deadlock with the daily sweep.
   private def destroy_notification_events
+    plants.in_lock_order.pluck(:id)
     Noticed::Event.where(id: notifications.select(:event_id)).destroy_all
   end
 

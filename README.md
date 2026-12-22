@@ -125,7 +125,7 @@ There's no production image yet; that's the next infrastructure ticket. Whatever
 | Job | When | What |
 |---|---|---|
 | `NotificationsSweeperJob` | 07:00 | Care-due notifications and daily achievements (plant anniversaries), judged in each user's zone |
-| `RainCheckJob` | Hourly | Waters outdoor plants from yesterday's rain, once a day per person from 5am their time. One Open-Meteo request each |
+| `RainCheckJob` | Hourly | Waters outdoor plants from yesterday's rain and holds today's watering when rain is forecast, once a day per person from 5am their time. One Open-Meteo request each |
 | `NotificationsPurgeJob` | 03:30 | Deletes notifications read more than 90 days ago |
 | `TokensPurgeJob` | 03:45 | Deletes expired, revoked or used refresh and password-reset tokens after 30 days |
 

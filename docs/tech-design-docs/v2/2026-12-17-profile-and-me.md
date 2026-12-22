@@ -102,7 +102,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** `as_json(stats: true)` adds `stats`. Profile, avatar, login, register and onboarding completion pass it. Counts and streaks read counter columns; vitality (Today doc §5.4) walks the plants.
 - **Why:**
-  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:345`; commit 7353cb0).
+  - `vitality_percent` scans every plant, so callers that don't read stats shouldn't pay (`user.rb:379`; commit 7353cb0).
   - The auth payloads gained stats so Me isn't blank after login (commit 8508c9a; auth doc §4.4).
 
 ### 5.3 The avatar is its own resource
@@ -115,7 +115,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 - **What:** JPEG, PNG, WebP or HEIC, up to 5MB, checked by `AttachedImageValidator`. `avatar_url` is a Rails proxy path.
 - **Why:**
   - 5MB, smaller than a photo's 10MB: an avatar only renders at 120px (`user.rb:93`).
-  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:336`).
+  - Type checking by bytes and the proxy URL follow plant photos (journal doc §5.5–5.6; `user.rb:370`).
 
 ### 5.5 Deleting the account re-authenticates
 

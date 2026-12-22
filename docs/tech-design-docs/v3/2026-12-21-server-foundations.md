@@ -1,7 +1,7 @@
 # v3 server foundations
 
 **Author:** Rob · **Date:** 2026-12-21 · **Status:** Agreed
-**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-114 (rainy day and undo), TICKET-115 (room fit), TICKET-116 (view preferences), TICKET-118 (journal entries), TICKET-119 (hourly rain job); the rest are written as each is built
+**Ticket(s):** TICKET-110 (health state, care due, narration on care logs), TICKET-111 (open to rain), TICKET-112 (feed fields, rainy days table), TICKET-113 (client learns the new kinds), TICKET-114 (rainy day and undo), TICKET-115 (room fit), TICKET-116 (view preferences), TICKET-118 (journal entries), TICKET-119 (hourly rain job), TICKET-120 (the hold); the rest are written as each is built
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8 and 9.
@@ -134,7 +134,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 **Background behaviour**
 
-- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:387`).
+- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:406`).
 - **Open-Meteo:** one more request a day for each person who has a saved location and a plant in an open outdoor space.
 - **Community watering figure** (`api/app/models/species.rb:363`): its interval leaves out gaps that touch rain; its on-schedule percentage reads water status, which rain resets (§8.5).
 
@@ -175,7 +175,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.4 "Open to rain" is a property of the space
 
-- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:68` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins, and the app's form always sends one; the icon rule is for the migration and for any caller that leaves it out. Whether one was sent is judged by its presence, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:156`), so they need no rule.
+- **What:** A space has `open_to_rain`. It only matters for outdoor spaces (those whose category is outdoor: `api/app/models/space.rb:72` lists the presets). One rule sets its starting value, for new spaces and for existing ones in the migration: a space with the greenhouse icon starts closed, every other space starts open. A value sent with the request wins, and the app's form always sends one; the icon rule is for the migration and for any caller that leaves it out. Whether one was sent is judged by its presence, never by comparing it with the default. Presets carry the starting value for the form to show. Archived spaces hold no plants (`api/app/models/space.rb:178`), so they need no rule.
 - **Why:** A greenhouse is outdoors and rain cannot reach it. A flag, not a category, also covers a covered balcony.
 
 ### 8.5 The rain job
@@ -189,8 +189,8 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - it gives no credit: the two care log hooks that feed the care streak, the care count and milestones are skipped. The streak repair (`api/app/models/user.rb:198`) counts a person's own logs only. The community watering interval measures gaps between all waterings and keeps only those where both are a person's own, so a gap with rain at either end is left out. Its on-schedule percentage reads water status, which rain does reset;
   - the rainy day, its waterings and its bell note are saved together or not at all.
 
-  **2. Today's forecast sets the hold.** If the chance of rain is 60% or more, each of those spaces is marked "rain expected" for that date (§8.6). The two steps are independent: if saving step 1 fails, step 2 still runs.
-- **Whose day it is.** The run is timed by the person's time zone, but every date and time comes from the provider's answer, which is dated where the saved location is. "The last full day" is the location's yesterday, read from the answer's own dates and not from our clock, so an unfinished day's forecast is never recorded as rain, and "today" for the hold is the location's today. The request is a second method on the weather client that reads days by date; the existing one, and the weather endpoint, are untouched (`api/app/clients/open_meteo_client.rb:103`).
+  **2. Today's forecast sets the hold.** If the chance of rain is 60% or more, each of those spaces is marked "rain expected" for that date (§8.6). If it is less, or missing from the answer, the mark is cleared: where the location is a day ahead of the person, the last mark could otherwise still be in force. The two steps are independent: if saving step 1 fails, step 2 still runs.
+- **Whose day it is.** The run is timed by the person's time zone, but every date and time comes from the provider's answer, which is dated where the saved location is. "The last full day" is the location's yesterday, read from the answer's own dates and not from our clock, so an unfinished day's forecast is never recorded as rain, and "today" for the hold is the location's today. The request is a second method on the weather client that reads days by date; the existing one, and the weather endpoint, are untouched (`api/app/clients/open_meteo_client.rb:105`).
 - **The person is told, and can undo it.** The rainfall figure is a weather model's estimate, so some rainy days will be wrong.
   - Each rainy day puts one note in the bell: the date, how many plants, how much rain. Not created with care reminders off, and existing ones are then hidden and uncounted like the other care rows (`User::MUTED_NOTIFICATION_TYPES`).
   - "It didn't rain here" undoes the whole day in one transaction. Its waterings are deleted. A plant whose last-watered date is still that rain's goes back to the later of the date that watering remembered and the latest watering logged since the rain. One logged before the rain doesn't count, because the remembered date already took it into account and the person may have corrected it. A later rain watering that had remembered the undone one takes over what it remembered, or a watering logged since and dated before that later rain, if there is one. `recovering_since` set by that rain is cleared, and the bell note goes.
@@ -207,11 +207,11 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 ### 8.6 A wet forecast holds the watering
 
-- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water was due on the marked date or the day before. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. After that hour the mark has expired by itself.
+- **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water was due on the marked date or the day before. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. A space that is closed to rain, made indoor or archived loses its mark, so reopening it the same day does not bring the hold back. Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. After that hour the mark has expired by itself.
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
-  - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. If the plant is still due once the hold ends, the next reminder run sends a fresh one. In the Americas a reminder can arrive at night and be removed at 5am.
-  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:215`), and tomorrow the rain may not have come.
-- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:168`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
+  - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. So does saving a held plant, which covers one moved into a wet space. If the plant is still due once the hold ends, the rain job sends a fresh one there and then: in the Americas the reminder job runs at night, inside the hold, so waiting for its next run would cost most of another day. In the Americas a reminder can arrive at night and be removed at 5am.
+  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:229`), and tomorrow the rain may not have come.
+- **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:170`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
 
@@ -309,7 +309,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, at each
 - **Response:** three new fields; nothing removed.
   - `health_state`: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering`. Never null.
   - `care_due`: array holding `water`, `feed`, both or neither.
-  - `left_to_rain`: boolean. Ships with the hold (§8.6), which writes the date it is worked out from; until then `care_due` is simply what is due.
+  - `left_to_rain`: boolean, true while the plant's watering is held (§8.6).
   - `space` gains `open_to_rain` (§9.2).
 
 <details>
@@ -726,7 +726,7 @@ All additive. No existing column changes.
 | ----- | ------ | --------------- |
 | `plants` | `recovering_since` datetime, nullable | No backfill: nothing is recovering on day one. |
 | `spaces` | `open_to_rain` boolean, default true, not null | Backfill to false where `icon = 'greenhouse'` (none in development today): the same rule new spaces follow (§8.4). |
-| `spaces` | `rain_expected_on` date, nullable | Written by the rain job. In force that day and until the job's hour the next morning (§8.6); older dates mean no hold, so it is never cleared. |
+| `spaces` | `rain_expected_on` date, nullable | Written by the rain job: the date, or null when rain is not expected. In force that day and until the job's hour the next morning (§8.6); an older date means no hold. Also cleared when rain can no longer reach the space. |
 | `users` | `rain_checked_on` date, nullable | The last day, on the person's own calendar, the rain job took this person on. Written before the request, whatever the outcome. |
 | `rain_days` | New: `user_id` (not null, foreign key), `fell_on` date not null, `rainfall_mm` decimal(5,1) not null, `occurred_at` datetime not null, `dismissed_at` datetime, timestamps | Unique on `(user_id, fell_on)`: one rainy day per person per day, undone ones included. Index on `(user_id, occurred_at)`, which the feed pages on. Removed with the account, after its spaces. |
 | `care_logs` | `rain_day_id`, nullable, foreign key | Set on rain waterings only; it is what `source` and `rainfall_mm` are read from. Unique on `(rain_day_id, plant_id)` where set, so a re-run cannot water a plant twice. |
@@ -736,11 +736,3 @@ All additive. No existing column changes.
 | `plant_photos` | `journal_entry_id`, nullable, foreign key, unique index | Null for every existing photo. Unique, so two replacements at once cannot leave an entry with two photos. |
 | `users` | `home_view` string, default `house`, not null | Existing users take the default. |
 | `users` | `pinned_entry_kinds` string array, default empty, not null | First array column in the schema. |
-
-## 11. Notes for the tickets
-
-Raised by the last review pass and left for the ticket that builds each part to settle against the code. None changes a decision above.
-
-| Part | Note |
-| ---- | ---- |
-| The hold after a space is reopened (§8.6) | The mark on a space is never cleared, so a space closed and reopened the same day is held again. Clear the mark when a space is closed to rain, or reword the limit. |

@@ -24,43 +24,7 @@ class NotificationsSweeperJob < ApplicationJob
   end
 
   private def sweep_care_due(user, plant)
-    sweep_water_due(user, plant) if plant.water_status.in?([:overdue, :due_today])
-    sweep_feed_due(user, plant) if plant.feed_status.in?([:overdue, :due_today])
-  end
-
-  private def sweep_water_due(user, plant)
-    days_overdue = overdue_days(plant.days_until_water)
-    existing = care_due_event(CareDue::WaterNotifier, plant)
-    return CareDueNotifier.refresh(existing, days_overdue: days_overdue) if existing
-
-    CareDue::WaterNotifier.with(
-      record: plant,
-      plant_id: plant.id,
-      plant_nickname: plant.nickname,
-      days_overdue: days_overdue
-    ).deliver(user)
-  end
-
-  private def sweep_feed_due(user, plant)
-    days_overdue = overdue_days(plant.days_until_feed)
-    existing = care_due_event(CareDue::FeedNotifier, plant)
-    return CareDueNotifier.refresh(existing, days_overdue: days_overdue) if existing
-
-    CareDue::FeedNotifier.with(
-      record: plant,
-      plant_id: plant.id,
-      plant_nickname: plant.nickname,
-      days_overdue: days_overdue
-    ).deliver(user)
-  end
-
-  private def overdue_days(days_until)
-    days_until.negative? ? -days_until : 0
-  end
-
-  # Resolution destroys the event, so one surviving here means the plant has
-  # been due since the last sweep and already has its row.
-  private def care_due_event(notifier_class, plant)
-    Noticed::Event.find_by(type: notifier_class.name, record: plant)
+    CareDue::WaterNotifier.remind(user, plant, days_until: plant.days_until_water) if plant.needs_water?
+    CareDue::FeedNotifier.remind(user, plant, days_until: plant.days_until_feed) if plant.needs_feed?
   end
 end

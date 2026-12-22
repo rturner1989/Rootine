@@ -69,6 +69,17 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
     assert_match(/Rain forecast/, advice)
   end
 
+  test 'the rain advice starts at the chance of rain that holds a watering' do
+    advice = [59, 60].map do |probability|
+      body = daily_body(weather_codes: [61], highs: [16], precip_prob: [probability])
+      OpenMeteoClient.new(connection: stub_connection(body.to_json)).forecast(latitude: 0, longitude: 0)[:today][:advice]
+    end
+
+    assert_equal 60, Space::RAIN_EXPECTED_PROBABILITY
+    assert_no_match(/Rain forecast/, advice.first)
+    assert_match(/Rain forecast/, advice.last)
+  end
+
   test 'advice line: bright + warm → plants need help' do
     body = daily_body(weather_codes: [0], highs: [22], precip_prob: [5], current_code: 0, current_temp: 22.0)
 
@@ -120,11 +131,13 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
 
   test 'rain_by_date dates each day where the location is' do
     rain = rain_by_date('timezone' => 'Pacific/Auckland',
-                        'daily' => { 'time' => %w[2026-12-09 2026-12-10], 'precipitation_sum' => [6.8, 0.2] })
+                        'daily' => { 'time' => %w[2026-12-09 2026-12-10], 'precipitation_sum' => [6.8, 0.2],
+                                     'precipitation_probability_max' => [90, 60] })
 
     assert_equal Date.new(2026, 12, 10), rain[:today]
     assert_equal ActiveSupport::TimeZone['Pacific/Auckland'], rain[:time_zone]
-    assert_equal({ Date.new(2026, 12, 9) => { rainfall_mm: 6.8 }, Date.new(2026, 12, 10) => { rainfall_mm: 0.2 } }, rain[:days])
+    assert_equal({ Date.new(2026, 12, 9) => { rainfall_mm: 6.8, rain_probability: 90 },
+                   Date.new(2026, 12, 10) => { rainfall_mm: 0.2, rain_probability: 60 } }, rain[:days])
   end
 
   test 'rain_by_date asks for yesterday and today only, on the location\'s own calendar' do
@@ -140,17 +153,18 @@ class OpenMeteoClientTest < ActiveSupport::TestCase
 
     OpenMeteoClient.new(connection: connection).rain_by_date(latitude: 64.15, longitude: -21.94)
 
-    expected = { 'latitude' => '64.15', 'longitude' => '-21.94', 'daily' => 'precipitation_sum',
+    expected = { 'latitude' => '64.15', 'longitude' => '-21.94', 'daily' => 'precipitation_sum,precipitation_probability_max',
                  'timezone' => 'auto', 'past_days' => '1', 'forecast_days' => '1' }
     assert_equal expected, params
   end
 
-  test 'rain_by_date leaves a missing amount nil, and is nil without dates or a zone' do
+  test 'rain_by_date leaves a missing amount or chance nil, and is nil without dates or a zone' do
     dates = %w[2026-12-09 2026-12-10]
 
     [{ 'precipitation_sum' => [nil, 0.2] }, { 'precipitation_sum' => [] }, {}].each do |amounts|
       rain = rain_by_date('timezone' => 'UTC', 'daily' => { 'time' => dates }.merge(amounts))
       assert_nil rain[:days][Date.new(2026, 12, 9)][:rainfall_mm]
+      assert_nil rain[:days][Date.new(2026, 12, 10)][:rain_probability]
     end
 
     assert_nil rain_by_date({})

@@ -9,8 +9,8 @@ module Api
         plants = current_user.plants.includes(:space, species: { image_attachment: :blob })
 
         render json: {
-          plants_needing_water: plants.select { |p| p.water_status.in?([:overdue, :due_today]) },
-          plants_needing_feeding: plants.select { |p| p.feed_status.in?([:overdue, :due_today]) },
+          plants_needing_water: plants.select(&:needs_water?),
+          plants_needing_feeding: plants.select(&:needs_feed?),
           tasks: current_user.tasks_on(selected_date),
           tasks_by_day: tasks_by_day_for_week(plants),
           streak: {

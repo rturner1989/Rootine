@@ -161,15 +161,29 @@ class Plant < ApplicationRecord
     return :struggling if water_status == :overdue
     return :thirsty if water_status == :due_today
     return :recovering if recovering?
-    return :watchful if water_due_soon_for_schedule? || feed_status.in?(DUE_STATUSES)
+    return :watchful if water_due_soon_for_schedule? || needs_feed?
 
     :thriving
   end
 
   def care_due
-    { CareSchedule::WATER => water_status, CareSchedule::FEED => feed_status }
-      .select { |_kind, status| status.in?(DUE_STATUSES) }
-      .keys
+    { CareSchedule::WATER => needs_water?, CareSchedule::FEED => needs_feed? }.select { |_kind, needed| needed }.keys
+  end
+
+  def needs_water?
+    water_status.in?(DUE_STATUSES) && !left_to_rain?
+  end
+
+  def needs_feed?
+    feed_status.in?(DUE_STATUSES)
+  end
+
+  # Measured against the date rain was expected, not today: a plant that comes
+  # due after midnight was not part of yesterday's forecast.
+  def left_to_rain?
+    return false unless next_water_on && space.rain_expected?
+
+    next_water_on.between?(space.rain_expected_on.yesterday, space.rain_expected_on)
   end
 
   # Calendar days, not elapsed hours, so a card's status agrees with
@@ -213,9 +227,12 @@ class Plant < ApplicationRecord
   end
 
   # Cumulative: once a care date passes, the task stays due on every later
-  # day until it's logged.
+  # day until it's logged. Rain only takes the watering off today: by tomorrow
+  # it may not have come.
   def water_due_on?(date)
-    next_water_on.present? && next_water_on <= date
+    return false unless next_water_on && next_water_on <= date
+
+    date > Date.current || !left_to_rain?
   end
 
   def feed_due_on?(date)
@@ -272,6 +289,7 @@ class Plant < ApplicationRecord
       feed_status: feed_status,
       health_state: health_state,
       care_due: care_due,
+      left_to_rain: left_to_rain?,
       days_until_water: days_until_water,
       days_until_feed: days_until_feed,
       last_watered_at: last_watered_at,
@@ -379,14 +397,15 @@ class Plant < ApplicationRecord
   # it stays due; this clears it once care lands. The care anchors are the
   # trigger rather than CareLog because Edit Plant moves them without logging
   # any care, and each branch re-checks status because backdated care can
-  # leave the plant still due.
+  # leave the plant still due. A plant left to the rain has no water reminder
+  # however it came to be held, a move into a wet space included.
   #
   # Destroyed rather than marked read: a care-due row is a task, and a
   # finished task left sitting in the drawer reads as a bug. The Journal
   # keeps the watering itself, so nothing leaves the record.
   private def resolve_care_due_notifications
-    clear_care_due('CareDue::WaterNotifier') if saved_change_to_last_watered_at? && !water_status.in?(DUE_STATUSES)
-    clear_care_due('CareDue::FeedNotifier') if saved_change_to_last_fed_at? && !feed_status.in?(DUE_STATUSES)
+    clear_care_due('CareDue::WaterNotifier') if left_to_rain? || (saved_change_to_last_watered_at? && !needs_water?)
+    clear_care_due('CareDue::FeedNotifier') if saved_change_to_last_fed_at? && !needs_feed?
   end
 
   # Destroys the event, which takes its notifications with it. The sweeper

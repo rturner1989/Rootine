@@ -86,18 +86,15 @@ class RainDay < ApplicationRecord
     end
   end
 
-  # Saved with the rainy day, but pushed only once it has committed: Noticed
-  # enqueues its delivery straight away, inside the transaction.
   private def notify_user(plant_count:)
     return unless user.notify_care_reminders?
 
-    note = RainDayNotifier.with(
+    RainDayNotifier.with(
       record: self,
       rain_day_id: id,
       fell_on: fell_on,
       plant_count: plant_count,
       rainfall_mm: rainfall_mm.to_f
-    ).deliver(user, enqueue_job: false)
-    ActiveRecord.after_all_transactions_commit { Noticed::EventJob.perform_later(note) }
+    ).deliver(user)
   end
 end

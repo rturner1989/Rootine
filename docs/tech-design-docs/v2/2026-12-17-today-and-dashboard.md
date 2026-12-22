@@ -18,7 +18,7 @@ space and plant.
 - One endpoint, `GET /dashboard`, returns everything Today needs: the day's tasks, a week of dot
   counts, the plants needing care, streaks and stats (§7).
 - The rituals list and the week's dots come from the same rule: a task counts on every day from its
-  due date until it's done (§5.1).
+  due date until it's done (§5.1). A watering left to the rain is off today only.
 - Care logged from Today is one click with no form; Plant Detail keeps the full dialog (§4.4).
 - Picking a day in the week refetches the dashboard for that date and shows read-only rituals (§4.3).
 - "Today" is the user's calendar day in their profile time zone, computed on the server; the client
@@ -32,16 +32,16 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 | Term | Meaning |
 | ---- | ------- |
-| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:260`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
+| Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:327`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
 | Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring and the Organiser card both call it "Visit streak". |
 | Care streak | Consecutive days with a care log (`current_care_streak_days`). Drives the streak-at-risk tile, and the journal's and Me's "Care streak". |
 | Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:240`). |
-| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:317`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
+| Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:351`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
 
 ## 3. What exists
 
 - **API:** `GET /api/v1/dashboard` (`api/app/controllers/api/v1/dashboard_controller.rb`), with an optional `date`. §7
-- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:192`, `:260`). §5
+- **Model methods:** `User#tasks_on`, `#effective_current_*_streak_days`, the streak bumps (`api/app/models/user.rb`); `Plant#tasks_on` and `#build_task` (`plant.rb:219`, `:327`). §5
 - **Client page:** `client/src/pages/Today.tsx`, reading `useDashboard`, `usePlants` and `useToday` (the profile zone's date). §4
 - **Client components** (`client/src/components/today/`):
   - `TodayHeader` and `StreakStat`;
@@ -87,7 +87,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - Tapping a day to filter rituals, with dots for what's scheduled, was approved to ship and revisit once there's real data (memory: project_today_calendar_redesign).
   - The strip shares the journal calendar's dot colours and darker rims (`DOT_EDGE`, 3:1 on the chip, since the dot alone says water or feed), not its behaviour: Today's strip picks a day, the journal browses history (TICKET-068, #73; memory: project_today_week_journal_calendar_alignment, reference_care_dots).
-  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:256`, #165).
+  - **State as of today:** a future day's list holds what's already overdue, what's due today and what comes due by then, and only the middle group is "Due today". Labelling everything not yet overdue as "Due today" put that pill beside "Due Wed 8 May" (`plant.rb:323`, #165).
   - **`useToday` keeps the day in state,** re-checked by a timer at the zone's midnight and on focus or visibility, because timers stall while a laptop sleeps. It isn't read from the clock during render: the React Compiler caches `todayISO(timeZone)` while the zone is unchanged, so a render-time read stayed on yesterday (`useToday.ts:5`, #169).
   - Future days are "previewing what's coming, not acting on it" (`DayRituals.tsx:37`). Plain rows stop screen readers announcing "button, unavailable" (memory: project_ticket_038_review_outcomes).
   - The web app is desktop-only (min 1024px), so the phone swipe-to-complete was removed; every action keeps a click and keyboard path, and mobile will be its own app (TICKET-107, #179).
@@ -147,6 +147,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 ### 5.1 Tasks and dots are cumulative
 
 - **What:** `User#tasks_on(date)` returns every water and feed whose next due date is on or before `date`. `tasks_by_day` counts the same thing for each of the next seven days, so an overdue plant adds to every day until it's cared for.
+  - **Left to the rain:** when rain is forecast, an outdoor plant's watering that was due today or yesterday is left out of `plants_needing_water`, today's tasks and today's count. Every later day still counts it, because tomorrow the rain may not have come. Its feed is listed as normal. The page says nothing about rain (v3 server foundations §8.6).
 - **Why:** So the dots match the ritual count for that day exactly: both count through `Plant#water_due_on?` / `#feed_due_on?` (`plant.rb`, `dashboard_controller.rb:37`, PR #50). Overdue care is outstanding now; the journal calendar puts it on today for the same reason (scheduling doc §5.8).
 
 ### 5.2 Rituals are a payload the model builds
@@ -189,7 +190,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 - The visit streak advances on the first authenticated API request of the day, so opening any page counts (auth doc §6).
 - The profile's `timezone` decides which day is "today" for the dashboard, the streaks and the care-due sweep (notifications doc §5.3).
-- Care-due notifications use the same statuses; "due soon" stays on Today and never notifies (notifications doc §5.1).
+- Care-due notifications use the same rules (`Plant#needs_water?`, `#needs_feed?`), the hold included; "due soon" stays on Today and never notifies (notifications doc §5.1).
 
 ## 7. APIs
 
@@ -198,7 +199,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Access:** signed in; everything is scoped through `current_user`. Unauthenticated is 401.
 - **Request:** optional `date` (`YYYY-MM-DD`), which changes only `tasks`; one that doesn't parse means today, not a 400. Everything else is always as of today, in the user's zone.
 - **Response:**
-  - `plants_needing_water` and `plants_needing_feeding`: full plant records with status `overdue` or `due_today`;
+  - `plants_needing_water` and `plants_needing_feeding`: full plant records with status `overdue` or `due_today`, minus water for a plant left to the rain;
   - `tasks`: the rituals for the date;
   - `tasks_by_day`: seven `{ water, feed }` counts keyed by ISO date, from today;
   - `streak`: `{ current, care_current }`, where `current` is the visit streak;
@@ -241,4 +242,5 @@ names (#172), and the stale dashboard and Highlights comments (#171, #172).
 
 - **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:56`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
 - **Two clocks.** `tasks_by_day` and the "Today" marker follow the profile's zone (#165, #172), but the strip's days are the forecast's local dates (`timezone: 'auto'`, the saved location's zone). When the location and the profile are in different zones, dots can land on the wrong day and the marker can fall outside the strip.
+- **Heads up can still name a plant left to the rain.** `Highlights` reads `water_status`, and finds its plants in both needs lists (`Highlights.tsx:181`). A held plant whose water was due yesterday and whose feed is also due is still in the feeding list, so it gets a "Check on" tile. Left until Today is rebuilt on `care_due` (`carried-forward.md`).
 - **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: clicking a row opens the wheel, and the Organiser is a drawer everywhere.
