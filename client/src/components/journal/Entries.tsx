@@ -49,8 +49,8 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   // drop date — the visible window IS their date range.
   const listFilters = plantId ? { ...urlFilters, plantIds: [plantId] } : urlFilters
   const calendarFilters: CalendarFilters = {
-    plantIds: plantId ? [plantId] : urlFilters.plantIds,
-    kinds: urlFilters.kinds,
+    plantIds: listFilters.plantIds,
+    kinds: listFilters.kinds,
   }
 
   const [view, setView] = useState('month')

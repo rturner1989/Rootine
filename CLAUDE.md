@@ -275,7 +275,7 @@ in the registry, never in the key.
 
 - **New resource or variant → registry first**, then the hook. If the shape carries an invariant
   someone reads, pin it in `queryKeys.test.ts` (`species` keeps its discriminator at index 1
-  because `useSpecies.ts:29` reads `queryKey[1]`).
+  because `useSpecies.ts:30` reads `queryKey[1]`).
 - **Need a prefix the registry doesn't have** (every grouped browse, whatever its filters)? Add
   it as an entry; don't write the partial literal.
 - **`queryOptions` builders take their key from the registry** (`plantQuery(id)`,
@@ -298,8 +298,8 @@ not-found state at once.
 |---|---|---|
 | `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
 | `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell, drawer or sidebar mounts. |
-| Journal list, calendar, photos | 30 s (`useJournal.ts:57`, `useJournalCalendar.ts:47`, `usePhotos.ts:52`) | No reason recorded (the journal doc gives none). Whoever next touches these hooks writes one down or drops to the default. |
-| Species search, browse, grouped | 5 min (`useSpecies.ts:32`, `useEncyclopedia.ts:34`, `:44`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
+| Journal list, calendar, photos | 30 s (`useJournal.ts:58`, `useJournalCalendar.ts:48`, `usePhotos.ts:53`) | No reason recorded (the journal doc gives none). Whoever next touches these hooks writes one down or drops to the default. |
+| Species search, browse, grouped | 5 min (`useSpecies.ts:33`, `useEncyclopedia.ts:34`, `:44`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
 | `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
 
 `placeholderData: keepPreviousData` goes with filter, search and period changes (journal,
@@ -936,6 +936,7 @@ keeps coming back in review.
 | RuboCop + rubocop-rails, incl. `Rails/I18nLocaleTexts` | `rubocop` in CI; `lint.sh` runs `-A` |
 | Brakeman, bundler-audit, `npm audit --audit-level=high` | CI `security` jobs and `lint.sh` |
 | No nested ternaries (`noNestedTernary`) | Biome |
+| No ternary as a value inside an object or array literal, spread or template string included; one inside a function, a call's arguments or JSX nested in the literal is fine. Reports the first per property or array, so re-run after a fix | GritQL `no-ternary-in-literal` |
 | No barrel files (`noBarrelFile`, `noReExportAll`) | Biome |
 | No `@ts-ignore` (`noTsIgnore`); no `any` without a `biome-ignore lint/suspicious/noExplicitAny: <why>` | Biome, both errors |
 | ui/ imports no domain components, `hooks/`, `api/`, `context/` or `types/` | Biome `noRestrictedImports` override on `src/components/ui/`; the app-agnostic hooks carry a `biome-ignore` with the reason |
@@ -973,7 +974,7 @@ job it needs failed or was cancelled, and passes when the path filter skipped th
 `pr-hygiene` is the third. Those three are the checks to require on `main`.
 
 Review-only: everything else here, including naming beyond single letters, comments,
-render-branching helpers, the component buckets beyond ui/'s imports, dialog conventions beyond
-Cancel, the icon paradigm, the Prefetch list, the four card states, and the Rails controller
-rules. The pre-commit gate's review triad is where they're
+render-branching helpers (beyond the two ternary rules above), the component buckets beyond
+ui/'s imports, dialog conventions beyond Cancel, the icon paradigm, the Prefetch list, the four
+card states, and the Rails controller rules. The pre-commit gate's review triad is where they're
 caught.

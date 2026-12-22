@@ -60,9 +60,11 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
       // (Rules of Hooks), before that guard runs.
       if (!plant) return
 
+      const backdatedOn = performedOn === today ? undefined : performedOn
+
       await logCare.mutateAsync({
         care_type: careType,
-        performed_on: performedOn === today ? undefined : performedOn,
+        performed_on: backdatedOn,
         notes: notes.trim() || null,
       })
       toast.success(SUCCESS_COPY[careType](plant.nickname))

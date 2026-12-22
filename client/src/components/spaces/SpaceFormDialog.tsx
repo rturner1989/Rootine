@@ -58,6 +58,7 @@ export default function SpaceFormDialog({
   const isEdit = Boolean(space)
   const title = isEdit ? 'Edit space' : 'Add a space'
   const submitLabel = isEdit ? 'Save' : 'Add space'
+  const submitErrorMessage = isEdit ? "Couldn't save space" : "Couldn't add space"
 
   const titleId = useId()
   const [name, setName] = useState(space?.name ?? '')
@@ -94,6 +95,8 @@ export default function SpaceFormDialog({
         throw new ValidationError({ name: `"${trimmed}" is already in your list.` })
       }
 
+      const submittedEnv = showEnvironment ? env : {}
+
       // `icon` state can hold '' (Space.icon's allow_blank case, carried over
       // unedited) — the cast only asserts the payload's shape, it doesn't
       // change what value ships, same as the untyped original.
@@ -102,7 +105,7 @@ export default function SpaceFormDialog({
         category,
         icon: icon as SpaceIcon,
         open_to_rain: openToRain,
-        ...(showEnvironment ? env : {}),
+        ...submittedEnv,
       }
       if (isEdit && space) {
         // `isEdit` already guarantees `space` at runtime (it's `Boolean(space)`);
@@ -118,7 +121,7 @@ export default function SpaceFormDialog({
       }
       onClose()
     },
-    errorMessage: isEdit ? "Couldn't save space" : "Couldn't add space",
+    errorMessage: submitErrorMessage,
   })
 
   return (

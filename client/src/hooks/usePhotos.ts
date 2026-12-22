@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { photoFeedResponseSchema, plantPhotoSchema } from '../types/plantPhoto'
+import { sortedOrNull } from '../utils/sortedOrNull'
 
 const DEFAULT_LIMIT = 30
 
@@ -22,7 +23,7 @@ type NormalizedPhotoFilters = {
 // the same query key — TanStack caches each filter combo by key equality.
 function normalizePhotoFilters(filters: PhotoFilters = {}): NormalizedPhotoFilters {
   return {
-    plantIds: filters.plantIds?.length ? [...filters.plantIds].sort((a, b) => a - b) : null,
+    plantIds: sortedOrNull(filters.plantIds),
     dateFrom: filters.dateFrom ?? null,
     dateTo: filters.dateTo ?? null,
   }

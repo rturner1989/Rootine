@@ -171,6 +171,8 @@ function Spoke({
     return 1 + MAGNIFY_PEAK * ratio * ratio
   })
 
+  const startRotation = orbitMode ? 90 : -target
+
   return (
     <div
       className="absolute"
@@ -189,7 +191,7 @@ function Spoke({
         disabled={isDisabled}
         onClick={onClick}
         onFocus={onFocus}
-        initial={{ rotate: orbitMode ? 90 : -target }}
+        initial={{ rotate: startRotation }}
         animate={showPulse ? { rotate: -target, ...PULSE_ANIMATE } : { rotate: -target }}
         whileTap={isDisabled ? undefined : { scale: 0.92 }}
         transition={

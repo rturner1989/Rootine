@@ -4,6 +4,7 @@ import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { journalCalendarResponseSchema } from '../types/journal'
 import { addMonths, gridRange } from '../utils/calendarGrid'
+import { sortedOrNull } from '../utils/sortedOrNull'
 
 type JournalCalendarFilters = {
   plantIds?: number[] | null
@@ -24,8 +25,8 @@ type DateRange = {
 // same cache slot for a given window.
 function normalizeCalendarFilters(filters: JournalCalendarFilters = {}): NormalizedCalendarFilters {
   return {
-    plantIds: filters.plantIds?.length ? [...filters.plantIds].sort((a, b) => a - b) : null,
-    kinds: filters.kinds?.length ? [...filters.kinds].sort() : null,
+    plantIds: sortedOrNull(filters.plantIds),
+    kinds: sortedOrNull(filters.kinds),
   }
 }
 

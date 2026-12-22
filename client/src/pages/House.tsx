@@ -184,12 +184,13 @@ export default function House() {
     setDialogState((prev) => ({ ...prev, open: false }))
   }
 
+  const attentionVerb = overdueCount === 1 ? 'needs' : 'need'
   const meta =
     totalSpaces > 0
       ? [
           pluralize(totalPlants, 'plant'),
           pluralize(totalSpaces, 'space'),
-          overdueCount > 0 && `${overdueCount} ${overdueCount === 1 ? 'needs' : 'need'} attention`,
+          overdueCount > 0 && `${overdueCount} ${attentionVerb} attention`,
         ]
           .filter(Boolean)
           .join(' · ')

@@ -236,12 +236,11 @@ export default function Plant() {
     </Menu>
   )
 
-  const breadcrumbItemsWithGaps: (BreadcrumbItem | null)[] = [
+  const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'House', to: '/house' },
-    plant.space?.name ? { label: plant.space.name, to: `/house?space_id=${plant.space.id}` } : null,
+    { label: plant.space.name, to: `/house?space_id=${plant.space.id}` },
     { label: plant.nickname },
   ]
-  const breadcrumbItems = breadcrumbItemsWithGaps.filter((item): item is BreadcrumbItem => item !== null)
 
   return (
     <div className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">

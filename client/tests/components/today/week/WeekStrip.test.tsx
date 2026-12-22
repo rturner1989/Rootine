@@ -64,6 +64,12 @@ describe('WeekStrip', () => {
     expect(container.querySelector('.bg-coral')).toBeNull()
   })
 
+  it('counts the care due in the chip label, one or many', () => {
+    renderStrip()
+    const todayButton = screen.getByRole('button', { name: /today/i })
+    expect(todayButton).toHaveAccessibleName(/ · today · 2 watering tasks · 1 feeding task$/)
+  })
+
   it("marks the user's today, not the browser's, when the two disagree", () => {
     userToday.day = week[1].date
     try {

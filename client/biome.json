@@ -22,7 +22,8 @@
     "./biome-plugins/safe-parse.grit",
     "./biome-plugins/single-letter-names.grit",
     "./biome-plugins/motion-tokens.grit",
-    "./biome-plugins/no-phone-breakpoints.grit"
+    "./biome-plugins/no-phone-breakpoints.grit",
+    "./biome-plugins/no-ternary-in-literal.grit"
   ],
   "formatter": {
     "enabled": true,

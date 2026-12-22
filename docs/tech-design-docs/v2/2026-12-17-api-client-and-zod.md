@@ -123,7 +123,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
   - Keys stay flat tuples (CLAUDE.md "Cache keys"). When to invalidate rather than patch is CLAUDE.md "Mutation cache pattern".
 - **Why:**
   - A key that drifts by one element fails silently: the query still runs and the invalidation lands nowhere. Before the registry, `['journal']` was written in four files (PR #83, PR #85).
-  - `tests/api/queryKeys.test.ts` pins the old literal values and two invariants. Every variant starts with its resource prefix, so invalidating `plants.all` reaches `plants.detail(id)`. `species` keeps its discriminator at index 1, because `useSpecies` reads `queryKey[1] === 'search'` (PR #85, `useSpecies.ts:29`).
+  - `tests/api/queryKeys.test.ts` pins the old literal values and two invariants. Every variant starts with its resource prefix, so invalidating `plants.all` reaches `plants.detail(id)`. `species` keeps its discriminator at index 1, because `useSpecies` reads `queryKey[1] === 'search'` (PR #85, `useSpecies.ts:30`).
   - The space-scoped plant list goes under the `plants` prefix so plant mutations still reach it (PR #94).
 
 ### 5.9 One write path for the profile

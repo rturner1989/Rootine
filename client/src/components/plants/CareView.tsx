@@ -143,10 +143,8 @@ function RecentCarePanel({ plant }: CareViewProps) {
 
 function careLogAppearance(log: CareLog) {
   if (log.source === 'rain') {
-    return {
-      icon: '🌧️',
-      label: log.rainfall_mm == null ? 'Watered by rain' : `Watered by rain · ${log.rainfall_mm} mm`,
-    }
+    const rainLabel = log.rainfall_mm == null ? 'Watered by rain' : `Watered by rain · ${log.rainfall_mm} mm`
+    return { icon: '🌧️', label: rainLabel }
   }
   return {
     icon: CARE_TYPE_ICON[log.care_type] ?? '🌿',

@@ -101,9 +101,12 @@ function fitToViewport(
   const top = clampToViewport(opensUp ? aboveTop : belowTop, panel.height, viewportHeight)
   const left = clampToViewport(alignRight ? rect.right - panel.width : rect.left, panel.width, viewportWidth)
 
+  const verticalSide = opensUp ? 'top' : 'bottom'
+  const horizontalSide = alignRight ? 'right' : 'left'
+
   return {
     position: { top, left },
-    placement: `${opensUp ? 'top' : 'bottom'}-${alignRight ? 'right' : 'left'}`,
+    placement: `${verticalSide}-${horizontalSide}`,
   }
 }
 

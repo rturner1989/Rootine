@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { To } from 'react-router-dom'
 import type { DashboardResponse } from '../../types/dashboard'
 import type { Plant } from '../../types/plant'
+import { pluralize } from '../../utils/pluralize'
 import PlantQuickDialog from '../plants/QuickDialog'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
@@ -194,6 +195,6 @@ function computeStreakAtRisk(data: DashboardResponse): { sub: string } | null {
   if (careStreak < 3 || tasksRemaining === 0) return null
 
   return {
-    sub: `${tasksRemaining} ${tasksRemaining === 1 ? 'ritual' : 'rituals'} left today · ${careStreak}-day streak alive`,
+    sub: `${pluralize(tasksRemaining, 'ritual')} left today · ${careStreak}-day streak alive`,
   }
 }
