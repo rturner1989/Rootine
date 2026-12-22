@@ -26,13 +26,25 @@ class CareDueNotifier < ApplicationNotifier
   end
 
   # Resolution destroys the event, so one surviving here means the plant has
-  # been due since the last reminder and already has its row.
+  # been due since the last reminder and already has its row. The lock keeps the
+  # daily sweep and the rain check, which can overlap, from each adding one. The
+  # delivery job waits for the commit, or it could run before its event exists.
   def self.remind(user, plant, days_until:)
     days_overdue = days_until.negative? ? -days_until : 0
-    existing = Noticed::Event.find_by(type: name, record: plant)
-    return refresh(existing, days_overdue: days_overdue) if existing
 
-    with(record: plant, plant_id: plant.id, plant_nickname: plant.nickname, days_overdue: days_overdue).deliver(user)
+    event = transaction do
+      next unless Plant.lock.where(id: plant.id).pick(:id)
+
+      existing = Noticed::Event.find_by(type: name, record: plant)
+      if existing
+        refresh(existing, days_overdue: days_overdue)
+        next
+      end
+
+      with(record: plant, plant_id: plant.id, plant_nickname: plant.nickname, days_overdue: days_overdue)
+        .deliver(user, enqueue_job: false)
+    end
+    Noticed::EventJob.perform_later(event) if event
   end
 
   notification_methods do
