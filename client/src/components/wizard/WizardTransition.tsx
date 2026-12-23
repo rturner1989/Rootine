@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { useHeightObserver } from '../../hooks/useHeightObserver'
 import { TRANSITION } from '../../utils/motion'
 
 // The animated step swap shared by the modal wizards (WizardDialog → AddSpace,
@@ -26,7 +27,6 @@ export type WizardTransitionProps = {
 }
 
 export default function WizardTransition({ currentKey, children, animateHeight = true }: WizardTransitionProps) {
-  const observerRef = useRef<ResizeObserver | null>(null)
   const heightsRef = useRef<Record<string | number, number>>({})
   const [height, setHeight] = useState<number | null>(null)
 
@@ -38,20 +38,10 @@ export default function WizardTransition({ currentKey, children, animateHeight =
     if (cached != null) setHeight(cached)
   }, [currentKey, animateHeight])
 
-  function measure(node: HTMLDivElement | null) {
-    observerRef.current?.disconnect()
-    observerRef.current = null
-    if (!node) return
-    const apply = (value: number) => {
-      heightsRef.current[currentKey] = value
-      setHeight(value)
-    }
-    apply(node.offsetHeight)
-    if (typeof ResizeObserver !== 'undefined') {
-      observerRef.current = new ResizeObserver(([entry]) => apply(entry.contentRect.height))
-      observerRef.current.observe(node)
-    }
-  }
+  const measure = useHeightObserver((measured) => {
+    heightsRef.current[currentKey] = measured
+    setHeight(measured)
+  })
 
   if (!animateHeight) {
     return (

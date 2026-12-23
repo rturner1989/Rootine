@@ -108,7 +108,7 @@ export default function WizardDialog<Result = unknown>({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={title} ariaLabelledBy={titleId}>
+    <Dialog open={open} onClose={onClose} title={title} ariaLabelledBy={titleId} animateHeight={false}>
       <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
         <Card.Header divider={false} className="flex flex-col gap-3">
           <p id={titleId} className="text-lg font-extrabold text-ink">

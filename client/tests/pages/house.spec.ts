@@ -85,4 +85,19 @@ test.describe('House screen', () => {
     await page.goto('/house')
     await expect(page).toHaveURL(/\/login$/)
   })
+
+  test('a dialog taller than the window scrolls its body and keeps its buttons in reach', async ({ page }) => {
+    await registerUser(page)
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    await page.setViewportSize({ width: 1280, height: 420 })
+    await page.goto('/house')
+
+    await page.getByRole('button', { name: 'Living Room actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit space' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole('button', { name: /^Close/ })).toBeInViewport({ ratio: 1 })
+    const box = await dialog.boundingBox()
+    expect(box?.y).toBeGreaterThanOrEqual(0)
+  })
 })

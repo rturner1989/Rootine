@@ -751,6 +751,13 @@ input[type="search"]::-webkit-search-cancel-button {
   max-height: calc(100dvh - 2rem);
 }
 
+/* The card's limit, less its borders. The body has to hold it as well: the
+ * card takes its height from the body, so only the body can make a long
+ * Card.Body scroll. */
+.dialog-body {
+  max-height: calc(100dvh - 2rem - 2px);
+}
+
 /* Right-placement drawer — floating glass panel inset from the right
  * edge (Mac-notification-centre style): 340px wide with
  * a 14px gutter on top/right/bottom. Used by the Notifications
