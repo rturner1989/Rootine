@@ -34,7 +34,7 @@ export default function PageHeader({
           variant={headingVariant}
           id={headingId}
           tabIndex={headingId ? -1 : undefined}
-          className="text-ink [overflow-wrap:anywhere]"
+          className="text-ink"
         >
           {children}
         </Heading>
