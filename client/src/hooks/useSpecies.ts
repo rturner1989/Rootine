@@ -29,6 +29,17 @@ export function useSpeciesSearch(query: string, { enabled = true }: { enabled?: 
   })
 }
 
+// Species the app already holds, never the plant database: the one species
+// search that may run as someone types in search everything.
+export function useLocalSpeciesSearch(query: string) {
+  return useQuery({
+    queryKey: queryKeys.species.local(query),
+    queryFn: () => request(`/api/v1/species?q=${encodeURIComponent(query)}&scope=local`, z.array(speciesSchema)),
+    enabled: isSearchQuery(query),
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
 // One definition shared by the detail page and the card's press-time fetch,
 // so the fetched entry is exactly the one the page reads.
 export function speciesQuery(id: number) {
