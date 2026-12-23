@@ -454,7 +454,9 @@ Pre-flight before adding to `client/src/utils/`: reads backend constants → mov
 
 Backend reference: `api/app/models/plant.rb#calculate_schedule`, `api/app/models/space.rb#*_MODIFIERS`. Authoritative — never duplicated.
 
-### Render branching — no chained ternaries inside JSX
+### Render branching — no chained ternaries
+
+**One ternary per value, anywhere in the code.** `x ? y : z ? a : b` is out in every form, including one hidden in a branch behind `??`, a call or a template (`own ? 'custom' : (chosen ?? (danger ? 'cancel' : 'confirm'))`). Use a small function with early returns, or name the inner value on the line above. Joined conditions are fine however many there are (`a && b ? x : y`), and so is a two-way ternary inside JSX in a branch.
 
 Chained / nested ternaries inside a component's render JSX read poorly even when each branch is short. Paren nesting hides which branch a fragment belongs to, and adding a fourth branch later usually means rewriting the chain. Extract a render helper with early returns and call it via `{renderX()}`.
 
@@ -812,7 +814,7 @@ client/src/
 ├── hooks/            # custom hooks (useAuth, useFormSubmit)
 ├── layouts/          # route layout shells
 ├── pages/            # route-level pages
-├── personality/      # personality copy pools (hero, confirm, welcome quotes)
+├── personality/      # personality copy pools (heroQuotes)
 ├── types/            # Zod schemas + inferred types, one file per domain noun
 ├── utils/            # pure helpers: formatting, dates, route depth
 ├── App.tsx           # route table + provider tree + QueryClient defaults
@@ -821,6 +823,8 @@ client/src/
 ```
 
 Rules: contexts in `context/` not `components/`; errors in `errors/` named after condition not HTTP code, no barrel export, catch with `instanceof`; hooks in `hooks/` even if just wrapping `useContext`; no colocation (no `Foo.test.tsx` next to `Foo.tsx`).
+
+**Helpers stay out of `components/`, and imports point one way.** A plain `.ts` file under `components/` is a helper in the wrong folder: put it in `utils/`, `hooks/` or `types/`. The only exceptions are a feature's own config (`ALLOWED_COMPONENT_CONFIG` in `check-test-layout.mjs`). `hooks/` and `utils/` never import from `components/`: move the shared part down, or pass it in. `context/` isn't covered, because `ToastContext` draws the toast itself.
 
 ### TypeScript
 
@@ -928,6 +932,8 @@ other origin, so CI never depends on a third party. The global teardown deletes 
 
 First use: inline. Second use: extract — that's the signal. Don't wait for three. Name for the job, not the shape (`useFormSubmit`, not `useAsyncHandler`). Extraction is part of the current ticket — not a followup.
 
+**Delete what you replace, in the same PR.** `npm run lint` fails on a file, export or package nothing uses, and code only its own test uses counts as unused. So a helper arrives with its first user, not a ticket early. Unused component props aren't caught: look for those in the reuse check.
+
 ### Enforced by tooling
 
 What a tool fails on, and what only review catches. A rule moves from review to tool when it
@@ -943,6 +949,7 @@ keeps coming back in review.
 | No ternary as a hash value or array element in a Ruby literal: name it on the line above. Keyword arguments pass | RuboCop `Plantcare/TernaryInLiteral` |
 | Brakeman, bundler-audit, `npm audit --audit-level=high` | CI `security` jobs and `lint.sh` |
 | No nested ternaries (`noNestedTernary`) | Biome |
+| No ternary hidden in another's branch behind `??`, a call or a template. JSX, functions and classes inside the branch are fine | GritQL `no-hidden-ternary` |
 | No ternary as a value inside an object or array literal, spread or template string included; one inside a function, a call's arguments or JSX nested in the literal is fine. Reports the first per property or array, so re-run after a fix | GritQL `no-ternary-in-literal` |
 | No barrel files (`noBarrelFile`, `noReExportAll`) | Biome |
 | No `@ts-ignore` (`noTsIgnore`); no `any` without a `biome-ignore lint/suspicious/noExplicitAny: <why>` | Biome, both errors |
@@ -962,6 +969,9 @@ keeps coming back in review.
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
+| No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason in this row (none today) | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
+| `hooks/` and `utils/` import nothing from `components/` | Biome `noRestrictedImports` override |
+| No plain `.ts` files under `components/`, beyond the listed feature configs | `check-test-layout.mjs` |
 | Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
 | Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
 | No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |

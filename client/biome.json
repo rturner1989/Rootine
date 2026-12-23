@@ -23,7 +23,8 @@
     "./biome-plugins/single-letter-names.grit",
     "./biome-plugins/motion-tokens.grit",
     "./biome-plugins/no-phone-breakpoints.grit",
-    "./biome-plugins/no-ternary-in-literal.grit"
+    "./biome-plugins/no-ternary-in-literal.grit",
+    "./biome-plugins/no-hidden-ternary.grit"
   ],
   "formatter": {
     "enabled": true,
@@ -69,6 +70,26 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/hooks/**", "src/utils/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/components/**"],
+                    "message": "hooks/ and utils/ don't import components: move the shared part into utils/ or types/, or pass it in (CLAUDE.md Client directory layout)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "includes": ["src/components/ui/*.tsx"],
       "linter": {
