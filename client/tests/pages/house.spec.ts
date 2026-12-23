@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { test } from '../helpers/test'
 
@@ -51,7 +52,7 @@ test.describe('House screen', () => {
     await expect(page.getByText('Sunroom', { exact: true })).toBeVisible()
   })
 
-  test('view toggle switches to list view and shows search + accordion summaries', async ({ page }) => {
+  test('view toggle switches to list view and shows accordion summaries', async ({ page }) => {
     await registerAndOnboard(page)
     await page.goto('/house')
 
@@ -59,14 +60,13 @@ test.describe('House screen', () => {
     await viewGroup.getByText('List', { exact: true }).click()
 
     await expect(page).toHaveURL(/[?&]view=list/)
-    await expect(page.getByPlaceholder(/Search spaces/i)).toBeVisible()
     await expect(page.getByRole('button', { name: /Living Room.*plants?/i })).toBeVisible()
   })
 
   test('a stored List choice opens the list, and the toggle still switches back to Rooms', async ({ page }) => {
     await registerAndOnboard(page)
     await page.evaluate(() => sessionStorage.setItem('house.view', 'list'))
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'House' }).click()
+    await openFromMenu(page, 'House')
 
     await expect(page).toHaveURL(/\/house\?view=list$/)
     const viewGroup = page.getByRole('radiogroup', { name: 'View as' })

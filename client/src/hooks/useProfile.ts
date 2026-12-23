@@ -34,7 +34,7 @@ export function useProfile() {
 }
 
 // One cache holds the profile, and AuthContext.user reads it, so a write
-// here updates the sidebar and top bar too. The mutation response is the
+// here updates every other reader too. The mutation response is the
 // canonical record (as_json with stats), so it patches the cache
 // directly rather than triggering a refetch — everyone re-renders from
 // the one write.

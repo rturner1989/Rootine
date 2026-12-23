@@ -58,7 +58,7 @@ export function useCreatePlant() {
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       // The Me page's stats (plant count, vitality) are the same
       // aggregates the dashboard shows, so they go stale on the same
-      // events. The profile cache also backs the sidebar.
+      // events. The profile cache also backs the Me page.
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
     },
   })

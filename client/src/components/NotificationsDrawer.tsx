@@ -163,7 +163,7 @@ function NotificationGroup({ group, items, count, onViewAll, onClose, capped }: 
 
 export default function NotificationsDrawer() {
   const { open, closeDrawer } = useNotificationsContext()
-  const { data, isLoading, isError, refetch } = useNotifications()
+  const { data, isPending, isError, refetch } = useNotifications()
   const markAllRead = useMarkAllNotificationsRead()
   const [viewKey, setViewKey] = useState<string | null>(null)
   // Header swap lags the body — title + back-arrow change once items
@@ -193,7 +193,9 @@ export default function NotificationsDrawer() {
   const headerGroup = headerKey ? grouped.find((entry) => entry.group.key === headerKey) : null
 
   function renderBody() {
-    if (isLoading) {
+    // Pending, not loading: offline, a first request is paused rather than in
+    // flight, and loading would fall through to "all caught up".
+    if (isPending) {
       return (
         <Skeleton.Region label="Loading notifications…">
           <Skeleton.Rows count={4} />

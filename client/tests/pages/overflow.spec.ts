@@ -54,14 +54,24 @@ async function expectNoHorizontalOverflow(page: Page, path: string): Promise<voi
       .filter((element) => /auto|scroll/.test(getComputedStyle(element).overflowX))
       .filter((element) => element.scrollWidth > element.clientWidth + 1)
       .map(describe)
+    const pastWindow = [...document.querySelectorAll<HTMLElement>('header *')]
+      .filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+      .map(describe)
     return {
+      topBar: pastWindow,
       document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       main: main.scrollWidth - main.clientWidth,
       clipped,
       scrolling,
     }
   })
-  expect(overflow, `${path} is wider than the window`).toEqual({ document: 0, main: 0, clipped: [], scrolling: [] })
+  expect(overflow, `${path} is wider than the window`).toEqual({
+    topBar: [],
+    document: 0,
+    main: 0,
+    clipped: [],
+    scrolling: [],
+  })
 }
 
 for (const width of [1024, 1440]) {

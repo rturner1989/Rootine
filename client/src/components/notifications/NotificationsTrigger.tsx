@@ -5,10 +5,7 @@ import { useNotificationsContext } from '../../hooks/useNotificationsContext'
 import Action from '../ui/Action'
 import Tooltip, { type TooltipPlacement } from '../ui/Tooltip'
 
-export type NotificationsTriggerSize = 'sm' | 'lg'
-
 export type NotificationsTriggerProps = {
-  size?: NotificationsTriggerSize
   tooltipPlacement?: TooltipPlacement
 }
 
@@ -24,22 +21,19 @@ function notificationsLabel(isError: boolean, unread: number): string {
   return 'Notifications'
 }
 
-export default function NotificationsTrigger({ size = 'sm', tooltipPlacement = 'bottom' }: NotificationsTriggerProps) {
+export default function NotificationsTrigger({ tooltipPlacement = 'bottom' }: NotificationsTriggerProps) {
   const { openDrawer } = useNotificationsContext()
   const { data, isError } = useNotifications()
   const unread = data?.unread_count ?? 0
-
-  const dimensions = size === 'lg' ? 'w-9 h-9' : 'w-[26px] h-[26px]'
-  const iconSize = size === 'lg' ? 'w-4 h-4' : 'w-3 h-3'
 
   return (
     <Action
       variant="unstyled"
       onClick={openDrawer}
       aria-label={notificationsLabel(isError, unread)}
-      className={`${dimensions} relative group rounded-full bg-paper-deep text-ink-soft hover:text-ink hover:bg-mint/60 transition-colors flex items-center justify-center shrink-0`}
+      className="w-9 h-9 relative group rounded-full bg-paper-deep text-ink-soft hover:text-ink hover:bg-mint/60 transition-colors flex items-center justify-center shrink-0"
     >
-      <FontAwesomeIcon icon={faBell} className={iconSize} />
+      <FontAwesomeIcon icon={faBell} className="w-4 h-4" />
       {!isError && unread > 0 && (
         <span
           aria-hidden="true"
