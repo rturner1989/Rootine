@@ -3,9 +3,9 @@ import { useProfile } from '../../hooks/useProfile'
 import { useLocalClock } from '../../hooks/useToday'
 import { parseLocalDate } from '../../utils/dateInput'
 import { headlineWords } from '../../utils/headline'
+import { PAGE_HEADING_ID } from '../../utils/homeHeadings'
 import type { HomeRoom } from '../../utils/homeRooms'
 import PageHeader from '../ui/PageHeader'
-import { PAGE_HEADING_ID } from './headings'
 
 function greetingAt(hour: number): string {
   if (hour < 12) return 'Good morning'

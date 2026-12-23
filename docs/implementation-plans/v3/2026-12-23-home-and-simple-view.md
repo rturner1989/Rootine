@@ -43,7 +43,7 @@ Inputs the spec does not spell out, each pinned by a test in the task named.
 - `utils/homeRooms.ts`: rooms with their plants, ordered, with who needs you
 - `utils/headline.ts`: the headline's words from those rooms
 - `hooks/useTileCare.ts`: log a care and hold the buttons until the plant is fresh
-- `components/plants/actionSpokes.ts`: the plant page's list of actions, moved out of the action wheel's file
+- `pages/Plant.tsx` holds its list of actions, moved out of the action wheel's file
 - Their tests under `client/tests/`, and `client/tests/pages/home.spec.ts`
 
 **Modify:** `App.tsx`, `pages/appPages.tsx`, `layouts/AppLayout.tsx`, `topBar/MainMenu.tsx`, `hooks/usePlants.ts`, `useSpaces.ts`, `useProfile.ts`, `useToday.ts`, `useRefreshOnNewDay.ts`, `useSearchGroups.ts`, `utils/careStatus.ts`, `utils/dateInput.ts`, `api/queryKeys.ts`, `api/rainDayCache.ts`, `spaces/ArchivedSpaces.tsx`, `pages/Plant.tsx`, and every link or line of copy that says Today or House.
