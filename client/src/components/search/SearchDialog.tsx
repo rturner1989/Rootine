@@ -33,11 +33,11 @@ function Panel({ inputRef }: PanelProps) {
   const highlightedIndex = results.findIndex((result) => result.id === highlightedId)
   const highlighted = results[highlightedIndex]
   // What Enter opens when no row is highlighted.
-  const bestResult = results.find((result) => !result.isRetry && !result.isFallback) ?? results[0]
+  const found = results.filter((result) => !result.isRetry)
+  const bestResult = found.find((result) => !result.isFallback) ?? found[0] ?? results[0]
   const topGroup = groups.find((group) => group.isLoading || group.results.some((result) => !result.isRetry))
   const isTopLoading = topGroup?.isLoading ?? false
   const isLoading = groups.some((group) => group.isLoading)
-  const foundCount = results.filter((result) => !result.isRetry).length
 
   function changeQuery(nextQuery: string) {
     setQuery(nextQuery)
@@ -109,7 +109,7 @@ function Panel({ inputRef }: PanelProps) {
         className="shrink-0"
       />
       <p role="status" className="sr-only">
-        {isLoading ? 'Searching…' : pluralize(foundCount, 'result')}
+        {isLoading ? 'Searching…' : pluralize(found.length, 'result')}
       </p>
       <Card.Body className="min-h-[260px] max-h-[50vh]">
         {groups.length > 0 ? (

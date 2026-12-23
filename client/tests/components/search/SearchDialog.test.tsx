@@ -160,6 +160,14 @@ describe('SearchDialog', () => {
     await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/encyclopedia/species/5'))
   })
 
+  it('searches all species when nothing matches and the plants failed to load', async () => {
+    serve({ plantsFail: true })
+    await openSearch()
+
+    await userEvent.keyboard('zzz{Enter}')
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/encyclopedia?q=zzz'))
+  })
+
   it('forgets an early Enter when the text changes', async () => {
     serve({ species: async () => [speciesRecord({ id: 5, common_name: 'Boston Fern' })] })
     await openSearch()

@@ -49,12 +49,13 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
 }
 
 // A menu goes once the dialog takes focus, and the focused item with it, so
-// focus returns to the button that opened the menu.
+// focus returns to the button that opened the menu. The action wheel is a menu
+// with no button: it stays, and takes its focus back itself.
 function focusToRestore(): Element | null {
   const focused = document.activeElement
   const menu = focused?.closest('[role="menu"]')
-  if (!menu) return focused
-  return document.querySelector(`[aria-controls="${menu.id}"]`)
+  if (!menu?.id) return focused
+  return document.querySelector(`[aria-controls="${menu.id}"]`) ?? focused
 }
 
 export type DialogPlacement = 'center' | 'right'
