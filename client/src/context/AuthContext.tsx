@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const seedProfile = (profile: User | null) => writeProfile(queryClient, profile)
 
   // The server's "today" is the profile's timezone, so it follows the browser
-  // the user is signed in on. Awaited so the first dashboard is already in
+  // the user is signed in on. Awaited so the first plants to load are already in
   // the right zone. A failed save keeps the stored zone until the next
   // sign-in rather than failing the sign-in itself.
   const syncTimeZone = async (profile: User) => {
@@ -121,6 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // cache wiped so nothing leaks to the next sign-in.
     seedProfile(null)
     queryClient.clear()
+    // An error toast has no time limit, and its Retry would act for whoever
+    // signs in next.
+    toast.dismissAll()
     disconnectCable()
   }
 

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { shouldRetryQuery } from './api/queryRetry'
 import MinWidthNotice from './components/MinWidthNotice'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -15,7 +15,7 @@ import { ToastProvider } from './context/ToastContext'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import OnboardingLayout from './layouts/OnboardingLayout'
-import { Encyclopedia, House, Journal, Me, Plant, SpeciesDetail, Today } from './pages/appPages'
+import { Encyclopedia, Home, Journal, Me, Plant, SpeciesDetail } from './pages/appPages'
 
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Login = lazy(() => import('./pages/auth/Login'))
@@ -44,6 +44,13 @@ function ProtectedAppLayout() {
       <AppLayout />
     </ProtectedRoute>
   )
+}
+
+// Bookmarks of the old house page still find the room they named.
+function HouseRedirect() {
+  const [searchParams] = useSearchParams()
+  const spaceId = searchParams.get('space_id')
+  return <Navigate to={spaceId ? `/?space_id=${encodeURIComponent(spaceId)}` : '/'} replace />
 }
 
 // Reduced motion is applied once here: under the OS setting Motion snaps
@@ -83,9 +90,7 @@ export default function App() {
                           </Route>
 
                           <Route element={<ProtectedAppLayout />}>
-                            <Route index element={<Today />} />
-
-                            <Route path="house" element={<House />} />
+                            <Route index element={<Home />} />
                             <Route path="plants/:id" element={<Plant />} />
                             <Route path="journal" element={<Journal />} />
                             <Route path="encyclopedia" element={<Encyclopedia />} />
@@ -93,6 +98,7 @@ export default function App() {
                             <Route path="me" element={<Me />} />
                           </Route>
 
+                          <Route path="/house" element={<HouseRedirect />} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>
                       </Suspense>

@@ -141,7 +141,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Design:** the prototype's Home in the Simple view, with its loading and error states.
 - **What:** Home lives at `/`: the headline, the view, and a column of two cards.
   - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. Until the house is built it cannot, so everyone gets the Simple view, with no notice.
-  - **The house's place:** only the view changes. The Simple view accepts one notice above its rooms, for the house doc to fill.
+  - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again.
   - **No rooms:** "Nobody's moved in yet" and Add your first space. No headline and no cards. Archived spaces still follow when there are any: this is the only place to restore one.
@@ -188,14 +188,14 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture comes later (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
 - **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space follows the last room. Archived spaces sit in a closed section under the rooms, each with Restore.
-  - All open the dialogs the House page uses today.
+  - They open the space and plant dialogs the app already had.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.
 - **Why:** This view is all a person without 3D has, so room management cannot wait for the 3D room level. Six of fifteen rooms in development are empty.
 
 ### 6.10 Care from a tile
 
-- **What:** A tile shows a button for each care in its care due. A watering left to the rain adds a quieter Water anyway, beside Feed when feeding is due too.
+- **What:** A tile shows a button for each care in its care due. A watering left to the rain adds a quieter Water anyway, under Feed when feeding is due too; the line then reads "Feed · due today".
   - Pressing one logs the care now. The tile's buttons stay busy until the refreshed plant no longer offers that button, so a second press cannot log it twice. If that refresh fails, the pressed button stays off until one succeeds, because the care is already logged.
   - Then a toast, "Watered Monty", and the tile, headline, room summary and Next few days follow the new data.
   - If it fails: a toast with Retry, as today. With no connection it fails at once; a press is never held back and sent on another day.
@@ -303,6 +303,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 ### 8.7 The home view is set from the menu
 
 - **What:** The switch saves `home_view` through the existing profile update and writes the answer into the cached profile, as every profile change does. Nothing new on the server.
+- **It says what it did:** "Saved. Home will open as the simple view.", or, until the house is built, "Saved. Home will open as the house once it's ready." Without that the press would seem to do nothing (settled with TICKET-126's plan).
 
 ### 8.8 Release order
 

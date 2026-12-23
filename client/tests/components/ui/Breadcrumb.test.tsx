@@ -23,11 +23,7 @@ describe('Breadcrumb', () => {
     it('renders an ordered list of items', () => {
       renderWithRouter(
         <Breadcrumb
-          items={[
-            { label: 'House', to: '/house' },
-            { label: 'Living Room', to: '/house?space_id=1' },
-            { label: 'Monty' },
-          ]}
+          items={[{ label: 'Home', to: '/' }, { label: 'Living Room', to: '/?space_id=1' }, { label: 'Monty' }]}
         />,
       )
       const list = screen.getByRole('list')
@@ -38,9 +34,9 @@ describe('Breadcrumb', () => {
 
   describe('item shape', () => {
     it('renders linked items as <a>, last item as plain span', () => {
-      renderWithRouter(<Breadcrumb items={[{ label: 'House', to: '/house' }, { label: 'Monty' }]} />)
-      const houseLink = screen.getByRole('link', { name: 'House' })
-      expect(houseLink).toHaveAttribute('href', '/house')
+      renderWithRouter(<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Monty' }]} />)
+      const homeLink = screen.getByRole('link', { name: 'Home' })
+      expect(homeLink).toHaveAttribute('href', '/')
 
       const current = screen.getByText('Monty')
       expect(current.tagName).toBe('SPAN')
@@ -51,7 +47,7 @@ describe('Breadcrumb', () => {
       renderWithRouter(
         <Breadcrumb
           items={[
-            { label: 'House', to: '/house' },
+            { label: 'Home', to: '/' },
             { label: 'Monty', to: '/plants/1' },
           ]}
         />,
@@ -63,11 +59,7 @@ describe('Breadcrumb', () => {
     it('renders a chevron between items but not after the last', () => {
       const { container } = renderWithRouter(
         <Breadcrumb
-          items={[
-            { label: 'House', to: '/house' },
-            { label: 'Living Room', to: '/house?space_id=1' },
-            { label: 'Monty' },
-          ]}
+          items={[{ label: 'Home', to: '/' }, { label: 'Living Room', to: '/?space_id=1' }, { label: 'Monty' }]}
         />,
       )
       const chevrons = container.querySelectorAll('svg[aria-hidden="true"]')

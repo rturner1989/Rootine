@@ -54,13 +54,7 @@ describe('useUndoRainDay', () => {
     })
 
     expect(vi.mocked(request).mock.calls).toEqual([['/api/v1/rain_days/31', expect.anything(), { method: 'DELETE' }]])
-    for (const queryKey of [
-      queryKeys.journal.all,
-      queryKeys.plants.all,
-      queryKeys.dashboard.all,
-      queryKeys.notifications,
-      queryKeys.profile,
-    ]) {
+    for (const queryKey of [queryKeys.journal.all, queryKeys.plants.all, queryKeys.notifications, queryKeys.profile]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey })
     }
   })

@@ -41,7 +41,7 @@ species, on press).
 
 ### 4.1 Nav by width
 
-- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, the search button in the middle, Journal and the bell on the right, on the same 1600px column as the page. The menu holds Home, House, Find a plant and Me, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
+- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, the search button in the middle, Journal and the bell on the right, on the same 1600px column as the page. The menu holds Home, Find a plant and Me, then the switch between the simple and house views, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
 - **Why:**
   - The web app is desktop-only (TICKET-107; CLAUDE.md "Desktop-only"). A mobile app comes later.
   - The notice is pure CSS (`globals.css`), so resizing needs no listener or first-render guess, and the hidden app stays out of the tab order and the accessibility tree (PR #178).
@@ -56,6 +56,7 @@ species, on press).
 - **Why:**
   - An SPA navigation doesn't move focus, so screen-reader users heard nothing after a nav click (commit 156ad96).
   - One scroll container serves every page, so it has to be reset by hand (commit daeb593).
+  - Both happen in a layout effect, before the arriving page's own effects, so a page that goes to one thing on arrival has the last word: Home, to the room in `?space_id=` (TICKET-126).
 
 ### 4.3 Transitions
 
@@ -64,7 +65,7 @@ species, on press).
   - **Forward:** the new page slides in from 24px right over 200ms (`TRANSITION.pageEnter`, the `standard` token), at full opacity.
   - **Back:** the mirror image, from 24px left, including the browser Back button.
   - **Same depth (tab to tab):** an instant swap.
-  - **Query-string change** (House's `?view=`, filters): no transition and no remount.
+  - **Query-string change** (Home's `?space_id=`, filters): no transition and no remount.
   - **Reduced motion:** an instant swap in every direction.
 - **Why:** The motion says whether you went in or came back out. Forward enters from the right, iOS-style (TICKET-103, Rob's decision on 17 Dec). Travel stays slight and quick so it never delays reaching the page (TICKET-103). Why only one page moves, and why nothing fades, is §5.3.
 
@@ -120,7 +121,7 @@ species, on press).
 
 ### 5.5 One skeleton primitive; shapes live beside their components
 
-- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Rows` (avatar, two lines and a tag: the common list-card row, `Skeleton.tsx:41`), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:99`). Widget cards don't build their own: `DialogCard` takes `loading`, keeps its real header and shimmers the body, with `skeleton` for a closer shape and `loadingLabel` for the status (`DialogCard.tsx:52`, `:135`; PR #151). Named shapes sit next to what they imitate: `spaces/rooms/RoomCardSkeleton`, `plants/RowSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
+- **What:** `Skeleton` is a compound (`Object.assign`): the base block (`block` | `round` | `line`, sized at the call site), `Text` (lines, last one 2/3 width), `Rows` (avatar, two lines and a tag: the common list-card row, `Skeleton.tsx:41`), `Card` (Card's frame, no shadow) and `Region` (`Skeleton.tsx:99`). Widget cards don't build their own: `DialogCard` takes `loading`, keeps its real header and shimmers the body, with `skeleton` for a closer shape and `loadingLabel` for the status (`DialogCard.tsx:52`, `:135`; PR #151). Named shapes sit next to what they imitate: `home/HomeSkeleton`, `journal/EntrySkeleton`, `journal/calendar/MonthGridSkeleton`, `encyclopedia/SpeciesGridSkeleton` (which shares `SPECIES_GRID_LAYOUT` with the real grid).
 - **Why:**
   - One primitive so no page hand-rolls grey boxes; beside the component so the two change together (TICKET-095). Which shape a card reaches for is in CLAUDE.md "Loading states" and "Cards".
   - No shadow on `Card`: a lifted placeholder reads as content that's already arrived (`Skeleton.tsx:64`, TICKET-095).
@@ -141,7 +142,7 @@ species, on press).
 ### 5.8 Prefetch: on intent, from a short list
 
 - **What:** `usePrefetchOnIntent(query)` returns `onPointerEnter` (mouse pointers only) and `onFocus` handlers that call `prefetchQuery` (`usePrefetchOnIntent.ts:17`). `usePrefetchOnPress(query)` returns `onPointerDown` and `onKeyDown` (Enter) handlers instead (`usePrefetchOnIntent.ts:31`). The surfaces:
-  - plant detail (`plantQuery`, the plant record only) from plant `Row`s in House's list view and `RoomCard` plant links;
+  - plant detail (`plantQuery`, the plant record only) from a plant's tile on Home;
   - the journal month view's previous and next months, once the visible month has settled and isn't placeholder data (`Entries.tsx:71`);
   - species detail (`speciesQuery`) from an Encyclopedia `SpeciesCard`, on press. The same card's click goes through `useOpenWhenReady(query, to)`: it keeps the grid on screen until the record is in, up to 400ms, then navigates. Modified and non-primary clicks are left to the browser, and a Perenual search result that isn't saved yet has no query, so it navigates normally (`SpeciesCard.tsx:49`, `useOpenWhenReady.ts:14`).
 - **Why:**
@@ -149,10 +150,9 @@ species, on press).
   - Prefetch only where a click is likely, the wait is visible, and the request is cheap: prefetching everything wastes requests against the 2-minute default staleTime and the Perenual budget (TICKET-096).
   - `prefetchQuery` already skips fresh data, joins in-flight fetches and swallows errors, so repeat hovers or hover-then-click cost one request and a failed prefetch stays invisible (PR #131).
   - A touch `pointerenter` fires as part of the tap that's already navigating, so the hover handler ignores non-mouse pointers. The old `(hover: none)` gate went with the desktop-only change (PR #179): a touchscreen laptop at 1024px+ still gets focus prefetch, and `prefetchQuery` joins the click's own fetch, so it costs nothing extra (`usePrefetchOnIntent.ts:19`).
-  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:47`).
+  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:49`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:47`).
   - Care logs stay on demand; only the record the page needs first is warmed (commit 0dfaa4c).
   - Waiting for the visible month keeps its request first in line; week view is left alone because the ticket scoped this to month paging (commit ab9b9a1).
-  - Today's tiles open a dialog, not a page, so they don't prefetch (PR #131).
   - **Species detail is never prefetched on hover.** `GET /species/:id` runs `refresh_if_stale!` against Perenual, and `Species#as_json` gives the client no way to tell a seed row from a stale Perenual row (PR #131; species doc).
   - It is fetched on press instead: pressing is commitment, and the click lands about 100ms later, so it spends no Perenual quota the click wouldn't and the record is usually in by then (`usePrefetchOnIntent.ts:27`, PR #140).
   - `useOpenWhenReady`, because opening a species on a cold cache showed a blank page, then a skeleton that vanished a moment later (Rob, 17 Dec; PR #140, commit 938d507). 400ms covers a normal load (a species record takes about 300ms in dev) while a slow one still navigates promptly to the page's own skeleton (`useOpenWhenReady.ts:5`).
@@ -167,7 +167,7 @@ species, on press).
 - **Every signed-in page** renders inside `RoutePage`. A page root that needs to bound its own scroll must carry `min-h-0` (§5.2).
 - **Adding a detail route** means adding its pattern to `DETAIL_PATTERNS` (`routeDepth.ts:7`), or it will swap instantly like a tab.
 - **Adding a signed-in page** means defining it with `lazyPage` in `appPages.tsx` and listing it in `appPages`, or its first visit falls back to the generic skeleton.
-- **Query-string-only navigation** (House's `?view=` and `?space_id=`) never remounts or animates. Plant's space breadcrumb relies on this to keep House's current view (commit 314b545).
+- **Query-string-only navigation** (`?space_id=` on Home, the Journal's filters) never remounts or animates, so Home watches the navigation itself to go to a second room (TICKET-126).
 - **Adding a prefetch surface** means adding it to CLAUDE.md's list on purpose; anything that can call Perenual is fetched on press, never on hover (§5.8, species doc).
 - **Onboarding and auth pages** sit outside the shell: no page transitions, and `App.tsx`'s spinner fallback.
 - **Below 1024px** every route, auth and onboarding included, shows `MinWidthNotice` instead. One CSS rule also hides anything portalled outside `#root` (dialogs, toasts), so nothing behind the notice can be tabbed to (`globals.css`). The width comes from the `--breakpoint-min` theme token (64rem), applied with `@variant max-min`, so the rule and any `min:` utility share one value. New layouts are fluid from 1024px with no phone variants (CLAUDE.md "Desktop-only").

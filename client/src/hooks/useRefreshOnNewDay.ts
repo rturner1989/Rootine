@@ -1,11 +1,22 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { queryKeys } from '../api/queryKeys'
+import { profileQuery } from './useProfile'
 import { useToday } from './useToday'
 
-// The server dates the dashboard's tasks and the journal's overdue care to its
-// own today, so both caches belong to yesterday once the day turns. Runs in the
-// app layout: the turn has to be caught whichever page is open.
+// The profile goes first: the day's first request is what moves the visit
+// streak on the server, so anything sent beside it could be answered too
+// early. Fetched rather than invalidated, because on most pages nothing that
+// is mounted would refetch it.
+async function refreshForNewDay(queryClient: QueryClient) {
+  await queryClient.fetchQuery({ ...profileQuery, staleTime: 0 }).catch(() => undefined)
+  queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
+  queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+}
+
+// The server counts a plant's days and the journal's overdue care from its own
+// today, so both belong to yesterday once the day turns. Runs in the app
+// layout: the turn has to be caught whichever page is open.
 export function useRefreshOnNewDay(): void {
   const queryClient = useQueryClient()
   const today = useToday()
@@ -15,7 +26,6 @@ export function useRefreshOnNewDay(): void {
     if (dayLoaded.current === today) return
 
     dayLoaded.current = today
-    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
-    queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+    refreshForNewDay(queryClient)
   }, [today, queryClient])
 }

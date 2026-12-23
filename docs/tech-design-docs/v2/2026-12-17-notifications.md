@@ -95,7 +95,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
   - A cable message invalidates the query.
   - These mutations also invalidate it: marking one or all read, logging care, updating a plant, deleting a plant or a space, and updating the profile.
 - **Why:**
-  - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:83`, `useProfile.ts:46`, PR #105, PR #120).
+  - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:87`, `useProfile.ts:46`, PR #105, PR #120).
   - The general rule is CLAUDE.md "Mutation cache pattern".
   - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell or drawer mounts (confirmed 2026-12-17; also TICKET-044, which set `staleTime: 30_000` on `useNotifications` and has cable updates replace polling: "no polling").
 
@@ -275,5 +275,4 @@ counts, mark-all, the loading subheading, achievement rows and the orphan `/noti
 
 - **Changes that aren't pushed.** A sweep refresh (back to unread, re-dated), a resolution, a reminder removed for rain and a mute change don't broadcast. Another tab or device stays stale until it refetches.
 - **A family with nothing in the newest 20 has no group.** The drawer builds its groups from the loaded rows (`NotificationsDrawer.tsx:190`), so a family whose rows all sit past the first 20 doesn't appear at all, even though `kind_counts` counts it and the bell includes its unread rows.
-- **Stale comment.** `usePlants.ts:146` says logging care marks the care-due notification read. It destroys it (§5.4).
 - **Deliberate limits:** one sweep at a fixed 07:00 UTC, so local delivery time varies by zone; in-app delivery only (web push and email are Phase 2); the cable's production `allowed_request_origins` is on the pre-production checklist.

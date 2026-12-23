@@ -8,9 +8,6 @@ test.describe('Top bar', () => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
 
-    await openFromMenu(page, 'House')
-    await expect(page).toHaveURL(/\/house$/)
-
     const journal = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Journal' })
     await journal.click()
     await expect(page).toHaveURL(/\/journal$/)
@@ -47,15 +44,15 @@ test.describe('Top bar', () => {
     await expect(page.getByRole('menuitem', { name: 'Home' })).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/house$/)
+    await expect(page).toHaveURL(/\/encyclopedia$/)
     await expect(page.getByRole('main')).toBeFocused()
   })
 
   test('Back after logging out does not show the app', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
-    await openFromMenu(page, 'House')
-    await expect(page).toHaveURL(/\/house$/)
+    await openFromMenu(page, 'Me')
+    await expect(page).toHaveURL(/\/me$/)
 
     await openFromMenu(page, 'Log out')
     await expect(page).toHaveURL(/\/login$/)

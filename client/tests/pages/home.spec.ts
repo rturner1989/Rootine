@@ -1,0 +1,149 @@
+import { expect, type Page } from '@playwright/test'
+import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { runRails } from '../helpers/rails'
+import { test } from '../helpers/test'
+
+async function registerAtHome(page: Page, spaces = ['Living Room']): Promise<string> {
+  const { email } = await registerUser(page, 'Robin')
+  await completeOnboarding(page, { spaces })
+  return email
+}
+
+function seedThirstyPlant(email: string): void {
+  runRails(`
+space = User.find_by!(email: '${email}').spaces.find_by!(name: 'Living Room')
+plant = space.plants.create!(nickname: 'Spike', species: Species.where.not(watering_frequency_days: nil).first!)
+plant.reload.update_columns(last_watered_at: (plant.calculated_watering_days + 2).days.ago, last_fed_at: Time.current)
+`)
+}
+
+async function chooseForRoom(page: Page, room: string, item: string): Promise<void> {
+  await page.getByRole('button', { name: `${room} actions` }).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+
+test.describe('Home', () => {
+  test('watering a due plant from its tile clears the count, the edge and the button', async ({ page }) => {
+    const email = await registerAtHome(page)
+    seedThirstyPlant(email)
+    const dashboardRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/dashboard')) dashboardRequests.push(request.url())
+    })
+    await page.reload()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Spike needs you today.' })).toBeVisible()
+    await expect(page.getByText('Spike is waiting on you.')).toBeVisible()
+    const tile = page.getByRole('listitem').filter({ hasText: 'Spike' })
+    await expect(tile).toContainText('Water · 2 days overdue')
+    await expect(tile).toHaveClass(/plant-tile-due/)
+
+    await tile.getByRole('button', { name: 'Water Spike' }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByText('Watered Spike')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeVisible()
+    await expect(page.getByText('All quiet in here.')).toBeVisible()
+    await expect(tile.getByRole('button')).toHaveCount(0)
+    await expect(tile).not.toHaveClass(/plant-tile-due/)
+    await expect(tile.getByRole('link')).toBeFocused()
+
+    for (const path of ['/journal', '/encyclopedia', '/me']) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+    }
+    expect(dashboardRequests).toEqual([])
+  })
+
+  test('adds a space, archives it and restores it', async ({ page }) => {
+    await registerAtHome(page)
+
+    await page.getByRole('button', { name: 'Add a space' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Name').fill('Sunroom')
+    await dialog.getByRole('button', { name: /Continue/ }).click()
+    await dialog.getByRole('button', { name: 'Add space' }).click()
+    await expect(dialog.getByText(/Sunroom added/)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    const sunroom = page.getByRole('heading', { level: 2, name: 'Sunroom' })
+    await expect(sunroom).toBeVisible()
+
+    await chooseForRoom(page, 'Sunroom', 'Archive space')
+    await expect(page.getByText('Sunroom archived')).toBeVisible()
+    await expect(sunroom).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeFocused()
+
+    await page.getByRole('button', { name: 'Archived spaces · 1' }).click()
+    await page.getByRole('button', { name: 'Restore Sunroom' }).click()
+    await expect(sunroom).toBeFocused()
+    await expect(page.getByRole('button', { name: /Archived spaces/ })).toHaveCount(0)
+  })
+
+  test('deleting the only space leaves an invitation to add the first', async ({ page }) => {
+    await registerAtHome(page)
+
+    await chooseForRoom(page, 'Living Room', 'Delete space')
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+
+    await expect(page.getByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add your first space' })).toBeVisible()
+  })
+
+  test("the old house address opens Home at the room it named, and the wizard's rooms are listed", async ({ page }) => {
+    const email = await registerAtHome(page, ['Living Room', 'Kitchen'])
+    const kitchenId = runRails(`puts User.find_by!(email: '${email}').spaces.find_by!(name: 'Kitchen').id`)
+      .trim()
+      .split('\n')
+      .at(-1)
+
+    await page.goto(`/house?view=list&space_id=${kitchenId}`)
+    await expect(page).toHaveURL(new RegExp(`/\\?space_id=${kitchenId}$`))
+    await expect(page.getByRole('heading', { level: 2, name: 'Kitchen' })).toBeFocused()
+    await expect(page.getByRole('heading', { level: 2, name: 'Living Room' })).toBeVisible()
+  })
+
+  test('unauthenticated visits redirect to login', async ({ page }) => {
+    for (const path of ['/', '/house']) {
+      await page.goto(path)
+      await expect(page).toHaveURL(/\/login$/)
+    }
+  })
+
+  test('a dialog taller than the window scrolls its body and keeps its buttons in reach', async ({ page }) => {
+    await registerAtHome(page)
+    await page.setViewportSize({ width: 1280, height: 420 })
+
+    await chooseForRoom(page, 'Living Room', 'Edit space')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole('button', { name: /^Close/ })).toBeInViewport({ ratio: 1 })
+    const box = await dialog.boundingBox()
+    expect(box?.y).toBeGreaterThanOrEqual(0)
+  })
+
+  test('focus returns to the menu button after search opened over its menu', async ({ page }) => {
+    await registerAtHome(page)
+    const trigger = page.getByRole('button', { name: 'Living Room actions' })
+    const firstItem = page.getByRole('menuitem').first()
+
+    await trigger.click()
+    await expect(firstItem).toBeFocused()
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('combobox')).toBeFocused()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  })
+
+  test('a dialog whose content cannot shrink scrolls as a whole in a short window', async ({ page }) => {
+    await registerAtHome(page)
+    await page.setViewportSize({ width: 1280, height: 260 })
+    await page.goto('/me')
+
+    await page.getByRole('button', { name: /change password/i }).click()
+    const save = page.getByRole('dialog').getByRole('button', { name: /^(Save|Update|Change)/ })
+    await expect(save).not.toBeInViewport()
+    await save.focus()
+    await expect(save).toBeInViewport({ ratio: 1 })
+  })
+})

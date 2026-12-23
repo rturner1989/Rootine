@@ -212,15 +212,12 @@ function Item({ icon, onClick, to, current = false, variant = 'default', classNa
   const weight = current ? 'font-extrabold' : 'font-semibold'
   const itemClasses = `w-full flex items-center gap-2 py-[7px] px-[10px] rounded-md text-left text-sm ${weight} transition-colors ${ITEM_VARIANTS[variant]} ${className}`
 
-  function handleButtonClick() {
-    onClick?.()
-    setOpen(false)
-  }
-
-  // Following a link to the page already open changes nothing, so focus has to
-  // go somewhere. When the page does change, the layout moves it on from here.
-  function handleLinkClick() {
+  // The item leaves with the menu, so focus goes back to the button first. What
+  // the choice does may move it on: a new page, or a dialog, which returns it
+  // there on closing.
+  function choose() {
     triggerRef.current?.focus()
+    onClick?.()
     setOpen(false)
   }
 
@@ -243,14 +240,14 @@ function Item({ icon, onClick, to, current = false, variant = 'default', classNa
           variant="unstyled"
           role="menuitem"
           aria-current={current ? 'page' : undefined}
-          onClick={handleLinkClick}
+          onClick={choose}
           onKeyDown={clickOnSpace}
           className={itemClasses}
         >
           {body}
         </Action>
       ) : (
-        <Action variant="unstyled" role="menuitem" onClick={handleButtonClick} className={itemClasses}>
+        <Action variant="unstyled" role="menuitem" onClick={choose} className={itemClasses}>
           {body}
         </Action>
       )}

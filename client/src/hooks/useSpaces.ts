@@ -31,7 +31,6 @@ export function useArchiveSpace() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
     },
   })
 }
@@ -43,7 +42,6 @@ export function useUnarchiveSpace() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
     },
   })
 }
@@ -63,7 +61,6 @@ export function useCreateSpace() {
       request('/api/v1/spaces', spaceSchema, { method: 'POST', body: JSON.stringify({ space: data }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       // Species grouped by space has a group for each one.
       queryClient.invalidateQueries({ queryKey: queryKeys.species.groupedAll })
     },
@@ -86,9 +83,8 @@ export function useUpdateSpace() {
         return existing.map((space) => (space.id === updatedSpace.id ? updatedSpace : space))
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      // Rescheduling moves due dates and vitality, which Today (dashboard),
-      // the calendar's scheduled care (journal) and Me's stats (profile) show.
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
+      // Rescheduling moves due dates and vitality, which the calendar's
+      // scheduled care (journal) and Me's stats (profile) show.
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
       // Space env drives which species suit it — reflow the grouped view.
@@ -107,7 +103,6 @@ export function useDeleteSpace() {
       // keeps rendering ghost rows for plants that no longer exist.
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications })

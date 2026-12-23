@@ -1,13 +1,12 @@
 import type { FormEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import type { Plant } from '../../types/plant'
+import { numberWord } from '../../utils/numberWord'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
 import Emphasis from '../ui/Emphasis'
 import Heading from '../ui/Heading'
 import { getIntentConfig } from './intentConfig'
-
-const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
 const SPARKLES = [
   { id: 'tl', glyph: '✦', position: { top: '8%', left: '10%' } },
@@ -26,9 +25,8 @@ type Step7DoneProps = {
 function residentsLine(count: number) {
   if (count === 0) return 'Your greenhouse is ready when you are.'
 
-  const word = count < NUMBER_WORDS.length ? NUMBER_WORDS[count] : String(count)
   const noun = count === 1 ? 'resident' : 'residents'
-  return `Your greenhouse has ${word} ${noun}, ready to be known.`
+  return `Your greenhouse has ${numberWord(count)} ${noun}, ready to be known.`
 }
 
 export default function Step7Done({ createdPlants = [], onFinish, finishing = false }: Step7DoneProps) {

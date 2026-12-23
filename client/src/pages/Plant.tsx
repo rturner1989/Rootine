@@ -12,7 +12,6 @@ import { useState, useTransition } from 'react'
 import { useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
-import { PLANT_ACTION_SPOKES } from '../components/plants/ActionWheel'
 import PlantAvatar from '../components/plants/Avatar'
 import CareRingsRow from '../components/plants/CareRingsRow'
 import CareView from '../components/plants/CareView'
@@ -27,7 +26,7 @@ import ErrorState from '../components/ui/errors/ErrorState'
 import Heading from '../components/ui/Heading'
 import Menu from '../components/ui/Menu'
 import Quote from '../components/ui/Quote'
-import RadialWheel from '../components/ui/RadialWheel'
+import RadialWheel, { type RadialWheelSpoke } from '../components/ui/RadialWheel'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { NotFoundError } from '../errors/NotFoundError'
@@ -47,7 +46,7 @@ type PlantDialog = 'edit' | 'log' | 'delete'
 // dialog/message are mutually exclusive by construction — every menuActions
 // entry sets exactly one (doctor is the only entry without a dialog, and
 // the only one with a message) — mirrored as independently-optional fields
-// rather than a discriminated union, same as Highlights.tsx's HighlightTileData.
+// rather than a discriminated union.
 type PlantMenuAction = {
   id: string
   label: string
@@ -56,6 +55,18 @@ type PlantMenuAction = {
   variant?: 'danger'
   message?: string
 }
+
+// Six spokes match RadialWheel's SIX_SPOKE_SWEEPS preset (12/6 + 2/4/8/10).
+// The two disabled ones show what is coming, and keep the layout from having
+// to be rebalanced when it arrives.
+export const PLANT_ACTION_SPOKES: RadialWheelSpoke[] = [
+  { id: 'water', icon: '💧', label: 'Water' },
+  { id: 'feed', icon: '🌱', label: 'Feed' },
+  { id: 'photo', icon: '📷', label: 'Photo' },
+  { id: 'doctor', icon: '🩺', label: 'Doctor' },
+  { id: 'note', icon: '📝', label: 'Note', disabled: true, disabledReason: 'Coming soon' },
+  { id: 'move', icon: '🪴', label: 'Move', disabled: true, disabledReason: 'Coming soon' },
+]
 
 function ageLabel(plant: PlantRecord): string {
   return `${plantAgeLabel(plant.acquired_at ?? plant.created_at)} with you`
@@ -132,13 +143,13 @@ export default function Plant() {
             Couldn't open <em>this plant</em>
           </>
         }
-        description="Something went wrong loading it. Try again, or head back to Today."
+        description="Something went wrong loading it. Try again, or head back to Home."
         actions={[
           <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
             Try again
           </Action>,
-          <Action key="today" variant="secondary" to="/">
-            Back to Today
+          <Action key="home" variant="secondary" to="/">
+            Back to Home
           </Action>,
         ]}
       />
@@ -154,13 +165,10 @@ export default function Plant() {
             That plant isn't <em>in your greenhouse</em>
           </>
         }
-        description="It may have been removed, or the link is wrong. Pick somewhere else to go."
+        description="It may have been removed, or the link is wrong."
         actions={[
-          <Action key="today" variant="primary" to="/">
-            Back to Today
-          </Action>,
-          <Action key="house" variant="secondary" to="/house">
-            Open House
+          <Action key="home" variant="primary" to="/">
+            Back to Home
           </Action>,
         ]}
       />
@@ -237,8 +245,8 @@ export default function Plant() {
   )
 
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'House', to: '/house' },
-    { label: plant.space.name, to: `/house?space_id=${plant.space.id}` },
+    { label: 'Home', to: '/' },
+    { label: plant.space.name, to: `/?space_id=${plant.space.id}` },
     { label: plant.nickname },
   ]
 

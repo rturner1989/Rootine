@@ -67,13 +67,7 @@ describe('NotificationsProvider', () => {
   it('refetches everything the rain touched when a rainy day arrives', () => {
     const keys = keysRefetchedOn({ kind: 'rain_day' })
 
-    for (const queryKey of [
-      queryKeys.journal.all,
-      queryKeys.plants.all,
-      queryKeys.dashboard.all,
-      queryKeys.notifications,
-      queryKeys.profile,
-    ]) {
+    for (const queryKey of [queryKeys.journal.all, queryKeys.plants.all, queryKeys.notifications, queryKeys.profile]) {
       expect(keys).toContainEqual(queryKey)
     }
   })

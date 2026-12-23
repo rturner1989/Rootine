@@ -1,9 +1,7 @@
 // Canonical care-dot vocabulary — colour by kind, shape by variant.
 // Logged = filled (done), scheduled = hollow ring (planned), overdue =
 // coral + pulse (missed; its own colour, not the kind's). The single
-// source of care colours across every calendar-ish surface: journal
-// month grid + toolbar legend AND Today's week strip (which reads the
-// DOT_FILL colours for its per-day task-count dots).
+// source of care colours for the journal's month grid and toolbar legend.
 import type { CalendarDot, DotKind } from './calendarGrid'
 
 export const DOT_FILL: Record<DotKind, string> = {
@@ -13,7 +11,7 @@ export const DOT_FILL: Record<DotKind, string> = {
   milestone: 'bg-sunshine',
 }
 // The fills are 1.6–2.7:1 on the calendar grounds, under WCAG 1.4.11's 3:1,
-// and on the month grid and Today's week strip the dot is the only thing that
+// and on the month grid the dot is the only thing that
 // shows which kind of care it was. So a dot that stands alone takes a darker
 // rim in its own hue (3.1:1 or better on paper, paper-deep, mint and the
 // overdue tint), and a hollow scheduled dot is drawn in that rim colour. A

@@ -26,7 +26,7 @@ export type SpaceFormPayload = {
 } & Partial<SpaceEnv>
 
 // Step2Spaces' onAdd is synchronous (queues the custom space locally,
-// committed on the wizard step's own submit); House's onEdit awaits a
+// committed on the wizard step's own submit); Home's onEdit awaits a
 // mutation. The submit handler `await`s either (a non-promise resolves
 // immediately), so both shapes are accepted.
 type SpaceFormDialogProps = {

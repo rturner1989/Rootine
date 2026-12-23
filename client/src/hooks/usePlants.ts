@@ -1,8 +1,16 @@
-import { partialMatchKey, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  mutationOptions,
+  partialMatchKey,
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
-import { careLogSchema } from '../types/careLog'
+import { type CareType, careLogSchema } from '../types/careLog'
 import { plantSchema } from '../types/plant'
 
 type PlantWriteData = {
@@ -16,10 +24,10 @@ type PlantWriteData = {
 }
 
 // performed_on is a picked earlier day; the server turns it into a time.
-// Today sends none, so the server stamps now: the device's "today" can be a
+// A Home tile sends none, so the server stamps now: the device's "today" can be a
 // day off the server's near midnight, and must not decide the log's day.
-type CareLogWriteData = {
-  care_type: string
+export type CareLogWriteData = {
+  care_type: CareType
   performed_on?: string
   notes?: string | null
 }
@@ -54,11 +62,8 @@ export function useCreatePlant() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
-      // The Me page's stats (plant count, vitality) are the same
-      // aggregates the dashboard shows, so they go stale on the same
-      // events. The profile cache also backs the Me page.
+      // The Me page's stats (plant count, vitality) live on the profile.
       queryClient.invalidateQueries({ queryKey: queryKeys.profile })
     },
   })
@@ -74,7 +79,6 @@ export function useUpdatePlant() {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.detail(variables.id) })
       // A space move shifts plants_count on both rooms.
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       // Every photo carries its plant's nickname.
       queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
@@ -105,7 +109,6 @@ export function useDeletePlant() {
         predicate: (query) => !partialMatchKey(query.queryKey, deletedPlant),
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
@@ -123,34 +126,56 @@ export function useCareLogs(plantId?: number | null, careType?: string) {
   })
 }
 
-// `plantId` arrives as `plant?.id` (LogCareDialog, useQuickCare): the
-// dialog or wheel renders while its plant is still null, so the hook takes
-// `undefined` the way usePlant/useCareLogs do. mutate() only runs once a
-// plant exists.
+// The promise settles once the plants have refreshed, or failed to.
+export function invalidateAfterCare(queryClient: QueryClient): Promise<void> {
+  // A care log is also a journal event — refresh the timeline.
+  queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+  // Care logs move the streak, care-log count and vitality, which Home and
+  // the Me page show.
+  queryClient.invalidateQueries({ queryKey: queryKeys.profile })
+  // Logging care deletes the plant's care-due notification server-side,
+  // which arrives on no channel — the bell stays stale without a refetch.
+  queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+  // A prefetch started on the way to the button may have read the plant before
+  // the save. Invalidating doesn't stop it, and its answer would count as fresh.
+  queryClient.cancelQueries({ queryKey: queryKeys.plants.all, type: 'inactive' })
+  // Every plant key, a plant's own and its care logs included.
+  return queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
+}
+
+export const careKey = (plantId: number | undefined) => ['care', plantId]
+
+// Care logged for a plant, from its Home tile or the Log care dialog. It
+// resolves to when the save landed, and stays in the mutation cache under one
+// key: a tile reads it there to know that care was logged on another page, and
+// its Retry, which has no time limit, asks the same. Offline it fails at once: a
+// paused save would be sent when the network returned, and log the care on
+// whatever day that was.
+export function careMutation(plantId: number | undefined) {
+  return mutationOptions({
+    mutationKey: careKey(plantId),
+    mutationFn: async (data: CareLogWriteData) => {
+      await request(`/api/v1/plants/${plantId}/care_logs`, careLogSchema, {
+        method: 'POST',
+        body: JSON.stringify({ care_log: data }),
+      })
+      return Date.now()
+    },
+    networkMode: 'always',
+    gcTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+// `plantId` arrives as `plant?.id`: LogCareDialog renders while its plant is
+// still null, so the hook takes `undefined` the way usePlant/useCareLogs do.
+// mutate() only runs once a plant exists. The refresh isn't returned: the
+// dialog closes on the save, not on what follows it.
 export function useLogCare(plantId: number | undefined) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: CareLogWriteData) =>
-      request(`/api/v1/plants/${plantId}/care_logs`, careLogSchema, {
-        method: 'POST',
-        body: JSON.stringify({ care_log: data }),
-      }),
+    ...careMutation(plantId),
     onSuccess: () => {
-      // Narrows plantId without a non-null assertion; see above.
-      if (plantId == null) return
-
-      // Prefix-cascades to ['plants', plantId, 'careLogs', ...] too.
-      queryClient.invalidateQueries({ queryKey: queryKeys.plants.detail(plantId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
-      // A care log is also a journal event — refresh the timeline.
-      queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
-      // Care logs move the streak, care-log count and vitality — all on
-      // the Me page's stats.
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-      // Logging care deletes the plant's care-due notification server-side,
-      // which arrives on no channel — the bell stays stale without a refetch.
-      queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+      invalidateAfterCare(queryClient)
     },
   })
 }

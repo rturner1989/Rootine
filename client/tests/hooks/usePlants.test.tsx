@@ -53,7 +53,7 @@ function invalidatesProfile<Args extends unknown[], Variables>(
 describe('plant mutations invalidate the profile stats', () => {
   it(
     'useLogCare — watering moves streak, count and vitality',
-    invalidatesProfile(useLogCare, [1], { care_type: 'water' }),
+    invalidatesProfile(useLogCare, [1], { care_type: 'watering' }),
   )
   it(
     'useCreatePlant — a new plant moves the count',
@@ -61,6 +61,17 @@ describe('plant mutations invalidate the profile stats', () => {
   )
   it('useDeletePlant — removal moves the count', invalidatesProfile(useDeletePlant, [], 1))
   it('useUpdatePlant — rescheduling moves vitality', invalidatesProfile(useUpdatePlant, [], { id: 1, space_id: 2 }))
+})
+
+it('useLogCare settles on the save, not on the lists that refresh after it', async () => {
+  vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(new Promise(() => {}))
+  const { result } = renderHook(() => useLogCare(1), { wrapper })
+
+  await act(async () => {
+    await result.current.mutateAsync({ care_type: 'watering' })
+  })
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
 })
 
 // The server marks a plant's care-due notification read whenever its care
@@ -89,7 +100,7 @@ function invalidatesNotifications<Args extends unknown[], Variables>(
 describe('clearing a care-due notification refreshes the bell', () => {
   it(
     'useLogCare — watering resolves the notification',
-    invalidatesNotifications(useLogCare, [1], { care_type: 'water' }),
+    invalidatesNotifications(useLogCare, [1], { care_type: 'watering' }),
   )
   it(
     'useUpdatePlant — moving the care anchor resolves it too',

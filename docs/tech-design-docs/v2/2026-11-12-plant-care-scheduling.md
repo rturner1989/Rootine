@@ -10,7 +10,7 @@
 
 **What it does.** Each plant gets a watering and feeding rhythm that the user never types in. They
 describe each space's light, temperature and humidity once. Every surface then shows when each plant
-is next due: Today, House, Plant Detail, the journal calendar and the notification drawer.
+is next due: Home, Plant Detail, the journal calendar and the notification drawer.
 
 **How it works.**
 
@@ -38,7 +38,7 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 - **Modifiers:** `Space::LIGHT_MODIFIERS`, `TEMPERATURE_MODIFIERS`, `HUMIDITY_MODIFIERS` (`api/app/models/space.rb:54`). Validation reads their `.keys`. §5.1
 - **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:136–199`). §5.5
 - **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:121`), plus anchors editable directly on the plant. §5.4
-- **Readers:** `GET /dashboard` (Today rituals and week dots), `GET /journal/calendar` via `CareSchedule` (`api/app/models/care_schedule.rb`), and `NotificationsSweeperJob`. §6, §7
+- **Readers:** `GET /plants` (`care_due`, `left_to_rain` and `days_until_*`, which Home reads), `GET /dashboard` (no caller since TICKET-126), `GET /journal/calendar` via `CareSchedule` (`api/app/models/care_schedule.rb`), and `NotificationsSweeperJob`. §6, §7
 - **Client:** reads the fields above; `client/src/utils/careStatus.ts` formats `days_until_*` only. §4
 
 ## 4. Front-end behaviour
@@ -50,9 +50,9 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 ### 4.2 Two ways to log care
 
-- **What:** Today logs care with one click, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated. For today the dialog sends no date and the server stamps now; for an earlier day it sends `performed_on` and the server stamps noon in the user's zone (`care_log.rb` `performed_on_time`). Today sends nothing because the device's "today" can be a day off the server's near midnight.
+- **What:** Home logs care with one press, timestamped now. Plant Detail's `LogCareDialog` takes a date, so care can be backdated. For today the dialog sends no date and the server stamps now; for an earlier day it sends `performed_on` and the server stamps noon in the user's zone (`care_log.rb` `performed_on_time`). Home sends nothing because the device's "today" can be a day off the server's near midnight.
 - **Why the server sets the time:** the dialog used to send the device's own "now" for today, so a device clock ahead of the server was told "can't be in the future", and a backdated noon was the device's noon, not the profile zone's (backlog 098).
-- **Why:** Today is the fast triage path; Plant Detail is where a user is deliberately working on one plant (decided 2026-05-10, TICKET-049).
+- **Why:** Home is the fast triage path; Plant Detail is where a user is deliberately working on one plant (decided 2026-05-10, TICKET-049).
 - **Bad dates:** a date the server rejects (§7.2) shows inline on the dialog's "When" field, with no toast. `useFormSubmit`'s `clearFieldErrors` runs when the dialog opens, so the error doesn't survive closing and reopening (PR #123).
 
 ### 4.3 Anchors on create
@@ -118,9 +118,10 @@ is next due: Today, House, Plant Detail, the journal calendar and the notificati
 
 **Other screens**
 
-- **Today:** rituals list (`User#tasks_on`) and the week's dots both read `Plant#water_due_on?` / `#feed_due_on?`. Dots are cumulative: an overdue task counts on every later day until done. A watering left to the rain is off today's list and dot, and counted on every later day.
+- **Home:** the headline, rooms and tiles read `care_due`, so a watering left to the rain is never counted.
+- **The dashboard endpoint** (no caller since TICKET-126): its task list (`User#tasks_on`) and week's dots both read `Plant#water_due_on?` / `#feed_due_on?`. Dots are cumulative: an overdue task counts on every later day until done. A watering left to the rain is off today's list and dot, and counted on every later day.
 - **Journal calendar:** `scheduled` entries from `CareSchedule` (§5.8). A watering left to the rain still shows as due there.
-- **House, Plant Detail, QuickDialog:** status colours, the urgent ring and "In N days" copy.
+- **Plant Detail:** status colours, the urgent ring and "In N days" copy.
 - **Onboarding Step 4:** saves each space's environment, which reschedules its plants (§5.3).
 
 **Background behaviour**

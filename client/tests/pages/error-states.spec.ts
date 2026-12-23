@@ -13,8 +13,8 @@ test.describe('Error states', () => {
     await expect(page.getByRole('heading', { level: 1, name: /isn't in your greenhouse/i })).toBeVisible()
     await expect(page.getByText(/no soil lost/i)).toBeVisible()
     // Recovery action — keyboard focus lands here, click navigates home.
-    const backToToday = page.getByRole('link', { name: /Back to Today/i }).first()
-    await expect(backToToday).toBeVisible()
+    const backToHome = page.getByRole('link', { name: /Back to Home/i }).first()
+    await expect(backToHome).toBeVisible()
   })
 
   // Plant 404 path is covered by tests/pages/plant.spec.js — needs the
@@ -22,12 +22,12 @@ test.describe('Error states', () => {
   // /plants/* tree. The catch-all route test above runs pre-onboarding,
   // so it lives here.
 
-  test('clicking Back to Today on a 404 lands on the home route', async ({ page }) => {
+  test('clicking Back to Home on a 404 lands on the home route', async ({ page }) => {
     await registerUser(page, 'Robin')
     await page.goto('/totally-fake-route')
 
     await page
-      .getByRole('link', { name: /Back to Today/i })
+      .getByRole('link', { name: /Back to Home/i })
       .first()
       .click()
     await expect(page).toHaveURL(/\/(welcome\/?|$)/)

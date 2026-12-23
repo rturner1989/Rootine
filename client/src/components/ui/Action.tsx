@@ -17,6 +17,10 @@ const VARIANT_CLASSES = {
   'cta-card':
     'block w-full p-4 rounded-lg text-white text-left bg-[image:var(--gradient-forest)] transition-transform active:scale-[0.99]',
   flat: 'inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-extrabold text-ink action-flat transition-shadow',
+  'flat-primary':
+    'inline-flex items-center justify-center h-9 px-4 rounded-full text-sm font-extrabold text-white bg-[image:var(--gradient-brand)] hover:shadow-[var(--shadow-cta)] transition-shadow',
+  quiet:
+    'inline-flex items-center gap-1.5 px-3 py-[7px] rounded-full text-[13px] font-extrabold text-emerald hover:bg-mint transition-colors',
   ghost: 'inline-flex items-center gap-1 text-ink-soft font-semibold hover:text-ink transition-colors',
   unstyled: '',
 } as const
@@ -35,6 +39,7 @@ const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
 const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
 const FOCUS_BY_VARIANT: Partial<Record<ActionVariant, string>> = {
   primary: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  'flat-primary': `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
   danger: `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
   'cta-card': `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
 }
@@ -212,7 +217,7 @@ export default function Action(props: ActionProps) {
   } = props
 
   // Unstyled skips the default disabled dim — consumers style their own
-  // disabled state (e.g. the Today task-row check circle).
+  // disabled state.
   const baseButtonClasses = compose(variant, BUTTON_RESET, className)
   const classes =
     variant === 'unstyled' ? baseButtonClasses : `${baseButtonClasses} disabled:opacity-60 disabled:cursor-not-allowed`

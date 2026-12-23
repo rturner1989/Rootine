@@ -58,13 +58,13 @@ export default function CalendarBody({
             Couldn't load <em>your calendar</em>
           </>
         }
-        description="The calendar didn't load. Try again, or head back to Today."
+        description="The calendar didn't load. Try again, or head back to Home."
         actions={[
           <Action key="retry" type="button" variant="primary" onClick={() => query.refetch()}>
             Try again
           </Action>,
-          <Action key="today" variant="secondary" to="/">
-            Back to Today
+          <Action key="home" variant="secondary" to="/">
+            Back to Home
           </Action>,
         ]}
       />

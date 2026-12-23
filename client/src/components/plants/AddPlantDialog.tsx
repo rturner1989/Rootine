@@ -42,10 +42,8 @@ export default function AddPlantDialog() {
   function handleSubmitSuccess(plant: Plant) {
     close()
     toast.success(`Added ${plant.nickname} 🌿`)
-    // Caller pre-picked a space → user was in a space-context flow
-    // (House per-space CTA, list-view accordion menu). Stay on the page.
-    // No pre-pick → generic CTA (Today empty state, plants row) → jump to
-    // the plant's detail page.
+    // Opened from a room, which will list the new plant: stay on the page.
+    // Opened from anywhere else: go to the plant.
     if (defaultSpaceId == null) {
       navigate(`/plants/${plant.id}`)
     }

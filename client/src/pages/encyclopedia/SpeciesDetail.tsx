@@ -62,8 +62,8 @@ export default function SpeciesDetail() {
       )
     }
 
-    // PageHeader emits the page h1 (the species name), matching Today/House/
-    // Plant. Without it the page's top heading would be SpeciesView's h2 —
+    // PageHeader emits the page h1 (the species name), as Home and
+    // Plant do. Without it the page's top heading would be SpeciesView's h2 —
     // a skipped level and no document-level title (WCAG 1.3.1 / 2.4.6).
     return (
       <>

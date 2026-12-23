@@ -218,7 +218,7 @@ describe('SearchDialog', () => {
   })
 
   it.each([
-    ['living', /Living Room/, '/house?space_id=3'],
+    ['living', /Living Room/, '/?space_id=3'],
     ['boston', /Boston Fern/, '/encyclopedia/species/5'],
     ['a&b', /Search all species/, '/encyclopedia?q=a%26b'],
     ['jour', /Journal/, '/journal'],

@@ -5,11 +5,10 @@ import type { HTMLAttributes, ReactNode, Ref } from 'react'
 // Baking the flex column in saves consumers the boilerplate.
 const BASE = 'rounded-md flex flex-col'
 
-// paper-warm is the lifted warm-shadow card (Today widgets and the like).
-// shrink-0 is baked in because those widgets sit in a flex-column page main
+// paper-warm is the lifted warm-shadow card (page sections and the like).
+// shrink-0 is baked in because these cards sit in a flex-column page main
 // and must never compress below their content. Padding/gap stay on
-// consumers because they vary (PlantsRow drops pb for tile shadow room),
-// and it doesn't clip, so children's shadows render past the card's edge.
+// consumers because they vary, and it doesn't clip, so children's shadows render past the card's edge.
 const VARIANTS = {
   solid: 'bg-card border border-mint overflow-hidden',
   glass: 'glass-card overflow-hidden',

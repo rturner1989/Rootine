@@ -5,7 +5,7 @@ import { test } from '../helpers/test'
 
 const STORAGE_KEY = 'plantcare_tour_pending'
 
-test.describe('First-run wizard → Today reveal', () => {
+test.describe('First-run wizard → Home reveal', () => {
   test('reveal fires exactly once per signup: welcome toast + cleared flag', async ({ page }) => {
     const { email, password } = await registerUser(page, 'Reveal User')
     await completeOnboarding(page)

@@ -39,6 +39,11 @@ export function browserTimeZone(): string | undefined {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined
 }
 
+// 0 to 23, on the clock of `timeZone` (the device's when omitted).
+export function currentHour(timeZone?: string | null): number {
+  return zonedClock(new Date(), timeZone)[0]
+}
+
 function formatZonedDate(date: Date, timeZone: string): string | null {
   const parts = zonedParts(date, timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' })
   if (!parts) return null
@@ -55,7 +60,7 @@ function zonedClock(date: Date, timeZone?: string | null): [number, number, numb
   return [Number(parts.hour), Number(parts.minute), Number(parts.second)]
 }
 
-// Building a formatter is the slow part, and Today reads the date every render.
+// Building a formatter is the slow part, and the day is re-read on every focus.
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
 // A zone the runtime doesn't know throws a RangeError; callers fall back to

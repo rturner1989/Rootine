@@ -98,7 +98,7 @@ export function useSearchGroups(query: string): SearchGroup[] {
         title: formatSpaceName(space.name),
         detail: CATEGORY_LABELS[space.category],
         icon: getSpaceGlyph(space.icon),
-        choose: () => navigate(`/house?space_id=${space.id}`),
+        choose: () => navigate(`/?space_id=${space.id}`),
       }))
   }
 

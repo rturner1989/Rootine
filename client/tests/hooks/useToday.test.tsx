@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useToday } from '../../src/hooks/useToday'
+import { useLocalClock, useToday } from '../../src/hooks/useToday'
 
 vi.mock('../../src/hooks/useAuth', () => ({
   useAuth: () => ({ user: { timezone: 'Pacific/Auckland' } }),
@@ -54,5 +54,35 @@ describe('useToday', () => {
     })
 
     expect(result.current).toBe('2026-06-12')
+  })
+})
+
+describe('useLocalClock', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // Auckland is twelve hours ahead of UTC in June.
+  it("reads the hour and the date in the user's zone, together", () => {
+    vi.setSystemTime(new Date('2026-06-10T20:15:00Z'))
+    const { result } = renderHook(() => useLocalClock())
+
+    expect(result.current).toEqual({ today: '2026-06-11', hour: 8 })
+  })
+
+  it('re-reads the hour when the tab comes back', () => {
+    vi.setSystemTime(new Date('2026-06-10T20:15:00Z'))
+    const { result } = renderHook(() => useLocalClock())
+
+    vi.setSystemTime(new Date('2026-06-11T05:00:00Z'))
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+
+    expect(result.current).toEqual({ today: '2026-06-11', hour: 17 })
   })
 })

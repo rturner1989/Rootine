@@ -13,6 +13,11 @@ const VARIANTS = {
   eyebrow: 'eyebrow-label',
 } as const
 
+// For a heading code moves focus to (`tabIndex={-1}`), so a keyboard user sees
+// where they have landed.
+const FOCUS_RING =
+  'rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald'
+
 export type HeadingVariant = keyof typeof VARIANTS
 
 const PREHEADING_VARIANT_BY_HEADING: Record<HeadingVariant, PreheadingVariant> = {
@@ -43,7 +48,8 @@ export default function Heading({
   children,
   ...kwargs
 }: HeadingProps) {
-  const variantClasses = VARIANTS[variant] ?? VARIANTS.display
+  const focusClasses = kwargs.tabIndex === undefined ? '' : FOCUS_RING
+  const variantClasses = `${VARIANTS[variant] ?? VARIANTS.display} ${focusClasses}`
 
   if (!preheading && !subtitle) {
     return (

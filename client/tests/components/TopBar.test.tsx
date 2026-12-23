@@ -6,6 +6,9 @@ import TopBar from '../../src/components/TopBar'
 
 const { openSearch } = vi.hoisted(() => ({ openSearch: vi.fn() }))
 vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
+vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { home_view: 'house' } }) }))
+vi.mock('../../src/hooks/useProfile', () => ({ useUpdateProfile: () => ({ mutateAsync: vi.fn() }) }))
+vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../src/hooks/useSignOut', () => ({ useSignOut: () => vi.fn() }))
 vi.mock('../../src/hooks/useNotificationsContext', () => ({ useNotificationsContext: () => ({ openDrawer: vi.fn() }) }))
 vi.mock('../../src/hooks/useNotifications', () => ({
@@ -44,7 +47,7 @@ describe('TopBar', () => {
     expect(screen.getByRole('link', { name: 'Journal' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it.each(['/', '/house', '/plants/1'])('leaves Journal unmarked on %s', (path) => {
+  it.each(['/', '/me', '/plants/1'])('leaves Journal unmarked on %s', (path) => {
     renderAt(path)
     expect(screen.getByRole('link', { name: 'Journal' })).not.toHaveAttribute('aria-current')
   })
