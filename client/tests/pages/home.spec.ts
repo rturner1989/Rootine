@@ -10,10 +10,10 @@ async function registerAtHome(page: Page, spaces = ['Living Room']): Promise<str
   return email
 }
 
-function seedThirstyPlant(email: string): void {
+function seedThirstyPlant(email: string, nickname = 'Spike'): void {
   runRails(`
 space = User.find_by!(email: '${email}').spaces.find_by!(name: 'Living Room')
-plant = space.plants.create!(nickname: 'Spike', species: Species.where.not(watering_frequency_days: nil).first!)
+plant = space.plants.create!(nickname: '${nickname}', species: Species.where.not(watering_frequency_days: nil).first!)
 plant.reload.update_columns(last_watered_at: (plant.calculated_watering_days + 2).days.ago, last_fed_at: Time.current)
 `)
 }
@@ -94,7 +94,7 @@ test.describe('Home', () => {
   test('adds a space, archives it and restores it', async ({ page }) => {
     await registerAtHome(page)
 
-    await page.getByRole('button', { name: 'Add a space' }).click()
+    await page.getByRole('button', { name: 'Add a space' }).first().click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name').fill('Sunroom')
     await dialog.getByRole('button', { name: /Continue/ }).click()
@@ -136,6 +136,20 @@ test.describe('Home', () => {
     await expect(page).toHaveURL(new RegExp(`/\\?space_id=${kitchenId}$`))
     await expect(page.getByRole('heading', { level: 2, name: 'Kitchen' })).toBeFocused()
     await expect(page.getByRole('heading', { level: 2, name: 'Living Room' })).toBeVisible()
+  })
+
+  test('Add a space stays beside a headline whose plant has a very long name', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 })
+    seedThirstyPlant(await registerAtHome(page), 'Philodendron Birkin by the garden door')
+    await page.reload()
+    const headline = page.getByRole('heading', { level: 1, name: /needs you today/ })
+    await expect(headline).toBeVisible()
+    const button = page.getByRole('button', { name: 'Add a space' }).first()
+    const [headlineBox, buttonBox] = await Promise.all([headline.boundingBox(), button.boundingBox()])
+    if (!headlineBox || !buttonBox) throw new Error('The headline or its button is not on screen')
+
+    expect(buttonBox.x).toBeGreaterThanOrEqual(headlineBox.x + headlineBox.width)
+    expect(buttonBox.x + buttonBox.width).toBeCloseTo(1024 - 24, 0)
   })
 
   test('unauthenticated visits redirect to login', async ({ page }) => {

@@ -122,7 +122,7 @@ describe('Home', () => {
       expect(within(rooms[0]).getByText('2 plants · outdoors')).toBeInTheDocument()
       expect(within(rooms[0]).getByText('Monty is waiting on you.')).toBeInTheDocument()
       expect(within(rooms[1]).getByText('0 plants · Bright light · average humidity')).toBeInTheDocument()
-      expect(within(rooms[1]).getByText('No plants in here yet.')).toBeInTheDocument()
+      expect(within(rooms[1]).getByRole('heading', { level: 3, name: 'No plants in here yet' })).toBeInTheDocument()
       expect(document.querySelectorAll('.plant-tile-due')).toHaveLength(1)
     })
 
@@ -604,13 +604,41 @@ describe('Home', () => {
       await userEvent.click(await screen.findByRole('menuitem', { name: item }))
     }
 
-    it('adds a plant to the room it was asked from, and a space from under the rooms', async () => {
+    it('adds a plant to the room it was asked from, and a space from the headline or under the rooms', async () => {
       renderHome()
       await userEvent.click(await screen.findByRole('button', { name: 'Add a plant to Balcony' }))
       expect(openAddPlant).toHaveBeenCalledWith({ defaultSpaceId: 2 })
 
-      await userEvent.click(screen.getByRole('button', { name: 'Add a space' }))
-      expect(openAddSpace).toHaveBeenCalledOnce()
+      const [besideHeadline, underRooms] = screen.getAllByRole('button', { name: 'Add a space' })
+      await userEvent.click(besideHeadline)
+      expect(openAddSpace).toHaveBeenCalledTimes(1)
+      await userEvent.click(underRooms)
+      expect(openAddSpace).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([
+      ['low', { light_level: 'low' as const }, 'Low light and room to spare.'],
+      ['medium', { light_level: 'medium' as const }, 'Medium light and room to spare.'],
+      ['bright', { light_level: 'bright' as const }, 'Bright light and room to spare.'],
+      ['outdoor', { category: 'outdoor' as const }, 'Open air and room to spare.'],
+    ])('describes an empty %s space from its own settings', async (_kind, settings, words) => {
+      serve({ plants: [], spaces: [spaceRecord({ id: 1, name: 'Den', ...settings })] })
+      renderHome()
+
+      const room = await screen.findByRole('region', { name: 'Den' })
+      expect(within(room).getByText(`${words} The first plant to move in gets the best spot.`)).toBeInTheDocument()
+      expect(within(room).queryByText('All quiet in here.')).not.toBeInTheDocument()
+    })
+
+    it('swaps the empty room for its tiles when the first plant moves in', async () => {
+      const { client } = renderHome()
+      const room = await screen.findByRole('region', { name: 'Kitchen' })
+      const newcomer = plantRecord({ id: 9, nickname: 'Olive', space_id: 1 })
+      server['GET /api/v1/plants'] = () => [thirstyMonty, heldFern, newcomer]
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+
+      expect(await within(room).findByRole('link', { name: /^Olive,/ })).toBeInTheDocument()
+      await waitFor(() => expect(within(room).queryByText('No plants in here yet')).not.toBeInTheDocument())
     })
 
     it('says what the server said about each room when two are archived at once', async () => {

@@ -77,6 +77,22 @@ for (const width of [1024, 1440]) {
       }
     })
 
+    test('a name that never breaks stays clear of the button beside it', async ({ page }) => {
+      const { email } = await registerUser(page, 'Wide Tester')
+      await completeOnboarding(page)
+      runRails(`User.find_by!(email: '${email}').update_columns(name: '${'W'.repeat(60)}')`)
+      await page.goto('/me')
+      const name = page.getByRole('heading', { level: 1 }).locator('em')
+      await expect(name).toHaveText('W'.repeat(60))
+      const [nameBox, buttonBox] = await Promise.all([
+        name.boundingBox(),
+        page.getByRole('main').getByRole('button', { name: 'Log out' }).boundingBox(),
+      ])
+      if (!nameBox || !buttonBox) throw new Error('The name or Log out is not on screen')
+
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(buttonBox.x)
+    })
+
     test('Home fits the window with twelve rooms and names that never break', async ({ page }) => {
       const { email } = await registerUser(page, 'Wide Tester')
       await completeOnboarding(page)

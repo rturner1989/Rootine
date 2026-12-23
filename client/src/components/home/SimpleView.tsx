@@ -127,10 +127,16 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
             </motion.div>
           ))}
         </AnimatePresence>
-        <Action variant="quiet" onClick={openAddSpace} className="self-start mb-7">
-          <FontAwesomeIcon icon={faPlus} className="w-3 h-3" aria-hidden="true" />
-          Add a space
-        </Action>
+        <div className="plant-tile-grid mb-7">
+          <Action
+            variant="unstyled"
+            onClick={openAddSpace}
+            className="dashed-add flex flex-col items-center justify-center gap-2 h-[134px] rounded-md bg-paper/45 text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald"
+          >
+            <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
+            Add a space
+          </Action>
+        </div>
       </>
     )
   }
