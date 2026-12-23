@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import PhotoLightbox from '../../../src/components/journal/PhotoLightbox'
@@ -55,6 +55,7 @@ describe('PhotoLightbox', () => {
     const user = userEvent.setup()
     renderLightbox()
     const controls = screen.getAllByRole('button')
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Close/ })).toHaveFocus())
     controls[controls.length - 1].focus()
 
     await user.tab()
