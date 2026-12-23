@@ -240,7 +240,7 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
           return <PanelRow key={axis.key} faIcon={axis.icon} label={axis.label} sub={sub} action={action} />
         })}
         <Action
-          to={`/house?view=list&space_id=${space.id}`}
+          to={`/?space_id=${space.id}`}
           variant="ghost"
           className="self-start text-[11px] font-bold tracking-[0.04em] uppercase text-emerald mt-3"
         >

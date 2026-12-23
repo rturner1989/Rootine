@@ -1,0 +1,501 @@
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { request } from '../../src/api/client'
+import { queryKeys } from '../../src/api/queryKeys'
+import { NotFoundError } from '../../src/errors/NotFoundError'
+import { ServerError } from '../../src/errors/ServerError'
+import { ValidationError } from '../../src/errors/ValidationError'
+import Home from '../../src/pages/Home'
+import type { Plant } from '../../src/types/plant'
+import type { Space } from '../../src/types/space'
+import { plantRecord, spaceRecord } from '../helpers/records'
+
+const { toast, openAddPlant, openAddSpace } = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn((..._args: unknown[]) => 42), dismiss: vi.fn() },
+  openAddPlant: vi.fn(),
+  openAddSpace: vi.fn(),
+}))
+
+vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
+vi.mock('../../src/context/ToastContext', () => ({ useToast: () => toast }))
+vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob', timezone: 'UTC' } }) }))
+vi.mock('../../src/hooks/useProfile', () => ({ useProfile: () => ({ data: undefined }) }))
+vi.mock('../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
+vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ open: openAddSpace }) }))
+
+const kitchen = spaceRecord({ id: 1, name: 'Kitchen', light_level: 'bright' })
+const balcony = spaceRecord({ id: 2, name: 'Balcony', category: 'outdoor' })
+const thirstyMonty = plantRecord({
+  id: 1,
+  nickname: 'Monty',
+  space_id: 2,
+  care_due: ['water'],
+  days_until_water: 0,
+  health_state: 'thirsty',
+})
+const wateredMonty: Plant = { ...thirstyMonty, care_due: [], days_until_water: 7, health_state: 'thriving' }
+const heldFern = plantRecord({ id: 2, nickname: 'Fern', space_id: 2, left_to_rain: true, days_until_water: -1 })
+
+type Answer = () => unknown
+let server: Record<string, Answer>
+
+function serve(answers: { plants?: Plant[]; spaces?: Space[]; archived?: Space[] } & Record<string, unknown>) {
+  server = {
+    'GET /api/v1/plants': () => answers.plants ?? [thirstyMonty, heldFern],
+    'GET /api/v1/spaces': () => answers.spaces ?? [kitchen, balcony],
+    'GET /api/v1/spaces?scope=archived': () => answers.archived ?? [],
+  }
+}
+
+function careLogsSent() {
+  return vi.mocked(request).mock.calls.filter(([path]) => String(path).endsWith('/care_logs'))
+}
+
+function renderHome(address = '/') {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 120_000 }, mutations: { retry: false } },
+  })
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <Home /> },
+      { path: '/me', element: <p>Me page</p> },
+    ],
+    { initialEntries: [address] },
+  )
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { client, router }
+}
+
+describe('Home', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    Element.prototype.scrollIntoView = vi.fn()
+    serve({})
+    vi.mocked(request).mockImplementation(async (path, _schema, options) => {
+      const answer = server[`${options?.method ?? 'GET'} ${path}`]
+      if (!answer) throw new Error(`Nothing served at ${options?.method ?? 'GET'} ${path}`)
+      return answer() as never
+    })
+  })
+
+  afterEach(() => {
+    onlineManager.setOnline(true)
+  })
+
+  describe('what it shows', () => {
+    it('counts the same plants in the headline, the rooms and the tiles', async () => {
+      renderHome()
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
+      const rooms = screen.getAllByRole('region')
+      expect(rooms.map((room) => within(room).getByRole('heading', { level: 2 }).textContent)).toEqual([
+        'Balcony',
+        'Kitchen',
+      ])
+      expect(within(rooms[0]).getByText('2 plants · outdoors')).toBeInTheDocument()
+      expect(within(rooms[0]).getByText('Monty is waiting on you.')).toBeInTheDocument()
+      expect(within(rooms[1]).getByText('0 plants · Bright light · average humidity')).toBeInTheDocument()
+      expect(within(rooms[1]).getByText('No plants in here yet.')).toBeInTheDocument()
+      expect(document.querySelectorAll('.plant-tile-due')).toHaveLength(1)
+    })
+
+    it('names each tile and its buttons, a held plant without the coral edge', async () => {
+      renderHome()
+
+      expect(await screen.findByRole('link', { name: 'Monty, thirsty, Water · due today' })).toHaveAttribute(
+        'href',
+        '/plants/1',
+      )
+      expect(screen.getByRole('button', { name: 'Water Monty' })).toBeInTheDocument()
+      const fern = screen.getByRole('link', { name: 'Fern, thriving, Skipping water · rain expected' })
+      expect(fern.closest('li')).not.toHaveClass('plant-tile-due')
+      expect(screen.getByRole('button', { name: 'Water anyway Fern' })).toBeInTheDocument()
+    })
+
+    it('offers a feed and the held watering side by side', async () => {
+      serve({ plants: [{ ...heldFern, care_due: ['feed'], days_until_feed: 0 }] })
+      renderHome()
+
+      expect(await screen.findByRole('button', { name: 'Feed Fern' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Water anyway Fern' })).toBeInTheDocument()
+    })
+
+    it('asks for a plant once when its tile is pointed at', async () => {
+      renderHome()
+      server['GET /api/v1/plants/1'] = () => thirstyMonty
+      const link = await screen.findByRole('link', { name: /^Monty/ })
+
+      fireEvent.pointerEnter(link, { pointerType: 'mouse' })
+      fireEvent.pointerEnter(link, { pointerType: 'mouse' })
+
+      await waitFor(() =>
+        expect(vi.mocked(request).mock.calls.filter(([path]) => path === '/api/v1/plants/1')).toHaveLength(1),
+      )
+    })
+
+    it('shows the skeleton while a first load waits for the network', () => {
+      onlineManager.setOnline(false)
+      renderHome()
+
+      expect(screen.getByText('Loading your plants…')).toBeInTheDocument()
+    })
+
+    it('says so when the lists fail, and tries again', async () => {
+      server['GET /api/v1/plants'] = () => {
+        throw new ServerError()
+      }
+      renderHome()
+      expect(await screen.findByRole('heading', { name: 'The house would not open' })).toBeInTheDocument()
+
+      serve({})
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByRole('link', { name: /^Monty/ })).toBeInTheDocument()
+    })
+
+    it('keeps the tiles when a refresh fails', async () => {
+      const { client } = renderHome()
+      await screen.findByRole('link', { name: /^Monty/ })
+      server['GET /api/v1/plants'] = () => {
+        throw new ServerError()
+      }
+
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+      expect(screen.getByRole('link', { name: /^Monty/ })).toBeInTheDocument()
+    })
+
+    it('invites a first space when there are no rooms, with the archived ones under it', async () => {
+      serve({ spaces: [], plants: [], archived: [kitchen] })
+      renderHome()
+
+      expect(await screen.findByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Add your first space' }))
+      expect(openAddSpace).toHaveBeenCalledOnce()
+      expect(await screen.findByRole('button', { name: 'Archived spaces · 1' })).toBeInTheDocument()
+    })
+  })
+
+  describe('care from a tile', () => {
+    function answerCareWith(answer: Answer) {
+      server['POST /api/v1/plants/1/care_logs'] = answer
+    }
+
+    it('sends one log for two quick presses, then clears the tile and keeps focus on it', async () => {
+      renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      answerCareWith(() => {
+        serve({ plants: [wateredMonty, heldFern] })
+        return {}
+      })
+
+      button.focus()
+      fireEvent.click(button)
+      fireEvent.click(button)
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Watered Monty'))
+      expect(careLogsSent()).toHaveLength(1)
+      expect(careLogsSent()[0][2]).toEqual({
+        method: 'POST',
+        body: JSON.stringify({ care_log: { care_type: 'watering' } }),
+      })
+      expect(screen.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Monty, thriving, Water in 7 days' })).toHaveFocus()
+    })
+
+    it('leaves focus alone when it has moved on', async () => {
+      renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      let answerCare: (value: unknown) => void = () => {}
+      answerCareWith(() => new Promise((resolve) => (answerCare = resolve)))
+      fireEvent.click(button)
+      await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+      const elsewhere = screen.getByRole('link', { name: /^Fern/ })
+      elsewhere.focus()
+
+      serve({ plants: [wateredMonty, heldFern] })
+      await act(async () => answerCare({}))
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      expect(elsewhere).toHaveFocus()
+    })
+
+    it('stays off after a save whose refresh failed, until a newer list arrives', async () => {
+      const { client } = renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      answerCareWith(() => {
+        server['GET /api/v1/plants'] = () => {
+          throw new ServerError()
+        }
+        return {}
+      })
+      fireEvent.click(button)
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Watered Monty'))
+
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).toHaveAttribute('aria-busy', 'false')
+      fireEvent.click(button)
+      expect(careLogsSent()).toHaveLength(1)
+
+      // Still due by the new list, as when someone undid the log elsewhere.
+      serve({})
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+      await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'))
+    })
+
+    it('ignores the answer of a list that was loading when the care was saved', async () => {
+      const { client } = renderHome()
+      await screen.findByRole('button', { name: 'Water Monty' })
+      let answerOldList: (value: unknown) => void = () => {}
+      server['GET /api/v1/plants'] = () => new Promise((resolve) => (answerOldList = resolve))
+      act(() => {
+        client.invalidateQueries({ queryKey: queryKeys.plants.all })
+      })
+      answerCareWith(() => {
+        serve({ plants: [wateredMonty, heldFern] })
+        return {}
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+
+      await act(async () => answerOldList([thirstyMonty, heldFern]))
+      expect(screen.getByRole('link', { name: 'Monty, thriving, Water in 7 days' })).toBeInTheDocument()
+    })
+
+    it('offline, offers Retry at once and sends nothing by itself later', async () => {
+      renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      onlineManager.setOnline(false)
+      answerCareWith(() => {
+        throw new TypeError('Failed to fetch')
+      })
+      fireEvent.click(button)
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Couldn't log watering for Monty", {
+          action: { label: 'Retry', onClick: expect.any(Function) },
+        }),
+      )
+      await act(async () => onlineManager.setOnline(true))
+      expect(careLogsSent()).toHaveLength(1)
+    })
+
+    it('retries from the toast after the page has gone', async () => {
+      const { router } = renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      fireEvent.click(button)
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      await act(() => router.navigate('/me'))
+
+      answerCareWith(() => ({}))
+      const [, options] = toast.error.mock.calls[0] as [string, { action: { onClick: () => void } }]
+      await act(async () => options.action.onClick())
+
+      expect(toast.dismiss).toHaveBeenCalledWith(42)
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Watered Monty'))
+    })
+
+    function retryFrom(call: number) {
+      const [, options] = toast.error.mock.calls[call] as [string, { action: { onClick: () => void } }]
+      options.action.onClick()
+    }
+
+    it('logs once however often Retry is pressed', async () => {
+      renderHome()
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+
+      answerCareWith(() => ({}))
+      await act(async () => {
+        retryFrom(0)
+        retryFrom(0)
+      })
+      await waitFor(() => expect(toast.success).toHaveBeenCalledOnce())
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(2)
+    })
+
+    it('takes the old error away on a new press, and its Retry logs nothing once that saved', async () => {
+      renderHome()
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      fireEvent.click(button)
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'))
+
+      answerCareWith(() => ({}))
+      fireEvent.click(button)
+      expect(toast.dismiss).toHaveBeenCalledWith(42)
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(2)
+    })
+
+    it('is still busy when someone leaves Home and comes back before the save lands', async () => {
+      const { router } = renderHome()
+      answerCareWith(() => new Promise(() => {}))
+      fireEvent.click(await screen.findByRole('button', { name: 'Water Monty' }))
+      await act(() => router.navigate('/me'))
+      await act(() => router.navigate('/'))
+
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      expect(button).toHaveAttribute('aria-busy', 'true')
+      fireEvent.click(button)
+      expect(careLogsSent()).toHaveLength(1)
+    })
+
+    it('drops a plant that was being fetched when its care was saved', async () => {
+      const { client } = renderHome()
+      const link = await screen.findByRole('link', { name: /^Monty/ })
+      let answerPlant: (value: unknown) => void = () => {}
+      server['GET /api/v1/plants/1'] = () => new Promise((resolve) => (answerPlant = resolve))
+      fireEvent.focus(link)
+      answerCareWith(() => ({}))
+      fireEvent.click(screen.getByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+
+      await act(async () => answerPlant(thirstyMonty))
+      expect(client.getQueryData(queryKeys.plants.detail(1))).toBeUndefined()
+    })
+
+    it('refreshes and says so when the plant has been deleted elsewhere', async () => {
+      renderHome()
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      answerCareWith(() => {
+        serve({ plants: [heldFern] })
+        throw new NotFoundError()
+      })
+      button.focus()
+      fireEvent.click(button)
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Monty has been deleted, so nothing was logged'))
+      await waitFor(() => expect(screen.queryByRole('link', { name: /^Monty/ })).not.toBeInTheDocument())
+      expect(screen.getByRole('heading', { name: 'Balcony' })).toHaveFocus()
+    })
+  })
+
+  describe('rooms', () => {
+    async function chooseFromMenu(room: string, item: string) {
+      await userEvent.click(await screen.findByRole('button', { name: `${room} actions` }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+    }
+
+    it('adds a plant to the room it was asked from, and a space from under the rooms', async () => {
+      renderHome()
+      await userEvent.click(await screen.findByRole('button', { name: 'Add a plant to Balcony' }))
+      expect(openAddPlant).toHaveBeenCalledWith({ defaultSpaceId: 2 })
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add a space' }))
+      expect(openAddSpace).toHaveBeenCalledOnce()
+    })
+
+    it('says what the server said about each room when two are archived at once', async () => {
+      let refuseKitchen: (error: Error) => void = () => {}
+      server['POST /api/v1/spaces/1/archive'] = () => new Promise((_, reject) => (refuseKitchen = reject))
+      server['POST /api/v1/spaces/2/archive'] = () => balcony
+      renderHome()
+      await chooseFromMenu('Kitchen', 'Archive space')
+      await chooseFromMenu('Balcony', 'Archive space')
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Balcony archived', expect.anything()))
+
+      await act(async () => refuseKitchen(new ServerError()))
+      expect(toast.error).toHaveBeenCalledWith("Couldn't archive Kitchen")
+    })
+
+    it('opens Edit on the room it was asked from', async () => {
+      server['GET /api/v1/spaces/presets'] = () => []
+      renderHome()
+      await chooseFromMenu('Kitchen', 'Edit space')
+
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Name/)).toHaveValue('Kitchen')
+    })
+
+    it('archives a room, says where it went and moves focus to the heading', async () => {
+      renderHome()
+      await screen.findByRole('heading', { level: 1 })
+      server['POST /api/v1/spaces/1/archive'] = () => {
+        serve({ spaces: [balcony], archived: [kitchen] })
+        return kitchen
+      }
+      await chooseFromMenu('Kitchen', 'Archive space')
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('Kitchen archived', {
+          meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
+        }),
+      )
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    })
+
+    it("shows the server's own words when a room can't be archived, and keeps it", async () => {
+      renderHome()
+      const refusal = 'This space still has plants. Move or remove them before archiving it.'
+      server['POST /api/v1/spaces/2/archive'] = () => {
+        throw new ValidationError({ base: refusal })
+      }
+      await chooseFromMenu('Balcony', 'Archive space')
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(refusal))
+      expect(screen.getByRole('heading', { level: 2, name: 'Balcony' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Balcony actions' })).toHaveFocus()
+    })
+
+    it('deletes a room and moves focus to the heading', async () => {
+      renderHome()
+      await screen.findByRole('heading', { level: 1 })
+      server['DELETE /api/v1/spaces/1'] = () => serve({ spaces: [balcony] })
+      await chooseFromMenu('Kitchen', 'Delete space')
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    })
+
+    it('restores a room and moves focus to its heading', async () => {
+      serve({ spaces: [balcony], archived: [kitchen] })
+      renderHome()
+      await userEvent.click(await screen.findByRole('button', { name: 'Archived spaces · 1' }))
+      server['DELETE /api/v1/spaces/1/archive'] = () => {
+        serve({})
+        return kitchen
+      }
+      await userEvent.click(screen.getByRole('button', { name: 'Restore Kitchen' }))
+
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
+    })
+  })
+
+  describe('arriving at a room', () => {
+    it('goes to the room in the address once, and to the next one chosen while Home is open', async () => {
+      const { client, router } = renderHome('/?space_id=1')
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Kitchen' })).toHaveFocus())
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
+
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.spaces.all }))
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
+
+      await act(() => router.navigate('/?space_id=2'))
+      expect(screen.getByRole('heading', { name: 'Balcony' })).toHaveFocus()
+    })
+
+    it.each(['kitchen', '', '-1', '999', '1.5'])('opens at the top for space_id=%s', async (value) => {
+      renderHome(`/?space_id=${value}`)
+
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+})

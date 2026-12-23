@@ -63,6 +63,17 @@ describe('plant mutations invalidate the profile stats', () => {
   it('useUpdatePlant — rescheduling moves vitality', invalidatesProfile(useUpdatePlant, [], { id: 1, space_id: 2 }))
 })
 
+it('useLogCare settles on the save, not on the lists that refresh after it', async () => {
+  vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(new Promise(() => {}))
+  const { result } = renderHook(() => useLogCare(1), { wrapper })
+
+  await act(async () => {
+    await result.current.mutateAsync({ care_type: 'watering' })
+  })
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+})
+
 // The server marks a plant's care-due notification read whenever its care
 // anchor moves — through a care log, or through Edit Plant. Neither
 // resolution is broadcast, so the bell keeps its stale "N days overdue" row

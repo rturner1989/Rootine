@@ -86,7 +86,7 @@
   --color-sunshine: #ffb83d;
   /* Sunshine is a fill (1.6:1 on paper); text and icons use sunshine-deep
    * (5.8:1 on paper, 4.7:1 on a sunshine/30 tint over paper-deep, the
-   * heat WeatherPill in a House list row). */
+   * ground a warm badge sits on). */
   --color-sunshine-deep: #865810;
 
   /* Water care colour — the 💧 dot on the journal calendar. Distinct from
@@ -96,9 +96,8 @@
   --color-water: #4bb4d8;
   --color-water-edge: #3a8ba6;
 
-  /* Weather axis — drives Weather primitive (F4, TICKET-038) + Today
-   * landing weather hint. `*-deep` siblings are the text-on-light variants:
-   * sky-deep is 4.6:1 on sky, the sky WeatherPill's ground. */
+  /* Weather axis. The `*-deep` siblings are the text-on-light variants:
+   * sky-deep is 4.6:1 on sky. */
   --color-sky: #c7e3f5;
   --color-sky-deep: #2a6790;
   --color-frost: #dfe7f5;
@@ -135,9 +134,6 @@
   --ease-exit: cubic-bezier(0.32, 0, 0.67, 0);
   --default-transition-duration: var(--transition-duration-quick);
   --default-transition-timing-function: var(--ease-enter);
-  /* The mood-celebrate pulse on a plant portrait: a one-off flourish,
-   * longer than any open/close on purpose. */
-  --duration-celebrate: 720ms;
 
   /* Radius — v2 canon from spec §5. Banned tokens documented below;
    * do not re-introduce without a spec amendment. */
@@ -503,47 +499,6 @@ input[type="search"]::-webkit-search-cancel-button {
   vertical-align: baseline;
 }
 
-/* Plant tile portrait — round 100×100 paper-cream gradient cradle with
- * a subtle inset rim. Used inside PlantsRow tiles ("What you've got"
- * on Today, House grid). The radial highlight ::after gives the
- * cradle a soft top-left glow. */
-@utility plant-portrait {
-  position: relative;
-  background: var(--gradient-paper);
-  box-shadow:
-    inset 0 0 0 1px var(--paper-edge),
-    0 4px 10px rgba(11, 58, 26, 0.1);
-  overflow: hidden;
-}
-.plant-portrait::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 240, 200, 0.5) 0%, transparent 55%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-/* Mood celebrate — brief emerald ring pulse + scale bump fired when a
- * plant transitions from wilting/thirsty to thriving via a care log.
- * Used on PlantTile after the wheel commits a water/feed action. */
-@utility plant-portrait-celebrate {
-  animation: plantPortraitCelebrate var(--duration-celebrate) var(--ease-enter);
-}
-@keyframes plantPortraitCelebrate {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(50, 196, 86, 0.55);
-  }
-  45% {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 14px rgba(50, 196, 86, 0);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(50, 196, 86, 0);
-  }
-}
-
 @utility plant-portrait-urgent {
   box-shadow:
     inset 0 0 0 2px var(--coral-edge),
@@ -655,56 +610,6 @@ input[type="search"]::-webkit-search-cancel-button {
     rgba(11, 58, 26, 0.4) 72%,
     rgba(11, 58, 26, 0) 100%
   );
-}
-
-/* ---------------------------------------------------------------------- *
- * House List view mood dots — gentle "alive" pulse for thriving + thirsty
- * plants, more urgent ripple for wilting (overdue). Direct port of the
- * mockup 21 keyframes. Animation auto-disables under
- * prefers-reduced-motion.
- * ---------------------------------------------------------------------- */
-
-@keyframes mood-breathe {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(0.92);
-  }
-}
-
-@keyframes mood-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow:
-      inset 0 0 0 2px var(--color-coral-edge),
-      0 0 0 0 rgba(255, 107, 61, 0.5);
-  }
-  50% {
-    transform: scale(1.12);
-    box-shadow:
-      inset 0 0 0 2px var(--color-coral-edge),
-      0 0 0 8px rgba(255, 107, 61, 0);
-  }
-}
-
-@utility mood-breathe {
-  animation: mood-breathe 4s ease-in-out infinite;
-}
-
-@utility mood-pulse {
-  animation: mood-pulse 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mood-breathe,
-  .mood-pulse {
-    animation: none;
-  }
 }
 
 /* Dialog primitive — controlled via React (conditional mount): a centred
@@ -880,26 +785,29 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* Hovered avatar scales up, siblings shift outward to make room. No
- * vertical motion, no neighbour scaling. */
-@utility peek-row {
-  display: flex;
+/* Home's plant tile: a resting shadow, a coral edge when the plant needs care,
+ * an emerald one on hover. The edge is an inset shadow so the box never moves. */
+@utility plant-tile {
+  box-shadow: var(--shadow-warm-sm);
+  transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
 
-  & > li {
-    transition: transform var(--transition-duration-quick) var(--ease-enter);
-    transform-origin: center;
+  &:hover {
+    box-shadow:
+      inset 0 0 0 2px var(--color-emerald),
+      var(--shadow-warm-sm);
   }
+}
 
-  & > li:hover {
-    transform: scale(1.3);
-    z-index: 10;
+@utility plant-tile-due {
+  &:not(:hover) {
+    box-shadow:
+      inset 0 0 0 2px var(--color-coral-edge),
+      var(--shadow-warm-sm);
   }
+}
 
-  & > li:has(~ li:hover) {
-    transform: translateX(-6px);
-  }
-
-  & > li:hover ~ li {
-    transform: translateX(6px);
-  }
+@utility plant-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 176px);
+  gap: 12px;
 }

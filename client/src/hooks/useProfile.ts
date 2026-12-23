@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { request } from '../api/client'
 import { writeProfile } from '../api/profileCache'
@@ -19,6 +19,7 @@ type ProfileUpdate = Partial<
     | 'longitude'
     | 'notify_care_reminders'
     | 'notify_achievements'
+    | 'home_view'
   > & { location_label: string | null }
 >
 
@@ -26,11 +27,13 @@ type ProfileUpdate = Partial<
 // whole update without it.
 type ProfileUpdateInput = ProfileUpdate & { currentPassword?: string }
 
+export const profileQuery = queryOptions({
+  queryKey: queryKeys.profile,
+  queryFn: () => request('/api/v1/profile', userSchema),
+})
+
 export function useProfile() {
-  return useQuery({
-    queryKey: queryKeys.profile,
-    queryFn: () => request('/api/v1/profile', userSchema),
-  })
+  return useQuery(profileQuery)
 }
 
 // One cache holds the profile, and AuthContext.user reads it, so a write

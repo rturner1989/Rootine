@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { addPlantAndOpen } from '../helpers/plants'
 import { test } from '../helpers/test'
 
 const FIXTURE_IMAGE = path.resolve(
@@ -9,27 +10,10 @@ const FIXTURE_IMAGE = path.resolve(
   '../../../api/test/fixtures/files/test_plant.jpg',
 )
 
-// Register → onboard → add a plant via Today's empty-state CTA. Returns
-// the plant nickname for downstream assertions. Same path as today.spec
-// covers, lifted into a helper because Plant Detail tests need a real
-// plant in the DB and the Add Plant flow is the only wired path today.
 async function registerAndAddPlant(page: Page, { nickname = 'Hisser' }: { nickname?: string } = {}): Promise<string> {
   await registerUser(page, 'Plant Tester')
   await completeOnboarding(page)
-  await page.getByRole('button', { name: /Add a plant/ }).click()
-  await expect(page.getByRole('dialog', { name: /Add a plant/ })).toBeVisible()
-  await page
-    .getByRole('button', { name: /Snake Plant/i })
-    .first()
-    .click()
-  const nicknameInput = page.getByLabel('Nickname')
-  await expect(nicknameInput).toBeVisible()
-  await nicknameInput.fill(nickname)
-  await page
-    .getByRole('button', { name: /^Add plant$/i })
-    .last()
-    .click()
-  await expect(page).toHaveURL(/\/plants\/\d+$/)
+  await addPlantAndOpen(page, nickname)
   return nickname
 }
 
@@ -43,7 +27,7 @@ test.describe('Plant Detail', () => {
     // Breadcrumb landmark + current page entry.
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(breadcrumb).toBeVisible()
-    await expect(breadcrumb.getByRole('link', { name: 'House' })).toBeVisible()
+    await expect(breadcrumb.getByRole('link', { name: 'Home' })).toBeVisible()
 
     // Care segment is the default and shows the four rings region.
     const careRegion = page.getByRole('region', { name: 'Care state' })

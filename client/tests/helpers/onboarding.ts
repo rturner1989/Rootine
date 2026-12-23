@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 
-// Shared Playwright helpers for the v2 onboarding wizard. Three specs
-// (today, house, first-run-reveal) all need to register a fresh user
-// and walk them to the dashboard, so the wizard click sequence lives
+// Shared Playwright helpers for the v2 onboarding wizard. Most specs
+// need to register a fresh user
+// and walk them to Home, so the wizard click sequence lives
 // in one place — when the wizard changes again, only this file needs
 // touching.
 
@@ -39,7 +39,7 @@ export async function completeOnboarding(
 
   // Step 1 Intent — the radio is sr-only inside a label, so .check()
   // lands on an offscreen <input>. Click the label's visible text
-  // instead. Same trick as house.spec.js's List/Spaces toggle.
+  // instead.
   await expect(page.getByRole('heading', { level: 1, name: /What brings you here/i })).toBeVisible()
   await page.getByRole('radiogroup', { name: 'Onboarding intent' }).getByText(intent).click()
   await page.getByRole('button', { name: /^Continue/i }).click()

@@ -136,7 +136,7 @@ function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps)
       <Chip kind={kind} styles={styles} />
 
       <div className="flex-1 min-w-0 pr-1">
-        <div className="font-extrabold leading-tight">{title}</div>
+        <div className="font-extrabold leading-tight line-clamp-3 [overflow-wrap:anywhere]">{title}</div>
         {meta && <div className="font-display italic text-[12px] text-ink-soft mt-0.5">{meta}</div>}
       </div>
 

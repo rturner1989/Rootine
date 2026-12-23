@@ -106,7 +106,7 @@ function renderWithProviders(ui: ReactElement) {
         <ToastProvider>
           <Routes>
             <Route path="/plants/:id" element={ui} />
-            <Route path="/house" element={<p>House page</p>} />
+            <Route path="/" element={<p>Home page</p>} />
           </Routes>
         </ToastProvider>
       </QueryClientProvider>
@@ -161,13 +161,13 @@ describe('DeletePlantDialog', () => {
     expect(photosCopy).not.toHaveTextContent(/export/i)
   })
 
-  it('fires DELETE, navigates to /house, and calls onClose on success', async () => {
+  it('fires DELETE, navigates Home, and calls onClose on success', async () => {
     const onClose = vi.fn()
     renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={onClose} />)
     fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }))
 
     await waitFor(() => expect(deleteCalled).toBe(true))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByText('House page')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Home page')).toBeInTheDocument())
   })
 })

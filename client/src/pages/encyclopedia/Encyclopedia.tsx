@@ -76,13 +76,13 @@ export default function Encyclopedia() {
                 Couldn't load <em>your spaces</em>
               </>
             }
-            description="We couldn't fetch your space recommendations. Try again, or head back to Today."
+            description="We couldn't fetch your space recommendations. Try again, or head back to Home."
             actions={[
               <Action key="retry" type="button" variant="primary" onClick={() => grouped.refetch()}>
                 Try again
               </Action>,
-              <Action key="today" variant="secondary" to="/">
-                Back to Today
+              <Action key="home" variant="secondary" to="/">
+                Back to Home
               </Action>,
             ]}
           />
@@ -97,7 +97,7 @@ export default function Encyclopedia() {
             title="Add a space to see recommendations"
             description="Once you've set up a space, we'll show which plants suit its light and humidity."
             actions={
-              <Action variant="secondary" to="/house">
+              <Action variant="secondary" to="/">
                 Go to your spaces
               </Action>
             }
@@ -126,13 +126,13 @@ export default function Encyclopedia() {
               Couldn't load <em>the encyclopedia</em>
             </>
           }
-          description="We couldn't fetch the species catalogue. Try again, or head back to Today."
+          description="We couldn't fetch the species catalogue. Try again, or head back to Home."
           actions={[
             <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
               Try again
             </Action>,
-            <Action key="today" variant="secondary" to="/">
-              Back to Today
+            <Action key="home" variant="secondary" to="/">
+              Back to Home
             </Action>,
           ]}
         />
@@ -157,7 +157,7 @@ export default function Encyclopedia() {
     return <SpeciesGrid species={species} />
   }
 
-  // PageHeader takes `eyebrow` + the heading as children (matches House/Today),
+  // PageHeader takes `eyebrow` + the heading as children (as Home does),
   // NOT preheading/heading props.
   return (
     <div className="flex flex-col gap-8 px-6 py-6">

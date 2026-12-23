@@ -59,7 +59,7 @@ const WIZARD_BEHAVIOUR: Record<OnboardingIntent, WizardBehaviour> = {
     skipSteps: [4, 5],
     completionRoute: '/',
     completionCta: 'Check on your plant',
-    completionNote: 'Plant Doctor is on its way. Until then, Today keeps an eye on your plant for you.',
+    completionNote: 'Plant Doctor is on its way. Until then, Home keeps an eye on your plant for you.',
   },
   browsing: {
     previewLine: "We'll surface the library so you can browse before committing.",

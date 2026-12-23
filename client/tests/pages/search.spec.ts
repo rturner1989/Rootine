@@ -21,14 +21,14 @@ test.describe('Search everything', () => {
     await expect(page.getByRole('option', { name: /^Living Room/ })).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/house\?space_id=\d+$/)
+    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
   })
 
   test('scrolls to the room it opens, from another page', async ({ page }) => {
     await registerUser(page, 'Search Tester')
     await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen', 'Bedroom', 'Bathroom', 'Hallway', 'Study'] })
     await page.setViewportSize({ width: 1280, height: 500 })
-    await page.goto('/house')
+    await page.goto('/')
     const study = page.getByRole('button', { name: 'Study actions' })
     await expect(study).toBeAttached()
     await expect(study).not.toBeInViewport()

@@ -26,15 +26,14 @@ export function lazyPage(load: () => Promise<PageModule>) {
 
 // The signed-in pages, each code-split and preloaded while the browser is
 // idle, so a first click on a tab goes straight to the page.
-export const Today = lazyPage(() => import('./Today'))
-export const House = lazyPage(() => import('./House'))
+export const Home = lazyPage(() => import('./Home'))
 export const Plant = lazyPage(() => import('./Plant'))
 export const Journal = lazyPage(() => import('./Journal'))
 export const Me = lazyPage(() => import('./Me'))
 export const Encyclopedia = lazyPage(() => import('./encyclopedia/Encyclopedia'))
 export const SpeciesDetail = lazyPage(() => import('./encyclopedia/SpeciesDetail'))
 
-const appPages = [Today, House, Plant, Journal, Me, Encyclopedia, SpeciesDetail]
+const appPages = [Home, Plant, Journal, Me, Encyclopedia, SpeciesDetail]
 
 // A failed preload is harmless: the page's own lazy() retries on navigation.
 export function preloadAppPages(): Promise<unknown> {

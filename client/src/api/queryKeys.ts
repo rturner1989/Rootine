@@ -13,7 +13,6 @@
 // nesting here is in the registry, never in the key itself.
 //
 // Prefix choices that matter:
-//   dashboard.forDate   Today reads the undated key; the week calendar passes a date
 //   plants.list         space-scoped list sits under the `plants` prefix, so
 //                       invalidateQueries(plants.all) still cascades to it
 //   plants.careLogs     nested under the plant, so invalidating one plant
@@ -22,11 +21,6 @@ export const queryKeys = {
   profile: ['profile'],
   weather: ['weather'],
   notifications: ['notifications'],
-
-  dashboard: {
-    all: ['dashboard'],
-    forDate: (date?: string | null) => (date ? ['dashboard', date] : ['dashboard']),
-  },
 
   plants: {
     all: ['plants'],

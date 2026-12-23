@@ -171,7 +171,6 @@ describe('useSpaces hooks', () => {
   // Changing a space's environment reschedules every plant in it on the server.
   describe('editing a space refreshes what rescheduling moves', () => {
     it.each([
-      ["Today's due dates and vitality", queryKeys.dashboard.all],
       ["the calendar's scheduled care", queryKeys.journal.all],
       ["Me's vitality", queryKeys.profile],
       ['every plant', queryKeys.plants.all],

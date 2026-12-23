@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Space } from '../../../src/types/space'
 
@@ -14,7 +14,7 @@ vi.mock('../../../src/hooks/useSpaces', () => ({
     useSpacesSpy(options)
     return { data: archived.current }
   },
-  useUnarchiveSpace: () => ({ mutate: unarchive, isPending: false, variables: undefined }),
+  useUnarchiveSpace: () => ({ mutateAsync: unarchive, isPending: false }),
 }))
 
 vi.mock('../../../src/context/ToastContext', () => ({
@@ -65,7 +65,7 @@ describe('ArchivedSpaces', () => {
     archived.current = [buildSpace({ id: 1, name: 'Kitchen' }), buildSpace({ id: 2, name: 'Study', icon: 'study' })]
     render(<ArchivedSpaces />)
 
-    const toggle = screen.getByRole('button', { name: /2 archived spaces/ })
+    const toggle = screen.getByRole('button', { name: 'Archived spaces · 2' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Restore Kitchen' })).not.toBeInTheDocument()
 
@@ -76,15 +76,15 @@ describe('ArchivedSpaces', () => {
     expect(screen.getByRole('button', { name: 'Restore Study' })).toBeInTheDocument()
   })
 
-  it('restores a space and confirms it', () => {
+  it('restores a space and confirms it', async () => {
     archived.current = [buildSpace({ id: 7, name: 'Kitchen' })]
-    unarchive.mockImplementation((_id: number, callbacks: { onSuccess: () => void }) => callbacks.onSuccess())
+    unarchive.mockResolvedValue({})
     render(<ArchivedSpaces />)
 
-    fireEvent.click(screen.getByRole('button', { name: /1 archived space/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archived spaces · 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Restore Kitchen' }))
 
-    expect(unarchive).toHaveBeenCalledWith(7, expect.any(Object))
-    expect(toastSuccess).toHaveBeenCalledWith(expect.stringMatching(/Kitchen/))
+    expect(unarchive).toHaveBeenCalledWith(7)
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Restored Kitchen'))
   })
 })

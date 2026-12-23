@@ -4,9 +4,8 @@
  * `size="md"` (default, 32px) suits page/route fallbacks. `size="sm"` (16px)
  * is for inline use inside buttons, inputs, and list rows.
  *
- * Colour follows the leaf token by default via `border-leaf`. If a future
- * caller needs a different palette choice, add a `scheme` prop following the
- * two-axis convention used in Action/Badge.
+ * `scheme="leaf"` is the default; `current` takes the text colour around it,
+ * for a spinner on a filled button.
  */
 
 const SIZE_CLASSES = {
@@ -14,19 +13,25 @@ const SIZE_CLASSES = {
   md: 'w-8 h-8 border-[3px]',
 } as const
 
+const SCHEME_CLASSES = {
+  leaf: 'border-leaf',
+  current: 'border-current',
+} as const
+
 export type SpinnerSize = keyof typeof SIZE_CLASSES
 
 export type SpinnerProps = {
   size?: SpinnerSize
+  scheme?: keyof typeof SCHEME_CLASSES
   className?: string
 }
 
-export default function Spinner({ size = 'md', className = '' }: SpinnerProps) {
+export default function Spinner({ size = 'md', scheme = 'leaf', className = '' }: SpinnerProps) {
   return (
     <div
       role="status"
       aria-label="Loading"
-      className={`${SIZE_CLASSES[size]} border-leaf border-t-transparent rounded-full animate-spin motion-reduce:animate-none ${className}`}
+      className={`${SIZE_CLASSES[size]} ${SCHEME_CLASSES[scheme]} border-t-transparent rounded-full animate-spin motion-reduce:animate-none ${className}`}
     />
   )
 }

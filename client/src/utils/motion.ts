@@ -51,6 +51,15 @@ export const MORPH_HOLD = MORPH_SETTLED + 0.05
 // livelier than any open/close.
 export const CELEBRATE_SPRING = { type: 'spring', stiffness: 320, damping: 26 } as const
 
+// A block added to or taken out of the page's flow. It clips only while its
+// height moves, so shadows and focus rings inside it show once it is open.
+export const COLLAPSE = {
+  initial: { opacity: 0, height: 0, overflow: 'hidden' },
+  animate: { opacity: 1, height: 'auto', transitionEnd: { overflow: 'visible' } },
+  exit: { opacity: 0, height: 0, overflow: 'hidden', transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+} as const
+
 // MotionConfig snaps transforms under reduced motion rather than dropping
 // them, so a surface that moves on exit would jump to its end position and
 // then fade. Such a surface swaps to this under useReducedMotionConfig: the

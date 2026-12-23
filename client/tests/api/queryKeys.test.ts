@@ -12,14 +12,6 @@ describe('queryKeys', () => {
     expect(queryKeys.notifications).toEqual(['notifications'])
   })
 
-  it('dashboard', () => {
-    expect(queryKeys.dashboard.all).toEqual(['dashboard'])
-    expect(queryKeys.dashboard.forDate('2026-07-17')).toEqual(['dashboard', '2026-07-17'])
-    // Today passes no date and must land on the same key as `all`.
-    expect(queryKeys.dashboard.forDate(null)).toEqual(['dashboard'])
-    expect(queryKeys.dashboard.forDate(undefined)).toEqual(['dashboard'])
-  })
-
   it('plants', () => {
     expect(queryKeys.plants.all).toEqual(['plants'])
     expect(queryKeys.plants.list(3)).toEqual(['plants', { spaceId: 3 }])

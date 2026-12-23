@@ -6,8 +6,7 @@ import StepTip from '../wizard/StepTip'
 import WizardActions from '../wizard/WizardActions'
 import StakeRing from './stakes/StakeRing'
 
-// Illustrative preview — Today reads live `dashboard.stats.streak_days`
-// / `vitality_percent`. Don't wire useDashboard here.
+// Illustrative preview, not the person's own numbers: they have none yet.
 const PREVIEW_STREAK_DAYS = 0
 const PREVIEW_VITALITY_PERCENT = 50
 
@@ -25,11 +24,7 @@ export default function Step5Stakes({ onBack, onContinue }: Step5StakesProps) {
   return (
     <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
       <Card.Header divider={false}>
-        <Heading
-          variant="display"
-          className="text-ink"
-          subtitle="Two little rings you'll see every time you open Today. Yours to fill."
-        >
+        <Heading variant="display" className="text-ink" subtitle="Two little rings, yours to fill.">
           This is <Emphasis>your streak</Emphasis>
         </Heading>
         <div className="mt-4">
@@ -70,7 +65,7 @@ export default function Step5Stakes({ onBack, onContinue }: Step5StakesProps) {
           >
             ✓
           </span>
-          <span>You'll see these every time you open Today — at the top of the page, always.</span>
+          <span>You'll find both on your Me page, and Home tells you when your streak is worth keeping.</span>
         </div>
       </Card.Body>
 

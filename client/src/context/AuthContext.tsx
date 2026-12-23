@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const seedProfile = (profile: User | null) => writeProfile(queryClient, profile)
 
   // The server's "today" is the profile's timezone, so it follows the browser
-  // the user is signed in on. Awaited so the first dashboard is already in
+  // the user is signed in on. Awaited so the first plants to load are already in
   // the right zone. A failed save keeps the stored zone until the next
   // sign-in rather than failing the sign-in itself.
   const syncTimeZone = async (profile: User) => {

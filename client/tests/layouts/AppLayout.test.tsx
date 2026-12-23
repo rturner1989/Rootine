@@ -40,7 +40,7 @@ vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
 // Stands in for a page whose code chunk hasn't arrived: suspends forever.
 const NeverLoads = lazy(() => new Promise<{ default: () => null }>(() => {}))
 
-// Stands in for House, which scrolls to the room in its address.
+// Stands in for Home, which scrolls to the room in its address.
 function ScrollsItself() {
   useEffect(() => {
     screen.getByRole('main').scrollTop = 300
@@ -54,8 +54,8 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <p>Today page</p> },
-          { path: 'house', element: <p>House page</p> },
+          { index: true, element: <p>Home page</p> },
+          { path: 'me', element: <p>Me page</p> },
           { path: 'journal', element: <p>Journal page</p> },
           { path: 'plants/:id', element: <p>Plant page</p> },
           { path: 'scrolls', element: <ScrollsItself /> },
@@ -99,9 +99,9 @@ function routePageOf(text: string): HTMLElement {
 }
 
 describe('AppLayout day change', () => {
-  it('watches for the new day on a page that shows neither the dashboard nor the journal', () => {
+  it('watches for the new day on a page that shows no day of its own', () => {
     vi.mocked(useRefreshOnNewDay).mockClear()
-    renderAt('/house')
+    renderAt('/me')
 
     expect(useRefreshOnNewDay).toHaveBeenCalled()
   })
@@ -120,7 +120,7 @@ describe('AppLayout search shortcut', () => {
   })
 
   it("opens search in place of the browser's own shortcut", () => {
-    renderAt('/house')
+    renderAt('/me')
 
     const wasLeftToBrowser = pressShortcut()
     expect(openSearch).toHaveBeenCalledOnce()
@@ -128,7 +128,7 @@ describe('AppLayout search shortcut', () => {
   })
 
   it('does nothing while a dialog is open, search itself included', () => {
-    renderAt('/house')
+    renderAt('/me')
     document.body.insertAdjacentHTML('beforeend', '<div role="dialog" aria-modal="true"></div>')
 
     pressShortcut()
@@ -136,7 +136,7 @@ describe('AppLayout search shortcut', () => {
   })
 
   it('stops listening once the layout goes', () => {
-    const { unmount } = renderAt('/house')
+    const { unmount } = renderAt('/me')
     unmount()
 
     pressShortcut()
@@ -146,14 +146,14 @@ describe('AppLayout search shortcut', () => {
 
 describe('AppLayout page transitions', () => {
   it('renders the first page in place, without an entrance', () => {
-    renderAt('/house')
+    renderAt('/me')
 
-    expect(routePageOf('House page').style.transform).toBe('none')
-    expect(opacityOf(routePageOf('House page'))).toBe(1)
+    expect(routePageOf('Me page').style.transform).toBe('none')
+    expect(opacityOf(routePageOf('Me page'))).toBe(1)
   })
 
   it('slides a deeper page in from the right', async () => {
-    const { navigate } = renderAt('/house')
+    const { navigate } = renderAt('/me')
 
     await navigate('/plants/1')
 
@@ -166,9 +166,9 @@ describe('AppLayout page transitions', () => {
   it('slides a shallower page in from the left', async () => {
     const { navigate } = renderAt('/plants/1')
 
-    await navigate('/house')
+    await navigate('/me')
 
-    expect(translateXOf(routePageOf('House page'))).toBeLessThan(-20)
+    expect(translateXOf(routePageOf('Me page'))).toBeLessThan(-20)
   })
 
   it('swaps pages at the same depth instantly, with no slide or fade', async () => {
@@ -183,15 +183,15 @@ describe('AppLayout page transitions', () => {
   it('drops the old page at once on a sideways switch', async () => {
     const { navigate } = renderAt('/')
     await navigate('/journal')
-    await waitFor(() => expect(screen.queryByText('Today page')).not.toBeInTheDocument(), { timeout: 60 })
+    await waitFor(() => expect(screen.queryByText('Home page')).not.toBeInTheDocument(), { timeout: 60 })
   })
 
   // A slide only moves the arriving page: two pages sliding past each other
   // read as a glitch on busy screens like the Encyclopedia grid.
   it('drops the old page at once when sliding deeper, so the two never overlap', async () => {
-    const { navigate } = renderAt('/house')
+    const { navigate } = renderAt('/me')
     await navigate('/plants/1')
-    await waitFor(() => expect(screen.queryByText('House page')).not.toBeInTheDocument(), { timeout: 60 })
+    await waitFor(() => expect(screen.queryByText('Me page')).not.toBeInTheDocument(), { timeout: 60 })
   })
 
   it("shows a page outline, not a spinner, while a page's code is still loading", async () => {
@@ -202,17 +202,17 @@ describe('AppLayout page transitions', () => {
   })
 
   it('keeps the leaving page showing its own content, out of reach while it exits', async () => {
-    const { navigate } = renderAt('/house')
+    const { navigate } = renderAt('/me')
 
     await navigate('/plants/1')
 
-    const leavingPage = routePageOf('House page')
+    const leavingPage = routePageOf('Me page')
     expect(leavingPage).toHaveAttribute('inert')
     expect(routePageOf('Plant page')).not.toHaveAttribute('inert')
   })
 
   it('swaps in place, without any translate, when reduced motion is on', async () => {
-    const { navigate } = renderAt('/house', { reducedMotion: 'always' })
+    const { navigate } = renderAt('/me', { reducedMotion: 'always' })
 
     await navigate('/plants/1')
 
@@ -220,17 +220,17 @@ describe('AppLayout page transitions', () => {
   })
 
   it('keeps the same page mounted when only the query string changes', async () => {
-    const { navigate } = renderAt('/house')
-    const page = routePageOf('House page')
+    const { navigate } = renderAt('/me')
+    const page = routePageOf('Me page')
 
-    await navigate('/house?view=list')
+    await navigate('/me?view=list')
 
-    expect(routePageOf('House page')).toBe(page)
-    expect(screen.getAllByText('House page')).toHaveLength(1)
+    expect(routePageOf('Me page')).toBe(page)
+    expect(screen.getAllByText('Me page')).toHaveLength(1)
   })
 
   it('moves focus to main and scrolls it back to the top after a navigation', async () => {
-    const { navigate } = renderAt('/house')
+    const { navigate } = renderAt('/me')
     const main = screen.getByRole('main')
     main.scrollTop = 480
 
@@ -241,7 +241,7 @@ describe('AppLayout page transitions', () => {
   })
 
   it('leaves the scroll to a page that sets its own', async () => {
-    const { navigate } = renderAt('/house')
+    const { navigate } = renderAt('/me')
     await navigate('/scrolls')
 
     expect(screen.getByRole('main').scrollTop).toBe(300)
@@ -255,8 +255,8 @@ describe('AppLayout dialogs', () => {
   })
 
   it('close when the page under them changes, and not for a new query string', async () => {
-    const { navigate } = renderAt('/house')
-    await navigate('/house?view=list')
+    const { navigate } = renderAt('/me')
+    await navigate('/me?view=list')
     expect(closeSearch).not.toHaveBeenCalled()
 
     await navigate('/journal')
@@ -265,7 +265,7 @@ describe('AppLayout dialogs', () => {
   })
 
   it('close with the layout, so signing back in starts without them', () => {
-    const { unmount } = renderAt('/house')
+    const { unmount } = renderAt('/me')
     unmount()
 
     expect(closeSearch).toHaveBeenCalledOnce()

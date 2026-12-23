@@ -48,13 +48,13 @@ export default function Timeline({ filters, hasActiveFilter, fill = false, onUnd
               Couldn't open <em>your diary</em>
             </>
           }
-          description="The journal didn't load. Try again, or head back to Today."
+          description="The journal didn't load. Try again, or head back to Home."
           actions={[
             <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
               Try again
             </Action>,
-            <Action key="today" variant="secondary" to="/">
-              Back to Today
+            <Action key="home" variant="secondary" to="/">
+              Back to Home
             </Action>,
           ]}
         />
@@ -81,8 +81,8 @@ export default function Timeline({ filters, hasActiveFilter, fill = false, onUnd
           title="No events yet"
           description="Log a watering, take a photo, or earn an achievement — every event you collect lands here."
           actions={
-            <Action variant="primary" to="/house">
-              Open House
+            <Action variant="primary" to="/">
+              Go to Home
             </Action>
           }
         />

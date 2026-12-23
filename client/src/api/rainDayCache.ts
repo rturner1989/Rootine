@@ -7,7 +7,6 @@ import { queryKeys } from './queryKeys'
 export function invalidateAfterRain(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
   queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
-  queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
   queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
   queryClient.invalidateQueries({ queryKey: queryKeys.profile })
 }

@@ -113,7 +113,7 @@ function RoutePage({ direction, children, ref }: RoutePageProps) {
 // Direction comes from route depth, not history, so browser Back from a plant
 // still slides back. It must be settled during render: the leaving page reads
 // it through AnimatePresence's `custom` the moment its exit starts. Keyed by
-// pathname so a query-string change (House's ?view=) never remounts the page.
+// pathname so a query-string change (Home's ?space_id=) never remounts the page.
 function RouteTransition() {
   const location = useLocation()
   const outlet = useOutlet()
@@ -198,19 +198,16 @@ export default function AppLayout() {
     return () => clearTimeout(timerId)
   }, [])
 
-  // Before the arriving page's own effects, so a page that scrolls to
-  // something (House, to one room) has the last word.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the path isn't read, its change is the trigger
-  useLayoutEffect(() => {
-    if (mainRef.current) mainRef.current.scrollTop = 0
-  }, [location.pathname])
-
   // Move focus to <main> on every route change so screen-reader users hear
   // the new page's context instead of dead silence after following a link.
   // previousPathRef starts seeded with the initial pathname so the first
   // render's effect run is a no-op (no focus steal on mount). Subsequent
   // changes update the ref and focus main.
-  useEffect(() => {
+  //
+  // A layout effect, so it runs before the arriving page's own effects: a page
+  // that scrolls to and focuses something (Home, one room) has the last word.
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
     if (previousPathRef.current === location.pathname) return
     previousPathRef.current = location.pathname
     mainRef.current?.focus()

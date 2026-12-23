@@ -12,8 +12,8 @@ import { useState, useTransition } from 'react'
 import { useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
-import { PLANT_ACTION_SPOKES } from '../components/plants/ActionWheel'
 import PlantAvatar from '../components/plants/Avatar'
+import { PLANT_ACTION_SPOKES } from '../components/plants/actionSpokes'
 import CareRingsRow from '../components/plants/CareRingsRow'
 import CareView from '../components/plants/CareView'
 import DeletePlantDialog from '../components/plants/DeletePlantDialog'
@@ -47,7 +47,7 @@ type PlantDialog = 'edit' | 'log' | 'delete'
 // dialog/message are mutually exclusive by construction — every menuActions
 // entry sets exactly one (doctor is the only entry without a dialog, and
 // the only one with a message) — mirrored as independently-optional fields
-// rather than a discriminated union, same as Highlights.tsx's HighlightTileData.
+// rather than a discriminated union.
 type PlantMenuAction = {
   id: string
   label: string
@@ -132,13 +132,13 @@ export default function Plant() {
             Couldn't open <em>this plant</em>
           </>
         }
-        description="Something went wrong loading it. Try again, or head back to Today."
+        description="Something went wrong loading it. Try again, or head back to Home."
         actions={[
           <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
             Try again
           </Action>,
-          <Action key="today" variant="secondary" to="/">
-            Back to Today
+          <Action key="home" variant="secondary" to="/">
+            Back to Home
           </Action>,
         ]}
       />
@@ -154,13 +154,10 @@ export default function Plant() {
             That plant isn't <em>in your greenhouse</em>
           </>
         }
-        description="It may have been removed, or the link is wrong. Pick somewhere else to go."
+        description="It may have been removed, or the link is wrong."
         actions={[
-          <Action key="today" variant="primary" to="/">
-            Back to Today
-          </Action>,
-          <Action key="house" variant="secondary" to="/house">
-            Open House
+          <Action key="home" variant="primary" to="/">
+            Back to Home
           </Action>,
         ]}
       />
@@ -237,8 +234,8 @@ export default function Plant() {
   )
 
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'House', to: '/house' },
-    { label: plant.space.name, to: `/house?space_id=${plant.space.id}` },
+    { label: 'Home', to: '/' },
+    { label: plant.space.name, to: `/?space_id=${plant.space.id}` },
     { label: plant.nickname },
   ]
 

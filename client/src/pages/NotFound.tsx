@@ -10,13 +10,10 @@ export default function NotFound() {
           This page isn't <em>in your greenhouse</em>
         </>
       }
-      description="The link you followed doesn't exist, or the plant moved on to a different garden. No soil lost — pick somewhere else to go."
+      description="The link you followed doesn't exist, or the plant moved on to a different garden. No soil lost."
       actions={[
-        <Action key="today" variant="primary" to="/">
-          Back to Today
-        </Action>,
-        <Action key="house" variant="secondary" to="/house">
-          Open House
+        <Action key="home" variant="primary" to="/">
+          Back to Home
         </Action>,
       ]}
     />

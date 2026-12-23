@@ -47,7 +47,7 @@ export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantD
     try {
       await deletePlant.mutateAsync(plant.id)
       toast.success(`Deleted ${plant.nickname}`)
-      navigate('/house')
+      navigate('/')
     } catch (error) {
       toast.error("Couldn't delete that plant")
       throw error
