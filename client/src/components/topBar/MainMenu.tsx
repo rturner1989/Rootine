@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useUpdateProfile } from '../../hooks/useProfile'
 import { useSignOut } from '../../hooks/useSignOut'
 import type { HomeView } from '../../types/user'
-import { PAGES } from '../search/entries'
+import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
 
 const MENU_PAGES = [PAGES.home, PAGES.findAPlant, PAGES.me]

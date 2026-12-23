@@ -3,10 +3,10 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { useSearchDialog } from '../../hooks/useSearchDialog'
 import { type SearchResult, useSearchGroups } from '../../hooks/useSearchGroups'
 import { pluralize } from '../../utils/pluralize'
+import SearchInput from '../form/SearchInput'
 import Card from '../ui/Card'
 import Dialog from '../ui/Dialog'
 import Results, { optionId } from './Results'
-import SearchInput from './SearchInput'
 
 const TITLE = 'Search everything'
 
@@ -34,7 +34,7 @@ function Panel({ inputRef }: PanelProps) {
   const highlighted = results[highlightedIndex]
   // What Enter opens when no row is highlighted.
   const found = results.filter((result) => !result.isRetry)
-  const bestResult = found.find((result) => !result.isFallback) ?? found[0] ?? results[0]
+  const bestResult = found[0] ?? results[0]
   const topGroup = groups.find((group) => group.isLoading || group.results.some((result) => !result.isRetry))
   const isTopLoading = topGroup?.isLoading ?? false
   const isLoading = groups.some((group) => group.isLoading)

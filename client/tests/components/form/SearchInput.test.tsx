@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import SearchInput from '../../../src/components/search/SearchInput'
+import SearchInput from '../../../src/components/form/SearchInput'
 
 function Field({ role }: { role?: string }) {
   const [query, setQuery] = useState('fern')
