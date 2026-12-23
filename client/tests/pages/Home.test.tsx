@@ -78,7 +78,14 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
   prepare(client)
   const router = createMemoryRouter(
     [
-      { path: '/', element: <Home /> },
+      {
+        path: '/',
+        element: (
+          <main tabIndex={-1}>
+            <Home />
+          </main>
+        ),
+      },
       { path: '/me', element: <p>Me page</p> },
       { path: '/plants/1', element: <LogFromPlantPage /> },
     ],
@@ -661,7 +668,46 @@ describe('Home', () => {
       expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).toHaveFocus()
     })
 
-    it('leaves focus alone when it has moved on before the plant arrives', async () => {
+    it('follows a plant the list had already moved when the save was answered', async () => {
+      serve({ plants: [newMonty, newFern] })
+      const { client } = renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => {
+        serve({ plants: [moved, newFern] })
+        return new Promise((resolve) => (answer = resolve))
+      }
+      await moveMontyToKitchen()
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+
+      await act(async () => answer(moved))
+      await waitFor(() => expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).toHaveFocus())
+    })
+
+    it('a slow save closes its own form only, not one opened since', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => new Promise((resolve) => (answer = resolve))
+      await moveMontyToKitchen()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await chooseFromMenu('Fern', 'Edit plant')
+      const nickname = await screen.findByLabelText(/^Nickname/)
+      await userEvent.type(nickname, 'y')
+
+      await act(async () => answer({ ...newMonty, space_id: 1 }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved Monty'))
+      expect(screen.getByLabelText(/^Nickname/)).toHaveValue('Ferny')
+      expect(nickname).toHaveFocus()
+    })
+
+    it.each([
+      ['another room', 'Kitchen actions'],
+      ['another plant in the same room', 'Fern actions'],
+    ])('leaves focus alone when it has moved on to %s before the plant arrives', async (_case, control) => {
       serve({ plants: [newMonty, newFern] })
       renderHome()
       const moved = { ...newMonty, space_id: 1 }
@@ -672,13 +718,32 @@ describe('Home', () => {
       }
       await moveMontyToKitchen()
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      const elsewhere = screen.getByRole('button', { name: 'Kitchen actions' })
+      const elsewhere = screen.getByRole('button', { name: control })
       elsewhere.focus()
       await act(async () => arrive([moved, newFern]))
 
       const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
       expect(await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
       expect(elsewhere).toHaveFocus()
+    })
+
+    it('stops waiting for the plant once the person does something else', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let arrive: (plants: Plant[]) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => {
+        server['GET /api/v1/plants'] = () => new Promise((resolve) => (arrive = resolve))
+        return moved
+      }
+      await moveMontyToKitchen()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await userEvent.click(screen.getByRole('heading', { level: 1 }))
+      await act(async () => arrive([moved, newFern]))
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+      expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).not.toHaveFocus()
     })
   })
 

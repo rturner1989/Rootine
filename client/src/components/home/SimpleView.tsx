@@ -42,10 +42,18 @@ function roomSection(spaceId: number): Element | null {
   return document.getElementById(roomHeadingId(spaceId))?.closest('section') ?? null
 }
 
-// Focus is only moved for someone who hasn't moved on by themselves.
-function isFocusLostOrIn(room: Element | null): boolean {
+function tileMenu(spaceId: number, plantId: number): HTMLElement | null {
+  const room = roomSection(spaceId)
+  return room?.querySelector<HTMLElement>(`[data-plant-id="${plantId}"] [aria-haspopup="menu"]`) ?? null
+}
+
+// Focus is only moved for someone who hasn't moved on by themselves. A dialog
+// whose opener has gone leaves it on <main>.
+function isFocusLostOrIn(...places: (Element | null)[]): boolean {
   const focused = document.activeElement
-  return focused === document.body || (room?.contains(focused) ?? false)
+  if (focused === document.body || focused?.tagName === 'MAIN') return true
+
+  return places.some((place) => place?.contains(focused))
 }
 
 export type SimpleViewProps = { rooms: HomeRoom[] }
@@ -60,7 +68,7 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
   const [dialog, setDialog] = useState<HomeDialog | null>(null)
   const restoredIdRef = useRef<number | null>(null)
   const removedIdsRef = useRef(new Set<number>())
-  const movedPlantRef = useRef<MovedPlant | null>(null)
+  const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
   const dialogSpace = dialog && 'space' in dialog ? dialog.space : null
   const dialogPlant = dialog && 'plant' in dialog ? dialog.plant : null
 
@@ -68,8 +76,10 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
     setDialog((previous) => ({ ...target, isOpen: true, key: (previous?.key ?? 0) + 1 }))
   }
 
+  // Closes the dialog it was handed to and no other: one dismissed while saving
+  // still asks to close when its answer arrives, by when another may be open.
   function closeDialog(): void {
-    setDialog((previous) => previous && { ...previous, isOpen: false })
+    setDialog((current) => (current && current.key === dialog?.key ? { ...current, isOpen: false } : current))
   }
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
@@ -82,9 +92,9 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the navigation isn't read, its change is the trigger
   useEffect(() => arriveAtRoom(), [location.key])
 
-  // Restoring, archiving, deleting and moving all remove the control that held
-  // focus. It follows a restored room to its heading, and a moved plant to its
-  // menu in the new room; for a room that has gone it goes to the page's heading.
+  // Restoring, archiving and deleting all remove the control that held focus.
+  // It follows a restored room to its heading; for one that has gone it goes
+  // to the page's heading, unless it has moved on by itself.
   useEffect(() => {
     const isListed = (spaceId: number) => rooms.some((room) => room.space.id === spaceId)
 
@@ -98,21 +108,37 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
       if (isFocusLostOrIn(roomSection(removedId))) document.getElementById(PAGE_HEADING_ID)?.focus()
       removedIdsRef.current.delete(removedId)
     }
-
-    const moved = movedPlantRef.current
-    if (!moved) return
-
-    const newRoom = rooms.find((room) => room.space.id === moved.toSpaceId)
-    if (!newRoom?.plants.some((plant) => plant.id === moved.plantId)) return
-
-    // Looked for in the new room only: the old tile may still be fading out.
-    if (isFocusLostOrIn(roomSection(moved.fromSpaceId))) {
-      roomSection(moved.toSpaceId)
-        ?.querySelector<HTMLElement>(`[data-plant-id="${moved.plantId}"] [aria-haspopup="menu"]`)
-        ?.focus()
-    }
-    movedPlantRef.current = null
   }, [rooms])
+
+  // Focus follows a plant to its menu in the room it moved to, once the list
+  // shows it there. The old tile may still be fading out, so the menu is looked
+  // for by room. Focus waiting in the old room is on that tile or, once the tile
+  // has gone, on the room's heading.
+  useEffect(() => {
+    if (!movedPlant) return
+
+    const { plantId, fromSpaceId, toSpaceId } = movedPlant
+    const newRoom = rooms.find((room) => room.space.id === toSpaceId)
+    if (!newRoom?.plants.some((plant) => plant.id === plantId)) return
+
+    const oldHeading = document.getElementById(roomHeadingId(fromSpaceId))
+    if (isFocusLostOrIn(tileMenu(fromSpaceId, plantId), oldHeading)) tileMenu(toSpaceId, plantId)?.focus()
+    setMovedPlant(null)
+  }, [rooms, movedPlant])
+
+  // The list can be slow, or fail to refresh. Whatever the person does next
+  // ends the wait, so the page never jumps to the plant later on.
+  useEffect(() => {
+    if (!movedPlant) return
+
+    const stopWaiting = () => setMovedPlant(null)
+    document.addEventListener('pointerdown', stopWaiting)
+    document.addEventListener('keydown', stopWaiting)
+    return () => {
+      document.removeEventListener('pointerdown', stopWaiting)
+      document.removeEventListener('keydown', stopWaiting)
+    }
+  }, [movedPlant])
 
   // Awaited, not mutate's callbacks: those run only for the latest call, so
   // archiving a second room would drop what the server said about the first.
@@ -214,11 +240,7 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
         onSaved={(saved) => {
           if (!dialogPlant || saved.space_id === dialogPlant.space_id) return
 
-          movedPlantRef.current = {
-            plantId: saved.id,
-            fromSpaceId: dialogPlant.space_id,
-            toSpaceId: saved.space_id,
-          }
+          setMovedPlant({ plantId: saved.id, fromSpaceId: dialogPlant.space_id, toSpaceId: saved.space_id })
         }}
       />
       <DeletePlantDialog

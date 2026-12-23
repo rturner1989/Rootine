@@ -18,6 +18,11 @@
 - **After a move it goes to the wrong room.** The same effect sends focus to the heading of the room the plant left. That is the one piece of new focus code.
 - **The ⋮ does not fit beside the name.** On a 176px tile it would cover the end of the name, and the layout check would report two overlapping controls. So the tile's content starts 16px lower and names keep their full width. The tile becomes 150px high instead of 134px, and so do the two things drawn to match it.
 
+**Found in review, after the build:**
+
+- A save or delete dismissed while in flight closed whichever dialog was open when its answer came, losing what was typed there. `closeDialog` now closes only the dialog it was handed to. Room dialogs had the same fault.
+- A moved plant could take focus long after the save. The wait now ends with the person's next key or press, and focus is only taken from the moved tile or the heading it left behind.
+
 ## Global Constraints
 
 - `ui/Menu` with its default trigger, no `icon`. Entries: Edit plant (`faPenToSquare`), a divider, Delete plant (`faTrashCan`, `danger`), the plant page's icons.
