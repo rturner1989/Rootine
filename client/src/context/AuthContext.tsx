@@ -41,7 +41,7 @@ type AuthContextValue = {
 export const AuthContext = createContext<AuthContextValue | null>(null)
 
 // The signed-in user lives in exactly one place: the profile query
-// cache. The Me page fetches into it; the sidebar, top bar and
+// cache. The Me page fetches into it; the top bar and
 // onboarding read it through useAuth().user; and the auth flows below
 // seed it. Holding a second copy here would mean two that drift — the
 // bug this replaced.
@@ -113,6 +113,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const clearAccountData = () => {
+    setAccessToken(null)
+    // Null the profile before clearing, not after: clear() detaches
+    // this observer, so a write that follows it never reaches the one
+    // reading user. This order leaves user null and the rest of the
+    // cache wiped so nothing leaks to the next sign-in.
+    seedProfile(null)
+    queryClient.clear()
+    disconnectCable()
+  }
+
   // Any failure (no refresh cookie, network, a drifted response) leaves the
   // user signed out locally. The httpOnly refresh cookie is untouched, and
   // the hint only goes when the server rejects the session (401): a reload
@@ -135,14 +146,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const restoreSession = useEffectEvent(() => restoreSessionOnLoad())
-
-  useEffect(() => {
+  const startSession = useEffectEvent(() => {
     if (!hasSessionHint()) {
       setLoading(false)
       return
     }
-    restoreSession().finally(() => setLoading(false))
+    restoreSessionOnLoad().finally(() => setLoading(false))
+  })
+
+  useEffect(() => {
+    startSession()
+  }, [])
+
+  // Back can bring a whole page back from memory, still signed in as it was
+  // when it was left. Someone may have logged out or changed account since, so
+  // it starts over as a fresh load would.
+  const restartSession = useEffectEvent((event: PageTransitionEvent) => {
+    if (!event.persisted) return
+
+    clearAccountData()
+    setLoading(true)
+    startSession()
+  })
+
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => restartSession(event)
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
   }, [])
 
   const login = async (email: string, password: string) => {
@@ -194,15 +224,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const clearSession = () => {
-    setAccessToken(null)
+    clearAccountData()
     setSessionHint(false)
-    // Null the profile before clearing, not after: clear() detaches
-    // this observer, so a write that follows it never reaches the one
-    // reading user. This order leaves user null and the rest of the
-    // cache wiped so nothing leaks to the next sign-in.
-    seedProfile(null)
-    queryClient.clear()
-    disconnectCable()
   }
 
   const closeServerSession = async () => {

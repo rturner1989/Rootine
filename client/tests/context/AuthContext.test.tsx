@@ -502,6 +502,66 @@ describe('AuthContext', () => {
     })
   })
 
+  describe('a page brought back from memory', () => {
+    const firstUser = { ...BASE_USER_FIELDS, id: 1, email: 'first@example.com', name: 'First' }
+    const secondUser = { ...BASE_USER_FIELDS, id: 2, email: 'second@example.com', name: 'Second' }
+
+    function showPage({ persisted }: { persisted: boolean }) {
+      act(() => {
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }))
+      })
+    }
+
+    async function signedInAsFirstUser() {
+      const { result } = renderHook(() => useAuth(), { wrapper })
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      mockedRequest.mockResolvedValueOnce({ access_token: 'token', user: firstUser } satisfies AuthResponse)
+      await act(async () => {
+        await result.current.login('first@example.com', 'pw')
+      })
+      await waitFor(() => expect(result.current.user).toEqual(firstUser))
+      queryClient.setQueryData(queryKeys.spaces.all, [{ id: 1, name: 'Kitchen' }])
+      return result
+    }
+
+    it('is signed out, with nothing cached, when someone logged out since', async () => {
+      const result = await signedInAsFirstUser()
+      localStorage.removeItem(SESSION_HINT_KEY)
+
+      showPage({ persisted: true })
+
+      await waitFor(() => expect(result.current.user).toBeNull())
+      expect(result.current.loading).toBe(false)
+      expect(mockAccessToken).toBeNull()
+      expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
+    })
+
+    it('belongs to whoever is signed in now', async () => {
+      const result = await signedInAsFirstUser()
+      mockedRefreshAccessToken.mockImplementation(async () => {
+        mockAccessToken = 'second-token'
+        return 'second-token'
+      })
+      mockedRequest.mockResolvedValueOnce(secondUser)
+
+      showPage({ persisted: true })
+
+      expect(result.current.loading).toBe(true)
+      await waitFor(() => expect(result.current.user).toEqual(secondUser))
+      expect(result.current.loading).toBe(false)
+      expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
+    })
+
+    it('is left alone on an ordinary load', async () => {
+      const result = await signedInAsFirstUser()
+
+      showPage({ persisted: false })
+
+      expect(result.current.user).toEqual(firstUser)
+      expect(mockedRefreshAccessToken).not.toHaveBeenCalled()
+    })
+  })
+
   describe('session expiry', () => {
     beforeEach(() => {
       notifyManager.setScheduler((callback) => setTimeout(callback, 25))
