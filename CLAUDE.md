@@ -554,7 +554,7 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 | `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
 
 - **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
-- **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `COLLAPSE` (a block opening into or closing out of the page).
+- **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
 - **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
