@@ -221,7 +221,7 @@ export default function AppLayout() {
   }, [isFirstRun, user, toast])
 
   return (
-    <div className="h-dvh flex flex-col">
+    <div className="garden-rows h-dvh flex flex-col">
       {/* Skip link — first focusable element on the page. Appears on focus
           so keyboard users can jump past the top bar. */}
       <a
