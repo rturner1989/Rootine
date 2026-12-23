@@ -20,7 +20,8 @@ const DISC_BASE_CARD =
 const DISC_BASE_INLINE =
   'relative w-20 h-20 rounded-full flex items-center justify-center text-3xl leading-none overflow-hidden shadow-[inset_0_0_0_1px_var(--color-paper-edge),var(--shadow-warm-sm)] after:absolute after:inset-0 after:rounded-full after:bg-[radial-gradient(circle_at_30%_20%,rgba(255,240,200,0.4),transparent_55%)]'
 
-export type EmptyStateVariant = 'card' | 'inline'
+// beside: the picture has no disc, and the words sit to its right.
+export type EmptyStateVariant = 'card' | 'inline' | 'beside'
 
 export type EmptyStateProps = {
   variant?: EmptyStateVariant
@@ -50,6 +51,24 @@ export default function EmptyState({
   const Heading = headingLevel
   const toneClass = DISC_TONE_CLASS[tone] ?? DISC_TONE_CLASS.mint
   const actionList = nodeList(actions)
+
+  if (variant === 'beside') {
+    return (
+      <div className={`flex items-center gap-[22px] ${className}`}>
+        {icon && (
+          <div aria-hidden="true" className="shrink-0">
+            {icon}
+          </div>
+        )}
+        <div className="min-w-0 max-w-[300px]">
+          {title && <Heading className="font-display italic font-normal text-[21px] text-ink">{title}</Heading>}
+          {description && <p className="mt-1 text-sm leading-normal text-ink-soft">{description}</p>}
+          {hint && <p className="mt-2 text-xs italic text-ink-softer">{hint}</p>}
+          {actionList.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2.5">{actionList}</div>}
+        </div>
+      </div>
+    )
+  }
 
   if (variant === 'inline') {
     return (

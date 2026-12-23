@@ -19,6 +19,12 @@ describe('homeRooms', () => {
     expect(rooms.map((room) => room.plants.length)).toEqual([1, 1, 0])
   })
 
+  it('lists empty rooms after every room with plants', () => {
+    const rooms = homeRooms(spaces, [plantRecord({ id: 1, space_id: 3 })])
+
+    expect(rooms.map((room) => room.space.name)).toEqual(['Study', 'Bathroom', 'Kitchen'])
+  })
+
   it('counts as waiting only what the server calls due, so a watering held for rain is not', () => {
     const held = plantRecord({
       id: 1,

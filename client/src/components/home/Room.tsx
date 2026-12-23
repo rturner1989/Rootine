@@ -1,16 +1,20 @@
 import { faBoxArchive, faPenToSquare, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { AnimatePresence, motion } from 'motion/react'
 import { useAddPlant } from '../../hooks/useAddPlant'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
 import { capitalise } from '../../utils/capitalise'
 import { roomHeadingId } from '../../utils/homeHeadings'
 import type { HomeRoom } from '../../utils/homeRooms'
+import { FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import { formatSpaceName } from '../../utils/spaceIcons'
 import Action from '../ui/Action'
+import EmptyState from '../ui/EmptyState'
 import Heading from '../ui/Heading'
 import Menu from '../ui/Menu'
+import EmptyRoomArt from './EmptyRoomArt'
 import PlantTile from './PlantTile'
 
 const NAME_LIST = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' })
@@ -21,8 +25,12 @@ function roomFacts(space: Space, plantCount: number): string {
   return `${count} · ${capitalise(space.light_level)} light · ${space.humidity_level} humidity`
 }
 
-function roomSummary(plants: Plant[], waiting: Plant[]): { text: string; textClass: string } {
-  if (plants.length === 0) return { text: 'No plants in here yet.', textClass: 'text-ink-soft' }
+function emptyRoomLine(space: Space): string {
+  const setting = space.category === 'outdoor' ? 'Open air' : `${capitalise(space.light_level)} light`
+  return `${setting} and room to spare. The first plant to move in gets the best spot.`
+}
+
+function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
   if (waiting.length === 0) return { text: 'All quiet in here.', textClass: 'text-emerald' }
 
   const names = NAME_LIST.format(waiting.map((plant) => plant.nickname))
@@ -40,25 +48,29 @@ export type RoomProps = {
 export default function Room({ room: { space, plants, waiting }, onEdit, onArchive, onDelete }: RoomProps) {
   const { open: openAddPlant } = useAddPlant()
   const displayName = formatSpaceName(space.name)
-  const summary = roomSummary(plants, waiting)
+  const summary = roomSummary(waiting)
   const headingId = roomHeadingId(space.id)
+  const isEmpty = plants.length === 0
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2.5 pb-7">
       <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <div className="relative flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="eyebrow-label text-ink-soft">{roomFacts(space, plants.length)}</span>
-          <Heading
-            as="h2"
-            id={headingId}
-            tabIndex={-1}
-            className="self-start max-w-full pr-1 text-ink scroll-mt-6 [overflow-wrap:anywhere]"
-          >
+          <Heading as="h2" id={headingId} tabIndex={-1} className="self-start max-w-full pr-1 text-ink scroll-mt-6">
             {displayName}
           </Heading>
-          <p className={`font-display italic text-[17px] [overflow-wrap:anywhere] ${summary.textClass}`}>
-            {summary.text}
-          </p>
+          <AnimatePresence initial={false} mode="popLayout">
+            {!isEmpty && (
+              <motion.p
+                key="summary"
+                {...FADE}
+                className={`font-display italic text-[17px] [overflow-wrap:anywhere] ${summary.textClass}`}
+              >
+                {summary.text}
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
         <div className="shrink-0 flex items-center gap-2">
           <Action
@@ -87,13 +99,29 @@ export default function Room({ room: { space, plants, waiting }, onEdit, onArchi
         </div>
       </div>
 
-      {plants.length > 0 && (
-        <ul className="plant-tile-grid list-none p-0 m-0">
-          {plants.map((plant) => (
-            <PlantTile key={plant.id} plant={plant} />
-          ))}
-        </ul>
-      )}
+      <div className="relative">
+        <AnimatePresence initial={false} mode="popLayout">
+          {isEmpty ? (
+            <motion.div key="empty" {...FADE}>
+              <EmptyState
+                variant="beside"
+                headingLevel="h3"
+                icon={<EmptyRoomArt isOutdoor={space.category === 'outdoor'} />}
+                title="No plants in here yet"
+                description={emptyRoomLine(space)}
+              />
+            </motion.div>
+          ) : (
+            <motion.div key="plants" {...FADE}>
+              <ul className="plant-tile-grid list-none p-0 m-0">
+                {plants.map((plant) => (
+                  <PlantTile key={plant.id} plant={plant} />
+                ))}
+              </ul>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </section>
   )
 }

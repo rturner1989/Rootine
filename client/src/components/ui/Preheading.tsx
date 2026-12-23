@@ -25,8 +25,8 @@ export type PreheadingProps = {
 export default function Preheading({ variant = 'card', as: Tag = 'div', className = '', children }: PreheadingProps) {
   const variantStyles = VARIANTS[variant] ?? VARIANTS.card
   return (
-    <Tag className={`${variantStyles.wrapper} ${className}`}>
-      <span aria-hidden="true" className={variantStyles.dot} />
+    <Tag className={`[overflow-wrap:anywhere] ${variantStyles.wrapper} ${className}`}>
+      <span aria-hidden="true" className={`shrink-0 ${variantStyles.dot}`} />
       {children}
     </Tag>
   )

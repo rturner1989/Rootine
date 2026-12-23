@@ -59,8 +59,13 @@ test.describe('Search everything', () => {
     await expect(page).toHaveURL(/journal/)
     await page.getByRole('button', { name: /Search plants, rooms, species/ }).click()
     await page.getByRole('combobox', { name: /Plants, rooms, species/ }).fill('study')
+    // On a slow machine the leaving page was laid out once more after the
+    // scroll, which moved the page back up.
+    const devtools = await page.context().newCDPSession(page)
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await page.getByRole('option', { name: /^Study/ }).click()
     await expect(page).toHaveURL(/space_id/)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(study).toBeInViewport()
   })
 

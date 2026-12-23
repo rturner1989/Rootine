@@ -54,7 +54,11 @@ export default function WizardTransition({ currentKey, children, animateHeight =
   }
 
   return (
-    <motion.div animate={{ height: height ?? 'auto' }} transition={TRANSITION.standard} className="overflow-hidden">
+    <motion.div
+      animate={{ height: height ?? 'auto' }}
+      transition={TRANSITION.standard}
+      className="shrink-0 overflow-hidden"
+    >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={currentKey} ref={measure} {...FADE} className="flex flex-col gap-4">
           {children}

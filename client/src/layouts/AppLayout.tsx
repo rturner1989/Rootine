@@ -91,6 +91,10 @@ type RoutePageProps = { direction: RouteDirection; children: ReactNode; ref?: Re
 // the arriving one; without it the leaving copy would swallow clicks and focus.
 // The min-h-0 variant passes a page root's own bounding (Journal's internal
 // scroll) through this wrapper, as if the root were still main's direct child.
+//
+// The leaving copy is also positioned here: popLayout drops its own positioning
+// just before it removes the copy, and on a slow machine the page was laid out
+// in between, pushing the new page down and making the browser move the scroll.
 function RoutePage({ direction, children, ref }: RoutePageProps) {
   const isPresent = useIsPresent()
 
@@ -103,7 +107,7 @@ function RoutePage({ direction, children, ref }: RoutePageProps) {
       initial="enter"
       animate="present"
       exit="exit"
-      className="flex flex-col flex-1 has-[>.min-h-0]:min-h-0"
+      className={`flex flex-col flex-1 has-[>.min-h-0]:min-h-0 ${isPresent ? '' : 'absolute inset-x-0 top-0'}`}
     >
       {children}
     </motion.div>
@@ -221,7 +225,7 @@ export default function AppLayout() {
   }, [isFirstRun, user, toast])
 
   return (
-    <div className="h-dvh flex flex-col">
+    <div className="garden-rows h-dvh flex flex-col">
       {/* Skip link — first focusable element on the page. Appears on focus
           so keyboard users can jump past the top bar. */}
       <a

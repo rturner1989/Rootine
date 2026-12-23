@@ -1,0 +1,278 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-128: An empty room gets a picture, and Add a space a dashed box</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-128</div><h1>An empty room gets a picture, and Add a space a dashed box</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Low</span></div></div>
+<section><h2>Summary</h2><p>On Home, a room with no plants shows one grey line, "No plants in here yet." It gets a small flat drawing of an empty room with a dashed spot in the window's light, and a sentence beside it. An outdoor space gets a deck with a railing instead of walls. The plain Add a space link under the rooms becomes a dashed tile, in the style of the 3D house's empty plot, and a small button beside the headline does the same without scrolling.</p><p>In one sentence: <strong>the two emptiest parts of Home look like an invitation, not something missing.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step done"><span class="num">123</span>Server</div><div class="plan-step done"><span class="num">124</span>Shell</div><div class="plan-step done"><span class="num">125</span>Search</div><div class="plan-step done"><span class="num">126</span>Home</div><div class="plan-step done"><span class="num">127</span>Cards</div><div class="plan-step current"><span class="num">128</span>Empty rooms</div></div><p><strong>What came before:</strong> TICKET-126 built the Simple view and listed empty rooms with one line of text. TICKET-127 finished Home's side column.</p><p><strong>What this unlocks:</strong> nothing waits on it. It is a polish pass, asked for on seeing the finished stack. The 3D house, next, draws real rooms and does not use this drawing.</p><p><strong>Mental model:</strong> the <code>if @plants.empty?</code> branch of an index view, given its own partial.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list"><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/EmptyState.tsx</span><div class="role">The app's shared empty state. Gains a third variant, <code>beside</code>: the picture on the left without the round disc, the title and description to its right, left-aligned. It knows nothing about rooms, so any screen can use it.</div></div><div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/home/EmptyRoomArt.tsx</span><div class="role">The two flat drawings, as inline SVG coloured from the theme tokens. They are decoration, so screen readers skip them. Not three.js: they show in a browser with no 3D graphics.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/Room.tsx</span><div class="role">Shows the empty state when it has no plants, choosing the drawing and the sentence from the space, and drops the grey line under the room's name in that case. Add a plant and the menu stay where they are.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/SimpleView.tsx</span><div class="role">Add a space becomes the dashed box. Same button, same dialog.</div></div></div><div class="shape">Room (no plants)
+├─ facts · name                          + Add a plant · ⋮   (unchanged)
+└─ EmptyState (beside)
+   ├─ drawing     indoor: two walls, window, dashed spot
+   │              outdoor: deck, railing, sun and cloud, dashed spot
+   └─ words       "No plants in here yet"
+                  "Medium light and room to spare. The first plant…"
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌
+      +
+ ADD A SPACE              the size of a plant tile
+╌╌╌╌╌╌╌╌╌╌╌╌╌</div></section>
+<section><h2>Requirements</h2><ol><li>A room with no plants shows the drawing with "No plants in here yet" and, below it, "{Medium} light and room to spare. The first plant to move in gets the best spot." The light level is the room's own.</li><li>An outdoor space shows the deck drawing, and its sentence starts "Open air and room to spare."</li><li>The grey line under the room's name is gone for an empty room. Rooms with plants keep their summary line.</li><li>The drawing is flat, the same for every indoor room, and needs no 3D support. It is hidden from screen readers; the words carry the meaning.</li><li>Add a space is a dashed box, the size of a plant tile (176px wide on the tiles' own grid, 134px high), with the plus above the label in the house plot's small capitals. On hover the fill turns mint and the edge emerald; nothing moves. Its keyboard focus ring is as clear as other buttons'.</li><li>A small flat Add a space button also sits at the right of the headline row, above Next few days, so it is seen without scrolling. It opens the same dialog. Not on the page with no rooms, which has its own button.</li><li>Adding the first plant, or losing the last one, swaps the empty state and the tiles with a transition, and respects reduced motion.</li><li><strong>Order:</strong> rooms with plants that need you come first (most first), then the other rooms with plants, then empty rooms, so empty ones sit together above Add a space. Ties keep the server's order. This is the Simple view's order only.</li><li><strong>States:</strong> loading, failed and "Nobody's moved in yet" are unchanged. This is the empty state of one room.</li><li><strong>Access and cache:</strong> no change. It reads the rooms and plants Home already has.</li><li><strong>Visual changes:</strong> already in the private v3 prototype, with its decision entry. Before and after were shown on 23 December 2026.</li></ol></section>
+<section><h2>Acceptance criteria</h2><div class="criterion"><div class="box"></div><span>An empty indoor room shows the walled drawing, the title and a sentence naming that room's light level. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>An empty balcony shows the deck and railing, and "Open air and room to spare". <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Low, medium and bright rooms each name their own light level. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>An empty room does not also show the grey line; "No plants in here yet" appears once. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A room with plants, and every other empty state in the app, looks exactly as before. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Empty rooms are listed after every room with plants, whatever order they were created in. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Add a plant on the empty room still opens the dialog with that room chosen. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>After adding the first plant, the drawing fades and the tile arrives without a jump. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Add a space is the size of a plant tile, turns mint with an emerald edge on hover, shows a clear focus ring by keyboard, and opens the dialog. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>With many rooms, Add a space is on screen as soon as Home opens. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>At 1024px wide nothing overflows or scrolls sideways. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A screen reader hears the title and sentence, and nothing for the drawing. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+<section><h2>Design references</h2><p>Designs: the private v3 prototype (link held locally), v3 app, Menu › Switch to simple view, a room with no plants. The decision "An empty room on the Simple view gets a picture".</p><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-23-shell-and-simple-view.md">v3 shell and the Simple view</a> §6.9 and the Rooms note in §11, which still say an empty room reads "No plants in here yet."</p><p>Implementation plan: none. This is a styling change, one of the three exceptions: it adds no data, request or behaviour.</p><blockquote><strong>Out of scope:</strong> the plant tiles, the page with no rooms at all, and any drawing that reflects a room's real furniture or shape. The 3D house does that.</blockquote></section>
+<section><h2>React concepts worth looking up</h2><div class="learn"><strong>AnimatePresence.</strong> React removes an element the moment you stop rendering it, so it can't fade out on its own. <code>AnimatePresence</code> keeps it on the page until its exit animation ends. Two things swapping in one place need different keys, or it treats them as the same element.</div></section>
+<section><h2>Rails ↔ React mental map</h2><table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody><tr><td><code>render "empty" if @plants.empty?</code></td><td><code>Room.tsx</code> choosing <code>EmptyState</code></td><td>A component in place of a partial</td></tr><tr><td><code>inline_svg_tag "room.svg"</code></td><td><code>EmptyRoomArt.tsx</code></td><td>SVG written as JSX, so it can use the theme's colour variables</td></tr><tr><td><code>@space.outdoor?</code></td><td><code>space.category === 'outdoor'</code></td><td>Read from the server's field</td></tr></tbody></table></section>
+<section><h2>Related files</h2><ul class="file-list"><li>client/src/components/ui/EmptyState.tsx <span class="action">extend</span></li><li>client/src/components/home/EmptyRoomArt.tsx <span class="action">create</span></li><li>client/src/components/home/Room.tsx:24 <span class="action">extend</span></li><li>client/src/components/home/SimpleView.tsx:130 <span class="action">extend</span></li><li>client/src/components/home/Headline.tsx <span class="action">extend</span></li><li>client/src/components/ui/PageHeader.tsx <span class="action">extend</span></li><li>client/src/components/form/Tile.tsx:47 <span class="action">share its dashed look</span></li><li>client/src/utils/homeRooms.ts <span class="action">extend</span></li><li>client/src/globals.css <span class="action">extend</span></li><li>client/tests/components/ui/ <span class="action">extend</span></li><li>client/tests/pages/Home.test.tsx:125 <span class="action">extend</span></li><li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md <span class="action">sync</span></li></ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul><li><strong>Don't add a second dashed style.</strong> <code>form/Tile</code> already draws a dashed add tile for onboarding. Share the border treatment rather than copying it.</li><li><strong>Extend <code>ui/EmptyState</code>, don't build a second one.</strong> It already has the title, description, hint and actions. Only the layout and the round disc differ, so that is all the new variant changes. The <code>card</code> and <code>inline</code> variants stay as they are.</li><li><strong>Colours come from the theme tokens,</strong> the drawing's included. No hex values in the component.</li><li><strong>The narrator speaks, never the room or a plant.</strong> No emoji.</li><li>If it later looks like a half-loaded 3D house beside the real one, the drawing can change without touching the words or layout.</li><li><strong>Out of scope:</strong> a picture on plant tiles comes with the 3D house step.</li><li>When you're done: run the pre-commit gate (<code>./scripts/run_tests.sh client</code> and <code>npm run typecheck</code> → <code>/comment-audit</code> → <code>/accessibility</code> and <code>/react-best-practices</code> → <code>/browser-check</code> → docs in the same branch → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li></ul></section>
+</div></body></html>

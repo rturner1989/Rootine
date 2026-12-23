@@ -49,7 +49,7 @@ How the environment turns into a schedule is in the scheduling doc
 ### 4.1 Spaces on Home
 
 - **What:** Each space is a section on Home with its plants as tiles; how it is ordered and worded is in [v3 shell and Simple view](../v3/2026-12-23-shell-and-simple-view.md) §6.9.
-  - **Its actions:** Add a plant (the dialog opens on that space), and a menu with Edit, Archive and Delete. Add a space follows the last one.
+  - **Its actions:** Add a plant (the dialog opens on that space), and a menu with Edit, Archive and Delete. Add a space is beside Home's headline and in a dashed tile after the last one.
   - **`/?space_id=`** scrolls to that space and focuses its heading, once per navigation; an id Home doesn't list is ignored. Search, the plant page's breadcrumb and "Edit in" link use it. `/house` redirects to Home and keeps it.
   - **Archived spaces:** when any exist, a closed "Archived spaces · 2" section under the rooms opens to a list, each with Restore. The section goes once none are left (PR #124).
   - **Focus** goes to a restored space's heading, and to the page's heading after an archive or a delete.

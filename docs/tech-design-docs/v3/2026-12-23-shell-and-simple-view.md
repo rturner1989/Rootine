@@ -58,7 +58,7 @@
 
 Each item a later doc must pick up is also a row in `carried-forward.md`.
 
-- **The 3D house,** its 3D-unavailable notice, the sky and rain behind the page, and the weather pill in outdoor rooms.
+- **The 3D house,** its 3D-unavailable notice, the sky's colour behind the page, and the weather pill in outdoor rooms.
 - **Drawing the photo beside a plant's name.** No screen here has that heading; the field ships now (§8.3).
 - **The narrator's line on care logged from a tile.** It is built with the plant level.
 - **Me:** its Home view control and full list of milestones.
@@ -100,6 +100,8 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The logo goes Home. Journal is a link to the current Journal page, shown as pressed while that page is open.
 - **Why:** The house needs the whole width (D6).
 - **Buttons:** Journal, and later search and the weather pill, are flat at rest with a hairline edge and gain a shadow on hover (D34), an option added to `Action`. The menu and bell are plain cream discs, the look `ActionIcon` already has. The looks dialogs use do not change (D32).
+
+**Page background:** still, faint garden rows (wavy lines 24px apart) over the green gradient, on every signed-in page (TICKET-129). The `garden-rows` utility sits on `AppLayout`, so no page sets its own, and the rows stay put while a page scrolls or changes. They never move: rain shows in the sky's colour and the weather pill, not in moving lines. Sign-in and onboarding keep the plain gradient.
 
 ### 6.2 Menu
 
@@ -185,11 +187,11 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Design:** the prototype's Simple view (D48, D49).
 - **What:** Every room that is not archived is a section: a line of facts (plant count, light and humidity, or "outdoors"), its name, a summary sentence, and its plants as equal tiles.
-  - **Room order:** most plants needing you first, otherwise the server's order. An empty room is listed.
+  - **Room order:** most plants needing you first, then the other rooms with plants, then empty rooms; ties keep the server's order. An empty room shows a flat drawing of an empty room (a deck and railing outdoors), "No plants in here yet" and a line from its own settings (TICKET-128).
   - **Tile order:** overdue first, most days late first; then due today; then the rest by name.
   - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture comes later (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
-- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space follows the last room. Archived spaces sit in a closed section under the rooms, each with Restore.
+- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). Archived spaces sit in a closed section under the rooms, each with Restore.
   - They open the space and plant dialogs the app already had.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.
@@ -559,7 +561,7 @@ Finer points for whoever builds each slice, grouped by the steps of §8.8. Each 
 - **Tiles (§6.9):** a tile's accessible name is the plant, its state and its care line. State words use `emerald`, `sunshine-deep` and `coral-deep`, and the due edge `coral-edge`. Care lines use the existing care formatting (`client/src/utils/careStatus.ts`).
 - **Names:** nickname and room name have no maximum length. The longest in development is 18 characters, tight on a 176px tile. Truncate on the tile, in the toast and in the headline.
 - **Order (§6.9):** rooms and tiles take their new places when fresh data arrives, as the prototype does, so a room can move after its last due plant is watered. "Late" reads only care that is in care due.
-- **Rooms (§6.9):** an empty room reads "No plants in here yet." The archived section is absent when there are none and while they load.
+- **Rooms (§6.9):** an empty room shows `EmptyState`'s `beside` variant with `EmptyRoomArt`, in place of its summary line (TICKET-128). The archived section is absent when there are none and while they load.
 - **Room link (§6.9):** the layout resets scroll and moves focus to the page on every path change, after Home's own effect, and pages are keyed by path, so choosing a second room while on Home does not remount it. Scroll once data is in, on every navigation.
 - **Care hooks (§6.10):** `useLogCare` does not wait for its refresh (`client/src/hooks/usePlants.ts:138`) and is shared with the plant page's dialog; the emoji toast is in `useQuickCare` (`client/src/hooks/useQuickCare.ts:26`). Home's buttons need both changed without changing the plant page's.
 - **Care, focus and a deleted plant (§6.10):** when the pressed button goes, focus moves to the tile's link, so a keyboard user is not dropped at the top of the page. A care log whose plant was deleted in another tab answers 404: refresh Home, do not offer Retry.

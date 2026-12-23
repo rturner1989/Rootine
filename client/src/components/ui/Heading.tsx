@@ -18,6 +18,9 @@ const VARIANTS = {
 const FOCUS_RING =
   'rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald'
 
+// Headings hold names people typed, which may have no space to break at.
+const WRAP = '[overflow-wrap:anywhere]'
+
 export type HeadingVariant = keyof typeof VARIANTS
 
 const PREHEADING_VARIANT_BY_HEADING: Record<HeadingVariant, PreheadingVariant> = {
@@ -49,7 +52,7 @@ export default function Heading({
   ...kwargs
 }: HeadingProps) {
   const focusClasses = kwargs.tabIndex === undefined ? '' : FOCUS_RING
-  const variantClasses = `${VARIANTS[variant] ?? VARIANTS.display} ${focusClasses}`
+  const variantClasses = `${VARIANTS[variant] ?? VARIANTS.display} ${WRAP} ${focusClasses}`
 
   if (!preheading && !subtitle) {
     return (

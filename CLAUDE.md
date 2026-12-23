@@ -26,7 +26,7 @@ Deeper personality work (richer emote sets, motion, personality-driven UI states
 
 ## Desktop-only
 
-The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), and no `min:` / `max-min:` either: `--breakpoint-min` (1024px) exists for the MinWidthNotice rule, and below it nothing else renders, no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), for the top bar and its page column; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
+The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), and no `min:` / `max-min:` either: `--breakpoint-min` (1024px) exists for the MinWidthNotice rule, and below it nothing else renders, no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), for the top bar and its page column; `xl:` / `2xl:` are fine for real wide-screen work. Layouts are checked at 1024, 1200, 1440, 1920 and 2560px by `client/tests/pages/overflow.spec.ts`: nothing too wide, no controls overlapping, no text cut off by accident. A new page or dialog joins that spec. Text a person typed may have no space to break at: `Heading` and `Preheading` wrap it, and other places need `[overflow-wrap:anywhere]` or `truncate`. Mobile is a separate app, later.
 
 ## v3 design
 
@@ -158,6 +158,7 @@ Read by the global `/browser-check` skill on every run.
 - Prove the DB: `docker compose exec api bin/rails runner 'puts ActiveRecord::Base.connection.current_database'` prints `plantcare_development`
 - Mail inbox: http://localhost:3000/letter_opener (dev only; reset emails land here via Sidekiq)
 - Tickets: `docs/tickets/v3/TICKET-NNN.html` (older ones in `v2/` and `v1/`), design docs in `docs/tech-design-docs/v3/` (older ones in `v2/` and `v1/`), PRs via `gh`
+- Widths: 1024, 1200, 1440, 1920, 2560
 - Two devices: device A on `localhost:5173`, device B on `127.0.0.1:5173`. Cookies are per host, so both are real sessions the extension drives in one Chrome.
 - Credentials: Claude may sign in with throwaway test accounts it creates through the console (passwords in a scratchpad file, never in chat). Never real accounts.
 - The dev server and API follow the checkout: after a branch switch that changes `Gemfile.lock`, rebuild before checking (see Dependencies).
@@ -356,7 +357,7 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 
 ### Adding a page
 
-A signed-in page touches six places. Miss one and it still works, just worse in a way that's
+A signed-in page touches seven places. Miss one and it still works, just worse in a way that's
 easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-navigation.md`.
 
 1. **Define it with `lazyPage`** in `pages/appPages.tsx` and add it to the `appPages` list
@@ -379,6 +380,8 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
 6. **Add it to search.** Its name, address and glyph go in `PAGES`
    (`utils/searchEntries.ts`), which search everything lists under Go to; the main menu
    takes the entries it shares from there. Detail pages stay out: search finds their records.
+7. **Add it to `client/tests/pages/overflow.spec.ts`,** which checks it at every desktop width
+   (see Desktop-only).
 
 Prefetch into the page only if it joins the **Prefetch** list on purpose.
 
@@ -602,7 +605,7 @@ Every card that loads its own data handles four states, as early returns in a `r
 
 1. **Loading:** a skeleton, never text (see Loading states). `DialogCard`: pass `loading` (header stays real, body shimmers) and `skeleton` for a closer shape. Domain cards: the sibling `*Skeleton`, same box sizes as the loaded card.
 2. **Error:** `ui/errors/WidgetError` with a retry. Never fall through to the empty state; a failed request is not "nothing here".
-3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
+3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action. `variant="beside"` puts a drawing to the left of the words with no disc (Home's empty rooms).
 4. **Content.**
 
 Two exceptions. A section that may not exist at all (Home's archived spaces, its milestones) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
@@ -958,6 +961,7 @@ keeps coming back in review.
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
+| Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
 | Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
 | Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
 | No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |

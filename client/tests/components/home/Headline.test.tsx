@@ -7,6 +7,7 @@ import { plantRecord, spaceRecord } from '../../helpers/records'
 vi.mock('../../../src/hooks/useAuth', () => ({
   useAuth: () => ({ user: { name: 'Rob Turner', timezone: 'Pacific/Auckland' } }),
 }))
+vi.mock('../../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ open: vi.fn() }) }))
 vi.mock('../../../src/hooks/useProfile', () => ({ useProfile: () => ({ data: { stats: { care_streak_days: 5 } } }) }))
 
 const late = plantRecord({ care_due: ['water'], days_until_water: -1 })
