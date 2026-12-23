@@ -9,7 +9,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState, useTransition } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
 import PlantAvatar from '../components/plants/Avatar'
@@ -109,6 +109,7 @@ function renderLoading() {
 }
 
 export default function Plant() {
+  const navigate = useNavigate()
   const { id } = useParams()
   const toast = useToast()
   const { data: plant, isPending, error, refetch } = usePlant(id)
@@ -341,7 +342,12 @@ export default function Plant() {
         onClose={() => setActiveDialog(null)}
         defaultCareType={logDefaultCareType}
       />
-      <DeletePlantDialog plant={plant} open={activeDialog === 'delete'} onClose={() => setActiveDialog(null)} />
+      <DeletePlantDialog
+        plant={plant}
+        open={activeDialog === 'delete'}
+        onClose={() => setActiveDialog(null)}
+        onDeleted={() => navigate('/')}
+      />
     </div>
   )
 }

@@ -161,13 +161,34 @@ describe('DeletePlantDialog', () => {
     expect(photosCopy).not.toHaveTextContent(/export/i)
   })
 
-  it('fires DELETE, navigates Home, and calls onClose on success', async () => {
+  it('deletes, tells its caller which plant went, and leaves the page alone', async () => {
     const onClose = vi.fn()
-    renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={onClose} />)
+    const onDeleted = vi.fn()
+    renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={onClose} onDeleted={onDeleted} />)
     fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }))
 
     await waitFor(() => expect(deleteCalled).toBe(true))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByText('Home page')).toBeInTheDocument())
+    expect(onDeleted).toHaveBeenCalledWith(RECENT_PLANT)
+    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+  })
+
+  it('stays open and tells nobody when the delete fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init) => {
+        if (init?.method === 'DELETE') return new Response('{}', { status: 500 })
+        return mockFetch(String(url), init)
+      }),
+    )
+    const onClose = vi.fn()
+    const onDeleted = vi.fn()
+    renderWithProviders(<DeletePlantDialog plant={RECENT_PLANT} open onClose={onClose} onDeleted={onDeleted} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }))
+
+    expect(await screen.findByText("Couldn't delete that plant")).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /^Delete$/ })).not.toBeDisabled()
   })
 })

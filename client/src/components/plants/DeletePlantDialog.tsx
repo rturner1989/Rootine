@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { useDeletePlant } from '../../hooks/usePlants'
 import type { Plant } from '../../types/plant'
@@ -20,10 +19,10 @@ export type DeletePlantDialogProps = {
   plant: Plant | null
   open: boolean
   onClose: () => void
+  onDeleted?: (plant: Plant) => void
 }
 
-export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantDialogProps) {
-  const navigate = useNavigate()
+export default function DeletePlantDialog({ plant, open, onClose, onDeleted }: DeletePlantDialogProps) {
   const toast = useToast()
   const deletePlant = useDeletePlant()
   const typedInputRef = useRef<HTMLInputElement>(null)
@@ -46,12 +45,12 @@ export default function DeletePlantDialog({ plant, open, onClose }: DeletePlantD
     if (!typedMatches) return
     try {
       await deletePlant.mutateAsync(plant.id)
-      toast.success(`Deleted ${plant.nickname}`)
-      navigate('/')
     } catch (error) {
       toast.error("Couldn't delete that plant")
       throw error
     }
+    toast.success(`Deleted ${plant.nickname}`)
+    onDeleted?.(plant)
   }
 
   return (
