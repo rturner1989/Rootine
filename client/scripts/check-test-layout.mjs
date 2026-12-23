@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Enforces the CLAUDE.md "Tests" layout: tests live in tests/, never beside
+// Enforces where files live. CLAUDE.md "Tests": tests live in tests/, never beside
 // their source, and each Vitest file mirrors a file under src/ one-for-one.
+// CLAUDE.md "Client directory layout": components/ holds components, not helpers.
 // Source files with no test are a warning, not a failure: 100+ predate the rule.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -27,6 +28,13 @@ const ALLOWED_UNTESTED = {
   'src/pages/auth/Login.tsx': 'Playwright app.spec',
   'src/pages/auth/Register.tsx': 'Playwright registerUser helper, used by every flow spec',
 }
+
+// Plain .ts files allowed under components/, each with the reason.
+const ALLOWED_COMPONENT_CONFIG = {
+  'src/components/encyclopedia/filter/config.ts': 'the filter options this one toolbar offers',
+  'src/components/journal/filter/config.ts': 'the filter options this one toolbar offers',
+  'src/components/onboarding/intentConfig.ts': 'which steps the wizard skips for each intent',
+}
 const DECLARATION_FILE = /\.d\.ts$/
 const RUNTIME_EXPORT = /^export (?!type\b|interface\b)/m
 const ERRORS_ONLY = process.argv.includes('--errors-only')
@@ -43,6 +51,13 @@ const failures = []
 for (const path of walk(join(clientRoot, 'src'))) {
   if (TEST_FILE.test(path)) {
     failures.push(`${relative(clientRoot, path)}: tests live in tests/, mirroring src/ — move it`)
+  }
+}
+
+for (const path of walk(join(clientRoot, 'src/components'))) {
+  const sourcePath = relative(clientRoot, path)
+  if (sourcePath.endsWith('.ts') && !(sourcePath in ALLOWED_COMPONENT_CONFIG)) {
+    failures.push(`${sourcePath}: components/ holds components — a helper goes in utils/ or hooks/, a type in types/`)
   }
 }
 
@@ -76,7 +91,7 @@ if (untested.length > 0 && !ERRORS_ONLY) {
 }
 
 if (failures.length > 0) {
-  console.error('Test layout (CLAUDE.md "Tests"):')
+  console.error('Test and file layout (CLAUDE.md "Tests", "Client directory layout"):')
   for (const failure of failures) console.error(`  ${failure}`)
   process.exit(1)
 }

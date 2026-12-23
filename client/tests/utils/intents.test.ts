@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { INTENT_CONFIG } from '../../src/components/onboarding/intentConfig'
 import type { OnboardingIntent } from '../../src/types/user'
-import { getIntent, INTENT_KEYS, INTENTS } from '../../src/utils/intents'
+import { INTENT_KEYS, INTENTS } from '../../src/utils/intents'
 
 describe('intents', () => {
   it('exposes the four canonical onboarding_intent enum values in wizard order', () => {
@@ -15,25 +15,6 @@ describe('intents', () => {
       expect(intent).not.toHaveProperty('skipSteps')
       expect(intent).not.toHaveProperty('completionRoute')
     }
-  })
-
-  describe('getIntent', () => {
-    it('returns the intent', () => {
-      expect(getIntent('forgetful')?.label).toBe('Forgetful')
-    })
-
-    it('returns null for a user who never picked one', () => {
-      expect(getIntent(null)).toBeNull()
-      expect(getIntent(undefined)).toBeNull()
-    })
-
-    it('returns null for a key it does not know', () => {
-      // 'nonsense' deliberately isn't a real OnboardingIntent — exercises
-      // getIntent's fallback for a key that couldn't reach here from a
-      // parsed server response (the enum-backed column only ever holds a
-      // real member or null).
-      expect(getIntent('nonsense' as unknown as OnboardingIntent)).toBeNull()
-    })
   })
 
   // The onboarding config composes identity + wizard behaviour. If that

@@ -1,0 +1,25 @@
+language js
+
+`$test ? $then : $else` where {
+  or {
+    $then <: contains JsConditionalExpression() as $inner until or {
+      JsxTagExpression(),
+      JsArrowFunctionExpression(),
+      JsFunctionExpression(),
+      JsClassExpression(),
+      JsMethodObjectMember(),
+      JsGetterObjectMember(),
+      JsSetterObjectMember()
+    },
+    $else <: contains JsConditionalExpression() as $inner until or {
+      JsxTagExpression(),
+      JsArrowFunctionExpression(),
+      JsFunctionExpression(),
+      JsClassExpression(),
+      JsMethodObjectMember(),
+      JsGetterObjectMember(),
+      JsSetterObjectMember()
+    }
+  },
+  register_diagnostic(span=$inner, message="Ternary inside another ternary's branch: use if / else, or name the inner value on the line above (CLAUDE.md Render branching)", severity="error")
+}

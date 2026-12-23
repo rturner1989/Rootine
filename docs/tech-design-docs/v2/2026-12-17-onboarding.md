@@ -198,4 +198,4 @@ Other gaps:
 
 - **CLAUDE.md "Onboarding wizard structure" lists `onboarding/journal/JournalEntry.tsx`,** which #170 deleted when Step 6 moved onto the journal's own components.
 - **Step 5's ring copy is mixed.** The ring is labelled "Streak" and its copy describes the care streak, while it previews Today's Visit streak ring. It needs a copy call (#172).
-- **Nothing reads the intent after onboarding.** The tour (`driver.js` is in `package.json` but unused), per-intent Today and notification defaults aren't built.
+- **Nothing reads the intent after onboarding.** The tour, per-intent Today and notification defaults aren't built.

@@ -24,6 +24,21 @@ export type ConfirmDialogProps = {
   initialFocusRef?: RefObject<HTMLElement | null>
 }
 
+// Destructive flows default focus to Cancel (a11y — prevents accidental
+// Enter-deletes). Override via `initialFocus`, or `initialFocusRef` for a child
+// input, e.g. a delete dialog's type-to-confirm field, where typing IS the
+// safety gate.
+function pickFocusTarget(
+  hasOwnField: boolean,
+  initialFocus: InitialFocusTarget | undefined,
+  destructive: boolean,
+): InitialFocusTarget | 'custom' {
+  if (hasOwnField) return 'custom'
+  if (initialFocus) return initialFocus
+
+  return destructive ? 'cancel' : 'confirm'
+}
+
 export default function ConfirmDialog({
   open,
   onClose,
@@ -45,11 +60,7 @@ export default function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
 
-  // Destructive flows default focus to Cancel (a11y — prevents
-  // accidental Enter-deletes). Override via `initialFocus` ('confirm')
-  // or `initialFocusRef` (a child input ref, e.g. Delete dialog's
-  // type-to-confirm input where typing IS the safety gate).
-  const focusTarget = initialFocusRef ? 'custom' : (initialFocus ?? (destructive ? 'cancel' : 'confirm'))
+  const focusTarget = pickFocusTarget(initialFocusRef !== undefined, initialFocus, destructive)
 
   useEffect(() => {
     if (!open) return
