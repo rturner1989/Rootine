@@ -209,7 +209,7 @@ Small changes of route, found while building:
 - **Names.** The headline's words come from `headlineWords`, which says `hasLate`; `isLate` for one plant sits with `daysLate` in `utils/careOrder.ts`. `useTileCare` returns `{ logCare, isOff, isLogging }`.
 - **A press is kept in the mutation cache, not in the tile.** Someone can press Water, open the plant and come back before the save lands. The tile then still knows. A Retry asks the same cache first, so it cannot log a care that has since been logged. The Log care dialog saves under the same key (`careMutation` in `usePlants.ts`), so care logged on the plant's page counts too.
 - **The Log care dialog now fails at once offline,** like a tile. It used to wait and save the care when the network returned, on whatever day that was.
-- **Signing out takes down every toast** (`ToastContext`'s `dismissAll`), so a Retry isn't left for whoever signs in next.
+- **Signing out takes down every toast** (`ToastContext`'s `dismissAll`), so a Retry isn't left for whoever signs in next. A save that settles after its session has ended shows no toast at all, for the same reason (`useTileCare`).
 - **Saving a care stops a prefetch of that plant that is still loading.** Its answer could be from before the care, and would have counted as fresh.
 - **A menu gives focus back to its button before it runs the choice** (`ui/Menu.tsx`). Without that, archiving a room or switching the view left the keyboard nowhere. All menus gain it.
 - **A dialog whose opener has gone returns focus to the page** (`ui/Dialog.tsx`), as when the first space replaces "Add your first space".

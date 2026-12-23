@@ -7,6 +7,7 @@ import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
+import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { ValidationError } from '../../src/errors/ValidationError'
 import { useLogCare } from '../../src/hooks/usePlants'
 import Home from '../../src/pages/Home'
@@ -299,6 +300,32 @@ describe('Home', () => {
       )
       await act(async () => onlineManager.setOnline(true))
       expect(careLogsSent()).toHaveLength(1)
+    })
+
+    it.each([
+      ['fails', () => Promise.reject(new UnauthorizedError())],
+      ['is refused as not found', () => Promise.reject(new NotFoundError())],
+      ['lands', () => Promise.resolve({})],
+    ])('says nothing when a save %s after its session has ended', async (_outcome, settle) => {
+      const { client } = renderHome()
+      client.setQueryData(queryKeys.profile, { id: 1 })
+      let finishSave = () => {}
+      const saving = new Promise<void>((resolve) => {
+        finishSave = resolve
+      })
+      server['POST /api/v1/plants/1/care_logs'] = () => saving.then(settle)
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(careLogsSent()).toHaveLength(1))
+      await act(async () => {
+        client.clear()
+        client.setQueryData(queryKeys.profile, { id: 2 })
+        finishSave()
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+
+      expect(toast.error).not.toHaveBeenCalled()
+      expect(toast.success).not.toHaveBeenCalled()
     })
 
     it('retries from the toast after the page has gone', async () => {

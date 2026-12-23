@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext'
 import { NotFoundError } from '../errors/NotFoundError'
 import type { CareType } from '../types/careLog'
 import type { Plant } from '../types/plant'
+import type { User } from '../types/user'
 import { type CareLogWriteData, careKey, careMutation, invalidateAfterCare, usePlants } from './usePlants'
 
 const CARE_COPY: Record<CareType, { past: string; noun: string }> = {
@@ -41,6 +42,10 @@ function wasSavedSince(queryClient: QueryClient, plant: Plant, careType: CareTyp
   return saves.some(({ state }) => isTodaysCare(state.variables, careType) && Number(state.data) >= since)
 }
 
+function signedInId(queryClient: QueryClient): number | undefined {
+  return queryClient.getQueryData<User | null>(queryKeys.profile)?.id
+}
+
 // Module scope so Retry can call it again: the React Compiler skips a hook
 // whose function refers to itself. An error toast stays up until it is
 // dismissed, so its Retry may be pressed twice, or long after a press on the
@@ -56,10 +61,19 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
   }
 
   const { past, noun } = CARE_COPY[careType]
+  // A save can settle after its session has ended, and even be what ended it.
+  // A toast then would show one account's plant, and its Retry, to the next.
+  const pressedBy = signedInId(queryClient)
+  const hasSessionEnded = () => signedInId(queryClient) !== pressedBy
+
   try {
     await save({ care_type: careType })
+    if (hasSessionEnded()) return
+
     toast.success(`${past} ${plant.nickname}`)
   } catch (error) {
+    if (hasSessionEnded()) return
+
     if (error instanceof NotFoundError) {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
