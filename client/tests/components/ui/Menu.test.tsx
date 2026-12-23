@@ -70,6 +70,16 @@ describe('Menu', () => {
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     })
 
+    it('has focus back on the trigger before the choice runs, so a dialog it opens can return there', () => {
+      const focusedAtChoice: (Element | null)[] = []
+      renderBasic({ onEdit: vi.fn(() => focusedAtChoice.push(document.activeElement)) })
+      const trigger = screen.getByRole('button', { name: 'Living Room actions' })
+      fireEvent.click(trigger)
+      fireEvent.click(screen.getByRole('menuitem', { name: /Edit space/ }))
+
+      expect(focusedAtChoice).toEqual([trigger])
+    })
+
     it('danger variant applies the coral hover class', () => {
       renderBasic()
       fireEvent.click(screen.getByRole('button', { name: 'Living Room actions' }))

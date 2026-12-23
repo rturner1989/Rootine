@@ -1,7 +1,7 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useId, useRef } from 'react'
+import { useEffect, useEffectEvent, useId, useInsertionEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
@@ -56,6 +56,16 @@ function focusToRestore(): Element | null {
   const menu = focused?.closest('[role="menu"]')
   if (!menu?.id) return focused
   return document.querySelector(`[aria-controls="${menu.id}"]`) ?? focused
+}
+
+// What opened the dialog can be gone by the time it closes: an empty state's
+// button, once the first record exists. Focus then goes to the page.
+function returnFocus(target: Element | null): void {
+  if (target?.isConnected && isFocusableElement(target)) {
+    target.focus()
+    return
+  }
+  document.querySelector('main')?.focus()
 }
 
 export type DialogPlacement = 'center' | 'right'
@@ -135,9 +145,16 @@ export default function Dialog({
   // and restoring focus to the previously-focused node on close.
   useFocusTrap(cardRef, open)
 
+  // What opened the dialog is read twice. Here, in the only effect that runs
+  // before a field with autoFocus takes focus; and again below, for a popover
+  // that hands focus back to its own trigger as it makes way for the dialog.
+  useInsertionEffect(() => {
+    if (open) previouslyFocusedRef.current = focusToRestore()
+  }, [open])
+
   useEffect(() => {
     if (!open) return
-    previouslyFocusedRef.current = focusToRestore()
+    if (!cardRef.current?.contains(document.activeElement)) previouslyFocusedRef.current = focusToRestore()
     cardRef.current?.focus()
 
     function handleEscape(event: KeyboardEvent) {
@@ -146,8 +163,7 @@ export default function Dialog({
     document.addEventListener('keydown', handleEscape)
     return () => {
       document.removeEventListener('keydown', handleEscape)
-      const target = previouslyFocusedRef.current
-      if (target && isFocusableElement(target)) target.focus()
+      returnFocus(previouslyFocusedRef.current)
     }
   }, [open])
 

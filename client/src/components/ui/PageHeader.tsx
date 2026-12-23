@@ -7,6 +7,7 @@ export type PageHeaderProps = {
   meta?: ReactNode
   actions?: ReactNode
   headingVariant?: HeadingVariant
+  headingId?: string
   className?: string
   children?: ReactNode
 }
@@ -16,6 +17,7 @@ export default function PageHeader({
   meta,
   actions,
   headingVariant = 'display',
+  headingId,
   className = '',
   children,
 }: PageHeaderProps) {
@@ -27,7 +29,13 @@ export default function PageHeader({
             {eyebrow}
           </Preheading>
         )}
-        <Heading as="h1" variant={headingVariant} className="text-ink">
+        <Heading
+          as="h1"
+          variant={headingVariant}
+          id={headingId}
+          tabIndex={headingId ? -1 : undefined}
+          className="text-ink"
+        >
           {children}
         </Heading>
         {meta && <p className="mt-1.5 text-xs font-semibold text-ink-soft">{meta}</p>}

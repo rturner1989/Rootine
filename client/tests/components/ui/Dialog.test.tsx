@@ -90,6 +90,41 @@ describe('Dialog', () => {
       rerender(withDialog(false))
       expect(screen.getByLabelText('Opener')).toHaveFocus()
     })
+
+    it('returns to its opener when a field inside takes focus as it opens', () => {
+      const withDialog = (open: boolean) => (
+        <>
+          <button type="button">Add a plant</button>
+          <Dialog open={open} onClose={() => {}} title="Test">
+            <input autoFocus aria-label="Species" />
+          </Dialog>
+        </>
+      )
+      const { rerender } = render(withDialog(false))
+      screen.getByText('Add a plant').focus()
+
+      rerender(withDialog(true))
+      rerender(withDialog(false))
+      expect(screen.getByText('Add a plant')).toHaveFocus()
+    })
+
+    it('goes to the page when what opened it has gone', () => {
+      const withDialog = (open: boolean, hasOpener: boolean) => (
+        <main tabIndex={-1}>
+          {hasOpener && <button type="button">Add your first space</button>}
+          <Dialog open={open} onClose={() => {}} title="Test">
+            <p>Body</p>
+          </Dialog>
+        </main>
+      )
+      const { rerender } = render(withDialog(false, true))
+      screen.getByText('Add your first space').focus()
+
+      rerender(withDialog(true, true))
+      rerender(withDialog(true, false))
+      rerender(withDialog(false, false))
+      expect(screen.getByRole('main')).toHaveFocus()
+    })
   })
 
   describe('close triggers', () => {
