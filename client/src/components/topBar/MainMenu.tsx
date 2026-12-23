@@ -1,7 +1,7 @@
 import { faBars } from '@fortawesome/free-solid-svg-icons'
 import { matchPath, useLocation } from 'react-router-dom'
 import { useSignOut } from '../../hooks/useSignOut'
-import { PAGES } from '../search/entries'
+import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
 
 const MENU_PAGES = [PAGES.home, { to: '/house', label: 'House' }, PAGES.findAPlant, PAGES.me]

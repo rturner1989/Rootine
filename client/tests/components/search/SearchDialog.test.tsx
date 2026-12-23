@@ -231,6 +231,18 @@ describe('SearchDialog', () => {
     expect(screen.getByTestId('address')).toHaveTextContent(address)
   })
 
+  it('puts an action above the wider species search', async () => {
+    serve({ species: async () => [] })
+    await openSearch()
+
+    await userEvent.keyboard('add a space')
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(2))
+    await userEvent.keyboard('{ArrowDown}')
+    expect(highlightedName()).toContain('Add a space')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(highlightedName()).toContain('Search all species for “add a space”')
+  })
+
   it('gives a plant and a species of the same name their own rows and pages', async () => {
     serve({ species: async () => [speciesRecord({ id: 5, common_name: 'Monty' })] })
     await openSearch()

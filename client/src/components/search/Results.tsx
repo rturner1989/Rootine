@@ -53,6 +53,8 @@ export default function Results({ id, groups, highlightedId, onChoose }: Results
   return (
     <div id={id} role="listbox" aria-label="Search results" className="flex flex-col gap-3">
       {groups.map((group) => {
+        if (!group.label) return group.results.map(renderResult)
+
         const labelId = `${id}-group-${group.label}`.replaceAll(' ', '-')
         return (
           // biome-ignore lint/a11y/useSemanticElements: a listbox group is role="group"; a fieldset is for form controls

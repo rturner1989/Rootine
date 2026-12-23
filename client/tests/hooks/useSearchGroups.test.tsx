@@ -111,10 +111,19 @@ describe('useSearchGroups', () => {
     for (const query of ['m', 'mo', 'mon', 'mons', 'monst', 'monste', 'monster', 'monstera ']) rerender({ query })
 
     expect(group('Species')?.isLoading).toBe(true)
-    expect(titles('Species')).toEqual(['Search all species for “monstera”'])
+    expect(titles('Species')).toEqual([])
 
-    await waitFor(() => expect(titles('Species')).toEqual(['Boston Fern', 'Search all species for “monstera”']))
+    await waitFor(() => expect(titles('Species')).toEqual(['Boston Fern']))
     expect(speciesRequests()).toEqual(['/api/v1/species?q=monstera&scope=local'])
+  })
+
+  it('ends with the wider species search, below every match', async () => {
+    const { result } = renderGroups('add a')
+    await pauseTyping()
+
+    await waitFor(() => expect(result.current.some((group) => group.isLoading)).toBe(false))
+    expect(result.current.at(-2)?.label).toBe('Actions')
+    expect(result.current.at(-1)).toMatchObject({ label: null, results: [{ title: 'Search all species for “add a”' }] })
   })
 
   it('encodes what was typed', async () => {
