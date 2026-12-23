@@ -142,16 +142,30 @@ function measure(layer: HTMLElement) {
       .map((other) => `${describe(control)} and ${describe(other)}`),
   )
 
-  // A font's own box is taller than a tightly set line, and the letters aren't,
-  // so the difference comes off the top and bottom.
-  function textBox(element: HTMLElement): Box {
-    const range = document.createRange()
-    range.selectNodeContents(element)
-    const { left, right, top, bottom } = range.getBoundingClientRect()
-    const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
-    const fontHeight = range.getClientRects()[0]?.height ?? 0
-    const slack = Math.max(0, (fontHeight - lineHeight) / 2) || 0
-    return { left, right, top: top + slack, bottom: bottom - slack }
+  const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D
+
+  // The letters as drawn, tails included. The browser's box for a line of text is
+  // the font's, which is taller than the letters and would report a tight line.
+  function inkBox(element: HTMLElement): Box {
+    const style = getComputedStyle(element)
+    pen.font = style.font
+    const ink: Box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
+    for (const node of element.childNodes) {
+      const text = node.textContent?.trim()
+      if (node.nodeType !== Node.TEXT_NODE || !text) continue
+
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const letters = pen.measureText(style.textTransform === 'uppercase' ? text.toUpperCase() : text)
+      for (const line of range.getClientRects()) {
+        const baseline = line.top + letters.fontBoundingBoxAscent
+        ink.left = Math.min(ink.left, line.left)
+        ink.right = Math.max(ink.right, line.right)
+        ink.top = Math.min(ink.top, baseline - letters.actualBoundingBoxAscent)
+        ink.bottom = Math.max(ink.bottom, baseline + letters.actualBoundingBoxDescent)
+      }
+    }
+    return ink
   }
 
   function isCutOff(start: Box, from: HTMLElement | null): boolean {
@@ -175,7 +189,7 @@ function measure(layer: HTMLElement) {
   }
 
   const cutText = elements.filter(
-    (element) => holdsText(element) && !element.closest('.sr-only') && isCutOff(textBox(element), element),
+    (element) => holdsText(element) && !element.closest('.sr-only') && isCutOff(inkBox(element), element),
   )
   const cutControls = controls.filter((control) => isCutOff(control.getBoundingClientRect(), control.parentElement))
   const cutOff = [...new Set([...cutText, ...cutControls])].map(describe)
