@@ -377,7 +377,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`AppLayout.tsx:30`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 6. **Add it to search.** Its name, address and glyph go in `PAGES`
-   (`components/search/entries.ts`), which search everything lists under Go to; the main menu
+   (`utils/searchEntries.ts`), which search everything lists under Go to; the main menu
    takes the entries it shares from there. Detail pages stay out: search finds their records.
 
 Prefetch into the page only if it joins the **Prefetch** list on purpose.

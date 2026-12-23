@@ -13,7 +13,6 @@ import { useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
 import PlantAvatar from '../components/plants/Avatar'
-import { PLANT_ACTION_SPOKES } from '../components/plants/actionSpokes'
 import CareRingsRow from '../components/plants/CareRingsRow'
 import CareView from '../components/plants/CareView'
 import DeletePlantDialog from '../components/plants/DeletePlantDialog'
@@ -27,7 +26,7 @@ import ErrorState from '../components/ui/errors/ErrorState'
 import Heading from '../components/ui/Heading'
 import Menu from '../components/ui/Menu'
 import Quote from '../components/ui/Quote'
-import RadialWheel from '../components/ui/RadialWheel'
+import RadialWheel, { type RadialWheelSpoke } from '../components/ui/RadialWheel'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { NotFoundError } from '../errors/NotFoundError'
@@ -56,6 +55,18 @@ type PlantMenuAction = {
   variant?: 'danger'
   message?: string
 }
+
+// Six spokes match RadialWheel's SIX_SPOKE_SWEEPS preset (12/6 + 2/4/8/10).
+// The two disabled ones show what is coming, and keep the layout from having
+// to be rebalanced when it arrives.
+export const PLANT_ACTION_SPOKES: RadialWheelSpoke[] = [
+  { id: 'water', icon: '💧', label: 'Water' },
+  { id: 'feed', icon: '🌱', label: 'Feed' },
+  { id: 'photo', icon: '📷', label: 'Photo' },
+  { id: 'doctor', icon: '🩺', label: 'Doctor' },
+  { id: 'note', icon: '📝', label: 'Note', disabled: true, disabledReason: 'Coming soon' },
+  { id: 'move', icon: '🪴', label: 'Move', disabled: true, disabledReason: 'Coming soon' },
+]
 
 function ageLabel(plant: PlantRecord): string {
   return `${plantAgeLabel(plant.acquired_at ?? plant.created_at)} with you`

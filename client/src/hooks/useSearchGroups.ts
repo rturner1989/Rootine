@@ -1,11 +1,11 @@
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import { faLeaf, faMagnifyingGlass, faRotateRight, faSeedling } from '@fortawesome/free-solid-svg-icons'
 import { useNavigate } from 'react-router-dom'
-import { PAGES, SEARCH_ACTIONS, SEARCH_PAGES } from '../components/search/entries'
 import type { Plant } from '../types/plant'
 import type { Space, SpaceCategory } from '../types/space'
 import type { Species } from '../types/species'
 import { byCareNeeded } from '../utils/careOrder'
+import { PAGES, SEARCH_ACTIONS, SEARCH_PAGES } from '../utils/searchEntries'
 import { formatSpaceName, getSpaceGlyph } from '../utils/spaceIcons'
 import { useAddPlant } from './useAddPlant'
 import { useAddSpace } from './useAddSpace'
@@ -19,20 +19,20 @@ const PLANTS_WITH_QUERY = 6
 const CATEGORY_LABELS: Record<SpaceCategory, string> = { indoor: 'Indoor', outdoor: 'Outdoor' }
 
 // `isRetry` marks a failed group's "Try again" row: it isn't something found,
-// and choosing it leaves the search open. `isFallback` marks the row that
-// searches further instead of matching.
+// and choosing it leaves the search open.
 export type SearchResult = {
   id: string
   title: string
   detail: string
   icon: IconDefinition
   isRetry?: boolean
-  isFallback?: boolean
   choose: () => void
 }
 
+// The last group has no label: it holds the row that searches further instead
+// of matching.
 export type SearchGroup = {
-  label: string
+  label: string | null
   isLoading: boolean
   results: SearchResult[]
 }
@@ -115,16 +115,18 @@ export function useSearchGroups(query: string): SearchGroup[] {
   // Until typing pauses, the answer in hand is for the text before.
   function speciesGroup(): SearchGroup {
     const answer = settled === typed ? speciesQuery : { ...speciesQuery, data: undefined, isError: false }
-    const group = recordGroup('Species', answer, speciesResults)
+    return recordGroup('Species', answer, speciesResults)
+  }
+
+  function searchFurtherGroup(): SearchGroup {
     const searchAll = {
       id: 'search-all-species',
       title: `Search all species for “${typed}”`,
       detail: PAGES.findAPlant.label,
       icon: faMagnifyingGlass,
-      isFallback: true,
       choose: () => navigate(`${PAGES.findAPlant.to}?q=${encodeURIComponent(typed)}`),
     }
-    return { ...group, results: [...group.results, searchAll] }
+    return { label: null, isLoading: false, results: [searchAll] }
   }
 
   // A plant needs a room. Only a loaded, empty list says there is none.
@@ -158,6 +160,8 @@ export function useSearchGroups(query: string): SearchGroup[] {
         choose: openAction[action.key],
       })),
   })
+
+  if (isSearchQuery(typed)) groups.push(searchFurtherGroup())
 
   return groups.filter((group) => group.isLoading || group.results.length > 0)
 }
