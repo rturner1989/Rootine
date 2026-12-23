@@ -64,7 +64,7 @@ Inputs the spec does not spell out, each pinned by a test in the task named.
 - [ ] `PerenualClient#build_species` sets `family: data['family'].presence` and `plant_type: data['type'].presence`. `Species.build_from_summary` sets `family` from the raw summary; `SpeciesSearchResult`'s JSON does not change.
 - [ ] `refresh_if_stale!` leaves out a blank `family` or `plant_type` when it assigns the fresh attributes (`species.rb:251`).
 - [ ] `Species::SHAPES = %w[leafy trailing rosette strappy tree fern cactus bushy]`, `DEFAULT_SHAPE = 'leafy'`.
-- [ ] `Species::Shape.match(scientific_name:, plant_type:, family:)` returns a shape, or nil at rule 5. Words are `scientific_name.to_s.downcase.scan(/[[:alpha:]-]+/)` with a leading `x` dropped; the scan already drops "×", quotes and brackets. The genus and family tables are written as lists under each shape and turned into a lookup once.
+- [ ] `Species::Shape.match(scientific_name:, plant_type:, family:)` returns a shape, or nil at rule 5. Words are `scientific_name.to_s.downcase.scan(/[[:alpha:]-]+/)` with any lone `x` dropped; the scan already drops "×", quotes and brackets. The genus and family tables are written as lists under each shape and turned into a lookup once.
 - [ ] `Species#shape` is the match or `DEFAULT_SHAPE`, and is in `as_json` after `personality`. An `after_save` logs a warning when `scientific_name` changed, is present and matched nothing.
 - [ ] `POPULAR_CACHE_KEY = 'species:popular:v3'`.
 - [ ] Write the tests below, then run `test/models/species_shape_test.rb test/models/species_test.rb test/clients/perenual_client_test.rb`. Expected: 0 failures, 0 errors.

@@ -76,6 +76,12 @@ class SpeciesShapeTest < ActiveSupport::TestCase
     assert_equal shape(scientific_name: 'Fatshedera lizei'), shape(scientific_name: '× Fatshedera lizei')
   end
 
+  test 'a hybrid sign after the genus does not hide an exception' do
+    ['Tradescantia x andersoniana', 'Tradescantia × andersoniana', 'Tradescantia andersoniana'].each do |name|
+      assert_equal 'strappy', shape(scientific_name: name), name
+    end
+  end
+
   # Placed only if the whole genus is read: "anthosoma" is not in the table.
   test 'a genus that starts with an x keeps it' do
     assert_equal %w[xanthosoma sagittifolium], Species::Shape.send(:name_words, 'Xanthosoma sagittifolium')

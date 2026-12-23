@@ -97,12 +97,11 @@ class Species::Shape
       SHAPE_BY_FAMILY[normalise(family)]
   end
 
-  # A hybrid is written "× Fatshedera" or "x Fatshedera". The scan drops the
-  # sign, along with quotes and brackets; the letter has to be dropped by hand.
+  # A hybrid is written with "×" or the letter, before the genus or after it
+  # ("x Fatshedera lizei", "Hatiora x graeseri"). The scan drops the sign, along
+  # with quotes and brackets; the letter has to be dropped by hand.
   private_class_method def self.name_words(scientific_name)
-    words = scientific_name.to_s.downcase.scan(/[[:alpha:]-]+/)
-    words.shift if words.first == 'x'
-    words.first(2)
+    scientific_name.to_s.downcase.scan(/[[:alpha:]-]+/).without('x').first(2)
   end
 
   private_class_method def self.normalise(value)
