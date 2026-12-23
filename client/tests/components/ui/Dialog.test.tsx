@@ -68,6 +68,30 @@ describe('Dialog', () => {
     })
   })
 
+  describe('focus', () => {
+    it.each([
+      ['a button', <button key="opener" type="button" aria-label="Opener" />],
+      ['a text field', <input key="opener" aria-label="Opener" />],
+      ['a text area', <textarea key="opener" aria-label="Opener" />],
+    ])('returns to %s when it closes', (_name, opener) => {
+      const withDialog = (open: boolean) => (
+        <>
+          {opener}
+          <Dialog open={open} onClose={() => {}} title="Test">
+            <p>Body</p>
+          </Dialog>
+        </>
+      )
+      const { rerender } = render(withDialog(false))
+      screen.getByLabelText('Opener').focus()
+
+      rerender(withDialog(true))
+      expect(screen.getByRole('dialog')).toHaveFocus()
+      rerender(withDialog(false))
+      expect(screen.getByLabelText('Opener')).toHaveFocus()
+    })
+  })
+
   describe('close triggers', () => {
     it('calls onClose when the overlay is clicked', () => {
       const onClose = vi.fn()

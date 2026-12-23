@@ -7,8 +7,7 @@ export const FOCUSABLE_SELECTOR =
 // focus can't leak to background DOM behind a modal surface (WCAG 2.4.3,
 // WAI-ARIA APG modal pattern). Escape, initial focus, and focus restore
 // are deliberately left to the caller — they differ per surface (Dialog
-// restores to the previously-focused node and skips iOS text inputs;
-// Popover restores to its anchor trigger).
+// restores to the previously-focused node; Popover to its anchor trigger).
 export default function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active: boolean): void {
   useEffect(() => {
     if (!active) return

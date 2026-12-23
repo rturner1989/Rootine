@@ -126,18 +126,8 @@ export default function Dialog({
     document.addEventListener('keydown', handleEscape)
     return () => {
       document.removeEventListener('keydown', handleEscape)
-      // Restoring focus to a text input would re-open the iOS keyboard
-      // mid-close — skip those targets and let the next interaction
-      // place focus naturally.
       const target = previouslyFocusedRef.current
-      if (
-        target &&
-        isFocusableElement(target) &&
-        !(target instanceof HTMLInputElement) &&
-        !(target instanceof HTMLTextAreaElement)
-      ) {
-        target.focus()
-      }
+      if (target && isFocusableElement(target)) target.focus()
     }
   }, [open])
 
