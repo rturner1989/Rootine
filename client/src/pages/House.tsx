@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import SegmentedControl, { type SegmentedControlOption } from '../components/form/SegmentedControl'
 import RowSkeleton from '../components/plants/RowSkeleton'
-import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
 import ArchivedSpaces from '../components/spaces/ArchivedSpaces'
 import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
 import FilterChip from '../components/spaces/FilterChip'
@@ -15,8 +14,9 @@ import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
 import PageHeader from '../components/ui/PageHeader'
 import Skeleton from '../components/ui/Skeleton'
+import { useAddSpace } from '../hooks/useAddSpace'
 import { usePlants } from '../hooks/usePlants'
-import { useCreateSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
+import { useSpaces, useUpdateSpace } from '../hooks/useSpaces'
 import { useWeather } from '../hooks/useWeather'
 import type { Plant } from '../types/plant'
 import type { Space } from '../types/space'
@@ -56,7 +56,6 @@ export default function House() {
     space: null,
     key: 0,
   })
-  const [addState, setAddState] = useState({ open: false, key: 0 })
   const [deleteState, setDeleteState] = useState<{ open: boolean; space: Space | null; key: number }>({
     open: false,
     space: null,
@@ -65,7 +64,7 @@ export default function House() {
   const { data: spaces, isLoading: spacesLoading, error: spacesError, refetch: refetchSpaces } = useSpaces()
   const { data: plants, isLoading: plantsLoading, error: plantsError, refetch: refetchPlants } = usePlants()
   const { today: weatherToday } = useWeather()
-  const createSpace = useCreateSpace()
+  const { open: openAddSpace } = useAddSpace()
   const updateSpace = useUpdateSpace()
   const restoredSpaceIdRef = useRef<number | null>(null)
 
@@ -135,10 +134,6 @@ export default function House() {
     )
   }
 
-  async function handleAddSpace(payload: SpaceFormPayload): Promise<Space> {
-    return createSpace.mutateAsync(payload)
-  }
-
   async function handleEditSpace(id: number, payload: SpaceFormPayload): Promise<void> {
     await updateSpace.mutateAsync({ id, ...payload })
   }
@@ -153,14 +148,6 @@ export default function House() {
 
   function closeDeleteDialog(): void {
     setDeleteState((prev) => ({ ...prev, open: false }))
-  }
-
-  function openAddDialog(): void {
-    setAddState((prev) => ({ open: true, key: prev.key + 1 }))
-  }
-
-  function closeAddDialog(): void {
-    setAddState((prev) => ({ ...prev, open: false }))
   }
 
   function openEditDialog(space: Space): void {
@@ -261,7 +248,7 @@ export default function House() {
           spaces={spaces ?? []}
           plants={plants ?? []}
           weatherToday={weatherToday}
-          onAddSpace={openAddDialog}
+          onAddSpace={openAddSpace}
           onEditSpace={openEditDialog}
           onDeleteSpace={requestDeleteSpace}
           focusSpaceId={filteredSpaceId}
@@ -274,7 +261,7 @@ export default function House() {
           plants={plants ?? []}
           weatherToday={weatherToday}
           filteredSpaceId={filteredSpaceId}
-          onAddSpace={openAddDialog}
+          onAddSpace={openAddSpace}
           onEditSpace={openEditDialog}
           onDeleteSpace={requestDeleteSpace}
         />
@@ -284,14 +271,6 @@ export default function House() {
         onRestored={(space) => {
           restoredSpaceIdRef.current = space.id
         }}
-      />
-
-      <AddSpaceDialog
-        key={`add-${addState.key}`}
-        open={addState.open}
-        onClose={closeAddDialog}
-        onAdd={handleAddSpace}
-        existingNames={existingNames}
       />
 
       <SpaceFormDialog

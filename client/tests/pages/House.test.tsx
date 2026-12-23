@@ -5,7 +5,9 @@ import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
+import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import { ToastProvider } from '../../src/context/ToastContext'
+import { useAddSpace } from '../../src/hooks/useAddSpace'
 import House from '../../src/pages/House'
 import type { Space } from '../../src/types/space'
 
@@ -42,6 +44,12 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname + location.search}</output>
 }
 
+// The layout mounts the dialog; House only opens it.
+function AddSpaceProbe() {
+  const { isOpen } = useAddSpace()
+  return isOpen ? <p>Add a space is open</p> : null
+}
+
 function renderHouse(entry = '/house', { storedView }: { storedView?: string } = {}) {
   sessionStorage.clear()
   if (storedView) sessionStorage.setItem('house.view', storedView)
@@ -51,9 +59,12 @@ function renderHouse(entry = '/house', { storedView }: { storedView?: string } =
       <MemoryRouter initialEntries={[entry]}>
         <ToastProvider>
           <AddPlantProvider>
-            <House />
-            <LocationProbe />
-            <Link to="/">Go to Today</Link>
+            <AddSpaceProvider>
+              <House />
+              <AddSpaceProbe />
+              <LocationProbe />
+              <Link to="/">Go to Today</Link>
+            </AddSpaceProvider>
           </AddPlantProvider>
         </ToastProvider>
       </MemoryRouter>
@@ -85,6 +96,14 @@ describe('House loading', () => {
 
     expect((await screen.findAllByText('Living Room')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it.each(['rooms', 'list'])('opens Add a space from the %s view', async (viewName) => {
+    serveHouse()
+    renderHouse(`/house?view=${viewName}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Add a space/ }))
+    expect(screen.getByText('Add a space is open')).toBeInTheDocument()
   })
 
   it('shows list-row placeholders when the list view is loading', () => {

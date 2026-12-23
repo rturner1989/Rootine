@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useMarkAllNotificationsRead, useNotifications } from '../hooks/useNotifications'
 import { useNotificationsContext } from '../hooks/useNotificationsContext'
 import type { AppNotification, NotificationsResponse } from '../types/notification'
-import { TRANSITION } from '../utils/motion'
+import { FADE, TRANSITION } from '../utils/motion'
 import { NOTIFICATION_FAMILIES } from '../utils/notificationFamilies'
 import NotificationItem from './notifications/NotificationItem'
 import Action from './ui/Action'
@@ -262,13 +262,7 @@ export default function NotificationsDrawer() {
             )}
           </AnimatePresence>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={headerGroup ? headerGroup.group.key : 'index'}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: TRANSITION.standardExit }}
-              transition={TRANSITION.standard}
-            >
+            <motion.div key={headerGroup ? headerGroup.group.key : 'index'} {...FADE}>
               <Heading as="h2" variant="panel">
                 {headerGroup ? headerGroup.group.label : 'Notifications'}
               </Heading>

@@ -1,5 +1,5 @@
 import { faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -91,6 +91,20 @@ describe('Menu', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Living Room actions' }))
       fireEvent.mouseDown(document.body)
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    })
+
+    it('closes and gives up the arrow keys when focus goes elsewhere', async () => {
+      renderBasic()
+      document.body.insertAdjacentHTML('beforeend', '<input aria-label="Search" />')
+      const field = screen.getByRole('textbox', { name: 'Search' })
+      fireEvent.click(screen.getByRole('button', { name: 'Living Room actions' }))
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit space' })).toHaveFocus())
+
+      act(() => field.focus())
+      fireEvent.keyDown(field, { key: 'ArrowDown' })
+      expect(field).toHaveFocus()
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      field.remove()
     })
   })
 

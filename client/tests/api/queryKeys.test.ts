@@ -38,6 +38,7 @@ describe('queryKeys', () => {
   it('species', () => {
     expect(queryKeys.species.popular).toEqual(['species', 'popular'])
     expect(queryKeys.species.search('fern')).toEqual(['species', 'search', 'fern'])
+    expect(queryKeys.species.local('fern')).toEqual(['species', 'local', 'fern'])
     expect(queryKeys.species.detail(12)).toEqual(['species', 12])
     expect(queryKeys.species.perenual('728')).toEqual(['species', 'perenual', '728'])
   })

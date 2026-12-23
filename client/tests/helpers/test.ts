@@ -6,7 +6,8 @@ import weatherFixture from '../fixtures/api/weather.json' with { type: 'json' }
 // reaches a third party. Rails proxies /weather to Open-Meteo and species
 // search or a Perenual id to Perenual, and the browser loads species photos
 // from Wikimedia: in CI each was a live dependency that failed the run when
-// it was slow or down.
+// it was slow or down. A species search with `scope=local` stays within our own
+// catalogue, so it reaches the API.
 
 const APP_ORIGINS = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
 
@@ -46,7 +47,7 @@ export async function stubThirdPartyApis(page: Page): Promise<void> {
   )
   await page.route('**/api/v1/weather', (route) => route.fulfill({ json: weatherFromToday() }))
   await page.route(
-    (url) => url.pathname === '/api/v1/species' && url.searchParams.has('q'),
+    (url) => url.pathname === '/api/v1/species' && url.searchParams.has('q') && !url.searchParams.has('scope'),
     (route) => route.fulfill({ json: speciesSearchFixture }),
   )
   await page.route(

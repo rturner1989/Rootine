@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import useFocusTrap from '../../hooks/useFocusTrap'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import ActionIcon from './ActionIcon'
+import AnimatedHeight from './AnimatedHeight'
 import Card, { type CardVariant } from './Card'
 import Heading from './Heading'
 
@@ -47,10 +48,24 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
   return typeof (node as { focus?: unknown }).focus === 'function'
 }
 
+// A menu goes once the dialog takes focus, and the focused item with it, so
+// focus returns to the button that opened the menu. The plant page's action
+// wheel is a menu with no button: it stays, so focus returns to its item.
+function focusToRestore(): Element | null {
+  const focused = document.activeElement
+  const menu = focused?.closest('[role="menu"]')
+  if (!menu?.id) return focused
+  return document.querySelector(`[aria-controls="${menu.id}"]`) ?? focused
+}
+
 export type DialogPlacement = 'center' | 'right'
 
 // children are Card.Header / Card.Body / Card.Footer directly: Dialog IS a
 // Card, so consumers never wrap them in another one.
+//
+// A centred dialog follows its content's height smoothly. `animateHeight={false}`
+// is for a fixed-height one (AddPlantDialog), and one whose content already
+// animates its own (WizardDialog), as the two would chase each other.
 export type DialogProps = {
   open: boolean
   onClose?: () => void
@@ -62,6 +77,7 @@ export type DialogProps = {
   placement?: DialogPlacement
   scrim?: boolean
   cardVariant?: CardVariant
+  animateHeight?: boolean
 }
 
 export default function Dialog({
@@ -75,6 +91,7 @@ export default function Dialog({
   placement = 'center',
   scrim,
   cardVariant = 'solid',
+  animateHeight = true,
 }: DialogProps) {
   const isRight = placement === 'right'
   // Center placement defaults to a dimmed scrim. Right drawer defaults to
@@ -108,6 +125,9 @@ export default function Dialog({
     onCloseRef.current?.()
   }
 
+  const hasAnimatedHeight = animateHeight && !isRight
+  const contentLayout = 'flex flex-col min-h-0 p-6 gap-4'
+
   const closeOnEscape = useEffectEvent(requestClose)
 
   // Tab-wrap lives in useFocusTrap; this effect owns the rest of the
@@ -117,7 +137,7 @@ export default function Dialog({
 
   useEffect(() => {
     if (!open) return
-    previouslyFocusedRef.current = document.activeElement
+    previouslyFocusedRef.current = focusToRestore()
     cardRef.current?.focus()
 
     function handleEscape(event: KeyboardEvent) {
@@ -126,18 +146,8 @@ export default function Dialog({
     document.addEventListener('keydown', handleEscape)
     return () => {
       document.removeEventListener('keydown', handleEscape)
-      // Restoring focus to a text input would re-open the iOS keyboard
-      // mid-close — skip those targets and let the next interaction
-      // place focus naturally.
       const target = previouslyFocusedRef.current
-      if (
-        target &&
-        isFocusableElement(target) &&
-        !(target instanceof HTMLInputElement) &&
-        !(target instanceof HTMLTextAreaElement)
-      ) {
-        target.focus()
-      }
+      if (target && isFocusableElement(target)) target.focus()
     }
   }, [open])
 
@@ -161,7 +171,7 @@ export default function Dialog({
               aria-describedby={ariaDescribedBy}
               tabIndex={-1}
               variant={cardVariant}
-              className={`relative shadow-[var(--shadow-md)] flex flex-col min-h-0 p-6 gap-4 outline-none ${className}`}
+              className={`relative shadow-[var(--shadow-md)] outline-none ${hasAnimatedHeight ? '' : contentLayout} ${className}`}
               {...cardMotion}
             >
               {title && !ariaLabelledBy && (
@@ -181,7 +191,13 @@ export default function Dialog({
                   tooltip={false}
                 />
               </div>
-              {children}
+              {hasAnimatedHeight ? (
+                <AnimatedHeight>
+                  <div className={`dialog-body ${contentLayout}`}>{children}</div>
+                </AnimatedHeight>
+              ) : (
+                children
+              )}
             </MotionCard>
           </div>
         </div>

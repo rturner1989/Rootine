@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Dialog from '../../../src/components/ui/Dialog'
 
 describe('Dialog', () => {
@@ -68,6 +68,30 @@ describe('Dialog', () => {
     })
   })
 
+  describe('focus', () => {
+    it.each([
+      ['a button', <button key="opener" type="button" aria-label="Opener" />],
+      ['a text field', <input key="opener" aria-label="Opener" />],
+      ['a text area', <textarea key="opener" aria-label="Opener" />],
+    ])('returns to %s when it closes', (_name, opener) => {
+      const withDialog = (open: boolean) => (
+        <>
+          {opener}
+          <Dialog open={open} onClose={() => {}} title="Test">
+            <p>Body</p>
+          </Dialog>
+        </>
+      )
+      const { rerender } = render(withDialog(false))
+      screen.getByLabelText('Opener').focus()
+
+      rerender(withDialog(true))
+      expect(screen.getByRole('dialog')).toHaveFocus()
+      rerender(withDialog(false))
+      expect(screen.getByLabelText('Opener')).toHaveFocus()
+    })
+  })
+
   describe('close triggers', () => {
     it('calls onClose when the overlay is clicked', () => {
       const onClose = vi.fn()
@@ -112,6 +136,34 @@ describe('Dialog', () => {
       fireEvent.keyDown(document, { key: 'Enter' })
       fireEvent.keyDown(document, { key: 'a' })
       expect(onClose).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('focus return from a menu', () => {
+    function openOver(menu: string, focusOn: string) {
+      document.body.insertAdjacentHTML('beforeend', `<div data-testid="page">${menu}</div>`)
+      screen.getByText(focusOn).focus()
+      const { rerender } = render(
+        <Dialog open title="Test">
+          <p>Body</p>
+        </Dialog>,
+      )
+      rerender(
+        <Dialog open={false} title="Test">
+          <p>Body</p>
+        </Dialog>,
+      )
+    }
+    afterEach(() => screen.getByTestId('page').remove())
+
+    it('goes to the button that opened the menu', () => {
+      openOver('<button aria-controls="m1">Open</button><div role="menu" id="m1"><button>Edit</button></div>', 'Edit')
+      expect(screen.getByText('Open')).toHaveFocus()
+    })
+
+    it('goes back to the item in a menu with no button, like the action wheel', () => {
+      openOver('<div role="menu"><button>Water</button></div>', 'Water')
+      expect(screen.getByText('Water')).toHaveFocus()
     })
   })
 })

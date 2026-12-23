@@ -44,6 +44,7 @@ export const queryKeys = {
   species: {
     popular: ['species', 'popular'],
     search: (query: string) => ['species', 'search', query],
+    local: (query: string) => ['species', 'local', query],
     browse: (filters: unknown) => ['species', 'browse', filters],
     groupedAll: ['species', 'browse', 'grouped'],
     grouped: (filters: unknown) => ['species', 'browse', 'grouped', filters],

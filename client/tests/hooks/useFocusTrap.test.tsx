@@ -40,6 +40,15 @@ describe('useFocusTrap', () => {
     expect(middle).toHaveFocus()
   })
 
+  it('skips a control Tab cannot reach when it looks for the last one', () => {
+    render(<Trap />)
+    const last = screen.getByRole('button', { name: 'Last' })
+    last.insertAdjacentHTML('afterend', '<button type="button" tabindex="-1">Option</button>')
+    last.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+  })
+
   it('does nothing when inactive', () => {
     render(<Trap active={false} />)
     const last = screen.getByRole('button', { name: 'Last' })

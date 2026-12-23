@@ -1,14 +1,10 @@
 import { faBars } from '@fortawesome/free-solid-svg-icons'
 import { matchPath, useLocation } from 'react-router-dom'
 import { useSignOut } from '../../hooks/useSignOut'
+import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
 
-const PAGES = [
-  { to: '/', label: 'Home' },
-  { to: '/house', label: 'House' },
-  { to: '/encyclopedia', label: 'Find a plant' },
-  { to: '/me', label: 'Me' },
-]
+const MENU_PAGES = [PAGES.home, { to: '/house', label: 'House' }, PAGES.findAPlant, PAGES.me]
 
 // A page covers everything under its address, except Home: every address is
 // under `/`.
@@ -24,7 +20,7 @@ export default function MainMenu() {
     <Menu label="Menu">
       <Menu.Trigger icon={faBars} scheme="paper" size="md" tooltipPlacement="bottom" />
       <Menu.Items placement="bottom-left" className="w-[230px]">
-        {PAGES.map(({ to, label }) => (
+        {MENU_PAGES.map(({ to, label }) => (
           <Menu.Item key={to} to={to} current={isCurrentPage(to, pathname)} className="min-h-10">
             {label}
           </Menu.Item>

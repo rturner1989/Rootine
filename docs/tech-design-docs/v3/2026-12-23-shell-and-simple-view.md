@@ -122,9 +122,9 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   | Go to | Home, Journal, Find a plant, Me | all | goes there |
   | Actions | Add a plant, Add a space | all; not Add a plant once the room list has loaded with none in it | opens that dialog |
 
-  - From two letters, after a pause in typing, the Species group searches and ends with "Search all species for …", which opens Find a plant with the query filled in.
-  - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so without stopping the others.
-  - It is a combobox: focus stays in the field, the arrow keys move through results across groups, Enter picks, Escape closes and focus returns to where it was.
+  - From two letters, after a pause in typing, the Species group searches. The last row of all, under Actions and with no group label, is "Search all species for …", which opens Find a plant with the query filled in: anything that matches comes first.
+  - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so in a row that tries again, without stopping the others.
+  - It is a combobox: focus stays in the field, the arrow keys move through results across groups, Enter picks the highlighted one, or the best match when something is typed and nothing is highlighted (the top row; pressed before the top group has loaded, it waits for it), Escape closes and focus returns to where it was.
 - **Why:** The search it replaces was a filter owned by whichever page was open, and inactive on every page but two (the v2 search doc).
 
 ### 6.4 Bell and weather pill
@@ -542,7 +542,7 @@ Finer points for whoever builds each slice, grouped by the steps of §8.8. Each 
 
 - **Entries (§6.3):** pages and actions come from one list in the client; a later screen adds its entry there. Six plants with a query, as the prototype. Results are not prefetched, and archived rooms are not searched.
 - **Dialogs:** the Add a space dialog is mounted only by the House page today; mount it in the layout, as Add a plant is. "Another dialog is open" means any modal on the page.
-- **Focus:** the dialog primitive focuses its own card on open and will not return focus to an input; the search field takes focus from the wrapper.
+- **Focus:** the dialog primitive focuses its own card on open, so the search field takes focus from the wrapper. It used not to return focus to a text field, to keep a phone keyboard shut; TICKET-125 removed that, for every dialog.
 - **The species stub:** the Playwright stub that answers every species search must let `scope=local` through to the API, or serve saved species only. The captured species and plant responses need no change: the client reads no new field.
 - **Query keys:** new ones go in the registry; the local species search keeps the species keys' discriminator in second place.
 

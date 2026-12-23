@@ -85,4 +85,48 @@ test.describe('House screen', () => {
     await page.goto('/house')
     await expect(page).toHaveURL(/\/login$/)
   })
+
+  test('a dialog taller than the window scrolls its body and keeps its buttons in reach', async ({ page }) => {
+    await registerUser(page)
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    await page.setViewportSize({ width: 1280, height: 420 })
+    await page.goto('/house')
+
+    await page.getByRole('button', { name: 'Living Room actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit space' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole('button', { name: /^Close/ })).toBeInViewport({ ratio: 1 })
+    const box = await dialog.boundingBox()
+    expect(box?.y).toBeGreaterThanOrEqual(0)
+  })
+
+  test('focus returns to the menu button after search opened over its menu', async ({ page }) => {
+    await registerUser(page)
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    await page.goto('/house')
+    const trigger = page.getByRole('button', { name: 'Living Room actions' })
+    const firstItem = page.getByRole('menuitem').first()
+
+    await trigger.click()
+    await expect(firstItem).toBeFocused()
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('combobox')).toBeFocused()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  })
+
+  test('a dialog whose content cannot shrink scrolls as a whole in a short window', async ({ page }) => {
+    await registerUser(page)
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    await page.setViewportSize({ width: 1280, height: 260 })
+    await page.goto('/me')
+
+    await page.getByRole('button', { name: /change password/i }).click()
+    const save = page.getByRole('dialog').getByRole('button', { name: /^(Save|Update|Change)/ })
+    await expect(save).not.toBeInViewport()
+    await save.focus()
+    await expect(save).toBeInViewport({ ratio: 1 })
+  })
 })

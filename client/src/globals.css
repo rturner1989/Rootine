@@ -647,6 +647,15 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* The end of a scrolling list fades out, so a list cut off between rows still
+ * shows there is more. The same space is kept free after the last row, which
+ * stays clear once scrolled to, and under a row scrolled to by keyboard. */
+@utility scroll-fade-end {
+  padding-bottom: 1.5rem;
+  scroll-padding-bottom: 1.5rem;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+}
+
 @utility hero-image-fade {
   background: linear-gradient(
     to right,
@@ -749,6 +758,14 @@ input[type="search"]::-webkit-search-cancel-button {
   width: 100%;
   max-width: 28rem;
   max-height: calc(100dvh - 2rem);
+}
+
+/* The card's limit, less its borders. The body has to hold it as well: the
+ * card takes its height from the body, so only the body can make a long
+ * Card.Body scroll. Content that can't shrink scrolls here instead. */
+.dialog-body {
+  max-height: calc(100dvh - 2rem - 2px);
+  overflow-y: auto;
 }
 
 /* Right-placement drawer — floating glass panel inset from the right
