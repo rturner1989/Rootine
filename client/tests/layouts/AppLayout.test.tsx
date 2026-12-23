@@ -1,31 +1,28 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MotionConfig } from 'motion/react'
 import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
+
+const { firstRun, toastInfo } = vi.hoisted(() => ({
+  firstRun: vi.fn(() => ({ isFirstRun: false })),
+  toastInfo: vi.fn(),
+}))
 
 // The real preload imports every page module mid-test, which slows the run
 // enough to push motion past the frame these tests assert on.
 vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promise.resolve([])) }))
 
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
-vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => ({ isFirstRun: false }) }))
+vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => firstRun() }))
 vi.mock('../../src/hooks/useRefreshOnNewDay', () => ({ useRefreshOnNewDay: vi.fn() }))
-vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: () => {} }) }))
+vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: toastInfo }) }))
 
-// Stands in for the sidebar's collapse toggle, so the layout's persistence
-// is tested without the sidebar's providers.
-vi.mock('../../src/components/Sidebar', () => ({
-  default: ({ collapsed, onCollapsedChange }: { collapsed: boolean; onCollapsedChange: (next: boolean) => void }) => (
-    <button type="button" onClick={() => onCollapsedChange(!collapsed)}>
-      {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-    </button>
-  ),
-}))
+vi.mock('../../src/components/TopBar', () => ({ default: () => <a href="/journal">Bar link</a> }))
 vi.mock('../../src/components/NotificationsDrawer', () => ({ default: () => null }))
-vi.mock('../../src/components/OrganiserDrawer', () => ({ default: () => null }))
 vi.mock('../../src/components/plants/AddPlantDialog', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementsListener', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementSplash', () => ({ default: () => null }))
@@ -189,19 +186,28 @@ describe('AppLayout page transitions', () => {
   })
 })
 
-describe('AppLayout sidebar preference', () => {
-  beforeEach(() => {
-    localStorage.clear()
+describe('AppLayout skip link', () => {
+  it('is the first stop, ahead of the bar, and points at the page', async () => {
+    renderAt('/')
+
+    await userEvent.tab()
+
+    expect(screen.getByRole('link', { name: /skip to/i })).toHaveFocus()
+    expect(screen.getByRole('link', { name: /skip to/i })).toHaveAttribute('href', '#main-content')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
+    await userEvent.tab()
+    expect(screen.getByRole('link', { name: 'Bar link' })).toHaveFocus()
   })
+})
 
-  it('starts expanded and remembers a collapse across remounts', () => {
+describe('AppLayout first run', () => {
+  afterEach(() => firstRun.mockReturnValue({ isFirstRun: false }))
+
+  it('fades the page in and sends one welcome toast', () => {
+    firstRun.mockReturnValue({ isFirstRun: true })
     renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
 
-    cleanup()
-    renderAt('/')
-
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
+    expect(opacityOf(screen.getByRole('main'))).toBeLessThan(1)
+    expect(toastInfo).toHaveBeenCalledOnce()
   })
 })

@@ -8,7 +8,7 @@ export function isSearchQuery(query: unknown): query is string {
   return typeof query === 'string' && query.trim().length >= 2
 }
 
-export function useSpeciesSearch(query: string) {
+export function useSpeciesSearch(query: string, { enabled = true }: { enabled?: boolean } = {}) {
   const isSearching = isSearchQuery(query)
   const queryKey = isSearching ? queryKeys.species.search(query) : queryKeys.species.popular
   // placeholderData reuses previous results only within the same mode:
@@ -20,6 +20,7 @@ export function useSpeciesSearch(query: string) {
       isSearching
         ? request(`/api/v1/species?q=${encodeURIComponent(query)}`, z.array(speciesIndexResultSchema))
         : request('/api/v1/species', z.array(speciesSchema)),
+    enabled,
     placeholderData: (previousData, previousQuery) => {
       const previousWasSearching = previousQuery?.queryKey[1] === 'search'
       return previousWasSearching === isSearching ? previousData : undefined

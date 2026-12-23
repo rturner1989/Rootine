@@ -18,9 +18,8 @@ export type StreakStatProps = {
 export default function StreakStat({ className = '' }: StreakStatProps) {
   const { data, isPending, isError, refetch } = useDashboard()
 
-  // Mounted inline in the page header and inside a DialogCard in the
-  // Organiser drawer — both budget for exactly a 72px ring, not a
-  // WidgetError block. Keep the ring's footprint and swap its centre
+  // Mounted inline in the page header, which budgets for exactly a 72px
+  // ring, not a WidgetError block. Keep the ring's footprint and swap its centre
   // content for a retry affordance instead, echoing WidgetError's
   // warning glyph + coral-deep tone rather than inventing new colours.
   if (isError) {

@@ -64,7 +64,7 @@ describe('Hero', () => {
     expect(screen.queryByText(/joined/)).not.toBeInTheDocument()
   })
 
-  // Copy and toast both match Sidebar's log-out — one vocabulary.
+  // Copy and toast both match the menu's log-out — one vocabulary.
   it('logs the user out and confirms it', async () => {
     render(<Hero profile={PROFILE} onEdit={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: /log out/i }))

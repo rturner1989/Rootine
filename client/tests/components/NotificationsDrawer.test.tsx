@@ -1,5 +1,5 @@
 import type { Consumer } from '@rails/actioncable'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -76,7 +76,10 @@ function renderDrawer() {
 }
 
 describe('NotificationsDrawer', () => {
-  afterEach(() => vi.mocked(request).mockReset())
+  afterEach(() => {
+    vi.mocked(request).mockReset()
+    onlineManager.setOnline(true)
+  })
 
   it('shows a skeleton while notifications load', async () => {
     vi.mocked(request).mockReturnValue(new Promise(() => {}))
@@ -87,6 +90,16 @@ describe('NotificationsDrawer', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Loading notifications…')
     expect(screen.queryByText(/caught up/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/unread ·/)).not.toBeInTheDocument()
+  })
+
+  it('shows the skeleton, not the caught-up state, when the first load happens offline', async () => {
+    onlineManager.setOnline(false)
+
+    const user = userEvent.setup()
+    renderDrawer()
+    await user.click(screen.getByText('open'))
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading notifications…')
+    expect(screen.queryByText(/caught up/i)).not.toBeInTheDocument()
   })
 
   it('counts every notification the server has, not just the loaded page', async () => {

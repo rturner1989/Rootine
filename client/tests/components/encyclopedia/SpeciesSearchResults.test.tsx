@@ -10,12 +10,12 @@ vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
 
 const mockedRequest = vi.mocked(request)
 
-function renderResults(query: string) {
+function renderResults(query: string, settledQuery = query) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <SpeciesSearchResults query={query} />
+        <SpeciesSearchResults query={query} settledQuery={settledQuery} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -31,6 +31,13 @@ describe('SpeciesSearchResults', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Searching species…')
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+
+  it('waits for typing to pause before searching', () => {
+    renderResults('fe', '')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Searching species…')
+    expect(mockedRequest).not.toHaveBeenCalled()
   })
 
   it('swaps the placeholders for the results once they arrive', async () => {

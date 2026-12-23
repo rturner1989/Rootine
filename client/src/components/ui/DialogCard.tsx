@@ -58,7 +58,7 @@ export type DialogCardProps = {
 const DEFAULT_SKELETON = <Skeleton.Text lines={3} className="px-2 pb-1" />
 
 // `initial` defaults to false so a card mounting with its page (Today's
-// widgets, the organiser) simply appears. Consumers that mount and
+// widgets) simply appears. Consumers that mount and
 // unmount a card *during* a session — the drawer's group list, where a
 // sibling leaves on expand and comes back on collapse — pass an enter
 // state so the return matches the exit instead of popping.

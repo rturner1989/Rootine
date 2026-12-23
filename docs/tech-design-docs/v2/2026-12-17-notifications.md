@@ -8,13 +8,13 @@
 
 ## 1. Outline
 
-**What it does.** The bell in the sidebar (full or icon rail) counts unread notifications and opens a
+**What it does.** The bell in the top bar counts unread notifications and opens a
 drawer of things the person might otherwise miss: a plant that needs water or feeding today or is
 overdue, and achievements they've unlocked. Two switches on the Me page turn each family off.
 
 **How it works.**
 
-- Notifications are an event inbox, not a state view or an archive. Today and the Organiser show
+- Notifications are an event inbox, not a state view or an archive. Today shows
   current state, and the Journal keeps everything forever; the inbox holds only what needs noticing
   (§5.1).
 - A daily job writes care-due notifications, one standing row per plant and care type. Doing the care
@@ -50,7 +50,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:** The bell shows the server's `unread_count` as a coral badge, `9+` above nine. If the request fails, it shows no badge and its label becomes "Notifications unavailable".
 - **Why:**
-  - Chrome has no room for an error panel, and "no notifications" would be a false claim when the count is unknown (`NotificationsTrigger.tsx:14`).
+  - Chrome has no room for an error panel, and "no notifications" would be a false claim when the count is unknown (`NotificationsTrigger.tsx:12`).
   - The `9+` cap: the badge is 16px and two digits overflow it; `9+` is the common convention, and "lots" is all the number needs to say (confirmed 2026-12-17).
 
 ### 4.2 The drawer
@@ -58,9 +58,9 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **What:**
   - A right-side glass drawer with no scrim, grouped by family. Each group shows its first 5 rows, with "View all (N)" opening that group alone.
   - The drawer loads the newest 20 rows, but every count it shows comes from the server and covers all visible rows: the header line "N unread · M this week", each group's "N NEW" and "View all (N)" (`kind_counts`, §7.1). An expanded group holding fewer rows than its count says "Showing the latest X of Y" (`NotificationsDrawer.tsx:155`, #169). "This week" means the last seven days, not the calendar week.
-  - The header line appears only once data has arrived, so it never reads "0 unread" above the skeleton (`NotificationsDrawer.tsx:283`, #169).
+  - The header line appears only once data has arrived, so it never reads "0 unread" above the skeleton (`NotificationsDrawer.tsx:285`, #169).
   - Mark all as read sends one `PATCH /notifications/read_all` (§7.3).
-  - While the list loads, the drawer shows `Skeleton.Rows` with a "Loading notifications…" status (`NotificationsDrawer.tsx:198`); a failed fetch shows `WidgetError` with retry. An empty drawer reads "You're all caught up".
+  - While the list loads, or waits for a connection, the drawer shows `Skeleton.Rows` with a "Loading notifications…" status (`NotificationsDrawer.tsx:200`); it waits on `isPending`, because a first load paused offline isn't loading and read as an empty inbox (TICKET-124); a failed fetch shows `WidgetError` with retry. An empty drawer reads "You're all caught up".
   - There is no per-row dismiss.
   - There is no `/notifications` page; the path shows the 404 page, because the drawer superseded it (#169).
 - **Why:**
@@ -97,7 +97,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **Why:**
   - Resolution, delete cascades and mute changes all happen server-side and aren't broadcast, so without a refetch the bell stays stale (`usePlants.ts:83`, `useProfile.ts:46`, PR #105, PR #120).
   - The general rule is CLAUDE.md "Mutation cache pattern".
-  - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell, drawer or sidebar mounts (confirmed 2026-12-17; also TICKET-044, which set `staleTime: 30_000` on `useNotifications` and has cable updates replace polling: "no polling").
+  - The 30-second staleTime: the cable invalidation already keeps the list fresh, so 30s only stops a refetch every time the bell or drawer mounts (confirmed 2026-12-17; also TICKET-044, which set `staleTime: 30_000` on `useNotifications` and has cable updates replace polling: "no polling").
 
 ## 5. Decisions and justifications
 
@@ -106,7 +106,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 - **What:** Only derived events notify: care that's due or overdue, achievements, and a rainy day that watered plants. Things the person did themselves (logging care, adding a plant or a photo) go only to the Journal. "Due soon" stays on Today's rituals.
 - **Why:**
   - A toast already confirms a self-action, so an inbox row would double it. The inbox stays signal-rich (TICKET-023, PR #48).
-  - Organiser is state snapshots, Notifications is an event inbox, and the Journal is the permanent archive. Duplicating across them means people trust none of them, and putting upcoming care in the bell makes it feel spammy (memory: project_organiser_vs_notifications_scope).
+  - The Organiser (removed in TICKET-124) was state snapshots, Notifications is an event inbox, and the Journal is the permanent archive. Duplicating across them means people trust none of them, and putting upcoming care in the bell makes it feel spammy (memory: project_organiser_vs_notifications_scope).
 
 ### 5.2 Noticed, one notifier class per event
 
@@ -207,7 +207,6 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **Me page:** the switches write `users.notify_*`; families come from `notificationFamilies.ts`.
 - **Journal:** the permanent record behind the inbox; nothing resolved or rolled off is lost from it.
-- **Organiser:** deliberately has no recent-activity card (§5.1).
 
 ## 7. APIs
 

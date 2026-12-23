@@ -5,9 +5,8 @@ import { useLocation, useOutlet } from 'react-router-dom'
 import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
 import NotificationsDrawer from '../components/NotificationsDrawer'
-import OrganiserDrawer from '../components/OrganiserDrawer'
 import AddPlantDialog from '../components/plants/AddPlantDialog'
-import Sidebar from '../components/Sidebar'
+import TopBar from '../components/TopBar'
 import Action from '../components/ui/Action'
 import ErrorBoundary from '../components/ui/errors/ErrorBoundary'
 import ErrorState from '../components/ui/errors/ErrorState'
@@ -16,7 +15,6 @@ import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
-import { useLocalStorageState } from '../hooks/useLocalStorageState'
 import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { preloadAppPages } from '../pages/appPages'
 import { TRANSITION } from '../utils/motion'
@@ -47,13 +45,13 @@ function renderRouteError({ reset }: { reset: () => void }) {
           Something <em>wobbled</em> on our end
         </>
       }
-      description="The page tripped over a root. It's not your fault — try again, or head back to Today."
+      description="The page tripped over a root. It's not your fault — try again, or head back to Home."
       actions={[
         <Action key="retry" type="button" variant="primary" onClick={reset}>
           Try again
         </Action>,
         <Action key="home" variant="secondary" to="/">
-          Back to Today
+          Back to Home
         </Action>,
       ]}
     />
@@ -167,10 +165,9 @@ export default function AppLayout() {
     const timerId = setTimeout(() => preloadAppPages(), 1500)
     return () => clearTimeout(timerId)
   }, [])
-  const [sidebarCollapsed, setSidebarCollapsed] = useLocalStorageState('sidebar:collapsed', false)
 
   // Move focus to <main> on every route change so screen-reader users hear
-  // the new page's context instead of dead silence after a NavLink click.
+  // the new page's context instead of dead silence after following a link.
   // previousPathRef starts seeded with the initial pathname so the first
   // render's effect run is a no-op (no focus steal on mount). Subsequent
   // changes update the ref and focus main.
@@ -191,10 +188,9 @@ export default function AppLayout() {
   }, [isFirstRun, user, toast])
 
   return (
-    <div className="h-dvh flex">
+    <div className="h-dvh flex flex-col">
       {/* Skip link — first focusable element on the page. Appears on focus
-          so keyboard users can jump past the Sidebar without Tabbing
-          through every nav item first. */}
+          so keyboard users can jump past the top bar. */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-forest focus:text-card focus:rounded-md focus:shadow-lg focus:no-underline"
@@ -202,7 +198,7 @@ export default function AppLayout() {
         Skip to main content
       </a>
 
-      <Sidebar isFirstRun={isFirstRun} collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />
+      <TopBar />
       <ProgressBar />
 
       {animateMain ? (
@@ -210,7 +206,7 @@ export default function AppLayout() {
           ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className="flex flex-col flex-1 min-w-0 overflow-y-auto focus:outline-none"
+          className="flex flex-col flex-1 min-h-0 overflow-y-auto focus:outline-none"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...TRANSITION.expressive, delay: 0.15 }}
@@ -222,14 +218,13 @@ export default function AppLayout() {
           ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className="flex flex-col flex-1 min-w-0 overflow-y-auto focus:outline-none"
+          className="flex flex-col flex-1 min-h-0 overflow-y-auto focus:outline-none"
         >
           <RouteTransition />
         </main>
       )}
 
       <NotificationsDrawer />
-      <OrganiserDrawer />
       <AddPlantDialog />
       <AchievementsListener />
       <AchievementSplash />

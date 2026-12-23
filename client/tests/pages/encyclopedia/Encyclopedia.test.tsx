@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
-import { SearchProvider } from '../../../src/context/SearchContext'
 import Encyclopedia from '../../../src/pages/encyclopedia/Encyclopedia'
 import type { Space } from '../../../src/types/space'
 import type { Species, SpeciesBrowsePayload, SpeciesGroupedPayload } from '../../../src/types/species'
@@ -13,14 +13,19 @@ vi.mock('../../../src/api/client', () => ({ request: vi.fn() }))
 
 const mockedRequest = vi.mocked(request)
 
+function LocationProbe() {
+  const location = useLocation()
+  return <span data-testid="location">{location.pathname + location.search}</span>
+}
+
 function renderPage(entry = '/encyclopedia') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
-        <SearchProvider>
-          <Encyclopedia />
-        </SearchProvider>
+        <Encyclopedia />
+        <LocationProbe />
+        <Link to="/encyclopedia">Find a plant</Link>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -179,5 +184,73 @@ describe('Encyclopedia', () => {
     renderPage('/encyclopedia?view=spaces')
     expect(await screen.findByRole('heading', { name: /couldn't load/i })).toBeInTheDocument()
     expect(screen.queryByText(/add a space to see recommendations/i)).not.toBeInTheDocument()
+  })
+  describe('search', () => {
+    const searchCalls = () => mockedRequest.mock.calls.filter(([path]) => String(path).startsWith('/api/v1/species?q='))
+
+    function serveSearch() {
+      mockedRequest.mockImplementation(async (path) => {
+        if (String(path).startsWith('/api/v1/species?q='))
+          return [speciesFixture({ id: 7, common_name: 'Boston Fern' })]
+        return browsePayload([speciesFixture({ common_name: 'Monstera Deliciosa' })])
+      })
+    }
+
+    it('opens a search carried in the address, field filled in', async () => {
+      serveSearch()
+      renderPage('/encyclopedia?q=fern')
+
+      expect(screen.getByRole('searchbox')).toHaveValue('fern')
+      expect(await screen.findByText('Boston Fern')).toBeInTheDocument()
+      expect(screen.queryByText('Monstera Deliciosa')).not.toBeInTheDocument()
+    })
+
+    it('keeps every letter of fast typing, and asks the server once', async () => {
+      serveSearch()
+      renderPage()
+      await userEvent.type(screen.getByRole('searchbox'), 'fern')
+
+      expect(screen.getByRole('searchbox')).toHaveValue('fern')
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/encyclopedia$/)
+      await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?q=fern'))
+      expect(await screen.findByText('Boston Fern')).toBeInTheDocument()
+      expect(searchCalls()).toHaveLength(1)
+    })
+
+    it('drops the query from the address and brings the grid back when cleared', async () => {
+      serveSearch()
+      renderPage('/encyclopedia?q=fern')
+      await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+
+      expect(await screen.findByText('Monstera Deliciosa')).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/encyclopedia$/))
+    })
+
+    it('leaves the filters in the address alone', async () => {
+      serveSearch()
+      renderPage('/encyclopedia?pet_safe=true')
+      await userEvent.type(screen.getByRole('searchbox'), 'fern')
+
+      await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?pet_safe=true&q=fern'))
+    })
+
+    it('empties the field when a link leads to the page without a search', async () => {
+      serveSearch()
+      renderPage('/encyclopedia?q=fern')
+      await userEvent.click(screen.getByRole('link', { name: 'Find a plant' }))
+
+      expect(screen.getByRole('searchbox')).toHaveValue('')
+      expect(await screen.findByText('Monstera Deliciosa')).toBeInTheDocument()
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/encyclopedia$/)
+    })
+
+    it('does not ask the server about a single letter', async () => {
+      serveSearch()
+      renderPage()
+      await userEvent.type(screen.getByRole('searchbox'), 'f')
+      await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?q=f'))
+
+      expect(searchCalls()).toHaveLength(0)
+    })
   })
 })

@@ -33,8 +33,8 @@ Session details (cookie, token lifetimes, restore, logout) live in the auth doc,
 - **Schemas:** `client/src/types/*.ts`, one per domain noun. Fixture-backed parse tests in `client/tests/types/`, from payloads recorded off the real `as_json` in `client/tests/fixtures/api/`, personal fields replaced. §5.2
 - **Errors:** `client/src/errors/`: `ValidationError`, `NetworkError`, `UnauthorizedError`, `NotFoundError`, `RateLimitError`, `ServerError`, `RequestRejectedError`, `ResponseShapeError`. §5.3
 - **Form error routing:** `client/src/hooks/useFormSubmit.ts`. §4.1
-- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:27` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
-- **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:119`. §5.7
+- **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:25` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
+- **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:132`. §5.7
 - **Cable consumer:** `client/src/api/cable.ts`. See the notifications doc.
 
 ## 4. Front-end behaviour
@@ -113,7 +113,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 ### 5.7 Session restore logs shape drift, then signs out locally
 
 - **What:** Session restore calls `refreshAccessToken()` and then `request('/api/v1/profile', userSchema)`. If either fails its schema (a `ZodError` from the token parse, a `ResponseShapeError` from the profile), the catch logs it to the console before signing the UI out; other failures sign out silently.
-- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.3). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:127`).
+- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.3). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:141`).
 
 ### 5.8 One registry for every query key
 
@@ -123,7 +123,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
   - Keys stay flat tuples (CLAUDE.md "Cache keys"). When to invalidate rather than patch is CLAUDE.md "Mutation cache pattern".
 - **Why:**
   - A key that drifts by one element fails silently: the query still runs and the invalidation lands nowhere. Before the registry, `['journal']` was written in four files (PR #83, PR #85).
-  - `tests/api/queryKeys.test.ts` pins the old literal values and two invariants. Every variant starts with its resource prefix, so invalidating `plants.all` reaches `plants.detail(id)`. `species` keeps its discriminator at index 1, because `useSpecies` reads `queryKey[1] === 'search'` (PR #85, `useSpecies.ts:30`).
+  - `tests/api/queryKeys.test.ts` pins the old literal values and two invariants. Every variant starts with its resource prefix, so invalidating `plants.all` reaches `plants.detail(id)`. `species` keeps its discriminator at index 1, because `useSpecies` reads `queryKey[1] === 'search'` (PR #85, `useSpecies.ts:25`).
   - The space-scoped plant list goes under the `plants` prefix so plant mutations still reach it (PR #94).
 
 ### 5.9 One write path for the profile

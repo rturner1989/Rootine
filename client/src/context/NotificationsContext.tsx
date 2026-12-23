@@ -33,9 +33,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // backing pub/sub subscriber, so Sidekiq broadcasts vanish.
   // Subscription dies with the consumer on logout (disconnectCable in
   // AuthContext). User-id changes tear down the prior subscription
-  // explicitly before re-subscribing for the new user.
+  // explicitly before re-subscribing for the new user. Signing out forgets
+  // it too, or the same user coming back would be taken as still subscribed.
   useEffect(() => {
-    if (!userId) return
+    if (!userId) {
+      subscriptionRef.current = null
+      subscribedUserRef.current = null
+      return
+    }
+
     if (subscribedUserRef.current === userId) return
 
     if (subscriptionRef.current) {

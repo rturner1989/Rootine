@@ -1,5 +1,7 @@
 import { faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import Menu from '../../../src/components/ui/Menu'
 
@@ -89,6 +91,62 @@ describe('Menu', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Living Room actions' }))
       fireEvent.mouseDown(document.body)
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    })
+  })
+
+  describe('link items', () => {
+    function LocationProbe() {
+      return <output data-testid="location">{useLocation().pathname}</output>
+    }
+
+    async function openPages() {
+      render(
+        <MemoryRouter>
+          <Menu label="Menu">
+            <Menu.Trigger />
+            <Menu.Items>
+              <Menu.Item to="/" current>
+                Home
+              </Menu.Item>
+              <Menu.Item to="/me">Me</Menu.Item>
+              <Menu.Item onClick={() => {}}>Log out</Menu.Item>
+            </Menu.Items>
+          </Menu>
+          <LocationProbe />
+        </MemoryRouter>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Home' })).toHaveFocus())
+    }
+
+    it('are menuitems with an address, beside items that stay buttons', async () => {
+      await openPages()
+
+      expect(screen.getByRole('menuitem', { name: 'Me' })).toHaveAttribute('href', '/me')
+      expect(screen.getByRole('menuitem', { name: 'Log out' }).tagName).toBe('BUTTON')
+    })
+
+    it('mark only the current page', async () => {
+      await openPages()
+
+      expect(screen.getByRole('menuitem', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('menuitem', { name: 'Me' })).not.toHaveAttribute('aria-current')
+    })
+
+    it.each(['{Enter}', ' '])('are reached by arrow key, followed with %j, and close the menu', async (key) => {
+      await openPages()
+      await userEvent.keyboard(`{ArrowDown}${key}`)
+
+      expect(screen.getByTestId('location')).toHaveTextContent('/me')
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus()
+    })
+
+    it('share one arrow-key order with the buttons', async () => {
+      await openPages()
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+
+      expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()
     })
   })
 

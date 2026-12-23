@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
-import { useSearchState } from '../../hooks/useSearch'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
 import type { CurrentWeather } from '../../types/weather'
 import { formatSpaceName } from '../../utils/spaceIcons'
-import { spaceMatchesQuery } from '../../utils/spaceSearch'
 import Row from '../plants/Row'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
@@ -38,11 +36,9 @@ export default function ListView({
     return firstNonEmpty?.id ?? spaces[0]?.id ?? null
   })
 
-  const { query } = useSearchState()
-  const trimmedQuery = query.trim().toLowerCase()
-  const hasActiveFilter = Boolean(filteredSpaceId) || trimmedQuery.length > 0
+  const hasActiveFilter = Boolean(filteredSpaceId)
 
-  const groups = groupPlantsBySpace(spaces, plants, filteredSpaceId, trimmedQuery)
+  const groups = groupPlantsBySpace(spaces, plants, filteredSpaceId)
 
   function toggleSpace(spaceId: number) {
     setOpenSpaceId((current) => (current === spaceId ? null : spaceId))
@@ -62,9 +58,7 @@ export default function ListView({
       <Card.Body className="!overflow-visible !flex-none">
         <AddSpaceRow onClick={onAddSpace} />
         {hasActiveFilter && groups.length === 0 ? (
-          <p className="px-[18px] py-10 text-center text-sm text-ink-soft">
-            No spaces match {query ? `“${query}”` : 'these filters'}.
-          </p>
+          <p className="px-[18px] py-10 text-center text-sm text-ink-soft">No spaces match these filters.</p>
         ) : (
           groups.map(({ space, plants: spacePlants }) => {
             const isOpen = hasActiveFilter || openSpaceId === space.id
@@ -104,13 +98,8 @@ export default function ListView({
   )
 }
 
-function groupPlantsBySpace(spaces: Space[], plants: Plant[], filteredSpaceId: number | null, trimmedQuery: string) {
-  let visibleSpaces = spaces
-  if (filteredSpaceId) {
-    visibleSpaces = spaces.filter((space) => space.id === filteredSpaceId)
-  } else if (trimmedQuery) {
-    visibleSpaces = spaces.filter((space) => spaceMatchesQuery(space, plants, trimmedQuery))
-  }
+function groupPlantsBySpace(spaces: Space[], plants: Plant[], filteredSpaceId: number | null) {
+  const visibleSpaces = filteredSpaceId ? spaces.filter((space) => space.id === filteredSpaceId) : spaces
   return visibleSpaces.map((space) => ({
     space,
     plants: plants.filter((plant) => plant.space.id === space.id),

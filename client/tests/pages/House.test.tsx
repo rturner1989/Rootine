@@ -5,7 +5,6 @@ import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
-import { SearchProvider } from '../../src/context/SearchContext'
 import { ToastProvider } from '../../src/context/ToastContext'
 import House from '../../src/pages/House'
 import type { Space } from '../../src/types/space'
@@ -51,13 +50,11 @@ function renderHouse(entry = '/house', { storedView }: { storedView?: string } =
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
         <ToastProvider>
-          <SearchProvider>
-            <AddPlantProvider>
-              <House />
-              <LocationProbe />
-              <Link to="/">Go to Today</Link>
-            </AddPlantProvider>
-          </SearchProvider>
+          <AddPlantProvider>
+            <House />
+            <LocationProbe />
+            <Link to="/">Go to Today</Link>
+          </AddPlantProvider>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -80,6 +77,14 @@ describe('House loading', () => {
     expect(status).toBeDefined()
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+  })
+
+  it.each(['rooms', 'list'])('lists every room with no search field in the %s view', async (viewName) => {
+    serveHouse()
+    renderHouse(`/house?view=${viewName}`)
+
+    expect((await screen.findAllByText('Living Room')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('shows list-row placeholders when the list view is loading', () => {

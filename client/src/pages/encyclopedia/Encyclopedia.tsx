@@ -11,14 +11,14 @@ import SpeciesGrid from '../../components/encyclopedia/SpeciesGrid'
 import SpeciesGridSkeleton from '../../components/encyclopedia/SpeciesGridSkeleton'
 import SpeciesSearchResults from '../../components/encyclopedia/SpeciesSearchResults'
 import SegmentedControl, { type SegmentedControlOption } from '../../components/form/SegmentedControl'
+import SearchInput from '../../components/search/SearchInput'
 import Action from '../../components/ui/Action'
 import EmptyState from '../../components/ui/EmptyState'
 import ErrorState from '../../components/ui/errors/ErrorState'
 import PageHeader from '../../components/ui/PageHeader'
 import Skeleton from '../../components/ui/Skeleton'
 import { useEncyclopediaBrowse, useEncyclopediaGrouped } from '../../hooks/useEncyclopedia'
-import { useRegisterSearchScope } from '../../hooks/useRegisterSearchScope'
-import { useSearch } from '../../hooks/useSearch'
+import { useSearchQueryParam } from '../../hooks/useSearchQueryParam'
 import { isSearchQuery } from '../../hooks/useSpecies'
 
 const VIEW_OPTIONS: SegmentedControlOption[] = [
@@ -29,21 +29,13 @@ const VIEW_OPTIONS: SegmentedControlOption[] = [
 export default function Encyclopedia() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = readEncyclopediaFilters(searchParams)
-  const { query, setQuery } = useSearch()
+  const { query, settledQuery, setQuery } = useSearchQueryParam()
   const view = searchParams.get('view') === 'spaces' ? 'spaces' : 'grid'
   const searching = isSearchQuery(query)
   const { data, isPending, isError, refetch } = useEncyclopediaBrowse(filters, {
     enabled: !searching && view !== 'spaces',
   })
   const grouped = useEncyclopediaGrouped(filters, { enabled: !searching && view === 'spaces' })
-
-  const clearSearch = () => setQuery('')
-
-  useRegisterSearchScope({
-    placeholder: 'Search all species…',
-    hasFilterToClear: false,
-    onClearAll: clearSearch,
-  })
 
   const species = data?.species ?? []
 
@@ -62,7 +54,7 @@ export default function Encyclopedia() {
   function renderBody() {
     // Search takes over the whole body — the browse filters don't apply to a
     // free-text search, so they're hidden by the swap rather than combined.
-    if (searching) return <SpeciesSearchResults query={query} />
+    if (searching) return <SpeciesSearchResults query={query} settledQuery={settledQuery} />
 
     if (view === 'spaces') {
       if (grouped.isPending) {
@@ -180,6 +172,13 @@ export default function Encyclopedia() {
       >
         Popular <em className="text-emerald">species</em>
       </PageHeader>
+
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Search all species…"
+        className="w-full max-w-[380px]"
+      />
 
       {!searching && <EncyclopediaFilter />}
 

@@ -9,8 +9,6 @@ import Spinner from './components/ui/Spinner'
 import { AddPlantProvider } from './context/AddPlantContext'
 import { AuthProvider } from './context/AuthContext'
 import { NotificationsProvider } from './context/NotificationsContext'
-import { OrganiserProvider } from './context/OrganiserContext'
-import { SearchProvider } from './context/SearchContext'
 import { ToastProvider } from './context/ToastContext'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
@@ -58,48 +56,44 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <NotificationsProvider>
-              <OrganiserProvider>
-                <SearchProvider>
-                  <AddPlantProvider>
-                    <BrowserRouter>
-                      <Suspense fallback={<RouteFallback />}>
-                        <Routes>
-                          <Route element={<AuthLayout />}>
-                            <Route path="/login" element={<Login />} />
-                            <Route path="/register" element={<Register />} />
-                            <Route path="/forgot-password" element={<ForgotPassword />} />
-                            <Route path="/reset-password/:token" element={<ResetPassword />} />
-                          </Route>
+              <AddPlantProvider>
+                <BrowserRouter>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route element={<AuthLayout />}>
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+                      </Route>
 
-                          <Route element={<OnboardingLayout />}>
-                            <Route
-                              path="/welcome/:step?"
-                              element={
-                                <ProtectedRoute requireOnboarded={false}>
-                                  <Welcome />
-                                </ProtectedRoute>
-                              }
-                            />
-                          </Route>
+                      <Route element={<OnboardingLayout />}>
+                        <Route
+                          path="/welcome/:step?"
+                          element={
+                            <ProtectedRoute requireOnboarded={false}>
+                              <Welcome />
+                            </ProtectedRoute>
+                          }
+                        />
+                      </Route>
 
-                          <Route element={<ProtectedAppLayout />}>
-                            <Route index element={<Today />} />
+                      <Route element={<ProtectedAppLayout />}>
+                        <Route index element={<Today />} />
 
-                            <Route path="house" element={<House />} />
-                            <Route path="plants/:id" element={<Plant />} />
-                            <Route path="journal" element={<Journal />} />
-                            <Route path="encyclopedia" element={<Encyclopedia />} />
-                            <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
-                            <Route path="me" element={<Me />} />
-                          </Route>
+                        <Route path="house" element={<House />} />
+                        <Route path="plants/:id" element={<Plant />} />
+                        <Route path="journal" element={<Journal />} />
+                        <Route path="encyclopedia" element={<Encyclopedia />} />
+                        <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
+                        <Route path="me" element={<Me />} />
+                      </Route>
 
-                          <Route path="*" element={<NotFound />} />
-                        </Routes>
-                      </Suspense>
-                    </BrowserRouter>
-                  </AddPlantProvider>
-                </SearchProvider>
-              </OrganiserProvider>
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+              </AddPlantProvider>
             </NotificationsProvider>
           </AuthProvider>
         </ToastProvider>

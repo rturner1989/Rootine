@@ -14,17 +14,17 @@ async function expectTooltipGone() {
 
 describe('Tooltip', () => {
   it('does not render the bubble until the trigger is hovered', () => {
-    renderWithTrigger(<Tooltip>Organiser</Tooltip>)
+    renderWithTrigger(<Tooltip>Journal</Tooltip>)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('renders into document.body on mouseenter and removes on mouseleave', async () => {
-    renderWithTrigger(<Tooltip>Organiser</Tooltip>)
+    renderWithTrigger(<Tooltip>Journal</Tooltip>)
     const trigger = screen.getByRole('button', { name: /Trigger/ })
 
     fireEvent.mouseEnter(trigger)
     const tooltip = screen.getByRole('tooltip')
-    expect(tooltip).toHaveTextContent('Organiser')
+    expect(tooltip).toHaveTextContent('Journal')
     expect(tooltip.parentElement).toBe(document.body)
 
     fireEvent.mouseLeave(trigger)

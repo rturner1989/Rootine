@@ -53,7 +53,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 - **What:** The hero is `Card` + `Medallion` + `PageHeader`, with a `ghost-danger` Log out. Stats: Streak, Greenhouse, Care logged, Vitality.
 - **Why:**
   - PageHeader's slots already matched mockup 24, keeping Me consistent with Today, House and Plant Detail (commit cb0e148).
-  - Log out matches the sidebar rail rather than competing with the danger zone (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).
+  - Log out is a quiet button rather than competing with the danger zone (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).
   - Care logs take the mockup's Rescues slot, since rescues don't exist (`StatStrip.tsx:20`).
   - Showing the care streak rather than the visit streak is deliberate: Me's stat strip measures how you look after your plants, while Today's ring rewards showing up (confirmed 2026-12-17).
 
@@ -93,7 +93,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 - **What:** `AuthContext` subscribes to `queryKeys.profile` through a disabled query and seeds it at login, register and restore. Me's `useProfile` fetches into the same key. Profile and avatar mutations write the response straight into it through `writeProfile`, which drops a non-null write when there's no access token. `useUpdateProfile` also invalidates notifications.
 - **Why:**
-  - Two copies of the user drifted: a new avatar didn't reach the sidebar until reload (commits ecd68fc, 8508c9a; PR #83).
+  - Two copies of the user drifted: a new avatar didn't reach the app chrome until reload (commits ecd68fc, 8508c9a; PR #83).
   - The response is the canonical `as_json(stats: true)` record, so patching beats a refetch (`useProfile.ts:36`; CLAUDE.md "Mutation cache pattern").
   - A save in flight at logout wrote the user back over the cleared cache. One helper owns the guard so the two callers can't drift (PR #137; auth doc §5.11).
   - Preferences change what the notifications endpoint returns (`useProfile.ts:46`).
@@ -126,7 +126,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 ## 6. Impact on other areas
 
-- **App chrome:** the sidebar and onboarding read `useAuth().user`, which is this cache (§5.1).
+- **App chrome:** the header greeting and onboarding read `useAuth().user`, which is this cache (§5.1).
 - **Stats freshness:** creating, updating or deleting a plant, logging care, and deleting a space all invalidate the profile.
 - **Notifications:** the `notify_*` columns filter every notification read path (notifications doc §5.5).
 - **Weather:** Today's **Use my location** PATCHes `latitude`, `longitude` and `location_label` here, then invalidates weather and profile (`LocationButton.tsx`; Today doc). Me has no location control.

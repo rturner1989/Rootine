@@ -1,7 +1,9 @@
 # Organiser
 
-**Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
+**Author:** Rob · **Date:** 2026-12-17 · **Status:** Replaced in v3
 **Built in:** TICKET-038 R2 Today rewrite (#50, which absorbed plan TICKET-034 / F8), trigger icon and honest Goals placeholder (commit ad27938), widget error states (commit 60c90fb), card skeletons (#151, #152), desktop-only shell with the rail trigger (TICKET-107: #178, #179, #180)
+
+> **Replaced:** the Organiser is gone (TICKET-124). Weather and the visit streak stay on Today until Home replaces it; the Goals placeholder has no successor (goals are parked). What replaced its trigger is the top bar, in [App shell and navigation](2026-12-17-app-shell-and-navigation.md) §4.1. The rest of this doc is history, and its file references no longer resolve.
 
 > **Skimming, or checking whether this affects something else?** Read 1, 2 and 5.
 > **Changing it?** Read 3, 4 and 7.

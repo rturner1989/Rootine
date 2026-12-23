@@ -33,7 +33,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 | Term | Meaning |
 | ---- | ------- |
 | Ritual (task) | One water or feed due for one plant, on or before the selected date. Built by `Plant#build_task` (`api/app/models/plant.rb:346`). `due_state` is `overdue`, `due_today` or `scheduled` (comes due after today but by the previewed day), never `due_soon`. |
-| Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring and the Organiser card both call it "Visit streak". |
+| Visit streak | Consecutive days with an authenticated request (`current_login_streak_days`). Today's ring calls it "Visit streak". |
 | Care streak | Consecutive days with a care log (`current_care_streak_days`). Drives the streak-at-risk tile, and the journal's and Me's "Care streak". |
 | Effective streak | The stored streak, or 0 if the last activity was before yesterday. Streaks decay when read, not by a job (`user.rb:241`). |
 | Vitality | The average of a per-status score over every plant's water and feed status, as a percentage (`user.rb:352`). Shipped in the profile's stats and shown on Me; the dashboard doesn't carry it. |
@@ -45,7 +45,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Client page:** `client/src/pages/Today.tsx`, reading `useDashboard`, `usePlants` and `useToday` (the profile zone's date). §4
 - **Client components** (`client/src/components/today/`):
   - `TodayHeader` and `StreakStat`;
-  - `WeatherWidget` (strip on Today, card in the Organiser) and `LocationButton`;
+  - `WeatherWidget` (strip on Today) and `LocationButton`;
   - `Highlights` ("Heads up");
   - `week/WeekCard`, `WeekStrip`, `DayRituals` ("This week");
   - `PlantsRow` ("What you've got");
@@ -116,23 +116,21 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
     - With no saved location, the forecast is for Greenwich and the strip shows **Use my location**. That saves the browser's coordinates to the profile as "Your location" and refetches the weather.
     - On an insecure origin it says so instead of asking.
     - While the forecast loads, the strip shows a skeleton at its loaded size (`WeatherWidget.tsx:90`).
-  - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:61`). A first load paused offline keeps them too.
-  - **Organiser:** on Today the drawer holds only Goals; elsewhere it adds the weather card and the streak.
+  - **While the dashboard loads,** the ring shows placeholder bars in its centre, not a number (`StreakStat.tsx:60`). A first load paused offline keeps them too.
 - **Why:**
   - The milestones port the v2 mockup (`StreakStat.tsx:15`, mockup 17).
-  - **One name per number:** the ring and the Organiser card both say "Visit streak", and the care count is "Care streak" on Me and in the journal. The ring said "Day streak" while the Organiser said "Visit streak" for the same number (PR #96); Rob settled on "Visit streak" everywhere on 17 Dec (#172).
-  - The loading placeholder replaced a "0", which read as a lost streak rather than one on its way (`StreakStat.tsx:59`, PR #152).
+  - **One name per number:** the ring says "Visit streak", and the care count is "Care streak" on Me and in the journal. The ring said "Day streak" while the Organiser (removed in TICKET-124) said "Visit streak" for the same number (PR #96); Rob settled on "Visit streak" everywhere on 17 Dec (#172).
+  - The loading placeholder replaced a "0", which read as a lost streak rather than one on its way (`StreakStat.tsx:58`, PR #152).
   - The ring shows the visit streak to reward opening the app each day; the care streak drives the at-risk nudge instead (confirmed 2026-12-17). This supersedes the v2 spec's Streak, "days attended to jungle" where anything logged counts (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1e Game primitives); Rob decided on 17 Dec to keep the visit streak and noted it in the spec.
   - Greenwich gives the widgets something to render before a location exists (`user.rb:108`).
   - Use my location only appears at the default location because once a real location is saved there's nothing left to prompt (confirmed 2026-12-17). Changing or clearing a saved location is Me's location row, which shares `useWeatherLocation` with this button (#167; Me doc).
   - Browsers refuse geolocation on insecure origins with a fake denial (`useWeatherLocation.ts:21`, commit b8f1b0b).
-  - The Organiser drops what Today's body already shows (`OrganiserDrawer.tsx:12`; memory: project_organiser_vs_notifications_scope). The Organiser itself is its own doc (backlog #15).
   - Weather is forecast-only, with no history (memory: reference_open_meteo_client; weather is backlog #14).
 
 ### 4.7 Errors in small places
 
 - **What:** The streak ring keeps its 72px size on error and swaps its centre for a retry glyph. The weather strip shows an inline `WidgetError`.
-- **Why:** A block error would break the header and the Organiser card, which both budget for exactly the ring (commit 60c90fb).
+- **Why:** A block error would break the header, which budgets for exactly the ring (commit 60c90fb).
 
 ### 4.8 Cache
 
@@ -178,7 +176,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 **Other screens**
 
-- **Header ring and Organiser:** `StreakStat` reads the dashboard on every page where the Organiser opens.
+- **Header ring:** `StreakStat` reads the dashboard on Today.
 - **Me:** shows vitality and streaks from the profile's stats, not the dashboard; the same mutations refresh both.
 - **Journal:** the week strip shares `utils/careDots.ts` with the journal calendar (journal doc §4.3).
 
@@ -243,4 +241,4 @@ names (#172), and the stale dashboard and Highlights comments (#171, #172).
 - **The week strip needs the weather.** `WeekStrip` maps `useWeather().week` (`WeekStrip.tsx:52`), so if the forecast fails Today has no days to pick and no dots. While it loads, placeholder chips hold the space (§4.3), but nothing replaces them on failure. TICKET-108 gives the strip its own error boundary.
 - **Two clocks.** `tasks_by_day` and the "Today" marker follow the profile's zone (#165, #172), but the strip's days are the forecast's local dates (`timezone: 'auto'`, the saved location's zone). When the location and the profile are in different zones, dots can land on the wrong day and the marker can fall outside the strip.
 - **Heads up can still name a plant left to the rain.** `Highlights` reads `water_status`, and finds its plants in both needs lists (`Highlights.tsx:182`). A held plant whose water was due yesterday and whose feed is also due is still in the feeding list, so it gets a "Check on" tile. Left until Today is rebuilt on `care_due` (`carried-forward.md`).
-- **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: clicking a row opens the wheel, and the Organiser is a drawer everywhere.
+- **Not built from the TICKET-038 brief:** long-press on urgent rows, a desktop complete button, a jobs rail, and a desktop Organiser column. Shipped instead: clicking a row opens the wheel, and the Organiser was a drawer until TICKET-124 removed it.

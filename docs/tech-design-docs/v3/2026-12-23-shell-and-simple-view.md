@@ -99,15 +99,15 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The search column shrinks first. Below the app's 1200px breakpoint the weather pill keeps its temperature and drops its words.
   - The logo goes Home. Journal is a link to the current Journal page, shown as pressed while that page is open.
 - **Why:** The house needs the whole width (D6).
-- **Buttons** in the bar are flat at rest and gain a shadow on hover (D34), an option added to `Action` and `ActionIcon`; the looks dialogs use do not change (D32).
+- **Buttons:** Journal, and later search and the weather pill, are flat at rest with a hairline edge and gain a shadow on hover (D34), an option added to `Action`. The menu and bell are plain cream discs, the look `ActionIcon` already has. The looks dialogs use do not change (D32).
 
 ### 6.2 Menu
 
 - **Design:** the prototype's menu, without its "Prototype:" entries.
 - **What:** Home, Find a plant, Me, the view switch, then Log out, set apart. The page you are on is marked, visibly and for screen readers.
   - The view switch reads "Switch to simple view" or "Switch to house view" from the saved home view, and saves the other (§8.7). Until the house exists the page does not change.
-  - Built on the existing `Menu`, which gains link items and a current-page mark (`client/src/components/ui/Menu.tsx:162`).
-- **Why:** Log out is in the sidebar and on Me today; the menu keeps it one click from every page. The switch saves from day one so the choice is already made when the house ships (D54).
+  - Built on the existing `Menu`, which gains link items and a current-page mark (`client/src/components/ui/Menu.tsx`).
+- **Why:** Log out was in the sidebar and on Me; the menu keeps it one click from every page. After it, the browser's Back can bring a page back from memory still signed in, so such a page starts its session over. The switch saves from day one so the choice is already made when the house ships (D54).
 
 ### 6.3 Search everything
 
@@ -125,12 +125,12 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - From two letters, after a pause in typing, the Species group searches and ends with "Search all species for …", which opens Find a plant with the query filled in.
   - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so without stopping the others.
   - It is a combobox: focus stays in the field, the arrow keys move through results across groups, Enter picks, Escape closes and focus returns to where it was.
-- **Why:** Today's search is a filter owned by whichever page is open, and inactive on every page but two (`client/src/context/SearchContext.tsx:42`).
+- **Why:** The search it replaces was a filter owned by whichever page was open, and inactive on every page but two (the v2 search doc).
 
 ### 6.4 Bell and weather pill
 
 - **Design:** the prototype's top bar; "Prototype: no saved location" for the pill's second state (D50).
-- **What:** The bell and its drawer move to the top bar as they are, with one fix: the drawer waits on `isPending`, so a first load with no connection shows its skeleton, not an empty inbox (`client/src/components/NotificationsDrawer.tsx:196`).
+- **What:** The bell and its drawer move to the top bar as they are, with one fix: the drawer waits on `isPending`, so a first load with no connection shows its skeleton, not an empty inbox (`client/src/components/NotificationsDrawer.tsx`).
 - **Weather pill:** on Home only, in either view; the bar decides from the address. It reads the existing weather endpoint: temperature, the sky in a word, the place.
   - With no saved location (`location_is_default`) it reads "Add your location" and links to Me. With one it is not a control.
   - While weather is loading or has failed there is no pill.
@@ -218,7 +218,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Removed:** the Today page, the House page, the sidebar, the Organiser, the page-filter search, and the components only they use, with two of the three client copies of plant "mood" (`client/src/components/plants/Row.tsx:28`, `today/PlantsRow.tsx:14`).
 - **`/house`** redirects to Home, keeping a room in the address. Every link to it goes Home.
-- **Find a plant:** its search field, which lives in the sidebar, moves into the page and reads its query from the address.
+- **Find a plant:** its search field, which lives in the sidebar, moves into the page, under the heading, and keeps its query in the address. The prototype draws it in the whole library; matching plants to a room comes with that page's own step.
 - **The plant page:** its breadcrumb, its links to the House and where it lands after a delete go Home.
 - **First-run reveal:** the person lands on Home; the reveal keeps its fade and welcome toast and loses the sidebar slide.
 

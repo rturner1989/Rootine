@@ -8,7 +8,6 @@ import ArchivedSpaces from '../components/spaces/ArchivedSpaces'
 import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
 import FilterChip from '../components/spaces/FilterChip'
 import ListView from '../components/spaces/ListView'
-import QueryChip from '../components/spaces/QueryChip'
 import RoomsView from '../components/spaces/RoomsView'
 import RoomCardSkeleton from '../components/spaces/rooms/RoomCardSkeleton'
 import SpaceFormDialog, { type SpaceFormPayload } from '../components/spaces/SpaceFormDialog'
@@ -17,14 +16,11 @@ import ErrorState from '../components/ui/errors/ErrorState'
 import PageHeader from '../components/ui/PageHeader'
 import Skeleton from '../components/ui/Skeleton'
 import { usePlants } from '../hooks/usePlants'
-import { useRegisterSearchScope } from '../hooks/useRegisterSearchScope'
-import { useSearch } from '../hooks/useSearch'
 import { useCreateSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
 import { useWeather } from '../hooks/useWeather'
 import type { Plant } from '../types/plant'
 import type { Space } from '../types/space'
 import { pluralize } from '../utils/pluralize'
-import { formatSpaceName } from '../utils/spaceIcons'
 
 const VIEW_OPTIONS: SegmentedControlOption[] = [
   { value: 'rooms', label: 'Rooms', icon: faTableCellsLarge },
@@ -92,7 +88,6 @@ export default function House() {
   const existingNames = new Set(spaces?.map((space) => space.name) ?? [])
 
   const filteredSpace = filteredSpaceId ? spaces?.find((space) => space.id === filteredSpaceId) : null
-  const { query: searchQuery, setQuery: setSearchQuery } = useSearch()
 
   // A bare /house gets the remembered choice written into its URL. The page
   // stays mounted through its exit animation and re-renders with the next
@@ -139,14 +134,6 @@ export default function House() {
       { replace: true },
     )
   }
-
-  const searchPlaceholder = filteredSpace ? `Search ${formatSpaceName(filteredSpace.name)}…` : 'Search spaces…'
-
-  useRegisterSearchScope({
-    placeholder: searchPlaceholder,
-    hasFilterToClear: Boolean(filteredSpace),
-    onClearAll: clearSpaceFilter,
-  })
 
   async function handleAddSpace(payload: SpaceFormPayload): Promise<Space> {
     return createSpace.mutateAsync(payload)
@@ -259,16 +246,13 @@ export default function House() {
     )
   }
 
-  const hasFilterChips = filteredSpace || searchQuery.trim()
-
   return (
     <div className="flex flex-col flex-1 gap-7 px-6 py-6 overflow-x-hidden">
       {header}
 
-      {hasFilterChips && (
+      {filteredSpace && (
         <div className="flex flex-wrap items-center gap-3">
-          {filteredSpace && <FilterChip space={filteredSpace} onClear={clearSpaceFilter} />}
-          {searchQuery.trim() && <QueryChip query={searchQuery} onClear={() => setSearchQuery('')} />}
+          <FilterChip space={filteredSpace} onClear={clearSpaceFilter} />
         </div>
       )}
 

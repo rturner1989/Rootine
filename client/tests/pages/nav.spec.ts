@@ -1,48 +1,68 @@
 import { expect } from '@playwright/test'
+import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { test } from '../helpers/test'
 
-test.describe('Primary navigation — sidebar (≥1200px)', () => {
-  test.use({ viewport: { width: 1280, height: 800 } })
-
-  test('user can navigate to every region from the Full sidebar', async ({ page }) => {
+test.describe('Top bar', () => {
+  test('the menu and the bar reach every page', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
 
-    const fullSidebar = page.getByRole('navigation', { name: 'Primary' }).first()
-
-    await fullSidebar.getByRole('link', { name: 'House' }).click()
+    await openFromMenu(page, 'House')
     await expect(page).toHaveURL(/\/house$/)
 
-    await fullSidebar.getByRole('link', { name: 'Journal' }).click()
+    const journal = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Journal' })
+    await journal.click()
     await expect(page).toHaveURL(/\/journal$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Everything that has happened' })).toBeVisible()
+    await expect(journal).toHaveAttribute('aria-current', 'page')
 
-    await fullSidebar.getByRole('link', { name: 'Encyclopedia' }).click()
+    await openFromMenu(page, 'Find a plant')
     await expect(page).toHaveURL(/\/encyclopedia$/)
-    await expect(page.getByRole('heading', { level: 1, name: /Popular species/i })).toBeVisible()
+    await expect(journal).not.toHaveAttribute('aria-current')
 
-    await fullSidebar.getByRole('link', { name: 'Me' }).click()
+    await openFromMenu(page, 'Me')
     await expect(page).toHaveURL(/\/me$/)
 
-    await fullSidebar.getByRole('link', { name: 'Today' }).click()
+    await openFromMenu(page, 'Home')
     await expect(page).toHaveURL(/\/$/)
+
+    await page.getByRole('button', { name: /^Notifications/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
   })
 
-  test('bell button is enabled (R8 wired the drawer)', async ({ page }) => {
+  test('the keyboard opens the menu, follows a link, and backs out with Escape', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
+    const trigger = page.getByRole('button', { name: 'Menu', exact: true })
 
-    const bell = page.getByRole('button', { name: /^Notifications/ }).first()
-    await expect(bell).toBeEnabled()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Home' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Home' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/house$/)
+    await expect(page.getByRole('main')).toBeFocused()
   })
 
-  test('sidebar search input is disabled on pages that have not registered a search scope', async ({ page }) => {
+  test('Back after logging out does not show the app', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
+    await openFromMenu(page, 'House')
+    await expect(page).toHaveURL(/\/house$/)
 
-    const search = page.getByPlaceholder(/Search.*coming soon/i).first()
-    await expect(search).toBeDisabled()
+    await openFromMenu(page, 'Log out')
+    await expect(page).toHaveURL(/\/login$/)
+    await page.goBack()
+
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0)
   })
 
   test('the v1 /discover route is gone — visiting it shows the 404 page', async ({ page }) => {
@@ -51,59 +71,6 @@ test.describe('Primary navigation — sidebar (≥1200px)', () => {
 
     await page.goto('/discover')
     await expect(page.locator('text=404')).toBeVisible()
-  })
-})
-
-test.describe('Sidebar — collapse toggle (≥1200px)', () => {
-  test.use({ viewport: { width: 1280, height: 800 } })
-
-  test('collapsing the sidebar survives a reload, and expanding brings it back', async ({ page }) => {
-    await registerUser(page, 'Robin')
-    await completeOnboarding(page)
-
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click()
-    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
-
-    await page.reload()
-    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveCount(0)
-
-    await page.getByRole('button', { name: 'Expand sidebar' }).click()
-    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
-  })
-})
-
-test.describe('Sidebar — icon rail (1024–1199px)', () => {
-  test.use({ viewport: { width: 1100, height: 800 } })
-
-  test('the rail reaches search, the Organiser and Notifications', async ({ page }) => {
-    await registerUser(page, 'Robin')
-    await completeOnboarding(page)
-
-    await page.goto('/house')
-    await page.getByRole('button', { name: /^Search \(/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('searchbox')).toBeFocused()
-    await page.keyboard.press('Escape')
-
-    await page.getByRole('button', { name: 'Open organiser' }).click()
-    await expect(page.getByRole('dialog', { name: 'Organiser' })).toBeVisible()
-    await page.keyboard.press('Escape')
-
-    await page.getByRole('button', { name: /^Notifications/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
-  })
-
-  test('⌘K / Ctrl+K focuses a visible search box on the rail', async ({ page }) => {
-    await registerUser(page, 'Robin')
-    await completeOnboarding(page)
-
-    await page.goto('/house')
-    // The shortcut listens only once House has registered its search scope.
-    await expect(page.getByRole('button', { name: /^Search \(/ })).toBeEnabled()
-    await page.keyboard.press('ControlOrMeta+k')
-    const searchbox = page.getByRole('dialog', { name: 'Search' }).getByRole('searchbox')
-    await expect(searchbox).toBeVisible()
-    await expect(searchbox).toBeFocused()
   })
 })
 

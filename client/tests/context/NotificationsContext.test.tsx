@@ -6,14 +6,17 @@ import type * as CableModule from '../../src/api/cable'
 import { queryKeys } from '../../src/api/queryKeys'
 import { NotificationsProvider } from '../../src/context/NotificationsContext'
 
-vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
+let signedInUser: { id: number } | null = { id: 1 }
+vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: signedInUser }) }))
 
+let subscriptionCount = 0
 let receivedHandler: ((payload: unknown) => void) | undefined
 vi.mock('../../src/api/cable', (): typeof CableModule => ({
   cableConsumer: (): Consumer => ({
     subscriptions: {
       create: (_channel, handlers) => {
         receivedHandler = handlers?.received
+        subscriptionCount += 1
         return { unsubscribe: () => {} }
       },
     },
@@ -37,6 +40,24 @@ function keysRefetchedOn(payload: unknown) {
 describe('NotificationsProvider', () => {
   beforeEach(() => {
     receivedHandler = undefined
+    signedInUser = { id: 1 }
+    subscriptionCount = 0
+  })
+
+  it('subscribes again when the same user signs out and back in', () => {
+    const queryClient = new QueryClient()
+    const tree = () => (
+      <QueryClientProvider client={queryClient}>
+        <NotificationsProvider>{null}</NotificationsProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(tree())
+    signedInUser = null
+    rerender(tree())
+    signedInUser = { id: 1 }
+    rerender(tree())
+
+    expect(subscriptionCount).toBe(2)
   })
 
   it('refetches the notifications alone for an ordinary note', () => {
