@@ -63,6 +63,7 @@ describe('queryKeys', () => {
 
   it('achievements', () => {
     expect(queryKeys.achievements.all).toEqual(['achievements'])
+    expect(queryKeys.achievements.list).toEqual(['achievements', 'list'])
     expect(queryKeys.achievements.unseen).toEqual(['achievements', 'unseen'])
   })
 
@@ -74,6 +75,7 @@ describe('queryKeys', () => {
     expect(queryKeys.spaces.presets[0]).toBe(queryKeys.spaces.all[0])
     expect(queryKeys.journal.calendar('a', 'b', {})[0]).toBe(queryKeys.journal.all[0])
     expect(queryKeys.photos.list({})[0]).toBe(queryKeys.photos.all[0])
+    expect(queryKeys.achievements.list[0]).toBe(queryKeys.achievements.all[0])
     expect(queryKeys.achievements.unseen[0]).toBe(queryKeys.achievements.all[0])
   })
 })

@@ -1,7 +1,7 @@
 # Achievements
 
 **Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
-**Built in:** TICKET-038 (#50), cable fix (#52), plant-delete cascade in TICKET-052 (#60, `84685c2`), TICKET-043 opt-out (#78, `7353cb0`), MilestoneNotifier removed (#82), broadcast validation (`150a97e`), TICKET-086 event cascade (#120), anniversary milestones and user time zones (#165), journal refresh on unlock (#168), achievement drawer rows (#169), one dispatcher and the list endpoint removed (#171), streak naming (#172), growth milestones (TICKET-121)
+**Built in:** TICKET-038 (#50), cable fix (#52), plant-delete cascade in TICKET-052 (#60, `84685c2`), TICKET-043 opt-out (#78, `7353cb0`), MilestoneNotifier removed (#82), broadcast validation (`150a97e`), TICKET-086 event cascade (#120), anniversary milestones and user time zones (#165), journal refresh on unlock (#168), achievement drawer rows (#169), one dispatcher and the list endpoint removed (#171), streak naming (#172), growth milestones (TICKET-121), TICKET-127 Milestones on Home
 
 Supersedes `docs/achievements.md` (since removed). Its catalogue had drifted from the code.
 
@@ -41,14 +41,14 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **Model:** `Achievement` (`api/app/models/achievement.rb`) with `unlock!`, `check_triggers`, `mark_seen!`, and the `notify_user` / `broadcast_unlock` callbacks. §5.3–5.5
 - **Triggers:** `Plant`, `CareLog` and `JournalEntry` enqueue `CheckAchievementsJob`. `NotificationsSweeperJob` (daily, 07:00 UTC) and `BaseController#touch_user_login` call `check_triggers` inline. §5.6–5.7
 - **Delivery:** `AchievementNotifier` (bell and drawer) and `AchievementsChannel` (toast). §5.5, §5.8
-- **API:** `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
-- **Client:** `AchievementsListener` and `AchievementSplash`, both mounted in `AppLayout`. Journal entries and the Me page switch belong to other docs. §4
+- **API:** `GET /achievements`, `PATCH /achievements/:id`, `GET /achievements/unseen`. §7
+- **Client:** `AchievementsListener` and `AchievementSplash`, both mounted in `AppLayout`, and Home's Milestones card (`home/Milestones.tsx`, on `useAchievements`). Journal entries and the Me page switch belong to other docs. §4
 
 ## 4. Front-end behaviour
 
 ### 4.1 Toast on unlock
 
-- **What:** `AchievementsListener` subscribes to `AchievementsChannel` and shows a 6-second "Achievement unlocked" toast with the emoji and label. It then invalidates `queryKeys.journal.all`, because an unlock is a journal event and the timeline and calendar should show it (#168). A malformed payload skips the toast but still invalidates. No achievement query is touched: the only one left is the splash queue, which toast kinds never enter.
+- **What:** `AchievementsListener` subscribes to `AchievementsChannel` and shows a 6-second "Achievement unlocked" toast with the emoji and label. It then invalidates `queryKeys.achievements.list`, so the medal appears on Home (TICKET-127), and `queryKeys.journal.all`, because an unlock is a journal event and the timeline and calendar should show it (#168). A malformed payload skips the toast but still invalidates. The splash queue is left alone: toast kinds never enter it.
 - **Why:**
   - The broadcast is a signal, and the schema-checked REST fetch stays the source of truth (`150a97e`).
   - There's no unsubscribe in cleanup because of the StrictMode refcount race. Both rules are shared with notifications, so they're documented in the notifications doc §5.7 (PR #52).
@@ -62,11 +62,18 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
   - The focus trap came from the TICKET-038 accessibility review (memory: project_ticket_038_review_outcomes).
   - The visual is a placeholder pending a trophy-room design (`AchievementSplash.tsx:8`).
 
-### 4.3 Elsewhere (pointers)
+### 4.3 Milestones on Home
+
+- **What:** The latest twelve achievements as medals, newest first, with the count of all of them. Medals are buttons; the newest is chosen until another is picked, and a polite live line names the chosen one, when it was earned and whose it is (`metadata.plant_nickname`, or "for the whole house"). One earned while Home is open pops in first. With nothing earned, or no plants, there is no card; a failed request offers a retry.
+  - Glyphs are FontAwesome by `kind` (`utils/milestoneGlyphs.ts`), with a medal for a kind the client doesn't know. The server's emoji stays on the toast and the splash.
+  - The list refreshes on every unlock broadcast, after a plant or room is deleted, and on a new day once the profile has answered, because the day's first request is what earns a visit streak. Home's skeleton waits for the list's first attempt only.
+- **Why:** v3 shell and Simple view doc, §6.8 and §8.6.
+
+### 4.4 Elsewhere (pointers)
 
 - **Bell and drawer rows, opt-out switch:** notifications doc §4 and §5.6. Achievement rows show the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow, with no plant avatar, and open the Journal filtered to achievements (#169).
 - **Journal entries and calendar dots:** journal doc §5.1. The plant filter hides user-level achievements.
-- **Me page:** shows only the Achievements notification switch. There is no achievements list on Me, and none on Today: achievements live in Notifications (memory: project_me_page_scope). A trophy room on Me is a parked Phase 2/3 idea, along with login rewards and a battle pass (memory: project_login_rewards_idea, project_battle_pass_avatars_idea).
+- **Me page:** shows only the Achievements notification switch. There is no achievements list on Me yet (the full list comes with v3's Me page): achievements live on Home, in Notifications and in the Journal (memory: project_me_page_scope). A trophy room on Me is a parked Phase 2/3 idea, along with login rewards and a battle pass (memory: project_login_rewards_idea, project_battle_pass_avatars_idea).
 
 ## 5. Decisions and justifications
 

@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useId, useInsertionEffect, useRef } from 're
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
+import { isFocusableElement } from '../../utils/isFocusableElement'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import ActionIcon from './ActionIcon'
 import AnimatedHeight from './AnimatedHeight'
@@ -37,15 +38,6 @@ const rightDrawerMotion = {
   animate: { x: 0 },
   exit: { x: '100%', transition: TRANSITION.largeExit },
   transition: TRANSITION.large,
-}
-
-// `document.activeElement` types as plain `Element`, which has no `focus`
-// method — HTMLElement and SVGElement both carry it via the HTMLOrSVGElement
-// mixin, but that mixin isn't a runtime constructor `instanceof` can check
-// against. This narrows the same way the original's `typeof target.focus
-// === 'function'` duck-type check did, without assuming HTMLElement only.
-function isFocusableElement(node: Element): node is Element & { focus: () => void } {
-  return typeof (node as { focus?: unknown }).focus === 'function'
 }
 
 // A menu goes once the dialog takes focus, and the focused item with it, so

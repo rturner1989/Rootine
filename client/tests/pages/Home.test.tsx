@@ -49,6 +49,7 @@ function serve(answers: { plants?: Plant[]; spaces?: Space[]; archived?: Space[]
     'GET /api/v1/plants': () => answers.plants ?? [thirstyMonty, heldFern],
     'GET /api/v1/spaces': () => answers.spaces ?? [kitchen, balcony],
     'GET /api/v1/spaces?scope=archived': () => answers.archived ?? [],
+    'GET /api/v1/achievements': () => ({ achievements: [] }),
   }
 }
 
@@ -70,10 +71,11 @@ function LogFromPlantPage() {
   )
 }
 
-function renderHome(address = '/', { strict = false } = {}) {
+function renderHome(address = '/', { strict = false, prepare = (_client: QueryClient) => {} } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 120_000 }, mutations: { retry: false } },
   })
+  prepare(client)
   const router = createMemoryRouter(
     [
       { path: '/', element: <Home /> },
@@ -148,7 +150,7 @@ describe('Home', () => {
     it('asks for a plant once when its tile is pointed at', async () => {
       renderHome()
       server['GET /api/v1/plants/1'] = () => thirstyMonty
-      const link = await screen.findByRole('link', { name: /^Monty/ })
+      const link = await screen.findByRole('link', { name: /^Monty,/ })
 
       fireEvent.pointerEnter(link, { pointerType: 'mouse' })
       fireEvent.pointerEnter(link, { pointerType: 'mouse' })
@@ -165,6 +167,22 @@ describe('Home', () => {
       expect(screen.getByText('Loading your plants…')).toBeInTheDocument()
     })
 
+    it('stays open when the connection returns and the milestones are asked for', async () => {
+      server['GET /api/v1/achievements'] = () => new Promise(() => {})
+      onlineManager.setOnline(false)
+      renderHome('/', {
+        prepare: (client) => {
+          client.setQueryData(queryKeys.plants.all, [thirstyMonty])
+          client.setQueryData(queryKeys.spaces.list('active'), [kitchen, balcony])
+        },
+      })
+      const tile = screen.getByRole('link', { name: /^Monty,/ })
+
+      await act(async () => onlineManager.setOnline(true))
+      await waitFor(() => expect(request).toHaveBeenCalledWith('/api/v1/achievements', expect.anything()))
+      expect(tile).toBeInTheDocument()
+    })
+
     it('says so when the lists fail, and tries again', async () => {
       server['GET /api/v1/plants'] = () => {
         throw new ServerError()
@@ -174,18 +192,49 @@ describe('Home', () => {
 
       serve({})
       await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-      expect(await screen.findByRole('link', { name: /^Monty/ })).toBeInTheDocument()
+      expect(await screen.findByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
     })
 
     it('keeps the tiles when a refresh fails', async () => {
       const { client } = renderHome()
-      await screen.findByRole('link', { name: /^Monty/ })
+      await screen.findByRole('link', { name: /^Monty,/ })
       server['GET /api/v1/plants'] = () => {
         throw new ServerError()
       }
 
       await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
-      expect(screen.getByRole('link', { name: /^Monty/ })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
+    })
+
+    it('waits for the milestones, but not past a first failure', async () => {
+      let failMilestones = () => {}
+      server['GET /api/v1/achievements'] = () =>
+        new Promise((_resolve, reject) => {
+          failMilestones = () => reject(new ServerError())
+        })
+      const { client } = renderHome()
+      await waitFor(() => expect(client.getQueryData(queryKeys.plants.all)).toBeDefined())
+      expect(screen.getByText('Loading your plants…')).toBeInTheDocument()
+
+      await act(async () => failMilestones())
+      expect(await screen.findByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
+      expect(await screen.findByText("Couldn't load your milestones just now.")).toBeInTheDocument()
+
+      // Trying again leaves the page, and the button being pressed, where they are.
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(screen.getByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+    })
+
+    it('opens with the plants it has when the milestones wait for the network', () => {
+      onlineManager.setOnline(false)
+      renderHome('/', {
+        prepare: (client) => {
+          client.setQueryData(queryKeys.plants.all, [thirstyMonty])
+          client.setQueryData(queryKeys.spaces.list('active'), [kitchen, balcony])
+        },
+      })
+      expect(screen.getByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
     })
 
     it('invites a first space when there are no rooms, with the archived ones under it', async () => {
@@ -253,7 +302,7 @@ describe('Home', () => {
       answerCareWith(() => new Promise((resolve) => (answerCare = resolve)))
       fireEvent.click(button)
       await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
-      const elsewhere = screen.getByRole('link', { name: /^Fern/ })
+      const elsewhere = screen.getByRole('link', { name: /^Fern,/ })
       elsewhere.focus()
 
       serve({ plants: [wateredMonty, heldFern] })
@@ -521,7 +570,7 @@ describe('Home', () => {
 
     it('drops a plant that was being fetched when its care was saved', async () => {
       const { client } = renderHome()
-      const link = await screen.findByRole('link', { name: /^Monty/ })
+      const link = await screen.findByRole('link', { name: /^Monty,/ })
       let answerPlant: (value: unknown) => void = () => {}
       server['GET /api/v1/plants/1'] = () => new Promise((resolve) => (answerPlant = resolve))
       fireEvent.focus(link)
@@ -544,7 +593,7 @@ describe('Home', () => {
       fireEvent.click(button)
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Monty has been deleted, so nothing was logged'))
-      await waitFor(() => expect(screen.queryByRole('link', { name: /^Monty/ })).not.toBeInTheDocument())
+      await waitFor(() => expect(screen.queryByRole('link', { name: /^Monty,/ })).not.toBeInTheDocument())
       expect(screen.getByRole('heading', { name: 'Balcony' })).toHaveFocus()
     })
   })

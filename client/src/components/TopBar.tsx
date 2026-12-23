@@ -1,10 +1,12 @@
 import { faPenToSquare } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { AnimatePresence } from 'motion/react'
 import { useLocation } from 'react-router-dom'
 import Logo from './Logo'
 import NotificationsTrigger from './notifications/NotificationsTrigger'
 import SearchButton from './search/SearchButton'
 import MainMenu from './topBar/MainMenu'
+import WeatherPill from './topBar/WeatherPill'
 import Action from './ui/Action'
 
 export default function TopBar() {
@@ -21,6 +23,7 @@ export default function TopBar() {
         <SearchButton />
 
         <div className="flex items-center justify-end gap-3.5">
+          <AnimatePresence>{pathname === '/' && <WeatherPill />}</AnimatePresence>
           <nav aria-label="Primary">
             <Action to="/journal" variant="flat" aria-current={pathname === '/journal' ? 'page' : undefined}>
               <FontAwesomeIcon icon={faPenToSquare} className="w-3 h-3 text-emerald" />

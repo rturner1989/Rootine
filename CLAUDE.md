@@ -296,7 +296,7 @@ not-found state at once.
 
 | Query | `staleTime` | Why |
 |---|---|---|
-| `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
+| `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user goes in and out of Home, the only page that shows it (`useWeather.ts:6`). |
 | `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell or drawer mounts. |
 | Species search, local search, browse, grouped | 5 min (`useSpecies.ts:28`, `:39`, `useEncyclopedia.ts:33`, `:43`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
 | `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
@@ -334,11 +334,11 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:85`). Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:74`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 
-Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant's tile on Home, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
+Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant's tile on Home or its Next few days chip, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
 
 - **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
 - **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
@@ -594,7 +594,7 @@ Pick the frame by job, not by look:
 | Need | Reach for | Notes |
 |---|---|---|
 | A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups. Owns header chrome, the warm lifted frame and the loading body. |
-| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView panels, the plant page's care cards. Padding on the Card, gaps on the flex parent. |
+| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView panels, the plant page's care cards, Home's Next few days and Milestones. Padding on the Card, gaps on the flex parent. |
 | Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
 | A repeated domain tile (species, plant) | A domain component; it composes Card when it needs Card's slots | Ships with a sibling `*Skeleton` in the same folder (`SpeciesGridSkeleton`, `HomeSkeleton`). Home's `PlantTile` draws its own frame (`plant-tile`): the whole tile is a link with buttons above it. |
 
@@ -605,7 +605,7 @@ Every card that loads its own data handles four states, as early returns in a `r
 3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
 4. **Content.**
 
-Two exceptions. A section that may not exist at all (Home's archived spaces) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
+Two exceptions. A section that may not exist at all (Home's archived spaces, its milestones) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
 
 **Coming:** TICKET-108 moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
 
