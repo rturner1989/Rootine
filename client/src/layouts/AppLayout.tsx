@@ -6,6 +6,7 @@ import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
 import NotificationsDrawer from '../components/NotificationsDrawer'
 import AddPlantDialog from '../components/plants/AddPlantDialog'
+import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
 import TopBar from '../components/TopBar'
 import Action from '../components/ui/Action'
 import ErrorBoundary from '../components/ui/errors/ErrorBoundary'
@@ -13,6 +14,7 @@ import ErrorState from '../components/ui/errors/ErrorState'
 import ProgressBar from '../components/ui/ProgressBar'
 import Skeleton from '../components/ui/Skeleton'
 import { useToast } from '../context/ToastContext'
+import { useAddSpace } from '../hooks/useAddSpace'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
@@ -147,6 +149,7 @@ export default function AppLayout() {
   useRefreshOnNewDay()
   const { isFirstRun } = useFirstRunReveal()
   const { user } = useAuth()
+  const { openKey: addSpaceKey } = useAddSpace()
   const toast = useToast()
   const reduceMotion = useReducedMotionConfig()
   const animateMain = isFirstRun && !reduceMotion
@@ -226,6 +229,7 @@ export default function AppLayout() {
 
       <NotificationsDrawer />
       <AddPlantDialog />
+      <AddSpaceDialog key={addSpaceKey} />
       <AchievementsListener />
       <AchievementSplash />
     </div>
