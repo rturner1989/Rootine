@@ -114,8 +114,8 @@
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
 
-  /* `desktop` (1200px) is the sidebar's rail↔full split, from mockup 26.
-   * Tailwind's xl (1280) would leave the rail on 80px too many laptops. */
+  /* `desktop` (1200px) is where the top bar has room for all its words.
+   * Tailwind's xl (1280) would shorten it on 80px too many laptops. */
   --breakpoint-desktop: 75rem;
   /* `min` (1024px) is the narrowest supported window: below it the app steps
    * aside for MinWidthNotice (the `max-min` rule further down). */
@@ -159,7 +159,7 @@
   --blur-light: 2px; /* scrim (semi-transparent overlay behind a modal) */
   --blur-medium: 12px; /* secondary overlays */
   --blur-primary: 20px; /* popovers, drawers */
-  --blur-heavy: 24px; /* desktop floating organiser */
+  --blur-heavy: 24px; /* glass cards: toasts, drawers */
 
   /* Shadows */
   --shadow-sm: 0 2px 8px rgba(11, 58, 26, 0.06);
@@ -753,8 +753,8 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* Right-placement drawer — floating glass panel inset from the right
  * edge (Mac-notification-centre style): 340px wide with
- * a 14px gutter on top/right/bottom. Used by the Notifications and
- * Organiser drawers.
+ * a 14px gutter on top/right/bottom. Used by the Notifications
+ * drawer.
  *
  * Glass backdrop-filter is applied by the consumer (e.g. via a Tailwind
  * class on the Card). Layout-only here. */
@@ -846,6 +846,30 @@ input[type="search"]::-webkit-search-cancel-button {
     0 0 0 1px var(--color-paper-edge),
     var(--shadow-warm-md);
   padding: 0.25rem;
+}
+
+/* Flat at rest with a hairline edge; hover trades the edge for a shadow. The
+ * current page wears the focus colour as its edge, so its keyboard focus is an
+ * outline outside the button instead of the usual inset ring. */
+@utility action-flat {
+  background: rgba(251, 248, 241, 0.82);
+  backdrop-filter: blur(var(--blur-primary));
+  -webkit-backdrop-filter: blur(var(--blur-primary));
+  box-shadow: inset 0 0 0 1px var(--color-paper-edge);
+
+  &:hover {
+    box-shadow: var(--shadow-warm-sm);
+  }
+
+  &[aria-current="page"] {
+    background: var(--color-mint);
+    box-shadow: inset 0 0 0 2px var(--color-emerald);
+  }
+
+  &[aria-current="page"]:focus-visible {
+    outline: 2px solid var(--color-emerald);
+    outline-offset: 2px;
+  }
 }
 
 /* Hovered avatar scales up, siblings shift outward to make room. No
