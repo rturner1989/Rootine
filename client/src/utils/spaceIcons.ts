@@ -1,3 +1,17 @@
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import {
+  faBath,
+  faBed,
+  faBook,
+  faChair,
+  faCity,
+  faCouch,
+  faHouse,
+  faLeaf,
+  faSeedling,
+  faTree,
+  faUtensils,
+} from '@fortawesome/free-solid-svg-icons'
 import type { SpaceIcon } from '../types/space'
 
 const SPACE_EMOJI: Record<SpaceIcon, string> = {
@@ -30,6 +44,22 @@ const SPACE_LABELS: Record<SpaceIcon, string> = {
   greenhouse: 'Greenhouse',
 }
 
+// The same icons as one-colour glyphs, for v3 screens, which carry no emoji.
+const SPACE_GLYPHS: Record<SpaceIcon, IconDefinition> = {
+  couch: faCouch,
+  kitchen: faUtensils,
+  bed: faBed,
+  bath: faBath,
+  desk: faChair,
+  hallway: faHouse,
+  study: faBook,
+  conservatory: faLeaf,
+  patio: faTree,
+  balcony: faCity,
+  garden_bed: faSeedling,
+  greenhouse: faLeaf,
+}
+
 export const SPACE_ICON_OPTIONS = (Object.keys(SPACE_EMOJI) as SpaceIcon[]).map((slug) => ({
   slug,
   emoji: SPACE_EMOJI[slug],
@@ -42,6 +72,10 @@ export const SPACE_ICON_OPTIONS = (Object.keys(SPACE_EMOJI) as SpaceIcon[]).map(
 export function getSpaceEmoji(slug?: SpaceIcon | '' | null): string | undefined {
   if (!slug) return undefined
   return SPACE_EMOJI[slug]
+}
+
+export function getSpaceGlyph(slug: SpaceIcon | '' | null): IconDefinition {
+  return slug ? SPACE_GLYPHS[slug] : faHouse
 }
 
 export function formatSpaceName(name: string): string {

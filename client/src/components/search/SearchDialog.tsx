@@ -1,0 +1,118 @@
+import type { KeyboardEvent, RefObject } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useSearchDialog } from '../../hooks/useSearchDialog'
+import { type SearchResult, useSearchGroups } from '../../hooks/useSearchGroups'
+import { pluralize } from '../../utils/pluralize'
+import Card from '../ui/Card'
+import Dialog from '../ui/Dialog'
+import Results, { optionId } from './Results'
+import SearchInput from './SearchInput'
+
+const TITLE = 'Search everything'
+
+type PanelProps = {
+  inputRef: RefObject<HTMLInputElement | null>
+  onClose: () => void
+}
+
+// A combobox: focus stays in the field, and the highlight is a result's id, so
+// it holds to its row when others arrive above it.
+function Panel({ inputRef, onClose }: PanelProps) {
+  const listId = useId()
+  const [query, setQuery] = useState('')
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const groups = useSearchGroups(query)
+  const results = groups.flatMap((group) => group.results)
+  const highlightedIndex = results.findIndex((result) => result.id === highlightedId)
+  const highlighted = results[highlightedIndex]
+  const isLoading = groups.some((group) => group.isLoading)
+  const foundCount = results.filter((result) => !result.isRetry).length
+
+  function changeQuery(nextQuery: string) {
+    setQuery(nextQuery)
+    setHighlightedId(null)
+  }
+
+  function highlight(index: number) {
+    const result = results[index]
+    if (!result) return
+
+    setHighlightedId(result.id)
+    document.getElementById(optionId(listId, result.id))?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function choose(result: SearchResult) {
+    if (!result.isRetry) onClose()
+    result.choose()
+  }
+
+  // Enter also confirms a word in an input method editor; that one isn't ours.
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      highlight(highlightedIndex + 1)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      highlight(highlightedIndex - 1)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      const topResult = query.trim() ? results[0] : undefined
+      const chosen = highlighted ?? topResult
+      if (chosen) choose(chosen)
+    }
+  }
+
+  return (
+    <>
+      <Card.Header divider={false} className="pr-8">
+        <p className="text-lg font-extrabold text-ink">{TITLE}</p>
+      </Card.Header>
+      <SearchInput
+        inputRef={inputRef}
+        value={query}
+        onChange={changeQuery}
+        onKeyDown={handleKeyDown}
+        placeholder="Plants, rooms, species, actions…"
+        type="text"
+        role="combobox"
+        aria-expanded={groups.length > 0}
+        aria-controls={groups.length > 0 ? listId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={highlighted ? optionId(listId, highlighted.id) : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        className="shrink-0"
+      />
+      <p role="status" className="sr-only">
+        {isLoading ? 'Searching…' : pluralize(foundCount, 'result')}
+      </p>
+      <Card.Body className="min-h-[260px] max-h-[50vh]">
+        {groups.length > 0 ? (
+          <Results id={listId} groups={groups} highlightedId={highlighted?.id ?? null} onChoose={choose} />
+        ) : (
+          <p className="px-4 py-8 text-center text-sm text-ink-soft">Nothing matches “{query.trim()}”.</p>
+        )}
+      </Card.Body>
+    </>
+  )
+}
+
+export default function SearchDialog() {
+  const { isOpen, openKey, close } = useSearchDialog()
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Dialog focuses its own card on open. Effects run child first, so this one
+  // has to sit out here to come after it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openKey marks a fresh panel, whose field needs focus again
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus()
+  }, [isOpen, openKey])
+
+  return (
+    <Dialog open={isOpen} onClose={close} title={TITLE}>
+      <Panel key={openKey} inputRef={inputRef} onClose={close} />
+    </Dialog>
+  )
+}

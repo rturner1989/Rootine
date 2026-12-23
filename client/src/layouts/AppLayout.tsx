@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig, type Variants } from 'motion/react'
 import type { ReactNode, Ref } from 'react'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
 import NotificationsDrawer from '../components/NotificationsDrawer'
 import AddPlantDialog from '../components/plants/AddPlantDialog'
+import SearchDialog from '../components/search/SearchDialog'
 import AddSpaceDialog from '../components/spaces/AddSpaceDialog'
 import TopBar from '../components/TopBar'
 import Action from '../components/ui/Action'
@@ -18,7 +19,9 @@ import { useAddSpace } from '../hooks/useAddSpace'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
+import { useSearchDialog } from '../hooks/useSearchDialog'
 import { preloadAppPages } from '../pages/appPages'
+import { isSearchShortcut } from '../utils/keyboardShortcut'
 import { TRANSITION } from '../utils/motion'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
 
@@ -150,6 +153,7 @@ export default function AppLayout() {
   const { isFirstRun } = useFirstRunReveal()
   const { user } = useAuth()
   const { openKey: addSpaceKey } = useAddSpace()
+  const { open: openSearch } = useSearchDialog()
   const toast = useToast()
   const reduceMotion = useReducedMotionConfig()
   const animateMain = isFirstRun && !reduceMotion
@@ -157,6 +161,21 @@ export default function AppLayout() {
   // keeps a single welcome toast regardless of how many times the effect
   // fires against the same mount.
   const welcomeToastFiredRef = useRef(false)
+
+  // The browser's own ⌘K is stopped either way, so it can't take focus out of
+  // an open dialog.
+  const openSearchOnShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (!isSearchShortcut(event)) return
+
+    event.preventDefault()
+    if (!document.querySelector('[aria-modal="true"]')) openSearch()
+  })
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => openSearchOnShortcut(event)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   // Fetch every page's code while the browser is idle, so a first click on a
   // tab goes straight to the page's own skeleton instead of the route fallback.
@@ -230,6 +249,7 @@ export default function AppLayout() {
       <NotificationsDrawer />
       <AddPlantDialog />
       <AddSpaceDialog key={addSpaceKey} />
+      <SearchDialog />
       <AchievementsListener />
       <AchievementSplash />
     </div>

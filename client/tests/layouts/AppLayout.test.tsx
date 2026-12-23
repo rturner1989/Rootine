@@ -1,13 +1,14 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MotionConfig } from 'motion/react'
 import { lazy } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
 
-const { firstRun, toastInfo } = vi.hoisted(() => ({
+const { firstRun, toastInfo, openSearch } = vi.hoisted(() => ({
+  openSearch: vi.fn(),
   firstRun: vi.fn(() => ({ isFirstRun: false })),
   toastInfo: vi.fn(),
 }))
@@ -16,6 +17,8 @@ const { firstRun, toastInfo } = vi.hoisted(() => ({
 // enough to push motion past the frame these tests assert on.
 vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promise.resolve([])) }))
 
+vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ openKey: 0 }) }))
+vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => firstRun() }))
 vi.mock('../../src/hooks/useRefreshOnNewDay', () => ({ useRefreshOnNewDay: vi.fn() }))
@@ -24,6 +27,8 @@ vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: toas
 vi.mock('../../src/components/TopBar', () => ({ default: () => <a href="/journal">Bar link</a> }))
 vi.mock('../../src/components/NotificationsDrawer', () => ({ default: () => null }))
 vi.mock('../../src/components/plants/AddPlantDialog', () => ({ default: () => null }))
+vi.mock('../../src/components/spaces/AddSpaceDialog', () => ({ default: () => null }))
+vi.mock('../../src/components/search/SearchDialog', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementsListener', () => ({ default: () => null }))
 vi.mock('../../src/components/AchievementSplash', () => ({ default: () => null }))
 vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
@@ -47,7 +52,7 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
     ],
     { initialEntries: [path] },
   )
-  render(
+  const { unmount } = render(
     <MotionConfig reducedMotion={reducedMotion}>
       <RouterProvider router={router} />
     </MotionConfig>,
@@ -59,7 +64,7 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
     })
   }
 
-  return { navigate }
+  return { navigate, unmount }
 }
 
 // Motion may already have advanced a frame when these run, so read where the
@@ -86,6 +91,43 @@ describe('AppLayout day change', () => {
     renderAt('/house')
 
     expect(useRefreshOnNewDay).toHaveBeenCalled()
+  })
+})
+
+describe('AppLayout search shortcut', () => {
+  const pressShortcut = () => fireEvent.keyDown(window, { key: 'k', metaKey: true })
+
+  beforeEach(() => {
+    openSearch.mockClear()
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  it("opens search in place of the browser's own shortcut", () => {
+    renderAt('/house')
+
+    const wasLeftToBrowser = pressShortcut()
+    expect(openSearch).toHaveBeenCalledOnce()
+    expect(wasLeftToBrowser).toBe(false)
+  })
+
+  it('does nothing while a dialog is open, search itself included', () => {
+    renderAt('/house')
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog" aria-modal="true"></div>')
+
+    pressShortcut()
+    expect(openSearch).not.toHaveBeenCalled()
+  })
+
+  it('stops listening once the layout goes', () => {
+    const { unmount } = renderAt('/house')
+    unmount()
+
+    pressShortcut()
+    expect(openSearch).not.toHaveBeenCalled()
   })
 })
 

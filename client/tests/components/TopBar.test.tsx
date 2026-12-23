@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import TopBar from '../../src/components/TopBar'
 
+const { openSearch } = vi.hoisted(() => ({ openSearch: vi.fn() }))
+vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
 vi.mock('../../src/hooks/useSignOut', () => ({ useSignOut: () => vi.fn() }))
 vi.mock('../../src/hooks/useNotificationsContext', () => ({ useNotificationsContext: () => ({ openDrawer: vi.fn() }) }))
 vi.mock('../../src/hooks/useNotifications', () => ({
@@ -25,6 +28,15 @@ describe('TopBar', () => {
     expect(screen.getByRole('link', { name: /rootine/i })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal')
     expect(screen.getByRole('button', { name: 'Notifications (3 unread)' })).toBeInTheDocument()
+  })
+
+  it('opens search from its button, which names its shortcut', async () => {
+    renderAt('/')
+    const button = screen.getByRole('button', { name: 'Search plants, rooms, species…' })
+    expect(button).toHaveAttribute('aria-keyshortcuts', expect.stringMatching(/^(Meta|Control)\+K$/))
+
+    await userEvent.click(button)
+    expect(openSearch).toHaveBeenCalledOnce()
   })
 
   it('marks Journal as current on the journal only', () => {

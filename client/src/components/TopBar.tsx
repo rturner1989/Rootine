@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useLocation } from 'react-router-dom'
 import Logo from './Logo'
 import NotificationsTrigger from './notifications/NotificationsTrigger'
+import SearchButton from './search/SearchButton'
 import MainMenu from './topBar/MainMenu'
 import Action from './ui/Action'
 
@@ -17,7 +18,9 @@ export default function TopBar() {
           <Logo to="/" size="sm" />
         </div>
 
-        <div className="col-start-3 flex items-center justify-end gap-3.5">
+        <SearchButton />
+
+        <div className="flex items-center justify-end gap-3.5">
           <nav aria-label="Primary">
             <Action to="/journal" variant="flat" aria-current={pathname === '/journal' ? 'page' : undefined}>
               <FontAwesomeIcon icon={faPenToSquare} className="w-3 h-3 text-emerald" />
