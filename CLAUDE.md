@@ -516,7 +516,7 @@ Say what stops the function, first and on its own line, then write the rest as i
 
 ### CSS — no inline `style` for decorative CSS
 
-Reusable / decorative CSS goes in a Tailwind v4 `@utility` block in `client/src/globals.css`. Match the existing pattern (`hero-glow-urgent`, `hero-image-fade`, `toast-progress`, `marketing-halo-sunshine`).
+Reusable / decorative CSS goes in a Tailwind v4 `@utility` block in `client/src/globals.css`. Match the existing pattern (`toast-progress`, `scroll-fade-end`, `garden-rows`, `plant-tile`).
 
 `style={{...}}` is the escape hatch for genuinely dynamic values (Framer Motion targets, computed transforms, per-instance CSS custom properties like `style={{ '--toast-duration': duration }}`). Not for static gradients, shadows, named visual treatments.
 
