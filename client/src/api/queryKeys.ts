@@ -59,6 +59,7 @@ export const queryKeys = {
 
   achievements: {
     all: ['achievements'],
+    list: ['achievements', 'list'],
     unseen: ['achievements', 'unseen'],
   },
 } as const

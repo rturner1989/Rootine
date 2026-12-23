@@ -47,6 +47,7 @@ export default function AchievementsListener() {
     } else {
       console.error('AchievementsListener: malformed AchievementsChannel broadcast', result.error, payload)
     }
+    queryClient.invalidateQueries({ queryKey: queryKeys.achievements.list })
     // Unlocks are journal events too, so the timeline and calendar show them.
     queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
   })

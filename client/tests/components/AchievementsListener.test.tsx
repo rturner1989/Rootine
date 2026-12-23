@@ -86,13 +86,14 @@ describe('<AchievementsListener />', () => {
   })
 
   // The journal timeline and calendar list unlocks alongside care.
-  it('refreshes the journal and its calendar on an unlock', () => {
+  it('refreshes the milestones, the journal and its calendar on an unlock', () => {
     render(<AchievementsListener />, { wrapper: makeWrapper(queryClient) })
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     if (!receivedHandler) throw new Error('expected cable subscription handler to be registered')
 
     receivedHandler(achievementFixture())
 
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.achievements.list })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.journal.all })
     expect(queryKeys.journal.calendar('2026-12-01', '2026-12-31', {}).slice(0, 1)).toEqual(queryKeys.journal.all)
   })

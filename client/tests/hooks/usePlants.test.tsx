@@ -116,6 +116,7 @@ describe('deleting a plant leaves nothing stale on screen', () => {
     ['the notifications drawer', ['notifications']],
     ['the journal', ['journal']],
     ['the photos grid', ['photos']],
+    ["Home's milestones", ['achievements', 'list']],
   ])('useDeletePlant refreshes %s', async (_surface, queryKey) => {
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
     const { result } = renderHook(() => useDeletePlant(), { wrapper })
