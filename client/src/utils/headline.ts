@@ -2,9 +2,9 @@ import type { Plant } from '../types/plant'
 import { isLate } from './careOrder'
 import { upcomingCare } from './careStatus'
 import type { HomeRoom } from './homeRooms'
+import { numberWord } from './numberWord'
 import { pluralize } from './pluralize'
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
 const STREAK_WORTH_SAYING = 3
 
 export type HeadlineWords = { lead: string; emphasis: string; hasLate: boolean; detail: string }
@@ -45,5 +45,7 @@ export function headlineWords(rooms: HomeRoom[], careStreakDays: number): Headli
   const common = { hasLate: lateCount > 0, detail: sentences.join(' ') }
 
   if (waiting.length === 1) return { lead: waiting[0].nickname, emphasis: 'needs you', ...common }
-  return { lead: `${COUNT_WORDS[waiting.length] ?? waiting.length} plants`, emphasis: 'need you', ...common }
+
+  const count = numberWord(waiting.length)
+  return { lead: `${count[0].toUpperCase()}${count.slice(1)} plants`, emphasis: 'need you', ...common }
 }
