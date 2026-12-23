@@ -1,4 +1,5 @@
 import {
+  mutationOptions,
   partialMatchKey,
   type QueryClient,
   queryOptions,
@@ -9,7 +10,7 @@ import {
 import { z } from 'zod'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
-import { careLogSchema } from '../types/careLog'
+import { type CareType, careLogSchema } from '../types/careLog'
 import { plantSchema } from '../types/plant'
 
 type PlantWriteData = {
@@ -25,8 +26,8 @@ type PlantWriteData = {
 // performed_on is a picked earlier day; the server turns it into a time.
 // A Home tile sends none, so the server stamps now: the device's "today" can be a
 // day off the server's near midnight, and must not decide the log's day.
-type CareLogWriteData = {
-  care_type: string
+export type CareLogWriteData = {
+  care_type: CareType
   performed_on?: string
   notes?: string | null
 }
@@ -142,10 +143,23 @@ export function invalidateAfterCare(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
 }
 
-export function saveCareLog(plantId: number | undefined, data: CareLogWriteData) {
-  return request(`/api/v1/plants/${plantId}/care_logs`, careLogSchema, {
-    method: 'POST',
-    body: JSON.stringify({ care_log: data }),
+export const careKey = (plantId: number | undefined) => ['care', plantId]
+
+// Care logged for a plant, from its Home tile or the Log care dialog. It
+// resolves to when the save landed, and stays in the mutation cache under one
+// key: a tile reads it there to know that care was logged on another page, and
+// its Retry, which has no time limit, asks the same.
+export function careMutation(plantId: number | undefined) {
+  return mutationOptions({
+    mutationKey: careKey(plantId),
+    mutationFn: async (data: CareLogWriteData) => {
+      await request(`/api/v1/plants/${plantId}/care_logs`, careLogSchema, {
+        method: 'POST',
+        body: JSON.stringify({ care_log: data }),
+      })
+      return Date.now()
+    },
+    gcTime: Number.POSITIVE_INFINITY,
   })
 }
 
@@ -156,7 +170,7 @@ export function saveCareLog(plantId: number | undefined, data: CareLogWriteData)
 export function useLogCare(plantId: number | undefined) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: CareLogWriteData) => saveCareLog(plantId, data),
+    ...careMutation(plantId),
     onSuccess: () => {
       invalidateAfterCare(queryClient)
     },

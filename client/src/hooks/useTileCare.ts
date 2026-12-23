@@ -5,31 +5,42 @@ import { useToast } from '../context/ToastContext'
 import { NotFoundError } from '../errors/NotFoundError'
 import type { CareType } from '../types/careLog'
 import type { Plant } from '../types/plant'
-import { invalidateAfterCare, saveCareLog, usePlants } from './usePlants'
+import { type CareLogWriteData, careKey, careMutation, invalidateAfterCare, usePlants } from './usePlants'
 
 const CARE_COPY: Record<CareType, { past: string; noun: string }> = {
   watering: { past: 'Watered', noun: 'watering' },
   feeding: { past: 'Fed', noun: 'feeding' },
 }
 
-const tileCareKey = (plantId: number) => ['tile-care', plantId]
-
 type CareFeedback = {
   queryClient: QueryClient
   toast: ReturnType<typeof useToast>
-  save: (careType: CareType) => Promise<unknown>
-  failedToastRef: { current: number | null }
+  save: (data: CareLogWriteData) => Promise<unknown>
+  failedToastsRef: { current: Partial<Record<CareType, number>> }
+}
+
+function careOf(variables: unknown): CareLogWriteData {
+  return variables as CareLogWriteData
 }
 
 // Read from the cache at the moment of the press: a second one can land before
-// the first has rendered.
-function isSaving(queryClient: QueryClient, plant: Plant): boolean {
-  return queryClient.isMutating({ mutationKey: tileCareKey(plant.id) }) > 0
+// the first has rendered. Another care being saved doesn't count, or a Retry
+// pressed meanwhile would do nothing.
+function isSaving(queryClient: QueryClient, plant: Plant, careType: CareType): boolean {
+  const saving = queryClient.isMutating({
+    mutationKey: careKey(plant.id),
+    predicate: ({ state }) => careOf(state.variables).care_type === careType,
+  })
+  return saving > 0
 }
 
+// A log for an earlier day isn't the care that failed.
 function wasSavedSince(queryClient: QueryClient, plant: Plant, careType: CareType, since: number): boolean {
-  const saves = queryClient.getMutationCache().findAll({ mutationKey: tileCareKey(plant.id), status: 'success' })
-  return saves.some(({ state }) => state.variables === careType && Number(state.data) >= since)
+  const saves = queryClient.getMutationCache().findAll({ mutationKey: careKey(plant.id), status: 'success' })
+  return saves.some(({ state }) => {
+    const care = careOf(state.variables)
+    return care.care_type === careType && !care.performed_on && Number(state.data) >= since
+  })
 }
 
 // Module scope so Retry can call it again: the React Compiler skips a hook
@@ -37,17 +48,18 @@ function wasSavedSince(queryClient: QueryClient, plant: Plant, careType: CareTyp
 // dismissed, so its Retry may be pressed twice, or long after a press on the
 // tile did the job.
 async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: CareType): Promise<void> {
-  const { queryClient, toast, save, failedToastRef } = feedback
-  if (isSaving(queryClient, plant)) return
+  const { queryClient, toast, save, failedToastsRef } = feedback
+  if (isSaving(queryClient, plant, careType)) return
 
-  if (failedToastRef.current !== null) {
-    toast.dismiss(failedToastRef.current)
-    failedToastRef.current = null
+  const failedToast = failedToastsRef.current[careType]
+  if (failedToast !== undefined) {
+    toast.dismiss(failedToast)
+    delete failedToastsRef.current[careType]
   }
 
   const { past, noun } = CARE_COPY[careType]
   try {
-    await save(careType)
+    await save({ care_type: careType })
     toast.success(`${past} ${plant.nickname}`)
   } catch (error) {
     if (error instanceof NotFoundError) {
@@ -68,7 +80,7 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
         },
       },
     })
-    failedToastRef.current = toastId
+    failedToastsRef.current[careType] = toastId
   }
 }
 
@@ -80,47 +92,46 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
 //
 // networkMode  a paused mutation would be sent when the network returned, and
 //              log the care on whatever day that was
-// gcTime       a Retry has no time limit, and asks whether the care was saved
 // mutateAsync  mutate's own callbacks are dropped when the tile unmounts, and
 //              the refresh can move or remove it first
 export function useTileCare(plant: Plant) {
   const queryClient = useQueryClient()
   const toast = useToast()
-  const failedToastRef = useRef<number | null>(null)
+  const failedToastsRef = useRef<Partial<Record<CareType, number>>>({})
   const { dataUpdatedAt } = usePlants()
 
   const { mutateAsync: save } = useMutation({
-    mutationKey: tileCareKey(plant.id),
-    mutationFn: async (careType: CareType) => {
-      await saveCareLog(plant.id, { care_type: careType })
-      return Date.now()
-    },
+    ...careMutation(plant.id),
     networkMode: 'always',
-    gcTime: Number.POSITIVE_INFINITY,
     onSuccess: () => invalidateAfterCare(queryClient),
   })
 
+  // Idle is a mutation that exists but hasn't started: it has no variables yet.
   const saves = useMutationState({
-    filters: { mutationKey: tileCareKey(plant.id) },
+    filters: { mutationKey: careKey(plant.id), predicate: ({ state }) => state.status !== 'idle' },
     select: ({ state }) => ({
       status: state.status,
-      careType: state.variables as CareType,
+      careType: careOf(state.variables).care_type,
       savedAt: Number(state.data),
     }),
   })
 
-  const loggingCare = saves.find(({ status }) => status === 'pending')?.careType ?? null
+  const pending = saves.filter(({ status }) => status === 'pending')
+
+  function isLogging(careType: CareType): boolean {
+    return pending.some((entry) => entry.careType === careType)
+  }
 
   function isOff(careType: CareType): boolean {
-    if (loggingCare) return true
+    if (pending.length > 0) return true
     return saves.some((entry) => entry.careType === careType && entry.savedAt > dataUpdatedAt)
   }
 
   async function logCare(careType: CareType): Promise<void> {
     if (isOff(careType)) return
 
-    await logWithFeedback({ queryClient, toast, save, failedToastRef }, plant, careType)
+    await logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType)
   }
 
-  return { logCare, isOff, loggingCare }
+  return { logCare, isOff, isLogging }
 }

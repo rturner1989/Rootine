@@ -8,6 +8,7 @@ import { queryKeys } from '../../src/api/queryKeys'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
 import { ValidationError } from '../../src/errors/ValidationError'
+import { useLogCare } from '../../src/hooks/usePlants'
 import Home from '../../src/pages/Home'
 import type { Plant } from '../../src/types/plant'
 import type { Space } from '../../src/types/space'
@@ -54,6 +55,20 @@ function careLogsSent() {
   return vi.mocked(request).mock.calls.filter(([path]) => String(path).endsWith('/care_logs'))
 }
 
+function LogFromPlantPage() {
+  const logCare = useLogCare(1)
+  return (
+    <>
+      <button type="button" onClick={() => logCare.mutate({ care_type: 'watering' })}>
+        Log watering
+      </button>
+      <button type="button" onClick={() => logCare.mutate({ care_type: 'watering', performed_on: '2026-12-01' })}>
+        Log an earlier watering
+      </button>
+    </>
+  )
+}
+
 function renderHome(address = '/') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 120_000 }, mutations: { retry: false } },
@@ -62,6 +77,7 @@ function renderHome(address = '/') {
     [
       { path: '/', element: <Home /> },
       { path: '/me', element: <p>Me page</p> },
+      { path: '/plants/1', element: <LogFromPlantPage /> },
     ],
     { initialEntries: [address] },
   )
@@ -342,6 +358,72 @@ describe('Home', () => {
       await waitFor(() => expect(toast.success).toHaveBeenCalled())
       await act(async () => retryFrom(0))
       expect(careLogsSent()).toHaveLength(2)
+    })
+
+    async function failToWaterThenLog(button: 'Log watering' | 'Log an earlier watering') {
+      const { router } = renderHome()
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      await act(() => router.navigate('/plants/1'))
+      answerCareWith(() => ({}))
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: button })))
+      await waitFor(() => expect(careLogsSent()).toHaveLength(2))
+      return router
+    }
+
+    it("counts care logged on the plant's page: Retry sends nothing", async () => {
+      await failToWaterThenLog('Log watering')
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(2)
+    })
+
+    it('still retries after a log for an earlier day', async () => {
+      await failToWaterThenLog('Log an earlier watering')
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(3)
+    })
+
+    it("keeps the button off after care logged on the plant's page, until a newer list arrives", async () => {
+      const { client, router } = renderHome()
+      await screen.findByRole('button', { name: 'Water Monty' })
+      await act(() => router.navigate('/plants/1'))
+      answerCareWith(() => ({}))
+      server['GET /api/v1/plants'] = () => {
+        throw new ServerError()
+      }
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Log watering' })))
+      await waitFor(() => expect(careLogsSent()).toHaveLength(1))
+      await act(() => router.navigate('/'))
+
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      serve({})
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+      await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'))
+    })
+
+    it("leaves one care's error and Retry alone while the other is logged", async () => {
+      serve({ plants: [{ ...thirstyMonty, care_due: ['water', 'feed'], days_until_feed: 0 }] })
+      renderHome()
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Feed Monty' }))
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      const water = screen.getByRole('button', { name: 'Water Monty' })
+      await waitFor(() => expect(water).toHaveAttribute('aria-disabled', 'false'))
+
+      answerCareWith(() => new Promise(() => {}))
+      fireEvent.click(water)
+      await waitFor(() => expect(careLogsSent()).toHaveLength(2))
+      expect(toast.dismiss).not.toHaveBeenCalled()
+
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(3)
+      expect(JSON.parse(String(careLogsSent()[2][2]?.body))).toEqual({ care_log: { care_type: 'feeding' } })
     })
 
     it('is still busy when someone leaves Home and comes back before the save lands', async () => {

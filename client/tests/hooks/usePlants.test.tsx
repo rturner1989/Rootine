@@ -53,7 +53,7 @@ function invalidatesProfile<Args extends unknown[], Variables>(
 describe('plant mutations invalidate the profile stats', () => {
   it(
     'useLogCare — watering moves streak, count and vitality',
-    invalidatesProfile(useLogCare, [1], { care_type: 'water' }),
+    invalidatesProfile(useLogCare, [1], { care_type: 'watering' }),
   )
   it(
     'useCreatePlant — a new plant moves the count',
@@ -100,7 +100,7 @@ function invalidatesNotifications<Args extends unknown[], Variables>(
 describe('clearing a care-due notification refreshes the bell', () => {
   it(
     'useLogCare — watering resolves the notification',
-    invalidatesNotifications(useLogCare, [1], { care_type: 'water' }),
+    invalidatesNotifications(useLogCare, [1], { care_type: 'watering' }),
   )
   it(
     'useUpdatePlant — moving the care anchor resolves it too',

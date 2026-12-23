@@ -39,7 +39,7 @@ export default function PlantTile({ plant }: PlantTileProps) {
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
   const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
-  const { logCare, isOff, loggingCare } = useTileCare(plant)
+  const { logCare, isOff, isLogging } = useTileCare(plant)
   const health = HEALTH_LOOK[plant.health_state]
   const line = careLine(plant)
   const actions = tileActions(plant)
@@ -94,7 +94,7 @@ export default function PlantTile({ plant }: PlantTileProps) {
       <div className="relative flex flex-wrap items-center justify-center gap-1.5 min-h-10">
         <AnimatePresence initial={false} mode="popLayout">
           {actions.map(({ careType, label, variant }) => {
-            const isLogging = loggingCare === careType
+            const isBusy = isLogging(careType)
             const isBlocked = isOff(careType)
             return (
               <motion.div
@@ -108,17 +108,17 @@ export default function PlantTile({ plant }: PlantTileProps) {
                   variant={variant}
                   aria-label={`${label} ${plant.nickname}`}
                   aria-disabled={isBlocked}
-                  aria-busy={isLogging}
+                  aria-busy={isBusy}
                   onClick={(event) => {
                     if (isBlocked) return
 
                     pressedRef.current = event.currentTarget
                     logCare(careType)
                   }}
-                  className={`relative ${isBlocked ? 'cursor-default' : ''} ${isBlocked && !isLogging ? 'opacity-60' : ''}`}
+                  className={`relative ${isBlocked ? 'cursor-default' : ''} ${isBlocked && !isBusy ? 'opacity-60' : ''}`}
                 >
-                  <span className={isLogging ? 'invisible' : undefined}>{label}</span>
-                  {isLogging && (
+                  <span className={isBusy ? 'invisible' : undefined}>{label}</span>
+                  {isBusy && (
                     <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                       <Spinner size="sm" scheme="current" />
                     </span>
