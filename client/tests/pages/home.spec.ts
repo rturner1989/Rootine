@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import weather from '../fixtures/api/weather.json' with { type: 'json' }
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
@@ -34,7 +35,7 @@ test.describe('Home', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Spike needs you today.' })).toBeVisible()
     await expect(page.getByText('Spike is waiting on you.')).toBeVisible()
-    const tile = page.getByRole('listitem').filter({ hasText: 'Spike' })
+    const tile = page.getByRole('region', { name: 'Living Room' }).getByRole('listitem')
     await expect(tile).toContainText('Water · 2 days overdue')
     await expect(tile).toHaveClass(/plant-tile-due/)
 
@@ -53,6 +54,41 @@ test.describe('Home', () => {
       await page.waitForLoadState('networkidle')
     }
     expect(dashboardRequests).toEqual([])
+  })
+
+  test('a plant due this week opens from its chip, and is marked done when watered', async ({ page }) => {
+    const email = await registerAtHome(page)
+    seedThirstyPlant(email)
+    await page.reload()
+
+    const week = page.getByRole('complementary', { name: 'This week and milestones' })
+    const chip = week.getByRole('link', { name: 'Spike: water, 2 days overdue' })
+    await chip.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/plants\/\d+$/)
+    await page.goBack()
+
+    await page.getByRole('button', { name: 'Water Spike' }).click()
+    await expect(week.getByText('done')).toBeVisible()
+    await expect(chip).toHaveCount(0)
+    await expect(week.getByText('done')).toHaveCount(0)
+    await expect(week.getByText('Overdue')).toHaveCount(0)
+  })
+
+  test('the weather is on Home only, and asks for a location when none is saved', async ({ page }) => {
+    await page.route('**/api/v1/weather', (route) =>
+      route.fulfill({ json: { ...weather, location_label: 'London', location_is_default: false } }),
+    )
+    await registerAtHome(page)
+    const pill = page.getByRole('banner').getByText('Weather: 18°, Overcast, London')
+    await expect(pill).toBeAttached()
+    await page.getByRole('link', { name: 'Journal' }).click()
+    await expect(pill).toHaveCount(0)
+
+    await page.route('**/api/v1/weather', (route) => route.fulfill({ json: { ...weather, location_is_default: true } }))
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Add your location' }).click()
+    await expect(page).toHaveURL(/\/me$/)
   })
 
   test('adds a space, archives it and restores it', async ({ page }) => {
