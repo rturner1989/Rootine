@@ -6,12 +6,12 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToday } from '../../hooks/useToday'
 import type { Achievement } from '../../types/achievement'
 import { daysAgoLabel } from '../../utils/dates'
+import { milestoneGlyph } from '../../utils/milestoneGlyphs'
 import { CELEBRATE_SPRING, COLLAPSE } from '../../utils/motion'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
 import WidgetError from '../ui/errors/WidgetError'
 import Heading from '../ui/Heading'
-import { milestoneGlyph } from './milestoneGlyphs'
 
 const SHOWN = 12
 

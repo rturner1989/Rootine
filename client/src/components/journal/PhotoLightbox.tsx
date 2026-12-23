@@ -5,16 +5,12 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { PhotoFeedItem } from '../../types/plantPhoto'
 import { formatLongDate } from '../../utils/dates'
+import { isFocusableElement } from '../../utils/isFocusableElement'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
-// document.activeElement types as plain Element, which has no focus
-// method — mirrors Dialog's isFocusableElement duck-type check.
-function isFocusableElement(node: Element): node is Element & { focus: () => void } {
-  return typeof (node as { focus?: unknown }).focus === 'function'
-}
 // One pill for every lightbox control. Opaque (not translucent) so
 // close/delete read the same as the prev/next arrows on the light backdrop.
 const CONTROL =

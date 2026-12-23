@@ -41,7 +41,7 @@ Inputs the spec does not spell out, each pinned by a test in the task named.
 - `hooks/useDoneChips.ts`: remembers a care for 650ms after it leaves the list
 - `components/home/NextFewDays.tsx`, `components/home/PlantChip.tsx`
 - `hooks/useAchievements.ts`: the milestones list
-- `components/home/Milestones.tsx`, `components/home/milestoneGlyphs.ts`
+- `components/home/Milestones.tsx`, `utils/milestoneGlyphs.ts`
 - `components/topBar/WeatherPill.tsx`
 - Their tests under `client/tests/`, and `client/tests/fixtures/api/achievements-index.json`
 
@@ -101,7 +101,7 @@ Inputs the spec does not spell out, each pinned by a test in the task named.
 ### Task 3: Milestones
 
 **Files:**
-- Create: `hooks/useAchievements.ts`, `components/home/Milestones.tsx`, `components/home/milestoneGlyphs.ts`
+- Create: `hooks/useAchievements.ts`, `components/home/Milestones.tsx`, `utils/milestoneGlyphs.ts`
 - Modify: `api/queryKeys.ts`, `AchievementsListener.tsx`, `useRefreshOnNewDay.ts`, `usePlants.ts`, `useSpaces.ts`, `utils/dates.ts`, `pages/Home.tsx`, `home/HomeSkeleton.tsx`
 - Test: `tests/hooks/useAchievements.test.tsx`, `tests/components/home/Milestones.test.tsx`, `tests/components/AchievementsListener.test.tsx`, `tests/hooks/useRefreshOnNewDay.test.tsx`, `tests/hooks/usePlants.test.tsx`, `tests/hooks/useSpaces.test.tsx`, `tests/utils/dates.test.ts`, `tests/api/queryKeys.test.ts`, `tests/pages/Home.test.tsx`
 

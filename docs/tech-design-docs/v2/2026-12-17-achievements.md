@@ -65,7 +65,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 ### 4.3 Milestones on Home
 
 - **What:** The latest twelve achievements as medals, newest first, with the count of all of them. Medals are buttons; the newest is chosen until another is picked, and a polite live line names the chosen one, when it was earned and whose it is (`metadata.plant_nickname`, or "for the whole house"). One earned while Home is open pops in first. With nothing earned, or no plants, there is no card; a failed request offers a retry.
-  - Glyphs are FontAwesome by `kind` (`home/milestoneGlyphs.ts`), with a medal for a kind the client doesn't know. The server's emoji stays on the toast and the splash.
+  - Glyphs are FontAwesome by `kind` (`utils/milestoneGlyphs.ts`), with a medal for a kind the client doesn't know. The server's emoji stays on the toast and the splash.
   - The list refreshes on every unlock broadcast, after a plant or room is deleted, and on a new day once the profile has answered, because the day's first request is what earns a visit streak. Home's skeleton waits for the list's first attempt only.
 - **Why:** v3 shell and Simple view doc, §6.8 and §8.6.
 
