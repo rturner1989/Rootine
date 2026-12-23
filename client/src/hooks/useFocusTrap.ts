@@ -27,14 +27,9 @@ export default function useFocusTrap(containerRef: RefObject<HTMLElement | null>
       const container = containerRef.current
       if (!container) return
 
-      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      if (focusables.length === 0) {
-        event.preventDefault()
-        return
-      }
-
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      const first = focusables.at(0)
+      const last = focusables.at(-1)
       const focused = document.activeElement
       // Focus can sit on the container or on text a script focused, not only
       // on a control. Checked within this container alone: with two surfaces
@@ -42,17 +37,14 @@ export default function useFocusTrap(containerRef: RefObject<HTMLElement | null>
       const nothingBeforeFocused =
         focused != null &&
         container.contains(focused) &&
-        !Array.from(focusables).some(
-          (focusable) => focused.compareDocumentPosition(focusable) & Node.DOCUMENT_POSITION_PRECEDING,
-        )
+        !focusables.some((focusable) => focused.compareDocumentPosition(focusable) & Node.DOCUMENT_POSITION_PRECEDING)
 
-      if (event.shiftKey && nothingBeforeFocused) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && focused === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      const isLeaving = event.shiftKey ? nothingBeforeFocused : focused === last
+      if (focusables.length > 0 && !isLeaving) return
+
+      event.preventDefault()
+      const wrapTarget = event.shiftKey ? last : first
+      wrapTarget?.focus()
     }
 
     document.addEventListener('keydown', handleTab)
