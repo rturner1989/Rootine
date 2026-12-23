@@ -41,12 +41,13 @@ species, on press).
 
 ### 4.1 Nav by width
 
-- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, Journal and the bell on the right, on the same 1600px column as the page. The menu holds Home, House, Find a plant and Me, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
+- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, the search button in the middle, Journal and the bell on the right, on the same 1600px column as the page. The menu holds Home, House, Find a plant and Me, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
 - **Why:**
   - The web app is desktop-only (TICKET-107; CLAUDE.md "Desktop-only"). A mobile app comes later.
   - The notice is pure CSS (`globals.css`), so resizing needs no listener or first-render guess, and the hidden app stays out of the tab order and the accessibility tree (PR #178).
   - One bar at every width replaced the sidebar and its icon rail in TICKET-124: v3 pages need the full width, and the bar is the same on all of them (v3 shell doc §6.1).
   - Menu entries that open a page are links, so they open in a new tab like any other link (v3 shell doc §6.1).
+  - Search opens from its button, or with ⌘K on a Mac and Ctrl K elsewhere, unless a modal is open. One listener in `AppLayout` covers every page. Not Ctrl K on a Mac: there it deletes to the end of a line (TICKET-125).
   - The 1600px cap keeps fixed column counts readable on ultra-wide monitors and changes nothing at 1440 and below (PR #180).
 
 ### 4.2 After every navigation
@@ -82,22 +83,22 @@ species, on press).
 - **What:** `routeDirection(from, to)` compares `routeDepth` of the two pathnames (`routeDepth.ts:20`). Only the two detail patterns are depth 2 (`routeDepth.ts:7`); everything else in the shell, including the `/notifications` placeholder, is depth 1. The direction is settled during render and passed through `AnimatePresence`'s `custom`.
 - **Why:**
   - Depth, not whether a link or Back was used, so browser Back from a plant still slides back (TICKET-103, Rob 17 Dec; commit 2e95756).
-  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:109`).
-  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:132`).
+  - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:114`).
+  - Pages are keyed by pathname, so a query change never remounts the page (`AppLayout.tsx:137`).
   - Every unlisted route counts as depth 1. Tabs are the norm and detail pages the exception, so only the few detail patterns are listed; a new page snaps by default rather than sliding the wrong way (confirmed 2026-12-17).
 
 ### 5.2 popLayout, a frozen outlet, and an inert leaving page
 
-- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one for its `INSTANT_EXIT` (0.01s) exit (§5.3). `RouteTransition` passes `useOutlet()`'s element in as the `RoutePage`'s children, so the leaving copy keeps the element it was rendered with; it is `inert` once it's leaving (`AppLayout.tsx:95`).
+- **What:** `AnimatePresence mode="popLayout"` lifts the leaving page out of flow on top of the arriving one for its `INSTANT_EXIT` (0.01s) exit (§5.3). `RouteTransition` passes `useOutlet()`'s element in as the `RoutePage`'s children, so the leaving copy keeps the element it was rendered with; it is `inert` once it's leaving (`AppLayout.tsx:100`).
 - **Why:**
   - `popLayout` so the new page takes its place at once and is never held back behind the exit (PR #134).
   - A plain `<Outlet>` re-renders with the new route straight away, so the leaving copy would show the wrong page (TICKET-103).
-  - `inert` because the leaving copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:85`; removing it fails a test, PR #134).
-  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:87`).
+  - `inert` because the leaving copy sits on top and would otherwise swallow clicks and focus (`AppLayout.tsx:90`; removing it fails a test, PR #134).
+  - The wrapper passes `min-h-0` through when a page root has it, so Journal's internal scroll still bounds itself as if it were `<main>`'s direct child (`AppLayout.tsx:92`).
 
 ### 5.3 Only the arriving page moves, nothing fades; exits use 0.01, not 0
 
-- **What:** Every exit is `opacity: 0` over `INSTANT_EXIT` (0.01s), whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth) and moves to 0 over the `standard` duration (0.2s) with Motion's `easeOut`, at full opacity throughout (`TRANSITION.pageEnter` / `pageExit`, `AppLayout.tsx:77`). Under reduced motion every move is an instant swap: the page starts in place (`useReducedMotionConfig`, which follows the app-wide `MotionConfig`), because `MotionConfig` alone would paint the 24px offset for a frame before snapping it.
+- **What:** Every exit is `opacity: 0` over `INSTANT_EXIT` (0.01s), whatever the direction. The arriving page starts 24px to the side (forward and back) or in place (same depth) and moves to 0 over the `standard` duration (0.2s) with Motion's `easeOut`, at full opacity throughout (`TRANSITION.pageEnter` / `pageExit`, `AppLayout.tsx:82`). Under reduced motion every move is an instant swap: the page starts in place (`useReducedMotionConfig`, which follows the app-wide `MotionConfig`), because `MotionConfig` alone would paint the 24px offset for a frame before snapping it.
 - **Why:**
   - Rob found the original same-depth cross-fade sluggish: both pages faded and overlapped for 150–200ms. A sideways tab switch carries no meaning, so the old page goes at once (commit 2326618, PR #134).
   - The forward/back slides then still overlapped: the old page slid out while the new one slid in, and two pages sliding past each other read as a glitch on busy screens, Encyclopedia especially. So the old page goes at once in every direction (Rob, 17 Dec; PR #140, commit 0d5b2c7).
@@ -107,12 +108,12 @@ species, on press).
 
 ### 5.4 Idle code preload and a skeleton route fallback
 
-- **What:** Signed-in pages are code-split, each defined once through `lazyPage` (`appPages.tsx:29`). `lazyPage` wraps `React.lazy` but, once the page's code has been preloaded, renders the loaded component directly; each mount makes that choice once (`appPages.tsx:10`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:25`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Home.
+- **What:** Signed-in pages are code-split, each defined once through `lazyPage` (`appPages.tsx:29`). `lazyPage` wraps `React.lazy` but, once the page's code has been preloaded, renders the loaded component directly; each mount makes that choice once (`appPages.tsx:10`). After the shell mounts, `requestIdleCallback` (or a 1500ms timer where it's missing) calls `preloadAppPages`. The shell's `Suspense` fallback is a generic page outline (`AppLayout.tsx:30`). Each page has its own `Suspense` and `ErrorBoundary` inside its `RoutePage`; the boundary renders the 500 state with Try again and Back to Home.
 - **Why:**
   - Without preloading, the first click on each tab waited on its chunk behind the fallback spinner before the page's own skeleton could render (commit 1f60d0b).
   - `lazyPage`, because plain `React.lazy` suspends on a page's first render even after its code has arrived, which flashed the route fallback for a frame on every first visit; Rob saw it as the page going blank on opening a species (Rob, 17 Dec; PR #140, commit 938d507).
   - The choice is made once per mount so a page that started on the lazy wrapper never swaps component type mid-life, which would remount it and drop its state (`appPages.tsx:7`, PR #140).
-  - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:23`).
+  - The fallback is generic because it's now rare: it only shows if the code still hasn't arrived (`AppLayout.tsx:28`).
   - `Promise.allSettled`: a failed preload is harmless, since `lazy()` retries on navigation (`appPages.tsx:39`).
   - The 1500ms fallback (Safari has no `requestIdleCallback`): long enough for the first page's own data and render to finish first, short enough to beat a typical first click. The exact number isn't critical (confirmed 2026-12-17). Idle-time deferral itself first appeared in onboarding's Step 3 image preload, "without stealing frames from the entry animation" (commit 4e6118c); that fallback was 400ms, and 1500ms came with the app-page preload on 17 Dec (commit 1f60d0b).
   - A boundary per page: one page breaking mustn't take down the top bar or the next page, and navigating away resets it without a reload (confirmed 2026-12-17; also mockup 32, whose notes wrap every region "in a top-level `ErrorBoundary`", with the full-page 500 only for errors that escape every boundary).
@@ -148,7 +149,7 @@ species, on press).
   - Prefetch only where a click is likely, the wait is visible, and the request is cheap: prefetching everything wastes requests against the 2-minute default staleTime and the Perenual budget (TICKET-096).
   - `prefetchQuery` already skips fresh data, joins in-flight fetches and swallows errors, so repeat hovers or hover-then-click cost one request and a failed prefetch stays invisible (PR #131).
   - A touch `pointerenter` fires as part of the tap that's already navigating, so the hover handler ignores non-mouse pointers. The old `(hover: none)` gate went with the desktop-only change (PR #179): a touchscreen laptop at 1024px+ still gets focus prefetch, and `prefetchQuery` joins the click's own fetch, so it costs nothing extra (`usePrefetchOnIntent.ts:19`).
-  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:36`).
+  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:47`).
   - Care logs stay on demand; only the record the page needs first is warmed (commit 0dfaa4c).
   - Waiting for the visible month keeps its request first in line; week view is left alone because the ticket scoped this to month paging (commit ab9b9a1).
   - Today's tiles open a dialog, not a page, so they don't prefetch (PR #131).
@@ -158,7 +159,7 @@ species, on press).
 
 ### 5.9 Clip, not hidden, on animated wrappers
 
-- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:130`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:37`).
+- **What:** The transition wrapper uses `overflow-x-clip` (`AppLayout.tsx:135`), and `OnboardingLayout`'s outer wrapper uses `overflow-clip` (`OnboardingLayout.tsx:37`).
 - **Why:** An `overflow: hidden` box can still be scrolled programmatically. Focus moving into a step mid-slide scrolled the onboarding wrapper 200px sideways and 140px down, and it never scrolled back: the wizard card sat off-centre and the progress strip was cut off. `clip` clips the same but can't scroll at all (PR #125). The page-transition wrapper took the same fix so no horizontal scrollbar appears mid-slide (PR #134, TICKET-103).
 
 ## 6. Impact on other areas

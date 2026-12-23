@@ -55,6 +55,8 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 - **What:** Find a plant has its own search field under the heading. Search fires 300ms after typing stops, here and in the species picker. The query is kept as `?q=` (`useSearchQueryParam`), replacing the history entry while typing, so a reload or a link arrives with the search filled in. While a search is on, the filters and the Grid / By Space switch step aside.
 - **Why:** Before this, typing "rose" cost three Perenual calls, and the free tier is 100 a day (`f90e60a`; `useSearchQueryParam.ts:21`). The page passes the one settled query down, because a second debounce lower in the tree sent "fe" and then "fern" (TICKET-124). The field moved out of the sidebar when the sidebar went. It's debounced rather than deferred because the value triggers a network call (CLAUDE.md "Deferred rendering").
 
+Search everything (the dialog in the top bar) is a third place that searches species, and the only one that never reaches Perenual: `useLocalSpeciesSearch` sends `scope=local`, under its own key `['species', 'local', query]`, so its answers never mix with the full search's. Its last row opens this page with the same text searched. See the v3 shell doc §6.3 and §8.4.
+
 ### 4.3 A species page never goes blank while refreshing
 
 - **What:** Plant Detail's Species tab renders the species it already has, and refreshes in the background with a spinner on the tab.

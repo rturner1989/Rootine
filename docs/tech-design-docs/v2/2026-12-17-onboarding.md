@@ -32,7 +32,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ## 3. What exists
 
-- **Client:** `/welcome/:step?` (`client/src/App.tsx:72`) renders `pages/Welcome.tsx` (the orchestrator) inside `layouts/OnboardingLayout.tsx`. The steps are `components/onboarding/Step0Welcome.tsx` … `Step7Done.tsx`; the wizard chrome is in `components/wizard/`. §4
+- **Client:** `/welcome/:step?` (`client/src/App.tsx:76`) renders `pages/Welcome.tsx` (the orchestrator) inside `layouts/OnboardingLayout.tsx`. The steps are `components/onboarding/Step0Welcome.tsx` … `Step7Done.tsx`; the wizard chrome is in `components/wizard/`. §4
 - **Intent config:** `intentConfig.ts` (wizard behaviour) composed onto `utils/intents.ts` (identity). §5.3
 - **API:** `PATCH /profile` for intent and step, `POST /onboarding/completion` to finish. The steps otherwise use the ordinary spaces, plants and species endpoints. §7
 - **After the wizard:** a first-run reveal in `AppLayout`, and Today's Start your jungle dialog. §4.9–4.10

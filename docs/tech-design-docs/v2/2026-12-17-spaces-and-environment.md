@@ -40,7 +40,7 @@ How the environment turns into a schedule is in the scheduling doc
 - **Model:** `Space` (`api/app/models/space.rb`): vocabulary constants, environment modifiers, archive, and the reschedule callback. §5
 - **API:** `SpacesController` CRUD, `Spaces::ArchivesController` (POST archives, DELETE unarchives), `Spaces::PresetsController`. §7
 - **House** (`client/src/pages/House.tsx`): Rooms and List views, search, each space's menu (Add a plant, Edit, Delete), and the archived list (`client/src/components/spaces/ArchivedSpaces.tsx`). §4
-- **Create:** the `AddSpaceDialog` wizard (House), onboarding Step 2 then Step 4, and the Today "Start your jungle" flow. §4.2
+- **Create:** the `AddSpaceDialog` wizard (from any page: the layout mounts it, `useAddSpace()` opens it), onboarding Step 2 then Step 4, and the Today "Start your jungle" flow. §4.2
 - **Edit:** the flat `SpaceFormDialog`. §4.3
 - **Delete:** `DeleteSpaceDialog` (`client/src/components/spaces/DeleteSpaceDialog.tsx`). §4.4
 
@@ -52,19 +52,19 @@ How the environment turns into a schedule is in the scheduling doc
   - **Views:** Rooms (grid) or List (accordion). A `?view=` in the URL wins. Otherwise House shows the last choice, kept in sessionStorage (`house.view`), and writes it into the URL on arrival (replace, so no extra history entry; Rooms stays param-less). `?space_id=` points at one space without forcing a view: the list filters to it and the rooms view scrolls that room into view. Plant Detail's breadcrumb uses it, so returning from a plant keeps the view you were in (PR #134). Room cards' "see all" links still pass `view=list` on purpose.
   - **The header** counts plants needing attention.
   - **Archived spaces:** when any exist, a collapsed "N archived spaces" toggle below the views expands to a list, each with Restore. The section goes once none are left (PR #124).
-- **Why:** The text filter went with the sidebar that held it; finding a plant or a room is search everything's job (TICKET-124, TICKET-125). The view used to be read from a module-level cache of sessionStorage during render; the React Compiler memoised that read on `?view=` alone, so with List stored, clicking Rooms on a bare `/house` changed nothing until a refresh. Now House reads storage once per visit into state (`House.tsx:51`), the toggle updates that state, storage and the URL together, and the URL write on arrival runs only while House is the current route, since the page stays mounted through its exit animation.
+- **Why:** The text filter went with the sidebar that held it; finding a plant or a room is search everything's job (TICKET-124, TICKET-125), which opens a room at `?space_id=`. The view used to be read from a module-level cache of sessionStorage during render; the React Compiler memoised that read on `?view=` alone, so with List stored, clicking Rooms on a bare `/house` changed nothing until a refresh. Now House reads storage once per visit into state (`House.tsx:51`), the toggle updates that state, storage and the URL together, and the URL write on arrival runs only while House is the current route, since the page stays mounted through its exit animation.
 
 ### 4.2 Four ways a space gets created
 
 | Path | Collects | Environment |
 | --- | --- | --- |
-| House → `AddSpaceDialog` | step 1: preset, name, category, open to rain (outdoor only), icon; step 2: environment | asked |
+| `AddSpaceDialog`, from House or search everything | step 1: preset, name, category, open to rain (outdoor only), icon; step 2: environment | asked |
 | Onboarding Step 2 → Step 4 | multi-select presets and custom names; then one environment editor per space | asked in Step 4 (skipped for the `sick_plant` intent) |
 | Today "Start your jungle" | a preset or a custom name | not asked: defaults |
 | `SpaceFormDialog` in add mode (onboarding custom tile) | name, category, open to rain (outdoor only), icon | left to Step 4 |
 
 - **Why:**
-  - **Create is a wizard, edit is flat:** a wizard is friction when tweaking one field. AddSpace ends by offering to add plants through the shared Add Plant dialog, rather than growing its own plant steps (memory: space-creation wizard; `AddSpaceDialog.tsx:33`).
+  - **Create is a wizard, edit is flat:** a wizard is friction when tweaking one field. AddSpace ends by offering to add plants through the shared Add Plant dialog, rather than growing its own plant steps (memory: space-creation wizard; `AddSpaceDialog.tsx:18`).
   - **Presets carry their own open to rain value:** onboarding and "Start your jungle" have no switch for a preset, so they send the preset's value and a greenhouse starts closed (§5.7).
   - **Spaces made without an environment keep the defaults:** the factor is 1.0, so the schedule is neutral. This keeps first-plant flows short, and the user can tune it later in Edit space (confirmed 2026-12-17).
 

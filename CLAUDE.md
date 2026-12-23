@@ -284,7 +284,7 @@ in the registry, never in the key.
 
 ### Cache lifetimes and clearing
 
-**Defaults** (`App.tsx:25`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
+**Defaults** (`App.tsx:27`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
 Two minutes means a revisited page renders its cached data at once and refetches quietly, while
 cable updates and invalidation keep what matters fresh. Network failures and 5xx get one retry,
 which rides out a blip without holding up the error state. A 4xx (any error carrying a 400–499
@@ -298,7 +298,7 @@ not-found state at once.
 |---|---|---|
 | `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
 | `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell or drawer mounts. |
-| Species search, browse, grouped | 5 min (`useSpecies.ts:28`, `useEncyclopedia.ts:33`, `:43`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
+| Species search, local search, browse, grouped | 5 min (`useSpecies.ts:28`, `:39`, `useEncyclopedia.ts:33`, `:43`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
 | `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
 
 `placeholderData: keepPreviousData` goes with filter, search and period changes (journal,
@@ -356,26 +356,29 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 
 ### Adding a page
 
-A signed-in page touches five places. Miss one and it still works, just worse in a way that's
+A signed-in page touches six places. Miss one and it still works, just worse in a way that's
 easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-navigation.md`.
 
 1. **Define it with `lazyPage`** in `pages/appPages.tsx` and add it to the `appPages` list
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:162`).
-2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:81`). Auth
+   preloaded while the browser is idle (`AppLayout.tsx:184`).
+2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:85`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:133`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:138`): one page
    breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:25`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:30`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
+6. **Add it to search.** Its name, address and glyph go in `PAGES`
+   (`components/search/entries.ts`), which search everything lists under Go to; the main menu
+   takes the entries it shares from there. Detail pages stay out: search finds their records.
 
 Prefetch into the page only if it joins the **Prefetch** list on purpose.
 
