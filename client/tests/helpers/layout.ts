@@ -148,7 +148,8 @@ function measure(layer: HTMLElement) {
   // the font's, which is taller than the letters and would report a tight line.
   function inkBox(element: HTMLElement): Box {
     const style = getComputedStyle(element)
-    pen.font = style.font
+    // Not style.font: it is empty when a part has no shorthand, like tabular-nums.
+    pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     const ink: Box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
     for (const node of element.childNodes) {
       const text = node.textContent?.trim()
