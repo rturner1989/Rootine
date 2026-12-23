@@ -6,7 +6,7 @@ module Api
       WEEK_DAYS = 7
 
       def show
-        plants = current_user.plants.includes(:space, species: { image_attachment: :blob })
+        plants = current_user.plants.with_display_records
 
         render json: {
           plants_needing_water: plants.select(&:needs_water?),

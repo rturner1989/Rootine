@@ -5,6 +5,7 @@
 # serves it from our storage instead.
 module Species::RemoteImage
   extend ActiveSupport::Concern
+  include ProxiedImage
 
   IMAGE_MAX_BYTES = 10.megabytes
   # Where image_url can point: Perenual's storage, and Wikimedia for the seed
@@ -13,8 +14,6 @@ module Species::RemoteImage
   IMAGE_HOSTS = %w[perenual.com wasabisys.com upload.wikimedia.org].freeze
 
   included do
-    has_one_attached :image
-
     validates :image, attached_image: { max_bytes: IMAGE_MAX_BYTES }
 
     after_commit :enqueue_image_copy, on: [:create, :update], if: -> { saved_change_to_image_url? && image_url.present? }
@@ -50,11 +49,12 @@ module Species::RemoteImage
     !image.attached? || image_source_url.to_s.split('?').first != image_url.split('?').first
   end
 
-  # Proxy, not redirect — same reason as PlantPhoto#image_url.
   def display_image_url
-    return image_url unless image.attached?
+    image_proxy_path || image_url
+  end
 
-    Rails.application.routes.url_helpers.rails_storage_proxy_url(image, only_path: true)
+  def display_thumbnail_url
+    thumbnail_proxy_path || image_url
   end
 
   private def enqueue_image_copy

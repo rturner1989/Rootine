@@ -148,16 +148,16 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **Why:**
   - Active Storage takes the declared type from the client, so checking it checks nothing (`attached_image_validator.rb:7`).
   - SVG can carry script and is served back to viewers (`attached_image_validator.rb:20`).
-  - 10MB because these come straight off a phone, and the largest seen was about 3MB (`plant_photo.rb:31`).
+  - 10MB because these come straight off a phone, and the largest seen was about 3MB (`plant_photo.rb:32`).
   - The real protection against a disguised upload is Active Storage serving blobs with `nosniff`; the type check is defence in depth.
 
 ### 5.6 Proxy URLs, and upload time as the photo date
 
 - **What:**
-  - `image_url` is a Rails proxy path, so the blob streams through Rails rather than redirecting.
+  - `image_url` is a Rails proxy path, so the blob streams through Rails rather than redirecting. `ProxiedImage` holds this for plant photos and species pictures, with a 160px `:thumbnail` that the plant's `photo` uses.
   - `taken_at` defaults to the upload time.
 - **Why:**
-  - A redirect points at the internal API host, which the browser can't reach behind the dev or production proxy (`plant_photo.rb:53`).
+  - A redirect points at the internal API host, which the browser can't reach behind the dev or production proxy (`concerns/proxied_image.rb:5`).
   - Upload time is the simplest date; reading EXIF is a later improvement. The API already accepts `taken_at`, so that needs no contract change (confirmed 2026-12-17).
 
 ## 6. Impact on other areas

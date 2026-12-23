@@ -143,6 +143,40 @@ class RequestLimitsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'local searches are never counted, however they are sent' do
+    with_throttling do
+      body = { q: 'fern', scope: 'local' }.to_json
+      json_body = { 'rack.input' => StringIO.new(body), 'CONTENT_LENGTH' => body.bytesize.to_s, 'CONTENT_TYPE' => JSON_TYPE }
+      31.times { get '/api/v1/species?q=fern&scope=local', headers: auth_headers(@john) }
+      assert_response :ok
+
+      31.times { head '/api/v1/species?q=fern&scope=local', headers: auth_headers(@john) }
+      assert_response :ok
+
+      31.times { get '/api/v1/species', headers: auth_headers(@john), env: json_body }
+      assert_response :ok
+    end
+  end
+
+  # Signed out on purpose: the limiter counts the request before the controller
+  # turns it away, so nothing here reaches Perenual.
+  {
+    'an ordinary search' => '/api/v1/species?q=fern',
+    'a lookup that says scope=local' => '/api/v1/species/lookup?perenual_id=42&scope=local',
+    'a local search that names a perenual_id' => '/api/v1/species?q=fern&scope=local&perenual_id=42',
+    'a scope that is not exactly local' => '/api/v1/species?q=fern&scope[]=local'
+  }.each do |name, path|
+    test "the 31st request is refused for #{name}" do
+      with_throttling do
+        30.times { get path }
+        assert_response :unauthorized
+
+        get path
+        assert_response :too_many_requests
+      end
+    end
+  end
+
   test 'the 11th guess at the current password is refused, spread over the three actions' do
     with_throttling do
       10.times do |attempt|

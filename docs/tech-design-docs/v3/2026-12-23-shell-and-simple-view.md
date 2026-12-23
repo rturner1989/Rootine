@@ -34,10 +34,10 @@
 
 | Term | Meaning |
 | ---- | ------- |
-| Care due | `care_due` on a plant: which of `water` and `feed` it needs today, worked out by the server (`api/app/models/plant.rb:169`). |
+| Care due | `care_due` on a plant: which of `water` and `feed` it needs today, worked out by the server (`api/app/models/plant.rb:179`). |
 | Needs you | A plant whose care due is not empty. |
-| Left to the rain | `left_to_rain` on a plant: its watering is due, but rain is forecast on its outdoor space, so `water` is left out of care due (`plant.rb:183`). The hold is on the watering only: the plant can still need feeding, and can still be watered. |
-| Health state | `health_state` on a plant: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering` (`plant.rb:160`). It ignores the rain hold. |
+| Left to the rain | `left_to_rain` on a plant: its watering is due, but rain is forecast on its outdoor space, so `water` is left out of care due (`plant.rb:193`). The hold is on the watering only: the plant can still need feeding, and can still be watered. |
+| Health state | `health_state` on a plant: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering` (`plant.rb:170`). It ignores the rain hold. |
 | Home view | `home_view` on the user: `house` (the default) or `simple`. Stored today; nothing reads or sets it. |
 | Shape | One of eight forms a species' plants will be shown in: `leafy`, `trailing`, `rosette`, `strappy`, `tree`, `fern`, `cactus`, `bushy`. New here; nothing draws it until the house. |
 | Plant database | Perenual, the outside service species are looked up in. 100 calls a day for all users together. |
@@ -236,7 +236,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Everyone sees the Simple view.** All eight development users have `home_view` at its default, `house`; it is left alone.
 - **Species:** shape needs no backfill (§8.1). `family` and `plant_type` are empty on existing species and fill only for those whose details are fetched again.
-- **The popular-species cache** holds serialised species, so its key moves to `v3` (`api/app/models/species.rb:96`).
+- **The popular-species cache** holds serialised species, so its key moves to `v3` (`api/app/models/species.rb:102`).
 
 ## 8. Technical highlights and justifications
 
@@ -256,7 +256,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - A species that reaches rule 5 when saved is logged, so the table gains a row.
 - **Why genus first:** of 24 detail responses sampled, `type` named a form for 8; "Broadleaf evergreen" alone covered a ponytail palm, a croton and a weeping fig. And 226 of the 381 indoor species have no detail response on the current plan, so no `type`.
 - **Why keep `type` and family:** they place a genus nobody has tabled, and on a larger plan `type` arrives for every species at its next fetch, with no change here.
-- **Why computed:** a correction is one row and reaches every species at once. A stored value would be overwritten: a refresh replaces every attribute a species was built with (`api/app/models/species.rb:240`).
+- **Why computed:** a correction is one row and reaches every species at once. A stored value would be overwritten: a refresh replaces every attribute a species was built with (`api/app/models/species.rb:262`).
 
 ### 8.2 Species keep the family and type the plant database gives
 
@@ -272,8 +272,8 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 ### 8.4 Search looks only at what the app holds
 
-- **What:** The search dialog's Species group calls the species search with `scope=local`: our own catalogue, by the existing name search, with no call to the plant database. The rate limit that protects that database's quota does not count these requests, and only these: the list address itself, `scope` exactly `local`, no `perenual_id` (`api/config/initializers/rack_attack.rb:102`).
-- **Why:** The existing search calls the plant database for every new query (`species.rb:181`). A search used mostly for plant nicknames would spend the day's quota, and the rate limit would stop the dialog after 30 searches in 15 minutes.
+- **What:** The search dialog's Species group calls the species search with `scope=local`: our own catalogue, by the existing name search, with no call to the plant database. The rate limit that protects that database's quota does not count these requests, and only these: the list address itself, `scope` exactly `local`, no `perenual_id` (`api/config/initializers/rack_attack.rb:105`).
+- **Why:** The existing search calls the plant database for every new query (`species.rb:202`). A search used mostly for plant nicknames would spend the day's quota, and the rate limit would stop the dialog after 30 searches in 15 minutes.
 - **Not a one-way door:** local-only is a limit of the current plan. When the quota stops mattering, the dialog drops the parameter and searches everything.
 
 ### 8.5 Home reads plants and rooms, and works nothing out twice
@@ -290,7 +290,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   | no schedule, or further off | not shown |
 
   Each care shows once, on its next date: a plant watered every two days appears once in the week.
-- **Why not a new endpoint:** the dashboard's week is counts without names and keeps an overdue task on every later day (`plant.rb:229`); the journal calendar's schedule ignores the rain hold. Grouping the plant fields by day is presentation.
+- **Why not a new endpoint:** the dashboard's week is counts without names and keeps an overdue task on every later day (`plant.rb:239`); the journal calendar's schedule ignores the rain hold. Grouping the plant fields by day is presentation.
 - **One test everywhere:** the headline count, the coral edges, the room summaries, the care buttons and the Overdue and Today rows all read care due, so they cannot disagree. A held watering is never counted, edged or given a Water button; it shows only as Today's rain-marked chip and Water anyway.
 
 ### 8.6 A new day refreshes what Home shows

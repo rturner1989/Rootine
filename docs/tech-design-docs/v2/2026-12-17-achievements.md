@@ -130,7 +130,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 - **What:** Each daily sweep asks `Plant#anniversary` for the latest milestone the plant has reached on the user's date: day 30, day 100, then each yearly anniversary, counted from `acquired_at` and falling back to `created_at`. It unlocks `plant_anniversary` with that day count as the milestone, unless the plant already has it. The label ("100 days with Wilty", "1 year with Wilty") is built from `day_count`, `years` and `plant_nickname`, copied into `metadata` at unlock.
 - **Why:**
   - Day 30 and day 100 come from the plan's milestone set (plan 2026-04-24 B6, `Plant::ANNIVERSARY_DAYS`). The plan's day 365 became every yearly anniversary (#165).
-  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:262`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
+  - **Latest reached, not an exact-day match:** a missed sweep catches up the next day. Only the latest milestone is awarded, so a plant that missed several gets one notification rather than a burst (`plant.rb:272`, #165). The original exact-day check was stateless, but a sweep that didn't run that day lost the anniversary for good.
   - **`acquired_at` rather than `created_at`:** anniversaries first counted from `created_at` (the v2 plan's choice; `acquired_at` only arrived with TICKET-089, #127). Rob decided on 17 Dec to count from `acquired_at`, falling back to `created_at`, to match the age badge (backlog 105), and #165 shipped it.
   - **Nickname snapshot:** the label renders without loading the plant, and keeps the name the plant had when it earned the badge, even if it's later renamed or deleted (confirmed 2026-12-17).
 
@@ -163,7 +163,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 Both remaining endpoints are scoped through `current_user`. Another user's id returns 404.
 
-- **`GET /api/v1/achievements`:** removed in #171, with `useAchievements` and the never-mounted `organiser/AchievementsWidget`; nothing else read it.
+- **`GET /api/v1/achievements`:** every milestone the person has earned, seen or not, newest first. Returns `{ achievements: [...] }`. An earlier version was removed in #171 because nothing read it; it is back for the v3 Milestones list.
 - **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:119`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
