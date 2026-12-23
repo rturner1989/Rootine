@@ -57,12 +57,7 @@ export default function Room({ room: { space, plants, waiting }, onEdit, onArchi
       <div className="flex items-start gap-2">
         <div className="relative flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="eyebrow-label text-ink-soft">{roomFacts(space, plants.length)}</span>
-          <Heading
-            as="h2"
-            id={headingId}
-            tabIndex={-1}
-            className="self-start max-w-full pr-1 text-ink scroll-mt-6 [overflow-wrap:anywhere]"
-          >
+          <Heading as="h2" id={headingId} tabIndex={-1} className="self-start max-w-full pr-1 text-ink scroll-mt-6">
             {displayName}
           </Heading>
           <AnimatePresence initial={false} mode="popLayout">
