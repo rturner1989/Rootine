@@ -34,7 +34,8 @@ function Panel({ inputRef }: PanelProps) {
   const highlighted = results[highlightedIndex]
   // What Enter opens when no row is highlighted.
   const bestResult = results.find((result) => !result.isRetry && !result.isFallback) ?? results[0]
-  const isTopLoading = groups[0]?.isLoading ?? false
+  const topGroup = groups.find((group) => group.isLoading || group.results.some((result) => !result.isRetry))
+  const isTopLoading = topGroup?.isLoading ?? false
   const isLoading = groups.some((group) => group.isLoading)
   const foundCount = results.filter((result) => !result.isRetry).length
 

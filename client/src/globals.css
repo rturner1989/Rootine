@@ -753,9 +753,10 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* The card's limit, less its borders. The body has to hold it as well: the
  * card takes its height from the body, so only the body can make a long
- * Card.Body scroll. */
+ * Card.Body scroll. Content that can't shrink scrolls here instead. */
 .dialog-body {
   max-height: calc(100dvh - 2rem - 2px);
+  overflow-y: auto;
 }
 
 /* Right-placement drawer — floating glass panel inset from the right

@@ -48,6 +48,15 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
   return typeof (node as { focus?: unknown }).focus === 'function'
 }
 
+// A menu goes once the dialog takes focus, and the focused item with it, so
+// focus returns to the button that opened the menu.
+function focusToRestore(): Element | null {
+  const focused = document.activeElement
+  const menu = focused?.closest('[role="menu"]')
+  if (!menu) return focused
+  return document.querySelector(`[aria-controls="${menu.id}"]`)
+}
+
 export type DialogPlacement = 'center' | 'right'
 
 // children are Card.Header / Card.Body / Card.Footer directly: Dialog IS a
@@ -127,7 +136,7 @@ export default function Dialog({
 
   useEffect(() => {
     if (!open) return
-    previouslyFocusedRef.current = document.activeElement
+    previouslyFocusedRef.current = focusToRestore()
     cardRef.current?.focus()
 
     function handleEscape(event: KeyboardEvent) {

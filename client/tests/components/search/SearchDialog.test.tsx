@@ -152,6 +152,14 @@ describe('SearchDialog', () => {
     await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(address))
   })
 
+  it('waits for species on an early Enter even when the plants failed to load', async () => {
+    serve({ plantsFail: true, species: async () => [speciesRecord({ id: 5, common_name: 'Boston Fern' })] })
+    await openSearch()
+
+    await userEvent.keyboard('boston{Enter}')
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/encyclopedia/species/5'))
+  })
+
   it('forgets an early Enter when the text changes', async () => {
     serve({ species: async () => [speciesRecord({ id: 5, common_name: 'Boston Fern' })] })
     await openSearch()
