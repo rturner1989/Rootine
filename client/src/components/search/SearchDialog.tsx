@@ -111,7 +111,7 @@ function Panel({ inputRef }: PanelProps) {
       <p role="status" className="sr-only">
         {isLoading ? 'Searching…' : pluralize(found.length, 'result')}
       </p>
-      <Card.Body className="min-h-[260px] max-h-[50vh]">
+      <Card.Body className="scroll-fade-end min-h-[260px] max-h-[min(70vh,calc(100dvh-13rem))]">
         {groups.length > 0 ? (
           <Results id={listId} groups={groups} highlightedId={highlighted?.id ?? null} onChoose={choose} />
         ) : (
