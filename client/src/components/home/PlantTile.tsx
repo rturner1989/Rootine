@@ -62,13 +62,17 @@ export default function PlantTile({ plant }: PlantTileProps) {
   // A plant deleted elsewhere takes its tile away, focus included. Layout
   // cleanup runs while the tile is still in the page, so the room can be found;
   // the focus waits for the update to finish, as moving the room would drop it.
+  // A tile still in the page by then is staying: StrictMode runs this for a tile
+  // that only moved.
   useLayoutEffect(() => {
     const tile = tileRef.current
     return () => {
       if (!tile?.contains(document.activeElement)) return
 
       const roomHeading = tile.closest('section')?.querySelector('h2')
-      queueMicrotask(() => roomHeading?.focus({ preventScroll: true }))
+      queueMicrotask(() => {
+        if (!tile.isConnected) roomHeading?.focus({ preventScroll: true })
+      })
     }
   }, [])
 
