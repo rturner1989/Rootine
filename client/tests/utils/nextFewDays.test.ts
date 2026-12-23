@@ -94,6 +94,11 @@ describe('finishedChips', () => {
   it.each([
     ['the plant was deleted', [late], []],
     ['only its schedule changed', [late], [{ ...late, care_due: [], days_until_water: 2 }]],
+    [
+      'the same watering arrives in another time zone',
+      [{ ...dueToday, last_watered_at: '2026-12-16T09:00:00.000-05:00' }],
+      [{ ...dueToday, days_until_water: -1, days_until_feed: -1, last_watered_at: '2026-12-16T14:00:00.000Z' }],
+    ],
     ['the day turned', [dueToday], [{ ...dueToday, days_until_water: -1, days_until_feed: -1 }]],
     ['the rain hold ended', [held], [{ ...held, left_to_rain: false, care_due: ['water' as const] }]],
     ['care is still due in that row', [dueToday], [{ ...dueToday, care_due: ['feed' as const], days_until_water: 7 }]],

@@ -23,8 +23,11 @@ function daysUntil(plant: Plant, kind: ScheduledCareKind): number | null {
   return kind === 'water' ? plant.days_until_water : plant.days_until_feed
 }
 
-function lastCaredAt(plant: Plant, kind: ScheduledCareKind): string | null {
-  return kind === 'water' ? plant.last_watered_at : plant.last_fed_at
+// As an instant: the API writes times in the account's zone, so the same moment
+// is a different string once that zone changes.
+function lastCaredAt(plant: Plant, kind: ScheduledCareKind): number {
+  const caredAt = kind === 'water' ? plant.last_watered_at : plant.last_fed_at
+  return caredAt ? Date.parse(caredAt) : 0
 }
 
 // Where one care goes. The first two answers come from the server's own
@@ -93,7 +96,7 @@ export function finishedChips(before: Plant[], after: Plant[]): DoneChip[] {
 
         return KINDS.some((kind) => {
           if (rowFor(chip.plant, kind) !== row) return false
-          return (lastCaredAt(plant, kind) ?? '') > (lastCaredAt(chip.plant, kind) ?? '')
+          return lastCaredAt(plant, kind) > lastCaredAt(chip.plant, kind)
         })
       })
       .map((chip) => ({ row, chip })),
