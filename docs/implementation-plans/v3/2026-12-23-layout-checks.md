@@ -95,7 +95,7 @@
 
 ## Risks
 
-- **A flaky test.** Boxes measured mid-animation can overlap. The helper waits for running animations to finish, apart from endless ones.
+- **A flaky test.** Boxes measured mid-animation can overlap. The helper waits until skeletons have gone, animations have finished (apart from endless ones) and nothing has moved for a few frames.
 - **Slow CI.** CI runs one browser at a time, so a minute here is more there. Task 3 measures it.
 
 ## Decision for Rob

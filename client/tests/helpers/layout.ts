@@ -3,10 +3,10 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const WIDTHS = [1024, 1200, 1440, 1920, 2560]
 const HEIGHT = 900
 
-// Measuring waits until the layer has faded in and its boxes have held still for
-// a few frames. Comparing boxes, not asking for running animations: Motion
-// moves things from JavaScript, which the browser doesn't list as animating.
-// Specs run with reduced motion, so nothing loops for ever.
+// Measuring waits until the layer has faded in, its skeletons have gone and
+// nothing has moved for a few frames. Both halves are needed: Motion moves
+// things from JavaScript, which the browser doesn't list as animating, and an
+// animation still in its delay hasn't moved anything yet.
 async function waitUntilStill(layer: Locator): Promise<void> {
   await layer.evaluate(async (element) => {
     const STILL_FRAMES = 5
@@ -22,6 +22,14 @@ async function waitUntilStill(layer: Locator): Promise<void> {
         .join('|')
     }
 
+    function isBusy(): boolean {
+      if (element.querySelector('.skeleton-reveal')) return true
+      return element.getAnimations({ subtree: true }).some((animation) => {
+        const isEndless = animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY
+        return animation.playState === 'running' && !isEndless
+      })
+    }
+
     const startedAt = performance.now()
     let previous = ''
     let still = 0
@@ -30,7 +38,7 @@ async function waitUntilStill(layer: Locator): Promise<void> {
       await nextFrame()
       const current = snapshot()
       const isShown = element.checkVisibility({ opacityProperty: true })
-      still = isShown && current === previous ? still + 1 : 0
+      still = isShown && !isBusy() && current === previous ? still + 1 : 0
       previous = current
     }
   })
@@ -45,9 +53,10 @@ async function waitUntilStill(layer: Locator): Promise<void> {
 //                scrolling areas around it, so a field scrolled out of sight
 //                is not "under" the dialog's buttons. A radio drawn as its
 //                label is measured by the label.
-//   cutOff       does a box around some text, or its own, hide part of it? An
-//                ellipsis or a line clamp is on purpose, and text in a
-//                scrolling area can be scrolled to.
+//   cutOff       does a box hide part of some text or a control? An ellipsis or
+//                a line clamp shortens text on purpose, so from there on the
+//                shortened box is what must fit. What sits in a scrolling area
+//                can be scrolled to.
 function measure(layer: HTMLElement) {
   const TOLERANCE = 1
   const CONTROLS = 'a[href], button, input, select, textarea, [role="switch"], [role="menuitem"]'
@@ -133,34 +142,43 @@ function measure(layer: HTMLElement) {
       .map((other) => `${describe(control)} and ${describe(other)}`),
   )
 
-  function textBox(element: HTMLElement): DOMRect {
+  // A font's own box is taller than a tightly set line, and the letters aren't,
+  // so the difference comes off the top and bottom.
+  function textBox(element: HTMLElement): Box {
     const range = document.createRange()
     range.selectNodeContents(element)
-    return range.getBoundingClientRect()
+    const { left, right, top, bottom } = range.getBoundingClientRect()
+    const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
+    const fontHeight = range.getClientRects()[0]?.height ?? 0
+    const slack = Math.max(0, (fontHeight - lineHeight) / 2) || 0
+    return { left, right, top: top + slack, bottom: bottom - slack }
   }
 
-  function isCutOff(element: HTMLElement): boolean {
-    const text = textBox(element)
+  function isCutOff(start: Box, from: HTMLElement | null): boolean {
+    let box = start
     let across = true
     let down = true
-    for (let box: HTMLElement | null = element; box && (across || down); box = box.parentElement) {
-      const style = getComputedStyle(box)
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') return false
-      const edge = box.getBoundingClientRect()
+    for (let parent = from; parent && (across || down); parent = parent.parentElement) {
+      const style = getComputedStyle(parent)
+      const edge = parent.getBoundingClientRect()
+      const isClamped = style.webkitLineClamp !== 'none'
+      const isShortened = isClamped || style.textOverflow === 'ellipsis'
       if (/auto|scroll/.test(style.overflowX)) across = false
       if (/auto|scroll/.test(style.overflowY)) down = false
-      const pastSide = text.right > edge.right + TOLERANCE || text.left < edge.left - TOLERANCE
-      const pastEnd = text.bottom > edge.bottom + TOLERANCE || text.top < edge.top - TOLERANCE
-      if (across && /hidden|clip/.test(style.overflowX) && pastSide) return true
-      if (down && /hidden|clip/.test(style.overflowY) && pastEnd) return true
+      const pastSide = box.right > edge.right + TOLERANCE || box.left < edge.left - TOLERANCE
+      const pastEnd = box.bottom > edge.bottom + TOLERANCE || box.top < edge.top - TOLERANCE
+      if (across && !isShortened && /hidden|clip/.test(style.overflowX) && pastSide) return true
+      if (down && !isClamped && /hidden|clip/.test(style.overflowY) && pastEnd) return true
+      if (isShortened) box = edge
     }
     return false
   }
 
-  const cutOff = elements
-    .filter((element) => holdsText(element) && !element.closest('.sr-only, [aria-hidden="true"]'))
-    .filter(isCutOff)
-    .map(describe)
+  const cutText = elements.filter(
+    (element) => holdsText(element) && !element.closest('.sr-only') && isCutOff(textBox(element), element),
+  )
+  const cutControls = controls.filter((control) => isCutOff(control.getBoundingClientRect(), control.parentElement))
+  const cutOff = [...new Set([...cutText, ...cutControls])].map(describe)
 
   if (controls.length === 0) throw new Error('Nothing to measure: no controls are showing')
 
