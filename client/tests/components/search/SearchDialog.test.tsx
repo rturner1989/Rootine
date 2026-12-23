@@ -127,12 +127,58 @@ describe('SearchDialog', () => {
     expect(screen.getByTestId('address')).toHaveTextContent('/plants/8')
   })
 
-  it('leaves Enter to an input method while it is composing', async () => {
+  it('waits for the best match when Enter comes before the answer', async () => {
+    let answer: (species: Species[]) => void = () => {}
+    serve({ species: () => new Promise((resolve) => (answer = resolve)) })
+    await openSearch()
+
+    await userEvent.keyboard('bost{Enter}')
+    await waitFor(() =>
+      expect(mockedRequest).toHaveBeenCalledWith(expect.stringContaining('q=bost&'), expect.anything()),
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    answer([speciesRecord({ id: 5, common_name: 'Boston Fern' })])
+    await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/encyclopedia/species/5'))
+  })
+
+  it.each([
+    ['journal', '/journal'],
+    ['zzz', '/encyclopedia?q=zzz'],
+  ])('Enter on "%s" goes to %s: searching all species only when nothing matches', async (query, address) => {
+    await openSearch()
+    await userEvent.keyboard(`${query}{Enter}`)
+
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(address))
+  })
+
+  it('forgets an early Enter when the text changes', async () => {
+    serve({ species: async () => [speciesRecord({ id: 5, common_name: 'Boston Fern' })] })
+    await openSearch()
+
+    await userEvent.keyboard('bos{Enter}t')
+    expect(await screen.findByRole('option', { name: /Boston Fern/ })).toBeInTheDocument()
+    expect(screen.getByTestId('address').textContent).toBe('/')
+  })
+
+  it('keeps Tab inside the dialog, and off the results', async () => {
+    const field = await openSearch()
+
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Close Search everything' })).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(field).toHaveFocus()
+  })
+
+  it.each([
+    ['while it is composing', { isComposing: true }],
+    ['as Safari ends the composition', { keyCode: 229 }],
+  ])('leaves Enter to an input method %s', async (_when, keyInit) => {
     const field = await openSearch()
     await userEvent.keyboard('monty')
 
-    fireEvent.keyDown(field, { key: 'Enter', isComposing: true })
-    expect(screen.getByTestId('address')).toHaveTextContent('/')
+    fireEvent.keyDown(field, { key: 'Enter', ...keyInit })
+    expect(screen.getByTestId('address').textContent).toBe('/')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 

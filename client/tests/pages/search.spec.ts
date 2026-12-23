@@ -24,6 +24,24 @@ test.describe('Search everything', () => {
     await expect(page).toHaveURL(/\/house\?space_id=\d+$/)
   })
 
+  test('scrolls to the room it opens, from another page', async ({ page }) => {
+    await registerUser(page, 'Search Tester')
+    await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen', 'Bedroom', 'Bathroom', 'Hallway', 'Study'] })
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await page.goto('/house')
+    const study = page.getByRole('button', { name: 'Study actions' })
+    await expect(study).toBeAttached()
+    await expect(study).not.toBeInViewport()
+
+    await page.getByRole('link', { name: 'Journal' }).click()
+    await expect(page).toHaveURL(/journal/)
+    await page.getByRole('button', { name: /Search plants, rooms, species/ }).click()
+    await page.getByRole('combobox', { name: /Plants, rooms, species/ }).fill('study')
+    await page.getByRole('option', { name: /^Study/ }).click()
+    await expect(page).toHaveURL(/space_id/)
+    await expect(study).toBeInViewport()
+  })
+
   test('finds saved species only, and hands the rest to Find a plant', async ({ page }) => {
     await registerAndOnboard(page)
     const speciesSearches: URL[] = []

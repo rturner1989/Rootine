@@ -32,7 +32,7 @@ export default function Results({ id, groups, highlightedId, onChoose }: Results
         variant="unstyled"
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onChoose(result)}
-        className={`flex items-center gap-2.5 w-full p-2 rounded-md text-left transition-colors ${
+        className={`flex items-center gap-2.5 w-full p-2 rounded-md text-left transition starting:opacity-0 ${
           isHighlighted ? 'bg-mint/50 ring-2 ring-inset ring-emerald' : 'hover:bg-paper-deep/60'
         }`}
       >
@@ -42,7 +42,7 @@ export default function Results({ id, groups, highlightedId, onChoose }: Results
         >
           <FontAwesomeIcon icon={result.icon} className="w-3 h-3" />
         </span>
-        <span className="flex-1 min-w-0">
+        <span className="flex-1 min-w-0 leading-tight">
           <span className="block truncate text-[13px] font-bold text-ink">{result.title}</span>
           <span className="block truncate text-[11px] text-ink-soft">{result.detail}</span>
         </span>
@@ -57,7 +57,11 @@ export default function Results({ id, groups, highlightedId, onChoose }: Results
         return (
           // biome-ignore lint/a11y/useSemanticElements: a listbox group is role="group"; a fieldset is for form controls
           <div key={group.label} role="group" aria-labelledby={labelId}>
-            <p id={labelId} role="presentation" className="eyebrow-label text-ink-soft mb-1.5">
+            <p
+              id={labelId}
+              role="presentation"
+              className="eyebrow-label text-ink-soft mb-1.5 transition-opacity starting:opacity-0"
+            >
               {group.label}
             </p>
             {group.isLoading && <Skeleton.Rows count={2} className="skeleton-reveal" />}

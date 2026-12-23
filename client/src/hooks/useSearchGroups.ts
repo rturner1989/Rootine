@@ -19,13 +19,15 @@ const PLANTS_WITH_QUERY = 6
 const CATEGORY_LABELS: Record<SpaceCategory, string> = { indoor: 'Indoor', outdoor: 'Outdoor' }
 
 // `isRetry` marks a failed group's "Try again" row: it isn't something found,
-// and choosing it leaves the search open.
+// and choosing it leaves the search open. `isFallback` marks the row that
+// searches further instead of matching.
 export type SearchResult = {
   id: string
   title: string
   detail: string
   icon: IconDefinition
   isRetry?: boolean
+  isFallback?: boolean
   choose: () => void
 }
 
@@ -119,6 +121,7 @@ export function useSearchGroups(query: string): SearchGroup[] {
       title: `Search all species for “${typed}”`,
       detail: PAGES.findAPlant.label,
       icon: faMagnifyingGlass,
+      isFallback: true,
       choose: () => navigate(`${PAGES.findAPlant.to}?q=${encodeURIComponent(typed)}`),
     }
     return { ...group, results: [...group.results, searchAll] }

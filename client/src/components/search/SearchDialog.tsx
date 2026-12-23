@@ -1,5 +1,5 @@
 import type { KeyboardEvent, RefObject } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { useSearchDialog } from '../../hooks/useSearchDialog'
 import { type SearchResult, useSearchGroups } from '../../hooks/useSearchGroups'
 import { pluralize } from '../../utils/pluralize'
@@ -12,25 +12,36 @@ const TITLE = 'Search everything'
 
 type PanelProps = {
   inputRef: RefObject<HTMLInputElement | null>
-  onClose: () => void
+}
+
+// Enter also confirms a word in an input method editor. Safari has ended the
+// composition by then, and only the old key code still says so.
+function isComposing({ nativeEvent }: KeyboardEvent): boolean {
+  return nativeEvent.isComposing || nativeEvent.keyCode === 229
 }
 
 // A combobox: focus stays in the field, and the highlight is a result's id, so
 // it holds to its row when others arrive above it.
-function Panel({ inputRef, onClose }: PanelProps) {
+function Panel({ inputRef }: PanelProps) {
+  const { isOpen, close } = useSearchDialog()
   const listId = useId()
   const [query, setQuery] = useState('')
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [isEnterWaiting, setIsEnterWaiting] = useState(false)
   const groups = useSearchGroups(query)
   const results = groups.flatMap((group) => group.results)
   const highlightedIndex = results.findIndex((result) => result.id === highlightedId)
   const highlighted = results[highlightedIndex]
+  // What Enter opens when no row is highlighted.
+  const bestResult = results.find((result) => !result.isRetry && !result.isFallback) ?? results[0]
+  const isTopLoading = groups[0]?.isLoading ?? false
   const isLoading = groups.some((group) => group.isLoading)
   const foundCount = results.filter((result) => !result.isRetry).length
 
   function changeQuery(nextQuery: string) {
     setQuery(nextQuery)
     setHighlightedId(null)
+    setIsEnterWaiting(false)
   }
 
   function highlight(index: number) {
@@ -38,17 +49,28 @@ function Panel({ inputRef, onClose }: PanelProps) {
     if (!result) return
 
     setHighlightedId(result.id)
+    setIsEnterWaiting(false)
     document.getElementById(optionId(listId, result.id))?.scrollIntoView({ block: 'nearest' })
   }
 
   function choose(result: SearchResult) {
-    if (!result.isRetry) onClose()
+    if (!result.isRetry) close()
     result.choose()
   }
 
-  // Enter also confirms a word in an input method editor; that one isn't ours.
+  // Enter pressed before the top group has answered waits for it: until then
+  // the first row is whatever sits below, not the best match.
+  const openAwaitedResult = useEffectEvent(() => {
+    setIsEnterWaiting(false)
+    if (isOpen && bestResult && !bestResult.isRetry) choose(bestResult)
+  })
+
+  useEffect(() => {
+    if (isEnterWaiting && !isTopLoading) openAwaitedResult()
+  }, [isEnterWaiting, isTopLoading])
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return
+    if (isComposing(event)) return
 
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -58,9 +80,9 @@ function Panel({ inputRef, onClose }: PanelProps) {
       highlight(highlightedIndex - 1)
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      const topResult = query.trim() ? results[0] : undefined
-      const chosen = highlighted ?? topResult
-      if (chosen) choose(chosen)
+      if (highlighted) choose(highlighted)
+      else if (query.trim() && isTopLoading) setIsEnterWaiting(true)
+      else if (query.trim() && bestResult) choose(bestResult)
     }
   }
 
@@ -112,7 +134,7 @@ export default function SearchDialog() {
 
   return (
     <Dialog open={isOpen} onClose={close} title={TITLE}>
-      <Panel key={openKey} inputRef={inputRef} onClose={close} />
+      <Panel key={openKey} inputRef={inputRef} />
     </Dialog>
   )
 }
