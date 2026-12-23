@@ -22,9 +22,9 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 
 ![Plant detail](docs/screenshots/plant-detail.jpg)
 
-**Home** — what needs you today, room by room, with one-press care on every plant.
+**Home** — what needs you today, room by room, with one-press care on every plant, the week's care, your milestones and the weather.
 
-![Home: rooms and plants](docs/screenshots/home.jpg)
+![Home: rooms and plants, the next few days and milestones](docs/screenshots/home.jpg)
 
 | Encyclopedia — recommendations by space | Journal |
 |---|---|

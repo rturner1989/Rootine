@@ -166,7 +166,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 ### 6.7 Next few days
 
 - **Design:** the Next few days card in the prototype's Simple view.
-- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Each plant is a chip showing which care, with a rain mark for a held watering.
+- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Today shows six plants and every other row four, then "+n more". Each plant is a chip showing which care, with a rain mark for a held watering.
   - A chip opens the plant. A plant whose two cares fall on different rows has a chip in each.
   - A plant just cared for stays in its row a moment, marked done, then fades.
 - **How it is worked out:** §8.5.
@@ -176,7 +176,9 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Design:** the Milestones card, under Next few days in the prototype's Simple view (D48, D55).
 - **What:** The latest twelve milestones as medals, with "{n} earned" for all of them. Choosing a medal names it, when it was earned and whose it is, in a line screen readers hear.
   - One earned while Home is open arrives over the existing achievements channel, and its medal pops in first.
-  - With nothing earned there is no card. If its request fails, the card says so and offers a retry. Its loading is part of Home's skeleton.
+  - With nothing earned there is no card. If its request fails, the card says so and offers a retry. Its loading is part of Home's skeleton, for the first attempt only: a failed or paused request never holds the page.
+  - Medals stay still on hover and take an emerald edge (settled with TICKET-127's plan).
+- **The column:** the two cards stay in view beside the rooms, and scroll by themselves when they are taller than the window (settled with TICKET-127's plan).
 - **Why:** Home's furniture is the same in both views, so the house later replaces only the view.
 
 ### 6.9 Simple view: rooms and tiles
