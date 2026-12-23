@@ -1,7 +1,9 @@
 # Today and the dashboard
 
-**Author:** Rob · **Date:** 2026-12-17 · **Status:** As-built
+**Author:** Rob · **Date:** 2026-12-17 · **Status:** Page replaced in v3; the server half is as-built
 **Built in:** TICKET-009 v1 Today (#32), TICKET-038 R2 Today rewrite (#50), TICKET-052 empty and error states plus the first-plant flow (#60), TICKET-068 calendar visual alignment (#73), streak label (#96), widget error states (commit 60c90fb), skeletons TICKET-095 (#130), card skeletons (#151, #152), baseline fixes (#165, #168, #171, #172), desktop-only TICKET-107 (#179, #180)
+
+> **Replaced:** the Today page is gone (TICKET-126). Home took its place at `/`: [v3 shell and Simple view](../v3/2026-12-23-shell-and-simple-view.md) §6.5 to §6.10. The week strip's later days, the Heads up tiles, the weather strip and the visit streak ring went by decision. Everything here about the client is history, and its file references no longer resolve. The sections on `GET /dashboard`, streaks and vitality still describe the server, though nothing in the app calls the endpoint now; it goes with the rest of v2.
 
 > **Skimming, or checking whether this affects something else?** Read 1, 3 and 6.
 > **Changing it?** Read 4, 5 and 7.

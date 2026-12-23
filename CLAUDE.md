@@ -92,7 +92,7 @@ Facts the global workflow skills read (`~/.claude/skills/`: `/ticket`, `/review-
 - Design checks (`/review-ticket` spec compliance; desktop-only, so no mobile layout checks):
   - Colours, gradients and shadows come from the `@theme` tokens in `client/src/globals.css`; a new hand-picked hex in a component is a finding. Text uses the AA-safe `coral-deep` / `sunshine-deep`, never the fills; a border, ring or dot that carries meaning uses an edge colour ("Colour contrast", "Enforced by tooling").
   - Type: Plus Jakarta Sans (`font-sans`) for UI; Fraunces (`font-display`, italic) only through `Heading`'s display and panel variants, with `text-gradient-display` on the `<em>`. Eyebrows use `eyebrow-label` ("CSS").
-  - Naming: the plants-by-room page is the House, never "Garden" ("Garden" is only the `garden_bed` space-type label).
+  - Naming: the front page is Home; "house" is one of its two views (the other is the simple view), not a page. Never "Garden" (only the `garden_bed` space-type label).
   - Icons: FA for chrome, emoji for identity, 💧/🌱 for care; glyphs on the `w-2.5/3/4/5` scale; icon-only buttons are `ActionIcon` ("Icon source", "Icon-only buttons").
   - Dialogs: footer convention and title treatment ("Dialogs"); menus and wheels share the action-surface tokens ("Action surfaces").
   - Cards handle loading / error / empty / content, loading as a skeleton ("Cards", "Loading states").
@@ -187,7 +187,7 @@ Global Rails standards live in `~/.claude/CLAUDE.md`. These are the project's ca
 
 When a ticket references a prototype screen, **read that screen's markup and styles in the prototype's source before writing JSX**, not just the rendered page. Eyeballing loses class names, custom properties, exact spacing, and the styles screens share.
 
-**Before extracting or implementing a UI primitive, check if a sibling page already has the same shape.** Today + House + Plant Detail share the page-header shape. Today + House list share search row + filter chip. Extract once, share.
+**Before extracting or implementing a UI primitive, check if a sibling page already has the same shape.** Home, the Journal and Find a plant share the page-header shape (`PageHeader`). Extract once, share.
 
 **Mid-level dev's reading test:** primitive name recognisable from its job, slot/prop API obvious within 30s, consumer site reads like a layout not CSS. If any answer is no, fix the abstraction before moving on.
 
@@ -302,7 +302,7 @@ not-found state at once.
 | `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
 
 `placeholderData: keepPreviousData` goes with filter, search and period changes (journal,
-photos, encyclopedia, dashboard by date), so the old result stays on screen instead of a skeleton.
+photos, encyclopedia), so the old result stays on screen instead of a skeleton.
 
 **Logout clears everything.** A page Back restores from memory starts its session over too
 (`AuthContext`'s `pageshow` listener), so it can't show an account that has since signed out. `logout` (`context/AuthContext.tsx:245`) calls
@@ -321,7 +321,7 @@ watches them is still mounted: the page re-renders (the success toast) before it
 its observer rebuilds the removed query, and that fetch 404s too (seen in backlog row 097's browser
 check). So a delete's `onSuccess` removes the deleted record's queries that nothing watches, and
 leaves the watched ones out of the invalidation with a `partialMatchKey` predicate; they're
-garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:90`). Prefix
+garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:93`). Prefix
 matching covers the children: `plants.detail(id)` also matches `plants.careLogs(id, …)`.
 `useDeleteSpace` only removes `spaces.detail(id)`, which no page watches. Archiving needs
 nothing, because an archived space still loads.
@@ -334,11 +334,11 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:88`). Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:85`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 
-Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant Row or RoomCard link, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
+Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant's tile on Home, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
 
 - **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
 - **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
@@ -351,7 +351,7 @@ Prefetch only where a click is likely, the wait is visible, and the request can'
 Anything that loads its own data shows a skeleton in the shape of what's coming, never a "Loading…" line or a spinner. `components/ui/Skeleton` is the kit: plain blocks, `Skeleton.Text`, `Skeleton.Rows` (avatar + two lines + tag, the common list-card shape), `Skeleton.Card`, and `Skeleton.Region` (wrap every skeleton in one, with a status label ending in "…", like "Loading weather…"; it's what screen readers hear, and its 150ms reveal delay keeps fast loads from flashing).
 
 - **Widget cards:** `<DialogCard loading>` keeps the real header and shimmers the body by default. Pass `skeleton` for a body shape closer to the loaded one, and `loadingLabel` for the status.
-- **Pages and lists:** a sibling `*Skeleton` component mirrors the loaded layout (`RowSkeleton`, `RoomCardSkeleton`, `SpeciesGridSkeleton`, `EntrySkeleton`). Same box sizes as the real thing, so nothing jumps when data lands.
+- **Pages and lists:** a sibling `*Skeleton` component mirrors the loaded layout (`HomeSkeleton`, `SpeciesGridSkeleton`, `EntrySkeleton`). Same box sizes as the real thing, so nothing jumps when data lands.
 - **Spinners** are for actions in progress (a submitting button), "loading more" at the foot of an infinite list, and the app's first boot before any layout exists (`App.tsx` `RouteFallback`). Not for a card or page's data on its way.
 
 ### Adding a page
@@ -364,7 +364,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
    preloaded while the browser is idle (`AppLayout.tsx:194`).
-2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:85`). Auth
+2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:92`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
@@ -415,8 +415,8 @@ dependency. Decided 2026-12-17.
 - **Render reads only props, state, context and hook results.** No module-level `let`, cache or
   storage (`sessionStorage`, `localStorage`) read during render. The compiler memoises each
   expression on the props and state it can see and can't detect the impurity, so it keeps
-  returning the old value after the hidden source changes. House once read its view from a
-  sessionStorage cache in render; with List stored, the Rooms toggle did nothing until a
+  returning the old value after the hidden source changes. The old House page once read its view
+  from a sessionStorage cache in render; with List stored, its toggle did nothing until a
   refresh, because the read was memoised on `?view=` alone. Read storage once in a lazy
   `useState` initialiser or an effect, or put the value in the URL or state and let that drive
   the render.
@@ -485,7 +485,7 @@ return <div>{renderBody()}</div>
 **Where to put the helper:**
 
 - **Closes over state / props** → inline function inside the component, named `renderX` for the slot it fills (`renderBody`, `renderStep`, `renderRows`, `renderResults`, `renderSub`).
-- **Pure transform of inputs** → module-scope function. `renderEnvLine(props)` in RoomCard, `renderNextCare(nextCare)` in Row.tsx. Don't close over component scope if you don't have to.
+- **Pure transform of inputs** → module-scope function. `renderPrimary(entry)` in EntryBody. Don't close over component scope if you don't have to.
 
 These are **plain render functions**, not nested components — call as `{renderBody()}` not `<RenderBody />`. They reuse existing component types, so they don't trip Vercel's `rerender-no-inline-components` rule.
 
@@ -536,7 +536,7 @@ WCAG AA: 4.5:1 for text, 3:1 for a border, ring, dot or focus indicator that car
 | `leaf` (2.2:1) | `leaf-deep` under white text (4.7:1) | `leaf-deep` (4.4:1) |
 | `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
 
-- **Edge where the colour is the only signal.** The invalid-field border, the mood rings (wilting, thirsty, thriving) and overdue avatar rings, the unread notification ring, outline Badge borders and the care dots on the journal month grid and Today's week strip take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
+- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring, outline Badge borders and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/careDots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
 - **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that sets its own dark fill adds the same (`focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-<fill>`), as the selected filter chips do. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
@@ -554,10 +554,10 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 | `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
 
 - **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
-- **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `--duration-celebrate` (portrait pulse).
+- **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
-- **Outside the vocabulary:** ambient loops (skeleton shimmer, mood breathe and pulse, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
+- **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
 
 ### Components
@@ -593,10 +593,10 @@ Pick the frame by job, not by look:
 
 | Need | Reach for | Notes |
 |---|---|---|
-| A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups, Today's cards. Owns header chrome, the warm lifted frame and the loading body. |
-| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | Today's week/plants cards, RoomCard, SpeciesView panels. Padding on the Card, gaps on the flex parent. |
+| A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups. Owns header chrome, the warm lifted frame and the loading body. |
+| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView panels, the plant page's care cards. Padding on the Card, gaps on the flex parent. |
 | Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
-| A repeated domain tile (room, species, plant row) | A domain component that composes Card | Ships with a sibling `*Skeleton` in the same folder (`RoomCardSkeleton`, `SpeciesGridSkeleton`, `RowSkeleton`). |
+| A repeated domain tile (species, plant) | A domain component; it composes Card when it needs Card's slots | Ships with a sibling `*Skeleton` in the same folder (`SpeciesGridSkeleton`, `HomeSkeleton`). Home's `PlantTile` draws its own frame (`plant-tile`): the whole tile is a link with buttons above it. |
 
 Every card that loads its own data handles four states, as early returns in a `renderBody()` (see Render branching):
 
@@ -605,7 +605,7 @@ Every card that loads its own data handles four states, as early returns in a `r
 3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
 4. **Content.**
 
-Two exceptions. A section that may not exist at all (the House "Show archived" toggle) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query (Today's dashboard cards) has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
+Two exceptions. A section that may not exist at all (Home's archived spaces) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
 
 **Coming:** TICKET-108 moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
 
@@ -669,7 +669,7 @@ the value can't actually be both.
 App has two icon paradigms, used for different jobs. Don't mix within a category.
 
 - **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), top bar, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
-- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for navigation, the top bar's `MainMenu`. A menu entry that goes to a page is `<Menu.Item to>`, with `current` on the page you're on; one that does something takes `onClick`.
+- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for navigation, the top bar's `MainMenu`. Choosing an entry puts focus back on the trigger before the choice runs, so a dialog it opens has somewhere to return to. A menu entry that goes to a page is `<Menu.Item to>`, with `current` on the page you're on; one that does something takes `onClick`.
 - **Emoji — identity / content.** Coloured + warm by default, personality-rich. Use for: space icons (couch, kitchen, balcony…), plant species avatars, Step 0 portrait, EmptyState illustration discs, hero-quote emotes, toast confirmations.
 - **Care-type icons (💧 water, 🌱 feed) — emoji even in chrome.** Single deliberate carve-out. The water-drop + seedling carry universal care-as-ritual meaning that FA's generic `faDroplet` loses. Applies to RadialWheel spokes, LogCareDialog care-type Segment, CareView log rows, wheel water/feed toast copy.
 
@@ -731,7 +731,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
 </Dialog>
 ```
 
-**Height and focus come with it.** A centred dialog follows its content's height smoothly (`ui/AnimatedHeight`), so a list that shrinks or an error that appears never makes it jump; don't animate a dialog's height by hand. `animateHeight={false}` is only for a fixed-height dialog (`AddPlantDialog`) or one whose content animates its own (`WizardDialog`, whose footer rides along). On close, focus returns to where it was, a text field included.
+**Height and focus come with it.** A centred dialog follows its content's height smoothly (`ui/AnimatedHeight`), so a list that shrinks or an error that appears never makes it jump; don't animate a dialog's height by hand. `animateHeight={false}` is only for a fixed-height dialog (`AddPlantDialog`) or one whose content animates its own (`WizardDialog`, whose footer rides along). On close, focus returns to where it was, a text field included. If what opened it has gone, focus goes to the page (`<main>`).
 
 **CRUD dialog title:** plain bold paragraph, `text-lg font-extrabold text-ink`. Not `<Heading variant="display">` (wizard/hero treatment, reads too large in CRUD utility).
 **Wizard / hero dialog title:** `<Heading variant="display">` + subtitle OK — surface is doing storytelling.
@@ -746,7 +746,7 @@ Don't mix the two within a single dialog tree.
 | Pattern | Suffix | When | Examples |
 |---|---|---|---|
 | Record-form (handles add + edit via `record` prop) | `*FormDialog` | Single CRUD form, mode driven by prop. Mirrors Rails `form_with model:`. | `SpaceFormDialog`, `PlantFormDialog` |
-| Single-action | `*Dialog` (action) | Fixed intent — confirm, archive, delete | `ConfirmDialog`, `QuickDialog` |
+| Single-action | `*Dialog` (action) | Fixed intent — confirm, archive, delete | `ConfirmDialog`, `DeletePlantDialog` |
 | Multi-step wizard | `*Dialog` (verb-noun) | Multi-step flow, non-form chrome | `AddPlantDialog` |
 
 Don't ship `EditFooDialog` alongside `AddFooDialog` — promote to `FooFormDialog`, prop drives mode. `*Form` (without `Dialog`) is reserved for pure form components NOT wrapped in Dialog.
