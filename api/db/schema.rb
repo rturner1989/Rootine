@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -202,6 +202,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "details_synced_at"
     t.string "difficulty"
     t.string "external_id"
+    t.string "family"
     t.integer "feeding_frequency_days"
     t.string "growth_rate"
     t.string "humidity_preference"
@@ -209,6 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.string "image_url"
     t.string "light_requirement"
     t.string "personality", default: "chill", null: false
+    t.string "plant_type"
     t.boolean "poisonous_to_pets"
     t.boolean "popular", default: false, null: false
     t.string "scientific_name"

@@ -238,14 +238,14 @@ Not for presence checks. `ENV['CI'].present?` asks "is this set at all" — a di
 
 Shape: `<resource> : <selector-parts…> [: v<N>]`. Resource = snake_case domain noun matching Rails model where one exists, singular. External sources flatten into resource (`perenual_search`, not `perenual:search`). Version suffix added on first breaking payload change, never speculatively.
 
-Server (`Rails.cache`) — colon-delimited strings: `"species:popular:v2"`, `"user:42:dashboard:v1"`.
+Server (`Rails.cache`) — colon-delimited strings: `"species:popular:v3"`, `"user:42:dashboard:v1"`.
 Client (TanStack Query) — flat array tuples: `['species', 'popular']`, `['species', 'search', query]`. Never nested arrays. Never mix the two formats.
 
 Rules: resource first always; one key per consumer (writer doesn't own the namespace, the resource does); bump don't chain (schema change → `:v2`, never `:v1:new`).
 
 ### Server-side caches hold serialised `as_json` — bump the key when the shape changes
 
-`Rails.cache` entries that store `as_json` output (`species:popular:v2`, `species:<id>:community:v1`)
+`Rails.cache` entries that store `as_json` output (`species:popular:v3`, `species:<id>:community:v1`)
 outlive a deploy. The client now hard-`parse`s every response, so a cache entry written
 before an `as_json` change **throws** at the boundary instead of degrading — a blank error
 state served from cache until the TTL expires.

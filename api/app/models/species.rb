@@ -10,6 +10,7 @@
 #  description             :text
 #  details_synced_at       :datetime
 #  difficulty              :string
+#  family                  :string
 #  feeding_frequency_days  :integer
 #  growth_rate             :string
 #  humidity_preference     :string
@@ -17,6 +18,7 @@
 #  image_url               :string
 #  light_requirement       :string
 #  personality             :string           default("chill"), not null
+#  plant_type              :string
 #  poisonous_to_pets       :boolean
 #  popular                 :boolean          default(FALSE), not null
 #  scientific_name         :string
@@ -88,17 +90,24 @@ class Species < ApplicationRecord
   FIT_TIERS = [FITS, 'could_work', 'would_struggle'].freeze
   CONDITION_OK = 'ok'
 
+  # The forms a species' plants are drawn in. Species::Shape decides which.
+  SHAPES = %w[leafy trailing rosette strappy tree fern cactus bushy].freeze
+  DEFAULT_SHAPE = 'leafy'
+
   STALE_AFTER = 7.days
 
   # A species stays stale while Perenual is failing, so without a pause every
   # open would spend another call from the daily quota.
   REFRESH_RETRY_AFTER = 1.hour
-  POPULAR_CACHE_KEY = 'species:popular:v2'
+  POPULAR_CACHE_KEY = 'species:popular:v3'
   PERENUAL_SOURCE = 'perenual'
   PERENUAL_ID = /\A[1-9]\d{0,9}\z/
   POPULAR_LIMIT = 10
   SEARCH_LOCAL_LIMIT = 10
   SEARCH_RESULTS_LIMIT = 20
+
+  # Perenual can leave these out of a later answer. A refresh keeps the old value.
+  KEPT_WHEN_MISSING = %w[family plant_type].freeze
 
   pg_search_scope :search,
     against: [:common_name, :scientific_name],
@@ -117,6 +126,7 @@ class Species < ApplicationRecord
   # species is scheduled from. Plant only recalculates when its own species or
   # space changes, so it has to be told.
   after_update :reschedule_plants, if: -> { saved_change_to_watering_frequency_days? || saved_change_to_feeding_frequency_days? }
+  after_save :log_unplaced_shape, if: :saved_change_to_scientific_name?
 
   def self.popular_payload
     Rails.cache.fetch(POPULAR_CACHE_KEY, expires_in: 1.hour) do
@@ -230,6 +240,7 @@ class Species < ApplicationRecord
       common_name: result.common_name,
       scientific_name: result.scientific_name,
       image_url: result.image_url,
+      family: summary['family'].presence,
       source: PERENUAL_SOURCE,
       external_id: perenual_id,
       watering_frequency_days: 7,
@@ -248,7 +259,8 @@ class Species < ApplicationRecord
     end
 
     fresh = client.build_species(details)
-    assign_attributes(fresh.attributes.except('id', 'created_at', 'updated_at', 'popular', 'image_source_url'))
+    refreshed = fresh.attributes.except('id', 'created_at', 'updated_at', 'popular', 'image_source_url')
+    assign_attributes(refreshed.reject { |name, value| KEPT_WHEN_MISSING.include?(name) && value.blank? })
     self.details_synced_at = Time.current
     save ? self : tap { reload }
   end
@@ -263,6 +275,10 @@ class Species < ApplicationRecord
 
   def suggested_humidity_level
     SUGGESTED_HUMIDITY_LEVEL[humidity_preference] || 'average'
+  end
+
+  def shape
+    matched_shape || DEFAULT_SHAPE
   end
 
   def suitability_across(spaces)
@@ -319,6 +335,7 @@ class Species < ApplicationRecord
       difficulty: difficulty,
       growth_rate: growth_rate,
       personality: personality,
+      shape: shape,
       popular: popular,
       description: description,
       care_tips: care_tips,
@@ -352,6 +369,17 @@ class Species < ApplicationRecord
     else
       CONDITION_OK
     end
+  end
+
+  private def matched_shape
+    Species::Shape.match(scientific_name: scientific_name, plant_type: plant_type, family: family)
+  end
+
+  # The log is how a genus missing from Species::Shape gets noticed.
+  private def log_unplaced_shape
+    return if scientific_name.blank? || matched_shape
+
+    Rails.logger.warn("No shape for species #{id} (#{scientific_name.inspect}, family #{family.inspect}): using #{DEFAULT_SHAPE}")
   end
 
   private def reschedule_plants

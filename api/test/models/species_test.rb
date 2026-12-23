@@ -212,6 +212,37 @@ class SpeciesTest < ActiveSupport::TestCase
     assert_in_delta Time.current, species.details_synced_at, 5
   end
 
+  test 'a species saved from a search summary keeps its family' do
+    summary = { 'id' => 7352, 'common_name' => 'Holly fern', 'scientific_name' => ['Unknownia'], 'family' => 'Dryopteridaceae' }
+
+    species = Species.find_or_fetch_from_api('7352', client: StubClient.new(summary_response: summary))
+
+    assert_equal ['Dryopteridaceae', nil, 'fern'], [species.family, species.plant_type, species.shape]
+  end
+
+  test 'a refresh keeps the family and type it is not given, and replaces the ones it is' do
+    species = Species.create!(common_name: 'Holly fern', watering_frequency_days: 7, source: 'perenual', external_id: 'p9',
+                              family: 'Dryopteridaceae', plant_type: 'Fern')
+    without = Species.new(common_name: 'Holly fern', watering_frequency_days: 7, source: 'perenual', external_id: 'p9')
+    species.refresh_if_stale!(client: StubClient.new(details_response: { 'id' => 'p9' }, species_response: without))
+    assert_equal %w[Dryopteridaceae Fern], species.reload.values_at(:family, :plant_type)
+
+    species.update!(details_synced_at: 10.days.ago)
+    with = without.dup.tap { |built| built.assign_attributes(family: 'Pteridaceae', plant_type: 'Vine') }
+    species.refresh_if_stale!(client: StubClient.new(details_response: { 'id' => 'p9' }, species_response: with))
+    assert_equal %w[Pteridaceae Vine], species.reload.values_at(:family, :plant_type)
+  end
+
+  test 'the popular list is cached under v3, with a shape on each species' do
+    Rails.cache.clear
+    Species.popular_payload
+
+    cached = Rails.cache.read('species:popular:v3')
+    assert_equal({ 'Monstera Deliciosa' => 'leafy', 'Snake Plant' => 'strappy' }, cached.to_h do |entry|
+      entry.with_indifferent_access.values_at(:common_name, :shape)
+    end)
+  end
+
   test 'refresh_if_stale! is a no-op when external_id is missing' do
     seeded = species(:monstera)
     assert_nil seeded.external_id

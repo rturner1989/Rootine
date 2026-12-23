@@ -19,6 +19,14 @@ class PerenualClientTest < ActiveSupport::TestCase
     assert_nil species.poisonous_to_pets
   end
 
+  test 'build_species keeps the family and type as sent, and nil when they are blank' do
+    known = PerenualClient.new.build_species('id' => 1, 'common_name' => 'Fern', 'family' => 'Pteridaceae', 'type' => 'Fern')
+    blank = PerenualClient.new.build_species('id' => 2, 'common_name' => 'Mystery', 'family' => '', 'type' => nil)
+
+    assert_equal %w[Pteridaceae Fern], [known.family, known.plant_type]
+    assert_equal [nil, nil], [blank.family, blank.plant_type]
+  end
+
   test 'toxicity reads non-toxic when Perenual sends 0 (Ruby 0 is truthy)' do
     data = { 'id' => 99, 'common_name' => 'Safe Plant', 'poisonous_to_pets' => 0, 'poisonous_to_humans' => 0 }
 

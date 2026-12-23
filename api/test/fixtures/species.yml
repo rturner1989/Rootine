@@ -8,6 +8,7 @@
 #  description             :text
 #  details_synced_at       :datetime
 #  difficulty              :string
+#  family                  :string
 #  feeding_frequency_days  :integer
 #  growth_rate             :string
 #  humidity_preference     :string
@@ -15,6 +16,7 @@
 #  image_url               :string
 #  light_requirement       :string
 #  personality             :string           default("chill"), not null
+#  plant_type              :string
 #  poisonous_to_pets       :boolean
 #  popular                 :boolean          default(FALSE), not null
 #  scientific_name         :string

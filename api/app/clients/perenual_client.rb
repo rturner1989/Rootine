@@ -77,6 +77,8 @@ class PerenualClient < ApplicationClient
     Species.new(
       common_name: data['common_name'],
       scientific_name: Array(data['scientific_name']).first,
+      family: data['family'].presence,
+      plant_type: data['type'].presence,
       watering_frequency_days: parse_watering_days(data),
       feeding_frequency_days: derive_feeding_days(data),
       light_requirement: parse_sunlight(data),
