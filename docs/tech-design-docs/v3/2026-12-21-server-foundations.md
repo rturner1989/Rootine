@@ -33,7 +33,7 @@
 
 | Term | Meaning |
 | ---- | ------- |
-| Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:126`). `unknown` means no schedule or no last date. |
+| Water status, feed status | What the server computes per plant today: `overdue`, `due_today`, `due_soon`, `healthy` or `unknown` (`api/app/models/plant.rb:136`). `unknown` means no schedule or no last date. |
 | Anchor | A plant's `last_watered_at` or `last_fed_at`. The next due date is the anchor plus the plant's interval. A care log only ever moves an anchor forward (`api/app/models/care_log.rb:121`). |
 | Saved location | A user with both `latitude` and `longitude`. Without them the weather endpoint falls back to Greenwich (`api/app/models/user.rb:263`). |
 
@@ -134,9 +134,9 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 
 **Background behaviour**
 
-- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:407`).
+- **Bell:** one new row per rainy day (§8.5). No water reminder while a plant is left to the rain, and an older one is removed (§8.6). A rain watering clears a water reminder the way a logged watering does (`api/app/models/plant.rb:426`).
 - **Open-Meteo:** one more request a day for each person who has a saved location and a plant in an open outdoor space.
-- **Community watering figure** (`api/app/models/species.rb:363`): its interval leaves out gaps that touch rain; its on-schedule percentage reads water status, which rain resets (§8.5).
+- **Community watering figure** (`api/app/models/species.rb:402`): its interval leaves out gaps that touch rain; its on-schedule percentage reads water status, which rain resets (§8.5).
 
 **Existing data and users**
 
@@ -160,7 +160,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   | `thriving` | anything else, including a plant with no schedule |
 
   - **"Due soon" scales with the plant.** It is the last quarter of the plant's watering schedule, rounded down, and never more than 2 days: 2 days on a 14-day plant, 1 day on a 5 or 7-day plant, none at all on a plant of 3 days or fewer, which goes from `thriving` to `thirsty`.
-- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". A fixed 2 days, which the existing `due_soon` status uses (`api/app/models/plant.rb:44`), would leave a well-watered plant on a 1 or 2-day schedule never `thriving`. Schedules that short are real: a Perenual watering range of "1-2" days gives 1 (`api/app/clients/perenual_client.rb:96`). The existing status is unchanged.
+- **Why:** Water decides whether a plant is in trouble; a plant only owed feed must not read as "thirsty". A fixed 2 days, which the existing `due_soon` status uses (`api/app/models/plant.rb:47`), would leave a well-watered plant on a 1 or 2-day schedule never `thriving`. Schedules that short are real: a Perenual watering range of "1-2" days gives 1 (`api/app/clients/perenual_client.rb:98`). The existing status is unchanged.
 
 ### 8.2 Recovering means it was rescued
 
@@ -194,7 +194,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **The person is told, and can undo it.** The rainfall figure is a weather model's estimate, so some rainy days will be wrong.
   - Each rainy day puts one note in the bell: the date, how many plants, how much rain. Not created with care reminders off, and existing ones are then hidden and uncounted like the other care rows (`User::MUTED_NOTIFICATION_TYPES`).
   - "It didn't rain here" undoes the whole day in one transaction. Its waterings are deleted. A plant whose last-watered date is still that rain's goes back to the later of the date that watering remembered and the latest watering logged since the rain. One logged before the rain doesn't count, because the remembered date already took it into account and the person may have corrected it. A later rain watering that had remembered the undone one takes over what it remembered, or a watering logged since and dated before that later rain, if there is one. `recovering_since` set by that rain is cleared, and the bell note goes.
-  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:67`) does not apply.
+  - Putting a date back is not new input, so the 12-month limit on last-watered dates (`api/app/models/plant.rb:77`) does not apply.
   - The rainy day is kept, marked as dismissed, so the job cannot record it again. It no longer appears anywhere. A water reminder the rain had cleared comes back at the next reminder run.
 - **Why a job of its own, at a local hour:** the reminder job runs once a day at 07:00 UTC for everyone (`api/config/schedule.yml:8`), 23:00 the evening before in Los Angeles. Kept apart, a weather failure cannot stop reminders: an error for one person is logged and skipped.
 - **Why nothing else calls the provider:** its timeouts add up to 8 seconds (`open_meteo_client.rb:22`).
@@ -210,7 +210,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **What:** A plant is left to the rain when its space is outdoor, open to rain and marked "rain expected", and its water was due on the marked date or the day before. The mark is a date on the space. It is in force on that date and on into the next morning, until the hour the rain job decides again, so the hold does not lapse between midnight and 5am. A space that is closed to rain, made indoor or archived loses its mark, so reopening it the same day does not bring the hold back. Measuring against the marked date, not today, means a plant that only becomes due after midnight is not held by yesterday's forecast. After that hour the mark has expired by itself.
   - **Decided once a day per person.** Bell, Today and plant responses agree all day. If no rain fell, the plant reads overdue the next morning. For someone already handled that day, a space made or opened to rain later has no hold until tomorrow. Someone who only becomes eligible later (a first open outdoor space, a location saved) is handled at the next hourly run, so their first hold can appear mid-day.
   - **Bell:** the reminder job sends no water reminder for a held plant (`api/app/jobs/notifications_sweeper_job.rb:27`), and the rain job removes one the plant already has. So does saving a held plant, which covers one moved into a wet space. If the plant is still due once the hold ends, the rain job sends a fresh one there and then: in the Americas the reminder job runs at night, inside the hold, so waiting for its next run would cost most of another day. In the Americas a reminder can arrive at night and be removed at 5am.
-  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:229`), and tomorrow the rain may not have come.
+  - **Today:** the needs-water list, the tasks for today and today's count in the week strip leave a held watering out. A later day still counts it: once a due date passes, the task stays on every later day (`api/app/models/plant.rb:239`), and tomorrow the rain may not have come.
 - **Why:** 60% is the threshold the weather advice already uses for "outdoor watering can skip" (`open_meteo_client.rb:172`); both read one constant. Past one day overdue the plant needs a person. Without a saved location the only forecast is Greenwich's.
 
 ### 8.7 A journal entry is one record with a kind
@@ -256,8 +256,8 @@ No v3 screen is built here. These changes keep the screens in use correct once t
   - humidity is `ok` within one step, else `too_dry` or `too_humid`;
   - both fine is `fits`, one off is `could_work`, both off is `would_struggle`.
 
-  The existing yes-or-no check (`api/app/models/species.rb:166`) becomes "the tier is `fits`", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. Rooms come back best first, then by name ignoring case. Warmth stays out.
-- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:296`).
+  The existing yes-or-no check (`api/app/models/species.rb:180`) becomes "the tier is `fits`", so grouped browse, which answers the reverse question (which species suit each room), keeps its results. Rooms come back best first, then by name ignoring case. Warmth stays out.
+- **Why:** Two definitions of fit would drift. Species data has hardiness ranges, not an ideal temperature (`species.rb:323`).
 - **Also:** it reads the local species only and never refreshes from Perenual, so it is safe to prefetch. A species found through Perenual search becomes local when its page is first opened (`api/app/controllers/api/v1/species_controller.rb:12`).
 
 ### 8.11 Two growth milestones, once per plant

@@ -116,7 +116,7 @@ API and the realtime connection.
 | `password_resets/ip` | client IP | 10 per hour |
 | `password_resets/email` | email in the request | 3 per hour |
 | `current_password/account` | the account the access token names | 10 per 15 min |
-| `species_perenual/ip` | client IP | 30 per 15 min |
+| `species_perenual/ip` | client IP | 30 per 15 min; a `scope=local` search isn't counted |
 
 - **What:** A throttled request gets 429 with `Retry-After`. The limiter reads the same merged parameters the controller does, so a JSON body (wrapped or bare), a form body and the query string share one count. A request it can't read still counts against the address. API routes have no `.json` form (`format: false`), so each action has one path. `current_password/account` covers changing the password, changing the email and deleting the account together, and counts only requests that carry a current password, right or wrong (TICKET-122). IP throttles key on the address `ActionDispatch::RemoteIp` resolved, not `req.ip`. Rack::Attack is on in production and off elsewhere unless `RACK_ATTACK_ENABLED` says otherwise.
 - **Why:** A limit that reads requests differently from the controller can be stepped around by changing the request's shape. The current-password count is per account because access tokens last 15 minutes, so a count per token would restart at each refresh. Keying on both email and IP stops an attacker working one account and an attacker spraying many. The email limit stays loose enough to absorb ordinary mistyping (PR #86). `RemoteIp` makes `trusted_proxies` the one place to configure proxies (PR #86). It's off outside production because the Playwright suite registers about 29 users from one address per run (`da86231`).
