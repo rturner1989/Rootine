@@ -6,7 +6,7 @@ Current ticket / plan / phase state lives in memory (`project_frontend_progress.
 
 ## Stack
 
-Rails 8 API (PostgreSQL, Redis, Sidekiq) + React (JavaScript, Vite, TanStack Query, Tailwind v4, Biome, Playwright). Custom JWT auth (access in memory, refresh in httpOnly cookie). pg_search on Species. Perenual API for species data (100/day, cached).
+Rails 8 API (PostgreSQL, Redis, Sidekiq) + React (JavaScript, Vite, TanStack Query, Tailwind v4, Biome, Playwright). Custom JWT auth (access in memory, refresh in httpOnly cookie). pg_search on Species. Perenual API for species data (100/day, cached): what each call costs, the free plan's limits and what a larger plan changes are in `docs/tech-design-docs/v2/2026-11-12-species-and-encyclopedia.md` §5.11, and any change to `PerenualClient`, the species search or the refresh updates that doc in the same branch.
 
 Monorepo: `api/`, `client/`, `scripts/`, `docker-compose.yml`. Controller layout discoverable via `ls api/app/controllers/api/v1/`; models via `ls api/app/models/`; plans under `docs/implementation-plans/`. The design source is the private prototype (see "v3 design" and Workflow › Designs).
 
