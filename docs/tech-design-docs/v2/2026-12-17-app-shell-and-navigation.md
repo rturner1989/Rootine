@@ -150,7 +150,7 @@ species, on press).
   - Prefetch only where a click is likely, the wait is visible, and the request is cheap: prefetching everything wastes requests against the 2-minute default staleTime and the Perenual budget (TICKET-096).
   - `prefetchQuery` already skips fresh data, joins in-flight fetches and swallows errors, so repeat hovers or hover-then-click cost one request and a failed prefetch stays invisible (PR #131).
   - A touch `pointerenter` fires as part of the tap that's already navigating, so the hover handler ignores non-mouse pointers. The old `(hover: none)` gate went with the desktop-only change (PR #179): a touchscreen laptop at 1024px+ still gets focus prefetch, and `prefetchQuery` joins the click's own fetch, so it costs nothing extra (`usePrefetchOnIntent.ts:19`).
-  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:39`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:47`).
+  - `plantQuery(Number(id))` is shared by the hover (number) and the route (string param) so both land in one cache slot (`usePlants.ts:49`). `speciesQuery(id)` does the same for the card's press-time fetch and the species page (`useSpecies.ts:47`).
   - Care logs stay on demand; only the record the page needs first is warmed (commit 0dfaa4c).
   - Waiting for the visible month keeps its request first in line; week view is left alone because the ticket scoped this to month paging (commit ab9b9a1).
   - **Species detail is never prefetched on hover.** `GET /species/:id` runs `refresh_if_stale!` against Perenual, and `Species#as_json` gives the client no way to tell a seed row from a stale Perenual row (PR #131; species doc).

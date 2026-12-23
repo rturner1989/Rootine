@@ -19,8 +19,10 @@ type CareFeedback = {
   failedToastsRef: { current: Partial<Record<CareType, number>> }
 }
 
-function careOf(variables: unknown): CareLogWriteData {
-  return variables as CareLogWriteData
+// A log for an earlier day isn't the care a tile logs.
+function isTodaysCare(variables: unknown, careType: CareType): boolean {
+  const care = variables as CareLogWriteData
+  return care.care_type === careType && !care.performed_on
 }
 
 // Read from the cache at the moment of the press: a second one can land before
@@ -29,18 +31,14 @@ function careOf(variables: unknown): CareLogWriteData {
 function isSaving(queryClient: QueryClient, plant: Plant, careType: CareType): boolean {
   const saving = queryClient.isMutating({
     mutationKey: careKey(plant.id),
-    predicate: ({ state }) => careOf(state.variables).care_type === careType,
+    predicate: ({ state }) => isTodaysCare(state.variables, careType),
   })
   return saving > 0
 }
 
-// A log for an earlier day isn't the care that failed.
 function wasSavedSince(queryClient: QueryClient, plant: Plant, careType: CareType, since: number): boolean {
   const saves = queryClient.getMutationCache().findAll({ mutationKey: careKey(plant.id), status: 'success' })
-  return saves.some(({ state }) => {
-    const care = careOf(state.variables)
-    return care.care_type === careType && !care.performed_on && Number(state.data) >= since
-  })
+  return saves.some(({ state }) => isTodaysCare(state.variables, careType) && Number(state.data) >= since)
 }
 
 // Module scope so Retry can call it again: the React Compiler skips a hook
@@ -90,10 +88,8 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
 // Both are read from the mutation cache, not the tile: someone can open the
 // plant and come back while the save is still on its way.
 //
-// networkMode  a paused mutation would be sent when the network returned, and
-//              log the care on whatever day that was
-// mutateAsync  mutate's own callbacks are dropped when the tile unmounts, and
-//              the refresh can move or remove it first
+// It calls mutateAsync because mutate's own callbacks are dropped when the tile
+// unmounts, and the refresh can move or remove it first.
 export function useTileCare(plant: Plant) {
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -102,7 +98,6 @@ export function useTileCare(plant: Plant) {
 
   const { mutateAsync: save } = useMutation({
     ...careMutation(plant.id),
-    networkMode: 'always',
     onSuccess: () => invalidateAfterCare(queryClient),
   })
 
@@ -111,7 +106,7 @@ export function useTileCare(plant: Plant) {
     filters: { mutationKey: careKey(plant.id), predicate: ({ state }) => state.status !== 'idle' },
     select: ({ state }) => ({
       status: state.status,
-      careType: careOf(state.variables).care_type,
+      variables: state.variables,
       savedAt: Number(state.data),
     }),
   })
@@ -119,12 +114,12 @@ export function useTileCare(plant: Plant) {
   const pending = saves.filter(({ status }) => status === 'pending')
 
   function isLogging(careType: CareType): boolean {
-    return pending.some((entry) => entry.careType === careType)
+    return pending.some(({ variables }) => isTodaysCare(variables, careType))
   }
 
   function isOff(careType: CareType): boolean {
     if (pending.length > 0) return true
-    return saves.some((entry) => entry.careType === careType && entry.savedAt > dataUpdatedAt)
+    return saves.some(({ variables, savedAt }) => isTodaysCare(variables, careType) && savedAt > dataUpdatedAt)
   }
 
   async function logCare(careType: CareType): Promise<void> {

@@ -148,7 +148,9 @@ export const careKey = (plantId: number | undefined) => ['care', plantId]
 // Care logged for a plant, from its Home tile or the Log care dialog. It
 // resolves to when the save landed, and stays in the mutation cache under one
 // key: a tile reads it there to know that care was logged on another page, and
-// its Retry, which has no time limit, asks the same.
+// its Retry, which has no time limit, asks the same. Offline it fails at once: a
+// paused save would be sent when the network returned, and log the care on
+// whatever day that was.
 export function careMutation(plantId: number | undefined) {
   return mutationOptions({
     mutationKey: careKey(plantId),
@@ -159,6 +161,7 @@ export function careMutation(plantId: number | undefined) {
       })
       return Date.now()
     },
+    networkMode: 'always',
     gcTime: Number.POSITIVE_INFINITY,
   })
 }

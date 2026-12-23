@@ -34,7 +34,7 @@ Session details (cookie, token lifetimes, restore, logout) live in the auth doc,
 - **Errors:** `client/src/errors/`: `ValidationError`, `NetworkError`, `UnauthorizedError`, `NotFoundError`, `RateLimitError`, `ServerError`, `RequestRejectedError`, `ResponseShapeError`. §5.3
 - **Form error routing:** `client/src/hooks/useFormSubmit.ts`. §4.1
 - **Cache plumbing:** `client/src/api/queryKeys.ts` (the key registry), `client/src/api/profileCache.ts` (`writeProfile`), `QueryClient` defaults in `client/src/App.tsx:27` with the retry policy in `client/src/api/queryRetry.ts`. §5.8–5.10
-- **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:132`. §5.7
+- **Session restore:** `restoreSessionOnLoad` in `client/src/context/AuthContext.tsx:135`. §5.7
 - **Cable consumer:** `client/src/api/cable.ts`. See the notifications doc.
 
 ## 4. Front-end behaviour
@@ -113,7 +113,7 @@ CLAUDE.md "TypeScript" already records: validate, never transform; dates as stri
 ### 5.7 Session restore logs shape drift, then signs out locally
 
 - **What:** Session restore calls `refreshAccessToken()` and then `request('/api/v1/profile', userSchema)`. If either fails its schema (a `ZodError` from the token parse, a `ResponseShapeError` from the profile), the catch logs it to the console before signing the UI out; other failures sign out silently.
-- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.3). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:141`).
+- **Why:** The sign-out is a deliberate fail-safe, since it leaves the cookie alone (auth doc §4.3). Before the log, a drift looked exactly like a dropped network request, with no trail (`c59fd70`, `AuthContext.tsx:144`).
 
 ### 5.8 One registry for every query key
 

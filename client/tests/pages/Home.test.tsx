@@ -386,6 +386,38 @@ describe('Home', () => {
       expect(careLogsSent()).toHaveLength(3)
     })
 
+    it('still retries while a log for an earlier day is being saved', async () => {
+      const { router } = renderHome()
+      answerCareWith(() => {
+        throw new ServerError()
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Water Monty' }))
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      await act(() => router.navigate('/plants/1'))
+      answerCareWith(() => new Promise(() => {}))
+      fireEvent.click(screen.getByRole('button', { name: 'Log an earlier watering' }))
+      await waitFor(() => expect(careLogsSent()).toHaveLength(2))
+
+      await act(async () => retryFrom(0))
+      expect(careLogsSent()).toHaveLength(3)
+    })
+
+    it("doesn't hold the tile for care logged offline on the plant's page", async () => {
+      const { router } = renderHome()
+      await screen.findByRole('button', { name: 'Water Monty' })
+      await act(() => router.navigate('/plants/1'))
+      onlineManager.setOnline(false)
+      answerCareWith(() => {
+        throw new TypeError('Failed to fetch')
+      })
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Log watering' })))
+      await act(() => router.navigate('/'))
+      expect(await screen.findByRole('button', { name: 'Water Monty' })).toHaveAttribute('aria-disabled', 'false')
+
+      await act(async () => onlineManager.setOnline(true))
+      expect(careLogsSent()).toHaveLength(1)
+    })
+
     it("keeps the button off after care logged on the plant's page, until a newer list arrives", async () => {
       const { client, router } = renderHome()
       await screen.findByRole('button', { name: 'Water Monty' })
