@@ -49,8 +49,8 @@ function isFocusableElement(node: Element): node is Element & { focus: () => voi
 }
 
 // A menu goes once the dialog takes focus, and the focused item with it, so
-// focus returns to the button that opened the menu. The action wheel is a menu
-// with no button: it stays, and takes its focus back itself.
+// focus returns to the button that opened the menu. The plant page's action
+// wheel is a menu with no button: it stays, so focus returns to its item.
 function focusToRestore(): Element | null {
   const focused = document.activeElement
   const menu = focused?.closest('[role="menu"]')
