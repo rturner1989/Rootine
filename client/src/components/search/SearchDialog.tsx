@@ -70,21 +70,30 @@ function Panel({ inputRef }: PanelProps) {
     if (isEnterWaiting && !isTopLoading) openAwaitedResult()
   }, [isEnterWaiting, isTopLoading])
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (isComposing(event)) return
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      highlight(highlightedIndex + 1)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      highlight(highlightedIndex - 1)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (highlighted) choose(highlighted)
-      else if (query.trim() && isTopLoading) setIsEnterWaiting(true)
-      else if (query.trim() && bestResult) choose(bestResult)
+  function openOnEnter() {
+    if (highlighted) {
+      choose(highlighted)
+      return
     }
+    if (!query.trim()) return
+
+    if (isTopLoading) setIsEnterWaiting(true)
+    else if (bestResult) choose(bestResult)
+  }
+
+  const keyActions: Partial<Record<string, () => void>> = {
+    ArrowDown: () => highlight(highlightedIndex + 1),
+    ArrowUp: () => highlight(highlightedIndex - 1),
+    Enter: openOnEnter,
+  }
+
+  // Any other key is typing, and has to reach the field.
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    const runKeyAction = keyActions[event.key]
+    if (!runKeyAction || isComposing(event)) return
+
+    event.preventDefault()
+    runKeyAction()
   }
 
   return (

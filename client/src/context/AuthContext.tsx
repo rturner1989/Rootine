@@ -7,7 +7,7 @@ import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { ResponseShapeError } from '../errors/ResponseShapeError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
-import { authResponseSchema } from '../types/auth'
+import { type AuthResponse, authResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
 import { browserTimeZone } from '../utils/dateInput'
 import { useToast } from './ToastContext'
@@ -178,17 +178,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('pageshow', handlePageShow)
   }, [])
 
+  const openSession = async ({ access_token, user: signedInUser }: AuthResponse) => {
+    sessionEndingRef.current = false
+    setAccessToken(access_token)
+    seedProfile(signedInUser)
+    setSessionHint(true)
+    await syncTimeZone(signedInUser)
+    return signedInUser
+  }
+
   const login = async (email: string, password: string) => {
     const data = await request('/api/v1/session', authResponseSchema, {
       method: 'POST',
       body: JSON.stringify({ session: { email, password } }),
     })
-    sessionEndingRef.current = false
-    setAccessToken(data.access_token)
-    seedProfile(data.user)
-    setSessionHint(true)
-    await syncTimeZone(data.user)
-    return data.user
+    return openSession(data)
   }
 
   const register = async (name: string, email: string, password: string, passwordConfirmation: string) => {
@@ -198,12 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: { name, email, password, password_confirmation: passwordConfirmation },
       }),
     })
-    sessionEndingRef.current = false
-    setAccessToken(data.access_token)
-    seedProfile(data.user)
-    setSessionHint(true)
-    await syncTimeZone(data.user)
-    return data.user
+    return openSession(data)
   }
 
   const markOnboarded = async () => {

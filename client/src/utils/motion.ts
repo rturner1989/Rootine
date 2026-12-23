@@ -51,6 +51,14 @@ export const MORPH_HOLD = MORPH_SETTLED + 0.05
 // livelier than any open/close.
 export const CELEBRATE_SPRING = { type: 'spring', stiffness: 320, damping: 26 } as const
 
+// A swap in place.
+export const FADE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+} as const
+
 // A block added to or taken out of the page's flow. It clips only while its
 // height moves, so shadows and focus rings inside it show once it is open.
 export const COLLAPSE = {
