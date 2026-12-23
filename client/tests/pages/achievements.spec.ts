@@ -99,9 +99,12 @@ test.describe('Login streak achievement splash', () => {
 test.describe('In-app achievement toast', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('first care log unlock fires a toast', async ({ page }) => {
+  test('first care log unlock fires a toast, and its medal appears on Home first', async ({ page }) => {
     const { email } = await registerUser(page, 'Toast User')
     await completeOnboarding(page, { spaces: ['Living Room'] })
+
+    runRails(`User.find_by!(email: '${email}').spaces.first.plants.create!(nickname: 'Wilty', species: Species.first!)`)
+    await page.reload()
 
     // Wait for AchievementsChannel to be confirmed by the server before
     // triggering the unlock — Action Cable doesn't replay missed
@@ -124,15 +127,15 @@ test.describe('In-app achievement toast', () => {
     // window even at 15s. Calling perform_now removes the queue entirely.
     runRails(`
 user = User.find_by(email: '${email}')
-plant = user.plants.first || user.spaces.first.plants.create!(
-  nickname: 'Wilty',
-  species: Species.first || Species.create!(common_name: 'Test', watering_frequency_days: 7, feeding_frequency_days: 30, personality: 'chill')
-)
-care_log = plant.care_logs.create!(care_type: 'watering', performed_at: Time.current)
+care_log = user.plants.first!.care_logs.create!(care_type: 'watering', performed_at: Time.current)
 CheckAchievementsJob.new.perform(event: 'care_logged', user_id: user.id, source_type: 'CareLog', source_id: care_log.id)
 `)
 
     const toast = page.getByText('First care logged')
-    await expect(toast).toBeVisible({ timeout: 15000 })
+    await expect(toast.first()).toBeVisible({ timeout: 15000 })
+
+    const medals = page.getByRole('complementary').getByRole('button')
+    await expect(medals.first()).toHaveAccessibleName('First care logged')
+    await expect(page.getByText('Today · for the whole house')).toBeVisible()
   })
 })

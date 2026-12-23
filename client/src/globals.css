@@ -240,6 +240,9 @@
   /* Sunshine — cream → sunshine, used on Fraunces italic emphasis inside
    * the dark marketing panel. Warm contrast against forest. */
   --gradient-sunshine: linear-gradient(135deg, #ffe5aa, var(--sunshine));
+  /* The weather pill's discs for cloud and for rain; sun takes sunshine. */
+  --gradient-overcast: radial-gradient(circle at 30% 30%, #e3e6e4, #aab4b0);
+  --gradient-rain: radial-gradient(circle at 30% 30%, #bfe0eb, #6eb9d1);
 
   /* Toast chip gradients — bold, gradient-filled 36px circles per kind.
    * Vessel stays paper-glass; the chip is what shouts. Direction 135deg
@@ -813,6 +816,121 @@ input[type="search"]::-webkit-search-cancel-button {
       inset 0 0 0 2px var(--color-coral-edge),
       var(--shadow-warm-sm);
   }
+}
+
+/* A plant in Home's Next few days. */
+@utility plant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  box-shadow: inset 0 0 0 1px var(--color-paper-edge);
+  transition:
+    background var(--transition-duration-quick) var(--ease-enter),
+    box-shadow var(--transition-duration-quick) var(--ease-enter);
+
+  &:hover {
+    background: var(--color-mint);
+    box-shadow: inset 0 0 0 1.5px var(--color-emerald);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--color-emerald);
+  }
+}
+
+@utility plant-chip-late {
+  &:not(:hover, :focus-visible) {
+    box-shadow: inset 0 0 0 1.5px var(--color-coral-edge);
+  }
+}
+
+/* A milestone. The chosen one wears a ring outside a gap, so it reads apart
+ * from the focus ring, which sits on the disc itself. */
+@utility medal {
+  --medal-edge: var(--color-sunshine-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--color-sunshine-deep);
+  background: radial-gradient(circle at 32% 28%, #fff3cf, var(--color-sunshine));
+  box-shadow:
+    inset 0 0 0 2px var(--medal-edge),
+    var(--shadow-warm-sm);
+  transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
+
+  &:hover {
+    --medal-edge: var(--color-emerald);
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow:
+      inset 0 0 0 2px var(--medal-edge),
+      0 0 0 3px var(--color-paper),
+      0 0 0 5px var(--color-emerald);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-emerald);
+    outline-offset: -5px;
+  }
+}
+
+@utility medal-earned {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    animation: medal-ring 1.5s ease-out 3;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes medal-ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 184, 61, 0.75);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgba(255, 184, 61, 0);
+  }
+}
+
+/* Home's cards, pinned beside the rooms. They scroll by themselves when the
+ * window is too short for them, or their end would stay hidden until the rooms
+ * were scrolled to the bottom. The 68px is the top bar and the gap under it; the
+ * inner padding leaves room for the shadows the scrolling would cut off. */
+@utility home-column {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+  width: 362px;
+  max-height: calc(100dvh - 68px);
+  margin: -16px;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 @utility plant-tile-grid {

@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TopBar from '../../src/components/TopBar'
 
 const { openSearch } = vi.hoisted(() => ({ openSearch: vi.fn() }))
 vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
+const { useWeather } = vi.hoisted(() => ({ useWeather: vi.fn() }))
+vi.mock('../../src/hooks/useWeather', () => ({ useWeather }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { home_view: 'house' } }) }))
 vi.mock('../../src/hooks/useProfile', () => ({ useUpdateProfile: () => ({ mutateAsync: vi.fn() }) }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
@@ -14,6 +16,10 @@ vi.mock('../../src/hooks/useNotificationsContext', () => ({ useNotificationsCont
 vi.mock('../../src/hooks/useNotifications', () => ({
   useNotifications: () => ({ data: { unread_count: 3 }, isError: false }),
 }))
+
+beforeEach(() => {
+  useWeather.mockReset().mockReturnValue({ today: null })
+})
 
 function renderAt(path: string) {
   render(
@@ -40,6 +46,16 @@ describe('TopBar', () => {
 
     await userEvent.click(button)
     expect(openSearch).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['/', true],
+    ['/journal', false],
+    ['/me', false],
+    ['/plants/1', false],
+  ])('on %s, asks for the weather: %s', (path, asks) => {
+    renderAt(path)
+    expect(useWeather.mock.calls.length > 0).toBe(asks)
   })
 
   it('marks Journal as current on the journal only', () => {

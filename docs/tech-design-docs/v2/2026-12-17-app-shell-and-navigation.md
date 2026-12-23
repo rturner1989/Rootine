@@ -41,7 +41,7 @@ species, on press).
 
 ### 4.1 Nav by width
 
-- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, the search button in the middle, Journal and the bell on the right, on the same 1600px column as the page. The menu holds Home, Find a plant and Me, then the switch between the simple and house views, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
+- **What:** Below 1024px, `MinWidthNotice` replaces the app on every route, auth and onboarding included. From 1024px up there is one top bar and no sidebar: the menu button and the logo on the left, the search button in the middle, and on the right the weather pill (on Home only; weather doc §4.5), Journal and the bell, on the same 1600px column as the page. The menu holds Home, Find a plant and Me, then the switch between the simple and house views, then Log out; the page you're on is bold and carries `aria-current`. The shell is a flex column, bar then `<main>`, so only `<main>` scrolls.
 - **Why:**
   - The web app is desktop-only (TICKET-107; CLAUDE.md "Desktop-only"). A mobile app comes later.
   - The notice is pure CSS (`globals.css`), so resizing needs no listener or first-render guess, and the hidden app stays out of the tab order and the accessibility tree (PR #178).

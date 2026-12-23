@@ -133,6 +133,7 @@ describe('useSpaces hooks', () => {
       ['the journal', ['journal']],
       ['the photos grid', ['photos']],
       ["Me's plant count", ['profile']],
+      ["Home's milestones", ['achievements', 'list']],
     ])('useDeleteSpace refreshes %s', async (_surface, queryKey) => {
       mockedRequest.mockResolvedValueOnce(undefined)
       const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })

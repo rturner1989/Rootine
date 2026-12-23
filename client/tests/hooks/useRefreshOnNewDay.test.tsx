@@ -28,7 +28,7 @@ describe('useRefreshOnNewDay', () => {
     vi.mocked(request).mockReset()
   })
 
-  it('asks for the profile first, then plants and the journal, once per day', async () => {
+  it('asks for the profile first, then plants, the journal and milestones, once per day', async () => {
     let answerProfile: (value: unknown) => void = () => {}
     vi.mocked(request).mockReturnValue(new Promise((resolve) => (answerProfile = resolve)))
     const { invalidate, rerender } = renderAcrossMidnight()
@@ -43,7 +43,11 @@ describe('useRefreshOnNewDay', () => {
     expect(invalidate).not.toHaveBeenCalled()
 
     await act(async () => answerProfile({}))
-    expect(invalidate.mock.calls).toEqual([[{ queryKey: queryKeys.plants.all }], [{ queryKey: queryKeys.journal.all }]])
+    expect(invalidate.mock.calls).toEqual([
+      [{ queryKey: queryKeys.plants.all }],
+      [{ queryKey: queryKeys.journal.all }],
+      [{ queryKey: queryKeys.achievements.all }],
+    ])
   })
 
   it('still refreshes the plants when the profile fails', async () => {

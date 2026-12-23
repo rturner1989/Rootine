@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import weather from '../fixtures/api/weather.json' with { type: 'json' }
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { addPlantAndOpen } from '../helpers/plants'
 import { runRails } from '../helpers/rails'
@@ -85,8 +86,12 @@ user = User.find_by!(email: '${email}')
 user.spaces.each { |space| 3.times { |index| space.plants.create!(nickname: "P#{index}#{'m' * 58}", species: Species.first!) } }
 Plant.where(space: user.spaces).update_all(last_watered_at: 60.days.ago)
 `)
+      await page.route('**/api/v1/weather', (route) =>
+        route.fulfill({ json: { ...weather, location_label: 'L'.repeat(60), location_is_default: false } }),
+      )
       await expectNoHorizontalOverflow(page, '/')
-      await expect(page.getByRole('heading', { level: 2 })).toHaveCount(12)
+      await expect(page.getByRole('main').locator('section').getByRole('heading', { level: 2 })).toHaveCount(12)
+      await expect(page.getByRole('complementary').getByText('+32 more')).toBeVisible()
     })
   })
 }

@@ -44,6 +44,13 @@ export function currentHour(timeZone?: string | null): number {
   return zonedClock(new Date(), timeZone)[0]
 }
 
+// The YYYY-MM-DD an ISO timestamp falls on, in `timeZone` (the device's when
+// omitted).
+export function dateInZone(iso: string, timeZone?: string | null): string {
+  const date = new Date(iso)
+  return (timeZone ? formatZonedDate(date, timeZone) : null) ?? formatLocalDate(date)
+}
+
 function formatZonedDate(date: Date, timeZone: string): string | null {
   const parts = zonedParts(date, timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' })
   if (!parts) return null
