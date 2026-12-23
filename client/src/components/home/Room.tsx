@@ -43,9 +43,18 @@ export type RoomProps = {
   onEdit: (space: Space) => void
   onArchive: (space: Space) => void
   onDelete: (space: Space) => void
+  onEditPlant: (plant: Plant) => void
+  onDeletePlant: (plant: Plant) => void
 }
 
-export default function Room({ room: { space, plants, waiting }, onEdit, onArchive, onDelete }: RoomProps) {
+export default function Room({
+  room: { space, plants, waiting },
+  onEdit,
+  onArchive,
+  onDelete,
+  onEditPlant,
+  onDeletePlant,
+}: RoomProps) {
   const { open: openAddPlant } = useAddPlant()
   const displayName = formatSpaceName(space.name)
   const summary = roomSummary(waiting)
@@ -115,7 +124,7 @@ export default function Room({ room: { space, plants, waiting }, onEdit, onArchi
             <motion.div key="plants" {...FADE}>
               <ul className="plant-tile-grid list-none p-0 m-0">
                 {plants.map((plant) => (
-                  <PlantTile key={plant.id} plant={plant} />
+                  <PlantTile key={plant.id} plant={plant} onEdit={onEditPlant} onDelete={onDeletePlant} />
                 ))}
               </ul>
             </motion.div>

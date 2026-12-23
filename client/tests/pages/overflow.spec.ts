@@ -100,8 +100,10 @@ test('onboarding greets a long name without spilling', async ({ page }) => {
 test('menus and dialogs hold together, and their buttons can be reached in a short window', async ({ page }) => {
   test.setTimeout(90_000)
   await signUp(page)
-  const roomMenu = (item: string) => async () => {
-    await page.getByRole('button', { name: 'Living Room actions' }).click()
+  await addPlantAndOpen(page, 'Monty')
+  await openPage(page, '/')
+  const chooseFrom = (name: string, item: string) => async () => {
+    await page.getByRole('button', { name: `${name} actions` }).click()
     await page.getByRole('menuitem', { name: item }).click()
   }
   const dialog = page.getByRole('dialog')
@@ -125,13 +127,25 @@ test('menus and dialogs hold together, and their buttons can be reached in a sho
     },
     {
       where: 'edit a space',
-      open: roomMenu('Edit'),
+      open: chooseFrom('Living Room', 'Edit'),
       layer: dialog,
       lastControl: dialog.getByRole('button', { name: /^Save/ }),
     },
     {
       where: 'delete a space',
-      open: roomMenu('Delete'),
+      open: chooseFrom('Living Room', 'Delete'),
+      layer: dialog,
+      lastControl: dialog.getByRole('button', { name: /^Delete/ }),
+    },
+    {
+      where: 'edit a plant',
+      open: chooseFrom('Monty', 'Edit'),
+      layer: dialog,
+      lastControl: dialog.getByRole('button', { name: /^Save/ }),
+    },
+    {
+      where: 'delete a plant',
+      open: chooseFrom('Monty', 'Delete'),
       layer: dialog,
       lastControl: dialog.getByRole('button', { name: /^Delete/ }),
     },

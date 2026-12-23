@@ -45,7 +45,8 @@ test.describe('Home', () => {
     await expect(page.getByText('Watered Spike')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeVisible()
     await expect(page.getByText('All quiet in here.')).toBeVisible()
-    await expect(tile.getByRole('button')).toHaveCount(0)
+    await expect(tile.getByRole('button', { name: 'Water Spike' })).toHaveCount(0)
+    await expect(tile.getByRole('button', { name: 'Spike actions' })).toBeVisible()
     await expect(tile).not.toHaveClass(/plant-tile-due/)
     await expect(tile.getByRole('link')).toBeFocused()
 
