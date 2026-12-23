@@ -51,6 +51,14 @@ export const MORPH_HOLD = MORPH_SETTLED + 0.05
 // livelier than any open/close.
 export const CELEBRATE_SPRING = { type: 'spring', stiffness: 320, damping: 26 } as const
 
+// A swap in place.
+export const FADE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, transition: TRANSITION.standardExit },
+  transition: TRANSITION.standard,
+} as const
+
 // MotionConfig snaps transforms under reduced motion rather than dropping
 // them, so a surface that moves on exit would jump to its end position and
 // then fade. Such a surface swaps to this under useReducedMotionConfig: the
