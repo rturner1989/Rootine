@@ -1,4 +1,5 @@
-import type { CalendarEvent, JournalKind, ScheduledCareItem, ScheduledCareKind } from '../types/journal'
+import type { CalendarEvent, JournalKind, ScheduledCareItem } from '../types/journal'
+import { CARE_KINDS } from './careStatus'
 import { isoDateKey } from './dateKey'
 
 // Monday-start week, matching the mockup's Mon→Sun column order.
@@ -15,12 +16,6 @@ const GRID_CELLS = DAYS_IN_WEEK * WEEKS_IN_GRID
 // reads cleaner than two near-twins.
 export const DOT_KINDS = ['water', 'feed', 'photo', 'milestone'] as const
 export type DotKind = (typeof DOT_KINDS)[number]
-
-// The kinds care is *scheduled* for (the rest are logged-only). Scheduled
-// dots render hollow (planned) and overdue dots coral (missed); logged
-// dots render filled (done). Mirrors types/journal.ts's scheduledCareKindSchema
-// members — kept as a runtime array here for the .includes() check below.
-export const CARE_KINDS: readonly ScheduledCareKind[] = ['water', 'feed']
 
 // Kinds missing here (written entries, rain) have no dot in the legend, so
 // they draw none.

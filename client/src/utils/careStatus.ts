@@ -4,16 +4,18 @@ import { pluralize } from './pluralize'
 
 export type UpcomingCare = { kind: ScheduledCareKind; days: number }
 
+// The kinds care is scheduled for; the rest are only logged.
+export const CARE_KINDS: readonly ScheduledCareKind[] = ['water', 'feed']
+
 const CARE_LABELS: Record<ScheduledCareKind, string> = { water: 'Water', feed: 'Feed' }
 
-function daysUntil(plant: Plant, kind: ScheduledCareKind): number | null {
+export function daysUntil(plant: Plant, kind: ScheduledCareKind): number | null {
   return kind === 'water' ? plant.days_until_water : plant.days_until_feed
 }
 
 // The nearer care a day or more away. A due or held one is not upcoming.
 export function upcomingCare(plant: Plant): UpcomingCare | null {
-  const kinds: ScheduledCareKind[] = ['water', 'feed']
-  return kinds.reduce<UpcomingCare | null>((nearest, kind) => {
+  return CARE_KINDS.reduce<UpcomingCare | null>((nearest, kind) => {
     const days = daysUntil(plant, kind)
     if (days === null || days < 1) return nearest
     if (nearest && nearest.days <= days) return nearest

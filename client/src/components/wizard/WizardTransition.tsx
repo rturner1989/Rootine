@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useHeightObserver } from '../../hooks/useHeightObserver'
-import { TRANSITION } from '../../utils/motion'
+import { FADE, TRANSITION } from '../../utils/motion'
 
 // The animated step swap shared by the modal wizards (WizardDialog → AddSpace,
 // and AddPlantDialog). Crossfades `children` on `currentKey` change and
@@ -46,14 +46,7 @@ export default function WizardTransition({ currentKey, children, animateHeight =
   if (!animateHeight) {
     return (
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={currentKey}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: TRANSITION.standardExit }}
-          transition={TRANSITION.standard}
-          className="flex-1 flex flex-col min-h-0"
-        >
+        <motion.div key={currentKey} {...FADE} className="flex-1 flex flex-col min-h-0">
           {children}
         </motion.div>
       </AnimatePresence>
@@ -63,15 +56,7 @@ export default function WizardTransition({ currentKey, children, animateHeight =
   return (
     <motion.div animate={{ height: height ?? 'auto' }} transition={TRANSITION.standard} className="overflow-hidden">
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={currentKey}
-          ref={measure}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: TRANSITION.standardExit }}
-          transition={TRANSITION.standard}
-          className="flex flex-col gap-4"
-        >
+        <motion.div key={currentKey} ref={measure} {...FADE} className="flex flex-col gap-4">
           {children}
         </motion.div>
       </AnimatePresence>
