@@ -1,0 +1,270 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-123: Server: species shape, milestones list, local species search, plant photo</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-123</div><h1>Server: species shape, milestones list, local species search, plant photo</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+<section><h2>Summary</h2><p>Four small additions the v3 Home and search need from the server, shipped before any screen: every species says which of eight shapes it is, a person can list their milestones, species can be searched without calling the plant database, and every plant carries one small photo. Nothing a person sees changes.</p><p>In one sentence: <strong>the server side of v3 step 3, additive, so the screens above it only have to read.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step current"><span class="num">123</span>Server</div><div class="plan-step"><span class="num">124</span>Shell</div><div class="plan-step"><span class="num">125</span>Search everything</div><div class="plan-step"><span class="num">126</span>Home and Simple view</div><div class="plan-step"><span class="num">127</span>Cards and weather pill</div></div><p><strong>What came before:</strong> the v3 server foundations (TICKET-110 to 121) gave every plant a health state, care due and the rain hold, and stored the home view. The tech design doc for this step (<a href="../../tech-design-docs/v3/2026-12-23-shell-and-simple-view.md">v3 shell and the Simple view</a>) was agreed on 23 December 2026.</p><p><strong>What this unlocks:</strong> TICKET-125 (search everything) calls the local species search; TICKET-127 (Home's cards) calls the milestones list. Shape and the photo have no reader in this step: the 3D house draws both, and they ship now so that doc has only 3D to design (§6.11, §8.3).</p><p><strong>Mental model:</strong> four additive changes to existing resources, like the server foundations step: one new <code>index</code>, one new parameter, two new fields.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list"><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/species.rb</span><div class="role">Gains the eight shapes as a constant and a <code>shape</code> worked out each time it is asked for, never stored. Sends it in <code>as_json</code>. A refresh stops being able to blank a family or type it already holds. The popular list's cache key moves to <code>v3</code>.</div></div><div class="artifact"><span class="kind component">create</span><span class="name">the shape tables (a concern or plain class in api/app/models)</span><div class="role">The one place that maps a scientific name to a shape: exceptions by the first two words, then the genus, then the plant database's own type, then the family, then <code>leafy</code>. Holds every genus of the indoor catalogue (154) and the first word of every seeded species' name.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/clients/perenual_client.rb</span><div class="role">Hands over the family and type the plant database sends. It decides nothing about shape.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/controllers/api/v1/achievements_controller.rb</span><div class="role">Gains <code>index</code>: the signed-in person's milestones, newest first, in the envelope the unseen endpoint already uses.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/controllers/api/v1/species_controller.rb</span><div class="role">Gains a local search: <code>scope=local</code> with <code>q</code> searches only the species we hold and never calls out. It is checked before the other read modes.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">api/config/initializers/rack_attack.rb</span><div class="role">The limit that protects the plant database's quota stops counting local searches, and only those.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/plant.rb, plant_photo.rb</span><div class="role">Every plant response gains <code>photo</code>: the person's latest photo of the plant, else the species picture, else null, as a small square. The app's first image variant.</div></div><div class="artifact"><span class="kind component">create</span><span class="name">a migration</span><div class="role">Two nullable columns on <code>species</code>: <code>family</code> and <code>plant_type</code>.</div></div></div><div class="shape">shape of a species, first match wins
+  1  first two words of the scientific name   exceptions   Ficus pumila  -&gt; trailing
+  2  first word, the genus                    154 + seeds  Monstera      -&gt; leafy
+  3  the plant database's type, when clear    5 values     Fern, Vine, Palm or Cycad, Cactus, Orchid
+  4  the family                               short table  Cactaceae     -&gt; cactus
+  5  nothing matched, or no name                           leafy (and logged when saved)</div></section>
+<section><h2>Requirements</h2><ol><li><strong>Shape.</strong> Every response that carries a full species gains <code>shape</code>, one of <code>leafy, trailing, rosette, strappy, tree, fern, cactus, bushy</code>, never null, decided by the five rules above (§8.1). Names are compared without regard to case and a hybrid's leading "×" or "x" is skipped.</li><li>The genus table has a row for every genus in the plant database's indoor catalogue as counted on 23 December 2026 (154; listed in <code>api/test/fixtures/files/indoor_genera.csv</code>) and for the first word of every seeded species' name, <code>Cactaceae</code> included.</li><li>A species saved with a name that reaches rule 5 is logged, so the table can gain a row.</li><li><strong>Family and type.</strong> A species built from the plant database keeps its <code>family</code> (from details, or from the search summary when there are none) and its <code>plant_type</code> (from details). A refresh never replaces either with an empty value. Seeded species have neither. They are stored, not sent (§8.2).</li><li>The popular list's cache key is <code>species:popular:v3</code>.</li><li><strong>Milestones list.</strong> <code>GET /api/v1/achievements</code> returns <code>{ "achievements": [...] }</code>: every milestone the signed-in person has earned, newest first, each in the existing shape. Not paged (§9.2).</li><li><strong>Local species search.</strong> <code>GET /api/v1/species?q=…&amp;scope=local</code> returns up to ten species we hold, by the existing name search, and never calls the plant database. <code>scope=local</code> wins over <code>browse</code> and <code>group</code>; a blank <code>q</code> gives an empty list; any other <code>scope</code> behaves as today (§9.1).</li><li>The <code>species_perenual/ip</code> limit does not count a request to the list address with <code>scope</code> exactly <code>local</code> and no <code>perenual_id</code>. Everything else it counts today, it still counts, a lookup carrying <code>scope=local</code> included (§8.4).</li><li><strong>Plant photo.</strong> Every response that carries a plant gains <code>photo</code>: <code>{ "source": "own" | "species", "url": … }</code> or null. "Own" is the plant's latest photo by <code>taken_at</code>, then id. The address is a small square version for an own photo and for a species picture we hold; a species picture not yet copied is served from its source (§8.3, §9.4).</li><li>Plant lists, and the dashboard, load photos with the plants: no query per plant.</li><li><strong>Access:</strong> all four are for the signed-in person only, scoped through <code>current_user</code>. Signed out is a 401.</li><li><strong>Visual changes:</strong> none. The client reads none of this yet and its schemas do not change in this step (§8.8).</li></ol></section>
+<section><h2>Acceptance criteria</h2><div class="criterion"><div class="box"></div><span>Each of the 15 seeded species has the shape pinned for it in a test, and none reaches rule 5. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Every one of the 154 indoor genera has a row, and every value in every table is one of the eight shapes. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Rule order holds: an exception beats its genus; a genus beats type; type beats family; an unknown or missing name is <code>leafy</code>. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>"× Fatshedera lizei", "ficus PUMILA" and "Ficus pumila 'Minima'" resolve as their plain names would. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A species with no scientific name serialises with <code>shape: "leafy"</code> and does not raise. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A refresh whose details carry no family leaves a family that came from the search summary in place. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A species built from a search summary alone has its family. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The popular list is cached under <code>species:popular:v3</code> and its species carry <code>shape</code>. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span><code>GET /achievements</code> returns only the signed-in person's milestones, newest first, inside <code>achievements</code>; another person's never appear; signed out is a 401. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span><code>GET /species?q=fern&amp;scope=local</code> returns saved species only and the Perenual client is never called. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span><code>scope=local</code> with a blank <code>q</code> is <code>[]</code>; with <code>browse=1</code> it is still the local search. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Thirty-one local searches in fifteen minutes are all answered; the thirty-first ordinary search, and a lookup carrying <code>scope=local</code>, are still limited. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A plant with its own photos carries the latest by <code>taken_at</code> as <code>photo</code> with <code>source: "own"</code>; one with none carries its species picture; one with neither carries null. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The plant list makes no extra query per plant for photos. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Real requests against development return the shapes in §9.2, §9.3 and §9.4. <em>(data)</em></span></div><div class="criterion"><div class="box"></div><span>Rob has read the genus table as a list (genus, an example species, the shape given) and agreed it. <em>(data)</em></span></div><div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+<section><h2>Design references</h2><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-23-shell-and-simple-view.md">v3 shell and the Simple view</a> §8.1 to §8.4, §8.9, §9, §10, and the Step 1 notes in §11.</p><blockquote>A correction is one row and reaches every species at once. A stored value would be overwritten: a refresh replaces every attribute a species was built with. (§8.1)</blockquote><p>Designs: none. No screen changes.</p><p>Data: <code>api/test/fixtures/files/indoor_genera.csv</code> (the 154 indoor genera, with family and an example species) and the implementation plan's appendix B (the plant database's <code>type</code> for 24 sampled species).</p><p><strong>Not in this ticket:</strong> any client schema, hook, query key or screen; the plant picture and anything 3D (the house step); any change to how the app uses the plant database.</p><p>Implementation plan: <a href="../../implementation-plans/v3/2026-12-23-home-and-search-server.md">Home and search: server additions</a>, with the draft shape of each genus in its appendix.</p></section>
+<section><h2>Related files</h2><ul class="file-list"><li>api/db/migrate/…_add_family_and_plant_type_to_species.rb <span class="action">create</span></li><li>api/app/models/species.rb <span class="action">extend</span></li><li>api/app/models/species/ (the shape tables) <span class="action">create</span></li><li>api/app/clients/perenual_client.rb <span class="action">extend</span></li><li>api/app/controllers/api/v1/achievements_controller.rb <span class="action">extend</span></li><li>api/app/controllers/api/v1/species_controller.rb <span class="action">extend</span></li><li>api/config/routes.rb <span class="action">extend</span></li><li>api/config/initializers/rack_attack.rb <span class="action">extend</span></li><li>api/app/models/plant.rb, plant_photo.rb, species/remote_image.rb <span class="action">extend</span></li><li>api/app/controllers/api/v1/plants_controller.rb, dashboard_controller.rb <span class="action">extend</span></li><li>api/db/seeds/species.rb <span class="action">minor tidy</span></li><li>api/test/ (models, controllers, the rate limit) <span class="action">create</span></li><li>docs/tech-design-docs/v2/2026-11-12-species-and-encyclopedia.md <span class="action">sync</span></li><li>docs/tech-design-docs/v2/2026-11-12-plants.md, 2026-12-17-achievements.md, 2026-12-17-journal-and-photos.md <span class="action">sync</span></li><li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md <span class="action">sync</span></li></ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul><li>The column is <code>plant_type</code>. Rails reserves <code>type</code>.</li><li>Do not store shape, and do not set it in the Perenual client beside personality: a refresh overwrites every attribute it was built with (<code>species.rb:240</code>).</li><li><em>Dracaena trifasciata</em> and <em>Senecio rowleyanus</em> are seeded and need exception rows: their genera span two shapes.</li><li>The seeded "Cactus" has the family name as its scientific name, so <code>Cactaceae</code> is a row in the genus table. Seeds need no family.</li><li>A species above id 3000 never gets details on the current plan: its family comes from the search summary only, at first save.</li><li>The limit's rule matches every path that starts with <code>/api/v1/species</code>. The exemption must be the list address exactly, or a lookup could ride it.</li><li>This is the app's first image variant. CI has no libvips, so tests assert the address and never fetch it.</li><li>A species picture can be an expired signed link; serve it as <code>image_url</code> is served today.</li><li>The seed list is a local variable in the seed file; the test that pins seeded shapes needs it reachable.</li><li>A corrected table row can take up to an hour to show for popular species, the life of that cache.</li><li>Rules live on models, controllers have REST actions only, fixed sets are named once (§8.9). No service object.</li></ul><p>When you're done: run the pre-commit gate at the <strong>heavy</strong> tier: <code>./scripts/run_tests.sh api</code>, then <code>/comment-audit</code>, <code>/dhh-rails-reviewer</code>, <code>/sync-tech-design-doc</code> on the docs above, and <code>./scripts/lint.sh</code> last. Accessibility, React review, browser check and screenshots do not apply: nothing a person sees changes. Commit, run <code>/code-review high</code> on the final diff, then open a PR. Stack: 1 of 5, on the docs branch that carries the tech design doc.</p></section>
+</div></body></html>
