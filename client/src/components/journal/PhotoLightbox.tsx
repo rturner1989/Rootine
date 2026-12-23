@@ -3,13 +3,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import useFocusTrap from '../../hooks/useFocusTrap'
 import type { PhotoFeedItem } from '../../types/plantPhoto'
 import { formatLongDate } from '../../utils/dates'
 import { isFocusableElement } from '../../utils/isFocusableElement'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
-
-const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
 // One pill for every lightbox control. Opaque (not translucent) so
 // close/delete read the same as the prev/next arrows on the light backdrop.
@@ -40,10 +39,8 @@ export type PhotoLightboxProps = {
   hasNext?: boolean
 }
 
-// Fullscreen photo viewer. Focus management mirrors Dialog (focus the
-// close button on open, trap Tab, restore focus to the opener on close)
-// — Dialog's own trap is baked into its Card chrome, so a full-bleed
-// image viewer replicates the pattern rather than reusing it.
+// Fullscreen photo viewer. Not a Dialog: that is built on Card, and this fills
+// the window.
 export default function PhotoLightbox({
   photo,
   onClose,
@@ -73,7 +70,8 @@ export default function PhotoLightbox({
     }
   }, [open])
 
-  // Keyboard: Escape closes, arrows step, Tab traps within the panel.
+  useFocusTrap(panelRef, open)
+
   useEffect(() => {
     if (!open) return
     function handleKey(event: KeyboardEvent) {
@@ -85,25 +83,7 @@ export default function PhotoLightbox({
         onPrev()
         return
       }
-      if (event.key === 'ArrowRight' && hasNext) {
-        onNext()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const panel = panelRef.current
-      if (!panel) return
-      const focusable = panel.querySelectorAll<HTMLElement>(FOCUSABLE)
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      const active = document.activeElement
-      if (event.shiftKey && (active === first || active === panel)) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      if (event.key === 'ArrowRight' && hasNext) onNext()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
