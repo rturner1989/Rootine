@@ -120,7 +120,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   | Rooms | name | none | goes Home, to that room (§6.9) |
   | Species | species the app holds (§8.4) | none | opens the species page |
   | Go to | Home, Journal, Find a plant, Me | all | goes there |
-  | Actions | Add a plant, Add a space | all; Add a plant only with a room to put it in | opens that dialog |
+  | Actions | Add a plant, Add a space | all; not Add a plant once the room list has loaded with none in it | opens that dialog |
 
   - From two letters, after a pause in typing, the Species group searches and ends with "Search all species for …", which opens Find a plant with the query filled in.
   - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so without stopping the others.
@@ -297,7 +297,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **What:** The check that runs when the profile's day changes refreshes the plant list, the profile, the milestones and the journal. Today it refreshes the dashboard and the journal (`client/src/hooks/useRefreshOnNewDay.ts:18`).
 - **Why:** Every "due today" is relative to the day it was fetched, the streak can end at midnight, and a visit-streak milestone is never broadcast.
-- **Visit streaks:** the first request of a day earns the milestone, and the milestones list can be read just before it is saved. So the list also refreshes when the unseen milestones arrive with something in them.
+- **Order:** the profile is asked for first, and the rest once it has answered. The day's first request earns a visit-streak milestone before it answers (`base_controller.rb:23`), so a milestones request sent beside it can read the list too early. The unseen milestones refresh with the rest, so the splash shows too. Opening the app already waits for the profile.
 - **Limits:** day names can run one ahead of the data until the refresh lands, or while offline; a rain hold that starts or ends at about 5am reaches an open Home only at its next refresh.
 
 ### 8.7 The home view is set from the menu
