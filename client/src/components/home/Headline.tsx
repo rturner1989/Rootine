@@ -36,7 +36,7 @@ export default function Headline({ rooms }: HeadlineProps) {
       eyebrow={`${greetingAt(hour)}, ${firstName} · ${date}`}
       headingVariant="display-lg"
       headingId={PAGE_HEADING_ID}
-      meta={<span className="text-sm [overflow-wrap:anywhere]">{detail}</span>}
+      meta={<span className="text-sm">{detail}</span>}
       actions={
         <Action variant="flat" onClick={openAddSpace}>
           <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-emerald" aria-hidden="true" />
