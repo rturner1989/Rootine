@@ -1,8 +1,11 @@
 import Headline from '../components/home/Headline'
 import HomeSkeleton from '../components/home/HomeSkeleton'
+import Milestones from '../components/home/Milestones'
+import NextFewDays from '../components/home/NextFewDays'
 import SimpleView from '../components/home/SimpleView'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
+import { useAchievements } from '../hooks/useAchievements'
 import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { homeRooms } from '../utils/homeRooms'
@@ -10,21 +13,34 @@ import { homeRooms } from '../utils/homeRooms'
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
   const { data: spaces, isPending: spacesPending, refetch: refetchSpaces } = useSpaces()
+  const milestones = useAchievements()
+
+  // Only while the very first attempt is on its way. A failed one, its retry, or
+  // one paused offline must not keep someone from their plants.
+  const waitForMilestones = milestones.isLoading && !milestones.isFetched && milestones.failureCount === 0
 
   // Data first, so a refresh that fails keeps what is on screen.
   function renderBody() {
-    if (plants && spaces) {
+    if (plants && spaces && !waitForMilestones) {
       const rooms = homeRooms(spaces, plants)
       return (
         <>
           {rooms.length > 0 && <Headline rooms={rooms} />}
-          <SimpleView rooms={rooms} />
+          <div className="flex items-start gap-7">
+            <div className="flex-1 min-w-0">
+              <SimpleView rooms={rooms} />
+            </div>
+            <aside aria-label="This week and milestones" className="home-column">
+              <NextFewDays plants={plants} />
+              <Milestones hasPlants={plants.length > 0} />
+            </aside>
+          </div>
         </>
       )
     }
 
     // Not isLoading: a first load paused offline is pending without fetching.
-    if (plantsPending || spacesPending) return <HomeSkeleton />
+    if (plantsPending || spacesPending || (plants && spaces)) return <HomeSkeleton />
 
     return (
       <ErrorState
