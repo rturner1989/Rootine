@@ -25,7 +25,7 @@ export default function HomeSkeleton() {
               </div>
               <div className="plant-tile-grid">
                 {TILES.map((tile) => (
-                  <Skeleton key={tile} className="h-[134px]" />
+                  <Skeleton key={tile} className="h-[150px]" />
                 ))}
               </div>
             </div>

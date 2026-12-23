@@ -45,7 +45,8 @@ test.describe('Home', () => {
     await expect(page.getByText('Watered Spike')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeVisible()
     await expect(page.getByText('All quiet in here.')).toBeVisible()
-    await expect(tile.getByRole('button')).toHaveCount(0)
+    await expect(tile.getByRole('button', { name: 'Water Spike' })).toHaveCount(0)
+    await expect(tile.getByRole('button', { name: 'Spike actions' })).toBeVisible()
     await expect(tile).not.toHaveClass(/plant-tile-due/)
     await expect(tile.getByRole('link')).toBeFocused()
 
@@ -150,6 +151,42 @@ test.describe('Home', () => {
 
     expect(buttonBox.x).toBeGreaterThanOrEqual(headlineBox.x + headlineBox.width)
     expect(buttonBox.x + buttonBox.width).toBeCloseTo(1024 - 24, 0)
+  })
+
+  test('a moved plant takes the keyboard with it, and leaves the page still for a mouse', async ({ page }) => {
+    const rooms = ['Living Room', 'Study', 'Attic', 'Cellar']
+    const email = await registerAtHome(page, ['Living Room'])
+    runRails(`
+user = User.find_by!(email: '${email}')
+%w[Study Attic Cellar].each { |name| user.spaces.create!(name: name) }
+user.spaces.each { |space| space.plants.create!(nickname: "In #{space.name}", species: Species.first!) }
+`)
+    await page.setViewportSize({ width: 1200, height: 600 })
+    await page.reload()
+    const headings = page.getByRole('main').locator('section').getByRole('heading', { level: 2 })
+    await expect(headings).toHaveCount(rooms.length)
+    const names = await headings.allTextContents()
+    const [first, last] = [names[0] as string, names[rooms.length - 1] as string]
+    const menuIn = (room: string, plant: string) =>
+      page.getByRole('region', { name: room }).getByRole('button', { name: `${plant} actions` })
+    const chooseEdit = async (room: string, plant: string) => {
+      await menuIn(room, plant).scrollIntoViewIfNeeded()
+      await menuIn(room, plant).click()
+      await page.getByRole('menuitem', { name: 'Edit plant' }).click()
+      await page.getByLabel('Space').selectOption({ label: first })
+    }
+
+    await chooseEdit(last, `In ${last}`)
+    await page.getByRole('button', { name: 'Save changes' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(menuIn(first, `In ${last}`)).toBeFocused()
+    await expect(menuIn(first, `In ${last}`)).toBeInViewport({ ratio: 0.9 })
+
+    const next = names[rooms.length - 2] as string
+    await chooseEdit(next, `In ${next}`)
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(menuIn(first, `In ${next}`)).toBeFocused()
+    await expect(menuIn(first, `In ${next}`)).not.toBeInViewport()
   })
 
   test('unauthenticated visits redirect to login', async ({ page }) => {

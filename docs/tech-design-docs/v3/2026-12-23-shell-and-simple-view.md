@@ -50,7 +50,7 @@
 - **Search everything:** plants, rooms, species the app holds, pages, two actions.
 - **Home:** the page, how it picks its view, its loading, error and empty states.
 - **Headline, Next few days, Milestones.**
-- **Simple view:** rooms, plant tiles, Water, Feed and Water anyway; add, edit, archive, delete and restore a room; add a plant.
+- **Simple view:** rooms, plant tiles, Water, Feed and Water anyway; add, edit, archive, delete and restore a room; add, edit, move and delete a plant (TICKET-132).
 - **Server:** shape on a species, a milestones list, a local species search, a photo on a plant.
 - **Screens in use:** Today, House, the sidebar and the Organiser are removed; the plant page, Find a plant and the first-run reveal are adjusted.
 
@@ -191,11 +191,12 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **Tile order:** overdue first, most days late first; then due today; then the rest by name.
   - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture comes later (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
+  - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The content starts below the ⋮ so a name keeps the tile's full width, which makes a tile 150px high (TICKET-132).
 - **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). Archived spaces sit in a closed section under the rooms, each with Restore.
   - They open the space and plant dialogs the app already had.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.
-- **Why:** This view is all a person without 3D has, so room management cannot wait for the 3D room level. Six of fifteen rooms in development are empty.
+- **Why:** This view is all a person without 3D has, so managing rooms and plants cannot wait for the 3D room level. Six of fifteen rooms in development are empty.
 
 ### 6.10 Care from a tile
 

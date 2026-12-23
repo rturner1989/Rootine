@@ -8,8 +8,10 @@ import { ToastProvider } from '../../src/context/ToastContext'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
 import Plant from '../../src/pages/Plant'
+import { plantRecord } from '../helpers/records'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
+vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { timezone: 'UTC' } }) }))
 
 function renderPlant() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -19,6 +21,7 @@ function renderPlant() {
         <ToastProvider>
           <Routes>
             <Route path="/plants/:id" element={<Plant />} />
+            <Route path="/" element={<p>Home page</p>} />
           </Routes>
         </ToastProvider>
       </MemoryRouter>
@@ -68,5 +71,22 @@ describe('Plant load errors', () => {
     vi.mocked(request).mockClear()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(request).toHaveBeenCalledWith('/api/v1/plants/3', expect.anything())
+  })
+})
+
+describe('Deleting the plant', () => {
+  it('goes Home once it is gone', async () => {
+    const plant = plantRecord({ id: 3, nickname: 'Monty', created_at: new Date().toISOString() })
+    vi.mocked(request).mockImplementation(async (path, _schema, options) => {
+      if (options?.method === 'DELETE') return undefined as never
+      return (path === '/api/v1/plants/3' ? plant : []) as never
+    })
+    renderPlant()
+
+    await userEvent.click(await screen.findByRole('button', { name: /actions/i }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete plant' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('Home page')).toBeInTheDocument()
   })
 })

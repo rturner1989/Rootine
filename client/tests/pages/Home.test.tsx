@@ -78,7 +78,14 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
   prepare(client)
   const router = createMemoryRouter(
     [
-      { path: '/', element: <Home /> },
+      {
+        path: '/',
+        element: (
+          <main tabIndex={-1}>
+            <Home />
+          </main>
+        ),
+      },
       { path: '/me', element: <p>Me page</p> },
       { path: '/plants/1', element: <LogFromPlantPage /> },
     ],
@@ -91,6 +98,11 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
     { reactStrictMode: strict },
   )
   return { client, router }
+}
+
+async function chooseFromMenu(name: string, item: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `${name} actions` }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }))
 }
 
 describe('Home', () => {
@@ -598,12 +610,166 @@ describe('Home', () => {
     })
   })
 
-  describe('rooms', () => {
-    async function chooseFromMenu(room: string, item: string) {
-      await userEvent.click(await screen.findByRole('button', { name: `${room} actions` }))
-      await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+  describe("a plant's menu", () => {
+    const newMonty: Plant = { ...thirstyMonty, created_at: new Date().toISOString() }
+    const newFern: Plant = { ...heldFern, created_at: new Date().toISOString() }
+    const menuOf = (plant: string) => screen.findByRole('button', { name: `${plant} actions` })
+
+    async function moveMontyToKitchen() {
+      await chooseFromMenu('Monty', 'Edit plant')
+      const space = await screen.findByLabelText('Space')
+      await userEvent.selectOptions(space, 'Kitchen')
+      await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     }
 
+    it('edits the plant it was opened from, and the next one after it, without leaving Home', async () => {
+      const { router } = renderHome()
+      await chooseFromMenu('Monty', 'Edit plant')
+      expect(await screen.findByLabelText(/^Nickname/)).toHaveValue('Monty')
+      expect(screen.queryByRole('button', { name: 'Delete plant' })).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      await waitFor(async () => expect(await menuOf('Monty')).toHaveFocus())
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await chooseFromMenu('Fern', 'Edit plant')
+      expect(await screen.findByLabelText(/^Nickname/)).toHaveValue('Fern')
+      expect(router.state.location.pathname).toBe('/')
+    })
+
+    it('deletes a plant, stays on Home and moves focus to the heading of its room', async () => {
+      serve({ plants: [newMonty, newFern] })
+      const { router } = renderHome()
+      const { key } = router.state.location
+      server['DELETE /api/v1/plants/1'] = () => serve({ plants: [newFern] })
+      await chooseFromMenu('Monty', 'Delete plant')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+
+      await waitFor(() => expect(screen.queryByRole('link', { name: /^Monty,/ })).not.toBeInTheDocument())
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Balcony' })).toHaveFocus())
+      expect(router.state.location.key).toBe(key)
+    })
+
+    it.each([
+      ['one of several', [newMonty, newFern]],
+      ['the only one in its room', [newMonty]],
+    ])('moves a plant that was %s, and focus with it', async (_case, plants) => {
+      serve({ plants })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      server['PATCH /api/v1/plants/1'] = () => {
+        serve({ plants: [moved, ...plants.slice(1)] })
+        return moved
+      }
+      await moveMontyToKitchen()
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await waitFor(() => expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).toHaveFocus())
+      await waitFor(() => expect(screen.getAllByRole('link', { name: /^Monty,/ })).toHaveLength(1))
+      expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).toHaveFocus()
+    })
+
+    it('follows a plant the list had already moved when the save was answered', async () => {
+      serve({ plants: [newMonty, newFern] })
+      const { client } = renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => {
+        serve({ plants: [moved, newFern] })
+        return new Promise((resolve) => (answer = resolve))
+      }
+      await moveMontyToKitchen()
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.plants.all }))
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+
+      await act(async () => answer(moved))
+      await waitFor(() => expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).toHaveFocus())
+    })
+
+    it('a slow save closes its own form only, not one opened since', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => new Promise((resolve) => (answer = resolve))
+      await moveMontyToKitchen()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await chooseFromMenu('Fern', 'Edit plant')
+      const nickname = await screen.findByLabelText(/^Nickname/)
+      await userEvent.type(nickname, 'y')
+
+      await act(async () => answer({ ...newMonty, space_id: 1 }))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved Monty'))
+      expect(screen.getByLabelText(/^Nickname/)).toHaveValue('Ferny')
+      expect(nickname).toHaveFocus()
+    })
+
+    it.each([
+      ['another room', 'Kitchen actions'],
+      ['another plant in the same room', 'Fern actions'],
+    ])('leaves focus alone when it has moved on to %s before the plant arrives', async (_case, control) => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let arrive: (plants: Plant[]) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => {
+        server['GET /api/v1/plants'] = () => new Promise((resolve) => (arrive = resolve))
+        return moved
+      }
+      await moveMontyToKitchen()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      const elsewhere = screen.getByRole('button', { name: control })
+      elsewhere.focus()
+      await act(async () => arrive([moved, newFern]))
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      expect(await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })).toBeInTheDocument()
+      expect(elsewhere).toHaveFocus()
+    })
+
+    it('does not follow a plant whose form was dismissed before the save was answered', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => new Promise((resolve) => (answer = resolve))
+      await moveMontyToKitchen()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      const page = screen.getByRole('main')
+      page.focus()
+      server['GET /api/v1/plants'] = () => [moved, newFern]
+      await act(async () => answer(moved))
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+      expect(page).toHaveFocus()
+    })
+
+    it.each([
+      ['clicks elsewhere', () => userEvent.click(screen.getByRole('heading', { level: 1 }))],
+      ['scrolls with the wheel', async () => fireEvent.wheel(document.body)],
+    ])('stops waiting for the plant once the person %s', async (_case, moveOn) => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let arrive: (plants: Plant[]) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => {
+        server['GET /api/v1/plants'] = () => new Promise((resolve) => (arrive = resolve))
+        return moved
+      }
+      await moveMontyToKitchen()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await moveOn()
+      await act(async () => arrive([moved, newFern]))
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+      expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).not.toHaveFocus()
+    })
+  })
+
+  describe('rooms', () => {
     it('adds a plant to the room it was asked from, and a space from the headline or under the rooms', async () => {
       renderHome()
       await userEvent.click(await screen.findByRole('button', { name: 'Add a plant to Balcony' }))
@@ -691,6 +857,23 @@ describe('Home', () => {
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith(refusal))
       expect(screen.getByRole('heading', { level: 2, name: 'Balcony' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Balcony actions' })).toHaveFocus()
+    })
+
+    it('leaves someone who clicked elsewhere where they are when an archived room goes', async () => {
+      renderHome()
+      let arrive: (spaces: Space[]) => void = () => {}
+      server['POST /api/v1/spaces/1/archive'] = () => {
+        server['GET /api/v1/spaces'] = () => new Promise((resolve) => (arrive = resolve))
+        return kitchen
+      }
+      await chooseFromMenu('Kitchen', 'Archive space')
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      const page = screen.getByRole('main')
+      page.focus()
+      await act(async () => arrive([balcony]))
+
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Kitchen' })).not.toBeInTheDocument())
+      expect(page).toHaveFocus()
     })
 
     it('deletes a room and moves focus to the heading', async () => {

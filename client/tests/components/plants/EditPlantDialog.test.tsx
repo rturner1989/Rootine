@@ -147,9 +147,10 @@ describe('EditPlantDialog', () => {
     await waitFor(() => expect(save).not.toBeDisabled())
   })
 
-  it('submits a PATCH with the edited fields and closes', async () => {
+  it('submits a PATCH with the edited fields, hands back the saved plant and closes', async () => {
     const onClose = vi.fn()
-    renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={onClose} />)
+    const onSaved = vi.fn()
+    renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={onClose} onSaved={onSaved} />)
 
     const nicknameInput = await screen.findByDisplayValue('Monty')
     fireEvent.change(nicknameInput, { target: { value: 'Monty II' } })
@@ -164,6 +165,7 @@ describe('EditPlantDialog', () => {
       notes: 'A leafy friend',
     })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: PLANT.id }))
   })
 
   it('renders the delete-link only when onDeleteRequest is provided', () => {

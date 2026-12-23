@@ -23,9 +23,10 @@ export type EditPlantDialogProps = {
   open: boolean
   onClose: () => void
   onDeleteRequest?: () => void
+  onSaved?: (plant: Plant) => void
 }
 
-export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest }: EditPlantDialogProps) {
+export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest, onSaved }: EditPlantDialogProps) {
   const toast = useToast()
   const titleId = useId()
   const updatePlant = useUpdatePlant()
@@ -79,6 +80,7 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest 
         acquired_at: acquiredAt || null,
       })
       toast.success(`Saved ${updated.nickname}`)
+      onSaved?.(updated)
       onClose()
     },
     errorMessage: "Couldn't save those changes",

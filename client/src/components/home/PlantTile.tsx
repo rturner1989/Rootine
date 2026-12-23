@@ -1,3 +1,4 @@
+import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -9,6 +10,7 @@ import type { HealthState, Plant } from '../../types/plant'
 import { careLine } from '../../utils/careStatus'
 import { TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
+import Menu from '../ui/Menu'
 import Spinner from '../ui/Spinner'
 
 const HEALTH_LOOK: Record<HealthState, { label: string; textClass: string }> = {
@@ -30,11 +32,15 @@ function tileActions(plant: Plant): TileAction[] {
   return actions
 }
 
-export type PlantTileProps = { plant: Plant }
+export type PlantTileProps = {
+  plant: Plant
+  onEdit: (plant: Plant) => void
+  onDelete: (plant: Plant) => void
+}
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
 // whole tile opens the plant without a button inside a link.
-export default function PlantTile({ plant }: PlantTileProps) {
+export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
   const tileRef = useRef<HTMLLIElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
@@ -59,11 +65,11 @@ export default function PlantTile({ plant }: PlantTileProps) {
     if (focused === pressed || focused === document.body) linkRef.current?.focus({ preventScroll: true })
   }, [offered])
 
-  // A plant deleted elsewhere takes its tile away, focus included. Layout
+  // A plant that is deleted takes its tile away, focus included. Layout
   // cleanup runs while the tile is still in the page, so the room can be found;
   // the focus waits for the update to finish, as moving the room would drop it.
   // A tile still in the page by then is staying: StrictMode runs this for a tile
-  // that only moved.
+  // that only moved. One moved to another room may have focus in its new tile.
   useLayoutEffect(() => {
     const tile = tileRef.current
     return () => {
@@ -71,7 +77,8 @@ export default function PlantTile({ plant }: PlantTileProps) {
 
       const roomHeading = tile.closest('section')?.querySelector('h2')
       queueMicrotask(() => {
-        if (!tile.isConnected) roomHeading?.focus({ preventScroll: true })
+        const isFocusLost = document.activeElement === document.body
+        if (!tile.isConnected && isFocusLost) roomHeading?.focus({ preventScroll: true })
       })
     }
   }, [])
@@ -79,7 +86,8 @@ export default function PlantTile({ plant }: PlantTileProps) {
   return (
     <li
       ref={tileRef}
-      className={`plant-tile relative flex flex-col items-center gap-2 min-w-0 rounded-md bg-paper px-3 pt-4 pb-2 text-center ${
+      data-plant-id={plant.id}
+      className={`plant-tile relative flex flex-col items-center gap-2 min-w-0 rounded-md bg-paper px-3 pt-8 pb-2 text-center ${
         plant.care_due.length > 0 ? 'plant-tile-due' : ''
       }`}
     >
@@ -94,6 +102,21 @@ export default function PlantTile({ plant }: PlantTileProps) {
         <span className={`eyebrow-label ${health.textClass}`}>{health.label}</span>
         <span className="text-xs leading-[1.3] text-ink-soft">{line}</span>
       </Link>
+
+      <div className="absolute top-1 right-1">
+        <Menu label={`${plant.nickname} actions`}>
+          <Menu.Trigger />
+          <Menu.Items>
+            <Menu.Item icon={faPenToSquare} onClick={() => onEdit(plant)}>
+              Edit plant
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item icon={faTrashCan} variant="danger" onClick={() => onDelete(plant)}>
+              Delete plant
+            </Menu.Item>
+          </Menu.Items>
+        </Menu>
+      </div>
 
       <div className="relative flex flex-wrap items-center justify-center gap-1.5 min-h-10">
         <AnimatePresence initial={false} mode="popLayout">

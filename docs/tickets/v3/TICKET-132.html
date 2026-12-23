@@ -1,0 +1,275 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-132: Edit, move or delete a plant from its tile</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-132</div><h1>Edit, move or delete a plant from its tile</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+<section><h2>Summary</h2><p>In Home's Simple view a plant's tile opens the plant and logs its care, and nothing else. To rename a plant, move it to another room or delete it, you have to open its page and find the menu there. Each tile gets a ⋮ menu, like the one each room already has, with Edit plant and Delete plant.</p><p>In one sentence: <strong>you can manage a plant from the list you already see it in.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step done"><span class="num">126</span>Simple view</div><div class="plan-step done"><span class="num">127</span>Cards</div><div class="plan-step done"><span class="num">128</span>Empty rooms</div><div class="plan-step done"><span class="num">129–131</span>Polish, checks</div><div class="plan-step current"><span class="num">132</span>Tile menu</div><div class="plan-step"><span class="num">next</span>3D house</div></div><p><strong>What came before:</strong> TICKET-126 built the Simple view, with a menu on each room to edit, archive or delete it. The tech design doc listed room management for this view and never mentioned plants, so this is a gap in the design, found by using it.</p><p><strong>What this unlocks:</strong> the Simple view is what people get when 3D can't be drawn, so it has to be able to do everything on its own. It also makes the delete dialog usable outside the plant page, which the 3D house will need.</p><p><strong>Mental model:</strong> Edit and Delete links on each row of an index page, not only on <code>show</code>.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list"><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/PlantTile.tsx</span><div class="role">Gains the ⋮ in its top-right corner. The whole tile is a link stretched under its buttons, so the menu sits above the link the way Water and Feed do. It reports what was chosen and owns no dialog.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/Room.tsx</span><div class="role">Passes the two choices up from its tiles, as it does for its own menu.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/SimpleView.tsx</span><div class="role">Owns the two plant dialogs, one of each for the whole page rather than one per tile, beside the space dialogs it already owns. Decides where the keyboard goes after a delete.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/plants/DeletePlantDialog.tsx</span><div class="role">Stops choosing where to go. Today it always goes to Home after a delete (<code>:50</code>). It will tell its caller instead, as <code>DeleteSpaceDialog</code> does, and the plant page does the going.</div></div></div><div class="shape">SimpleView                      owns the dialogs
+├─ Room
+│  ├─ ⋮  Edit space · Archive space · Delete space      (unchanged)
+│  └─ PlantTile
+│     ├─ link to the plant     the whole tile            (unchanged)
+│     ├─ ⋮  Edit plant · Delete plant                    (new)
+│     └─ Water · Feed                                    (unchanged)
+├─ EditPlantDialog             same one the plant page uses
+└─ DeletePlantDialog           same one the plant page uses</div></section>
+<section><h2>Requirements</h2><ol><li>Every plant tile has a ⋮ at its top right, always visible, with Edit plant, a divider, then Delete plant in red. It is the app's shared menu with its default button.</li><li>Opening the menu, or choosing from it, never opens the plant.</li><li>Edit plant opens the same form as on the plant page: nickname, space, date and notes. Changing the space moves the plant, and its tile appears in the other room. The form has no second Delete link here, since Delete is one entry below in the same menu.</li><li>Delete plant opens the same confirmation as on the plant page, including typing the name for a plant you have had for 30 days or more. It waits for the server; if that fails it stays open and says so.</li><li>After a delete you stay on Home, at the same scroll position, and the address does not change. Deleting from the plant's own page still goes to Home.</li><li><strong>Keyboard:</strong> after a delete, focus goes to the heading of the room the plant was in. After Cancel or Save it goes back to that tile's ⋮; if saving moved the plant to another room, to the ⋮ in its new place.</li><li><strong>Long names:</strong> a nickname never runs under the ⋮. It is cut with an ellipsis as today.</li><li><strong>States:</strong> deleting or moving a room's last plant shows that room's empty state, with the transition it has now. Loading and error states are unchanged.</li><li><strong>Access:</strong> no server change. Both requests already look the plant up through <code>current_user</code>; someone else's plant is a 404.</li><li><strong>Cache:</strong> no new rules. <code>useUpdatePlant</code> and <code>useDeletePlant</code> already refresh plants, rooms, the journal, photos and notifications.</li><li><strong>Visual changes:</strong> already in the private v3 prototype.</li></ol></section>
+<section><h2>Acceptance criteria</h2><div class="criterion"><div class="box"></div><span>Every tile shows the ⋮. It opens Edit plant and Delete plant, on top of the tiles around it. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Clicking the ⋮ or an entry leaves you on Home. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Clicking anywhere else on the tile still opens the plant, and Water and Feed still work. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Renaming a plant from its tile updates the tile, Next few days and the room's summary line. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Moving a plant to another room moves its tile there. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Deleting a plant takes its tile away, keeps you on Home, and adds no step to the browser's Back. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Deleting from the plant's own page still ends on Home. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A failed delete keeps the dialog open with a message. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>After a delete, keyboard focus is on that room's heading; after Cancel, on the tile's ⋮; after a move, on the ⋮ in the new room. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Deleting a room's only plant shows its empty state. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Each menu button is announced with its plant's name, for example “Monty actions”. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A long nickname does not touch the ⋮ at 1024, 1200, 1440, 1920 and 2560px. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+<section><h2>Design references</h2><p>Designs: the private v3 prototype (link held locally), v3 app, Menu › Switch to simple view. The ⋮ on any plant tile.</p><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-23-shell-and-simple-view.md">v3 shell and the Simple view</a>, §4 and "Room actions" in §6.9, which list room management only.</p><p>Implementation plan: <a href="../../implementation-plans/v3/2026-12-23-plant-tile-menu.md">Plant tile menu</a>.</p><blockquote><strong>Out of scope:</strong> Log care, notes and photos in this menu (Water and Feed are on the tile when due; the rest is on the plant page); archiving a plant, which the app has no idea of; changing either dialog's fields; the same menu on the 3D house's room view, which the house's own design doc decides.</blockquote></section>
+<section><h2>React concepts worth looking up</h2><div class="learn"><strong>Lifting state up.</strong> The tile knows which plant was chosen, but the dialog should not live inside the tile: once the plant is deleted the tile is gone, and the dialog and its closing animation would go with it. So the "which plant, which dialog" state sits in the parent that outlives them, and the tile only calls a function it was given.</div><div class="learn"><strong>Focus when an element disappears.</strong> The browser drops keyboard focus to the top of the page when the focused element is removed. The dialog normally hands focus back to the button that opened it, but here that button is deleted with the tile, so the page has to say where focus goes next. <code>SimpleView</code> already does this for a deleted room.</div></section>
+<section><h2>Rails ↔ React mental map</h2><table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody><tr><td><code>redirect_to root_path</code> in <code>destroy</code></td><td><code>onDeleted</code> passed by <code>pages/Plant.tsx</code></td><td>The caller decides where to go, not the dialog</td></tr><tr><td>One shared <code>_form</code> partial</td><td><code>EditPlantDialog</code></td><td>Same form, opened from two places</td></tr><tr><td><code>dom_id(plant)</code></td><td><code>key={plant.id}</code></td><td>How React knows a tile is the same plant after a refresh</td></tr></tbody></table></section>
+<section><h2>Related files</h2><ul class="file-list"><li>client/src/components/home/PlantTile.tsx <span class="action">extend</span></li><li>client/src/components/home/Room.tsx:84 <span class="action">extend</span></li><li>client/src/components/home/SimpleView.tsx <span class="action">extend</span></li><li>client/src/components/plants/DeletePlantDialog.tsx:50 <span class="action">extend</span></li><li>client/src/pages/Plant.tsx:344 <span class="action">extend</span></li><li>client/src/components/spaces/DeleteSpaceDialog.tsx <span class="action">pattern to follow</span></li><li>client/tests/components/plants/DeletePlantDialog.test.tsx <span class="action">extend</span></li><li>client/tests/pages/Home.test.tsx <span class="action">extend</span></li><li>client/tests/pages/overflow.spec.ts <span class="action">extend</span></li><li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md <span class="action">sync</span></li><li>docs/tech-design-docs/v3/carried-forward.md <span class="action">add a row for the house's room view</span></li></ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul><li><strong>The app's tile is shorter than the prototype's.</strong> The prototype draws a plant above the name; the app has no picture until the 3D house step, so its name sits closer to the ⋮. Match the prototype's corner position, and make room for the name: the plan starts the content 16px lower.</li><li><strong>The tile already moves focus to the room's heading</strong> when it disappears while holding focus (<code>PlantTile.tsx</code>, the layout effect). With a dialog open, focus is in the dialog instead, so that effect alone does not cover a delete from the menu.</li><li><strong>Don't build a new menu, form or confirmation.</strong> <code>ui/Menu</code>, <code>EditPlantDialog</code> and <code>DeletePlantDialog</code> cover it. No <code>icon</code> on the trigger: ⋮ is its default.</li><li><strong>The deleted plant must not be fetched again.</strong> <code>useDeletePlant</code> handles this today; don't add a refresh of its own page's data.</li><li><strong>No emoji, and nothing moves on hover.</strong></li><li>When you're done: run the pre-commit gate (<code>./scripts/run_tests.sh client</code> and <code>npm run typecheck</code> → <code>/comment-audit</code> → <code>/accessibility</code> and <code>/react-best-practices</code> → <code>/browser-check</code> → docs in the same branch → <code>./scripts/lint.sh</code> last), commit on a feature branch, then open a PR.</li></ul></section>
+</div></body></html>
