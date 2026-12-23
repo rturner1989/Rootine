@@ -77,7 +77,7 @@ describe('NextFewDays', () => {
     const monty = due(1, 'Monty', { days_until_water: -1 })
     const { show } = setup([monty])
 
-    show([{ ...monty, care_due: [], days_until_water: 7 }])
+    show([{ ...monty, care_due: [], days_until_water: 7, last_watered_at: '2026-12-23T09:00:00Z' }])
     expect(screen.getByText('done')).toBeInTheDocument()
     expect(screen.getByText('Overdue')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
@@ -94,7 +94,7 @@ describe('NextFewDays', () => {
     [
       'a plant cared for under reduced motion',
       'always' as const,
-      [due(1, 'Monty', { care_due: [], days_until_water: 7 })],
+      [due(1, 'Monty', { care_due: [], days_until_water: 7, last_watered_at: '2026-12-23T09:00:00Z' })],
     ],
   ])('never marks %s as done', (_case, reducedMotion, after) => {
     const { show } = setup([due(1, 'Monty')], reducedMotion)
@@ -106,7 +106,7 @@ describe('NextFewDays', () => {
     const monty = due(1, 'Monty', { care_due: ['water', 'feed'], days_until_feed: 0 })
     const { show } = setup([monty])
 
-    show([{ ...monty, care_due: ['feed'], days_until_water: 7 }])
+    show([{ ...monty, care_due: ['feed'], days_until_water: 7, last_watered_at: '2026-12-23T09:00:00Z' }])
     expect(screen.getByRole('link', { name: 'Monty: feed' })).toBeInTheDocument()
     expect(screen.queryByText('done')).not.toBeInTheDocument()
   })

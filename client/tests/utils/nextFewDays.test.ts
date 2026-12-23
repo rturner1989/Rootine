@@ -81,15 +81,19 @@ describe('nextFewDays', () => {
 })
 
 describe('finishedChips', () => {
-  const watered: Plant = { ...late, care_due: [], days_until_water: 7 }
+  const LOGGED = '2026-12-23T09:00:00Z'
+  const watered: Plant = { ...late, care_due: [], days_until_water: 7, last_watered_at: LOGGED }
 
   it('names a chip whose care was done', () => {
     expect(finishedChips([late], [watered])).toMatchObject([{ row: 'overdue', chip: { plant: { id: 1 } } }])
-    expect(finishedChips([held], [{ ...held, left_to_rain: false, days_until_water: 7 }])).toMatchObject([{ row: 0 }])
+    expect(
+      finishedChips([held], [{ ...held, left_to_rain: false, days_until_water: 7, last_watered_at: LOGGED }]),
+    ).toMatchObject([{ row: 0 }])
   })
 
   it.each([
     ['the plant was deleted', [late], []],
+    ['only its schedule changed', [late], [{ ...late, care_due: [], days_until_water: 2 }]],
     ['the day turned', [dueToday], [{ ...dueToday, days_until_water: -1, days_until_feed: -1 }]],
     ['the rain hold ended', [held], [{ ...held, left_to_rain: false, care_due: ['water' as const] }]],
     ['care is still due in that row', [dueToday], [{ ...dueToday, care_due: ['feed' as const], days_until_water: 7 }]],

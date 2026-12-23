@@ -23,6 +23,10 @@ function daysUntil(plant: Plant, kind: ScheduledCareKind): number | null {
   return kind === 'water' ? plant.days_until_water : plant.days_until_feed
 }
 
+function lastCaredAt(plant: Plant, kind: ScheduledCareKind): string | null {
+  return kind === 'water' ? plant.last_watered_at : plant.last_fed_at
+}
+
 // Where one care goes. The first two answers come from the server's own
 // verdict, not the day count: a watering held for rain can be days past its
 // date without being late.
@@ -78,8 +82,8 @@ export function nextFewDays(plants: Plant[], today: string): DayRow[] {
 }
 
 // Chips that left Overdue or Today because their care was done: the plant is
-// still here and a care's next date has moved on. A deleted plant fails the
-// first test; a chip that only changed row as the day turned fails the second.
+// still here and that care was last given more recently. The next date moving on
+// proves nothing, as a change to the room's light reschedules its plants too.
 export function finishedChips(before: Plant[], after: Plant[]): DoneChip[] {
   return (['overdue', 0] as const).flatMap((row) =>
     chipsFor(before, row)
@@ -89,7 +93,7 @@ export function finishedChips(before: Plant[], after: Plant[]): DoneChip[] {
 
         return KINDS.some((kind) => {
           if (rowFor(chip.plant, kind) !== row) return false
-          return (daysUntil(plant, kind) ?? 0) > (daysUntil(chip.plant, kind) ?? 0)
+          return (lastCaredAt(plant, kind) ?? '') > (lastCaredAt(chip.plant, kind) ?? '')
         })
       })
       .map((chip) => ({ row, chip })),

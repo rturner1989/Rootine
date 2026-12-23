@@ -6,7 +6,12 @@ import { plantRecord } from '../helpers/records'
 
 const monty = plantRecord({ id: 1, nickname: 'Monty', care_due: ['water'], days_until_water: 0 })
 const fern = plantRecord({ id: 2, nickname: 'Fern', care_due: ['water'], days_until_water: 0 })
-const watered = (plant: Plant): Plant => ({ ...plant, care_due: [], days_until_water: 7 })
+const watered = (plant: Plant): Plant => ({
+  ...plant,
+  care_due: [],
+  days_until_water: 7,
+  last_watered_at: '2026-12-23T09:00:00Z',
+})
 
 describe('useDoneChips', () => {
   it('holds each finished chip until it is forgotten, whatever arrives meanwhile', () => {

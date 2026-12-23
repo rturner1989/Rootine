@@ -167,6 +167,22 @@ describe('Home', () => {
       expect(screen.getByText('Loading your plants…')).toBeInTheDocument()
     })
 
+    it('stays open when the connection returns and the milestones are asked for', async () => {
+      server['GET /api/v1/achievements'] = () => new Promise(() => {})
+      onlineManager.setOnline(false)
+      renderHome('/', {
+        prepare: (client) => {
+          client.setQueryData(queryKeys.plants.all, [thirstyMonty])
+          client.setQueryData(queryKeys.spaces.list('active'), [kitchen, balcony])
+        },
+      })
+      const tile = screen.getByRole('link', { name: /^Monty,/ })
+
+      await act(async () => onlineManager.setOnline(true))
+      await waitFor(() => expect(request).toHaveBeenCalledWith('/api/v1/achievements', expect.anything()))
+      expect(tile).toBeInTheDocument()
+    })
+
     it('says so when the lists fail, and tries again', async () => {
       server['GET /api/v1/plants'] = () => {
         throw new ServerError()

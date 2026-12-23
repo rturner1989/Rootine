@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Headline from '../components/home/Headline'
 import HomeSkeleton from '../components/home/HomeSkeleton'
 import Milestones from '../components/home/Milestones'
@@ -19,9 +20,15 @@ export default function Home() {
   // one paused offline must not keep someone from their plants.
   const waitForMilestones = milestones.isLoading && !milestones.isFetched && milestones.failureCount === 0
 
+  // Once open, Home stays open. A request paused offline starts when the
+  // connection returns, and waiting for it then would close an open dialog.
+  const [hasOpened, setHasOpened] = useState(false)
+  const isReady = Boolean(plants && spaces) && (hasOpened || !waitForMilestones)
+  if (isReady && !hasOpened) setHasOpened(true)
+
   // Data first, so a refresh that fails keeps what is on screen.
   function renderBody() {
-    if (plants && spaces && !waitForMilestones) {
+    if (plants && spaces && isReady) {
       const rooms = homeRooms(spaces, plants)
       return (
         <>

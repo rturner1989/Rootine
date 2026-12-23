@@ -25,8 +25,9 @@ function achievement(id: number, overrides: Partial<Achievement> = {}): Achievem
   }
 }
 
-function setup(hasPlants = true) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function setup(hasPlants = true, loaded?: Achievement[]) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
+  if (loaded) client.setQueryData(queryKeys.achievements.list, { achievements: loaded })
   render(
     <QueryClientProvider client={client}>
       <Milestones hasPlants={hasPlants} />
@@ -102,9 +103,9 @@ describe('Milestones', () => {
   })
 
   it('pops in only what was earned after it opened', async () => {
-    serve([achievement(5), achievement(4)])
-    const client = setup()
-    const opened = await screen.findByRole('button', { name: 'Milestone 5' })
+    // Home has the list before it draws the card.
+    const client = setup(true, [achievement(5), achievement(4)])
+    const opened = screen.getByRole('button', { name: 'Milestone 5' })
     expect(opened.closest('li')).not.toHaveClass('medal-earned')
 
     serve([achievement(6), achievement(5), achievement(3)])
@@ -112,6 +113,7 @@ describe('Milestones', () => {
 
     const earned = await screen.findByRole('button', { name: 'Milestone 6' })
     expect(earned.closest('li')).toHaveClass('medal-earned')
+    expect(earned.closest('li')?.style.transform).toMatch(/^scale/)
     expect(earned).toBe(screen.getAllByRole('button')[0])
     expect(screen.getByRole('button', { name: 'Milestone 3' }).closest('li')).not.toHaveClass('medal-earned')
   })

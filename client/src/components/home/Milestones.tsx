@@ -62,6 +62,8 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
     )
   }
 
+  // The medals have a presence of their own: the card's says nothing inside it
+  // animates in, which would hold back a new medal too.
   function renderMedals(earned: Achievement[]) {
     const shown = earned.slice(0, SHOWN)
     const picked = shown.find(({ id }) => id === pickedId) ?? shown[0]
@@ -70,28 +72,30 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
       <Card variant="paper-warm" className="gap-2.5 p-4">
         {renderHeader(earned.length)}
         <ul className="flex flex-wrap gap-2.5">
-          {shown.map((achievement) => {
-            const isNew = openedWith !== null && achievement.id > openedWith
-            return (
-              <motion.li
-                key={achievement.id}
-                initial={isNew ? { scale: 0 } : false}
-                animate={{ scale: 1 }}
-                transition={CELEBRATE_SPRING}
-                className={isNew ? 'medal-earned' : undefined}
-              >
-                <Action
-                  variant="unstyled"
-                  aria-label={achievement.label}
-                  aria-pressed={achievement.id === picked.id}
-                  onClick={() => setPickedId(achievement.id)}
-                  className="medal"
+          <AnimatePresence>
+            {shown.map((achievement) => {
+              const isNew = openedWith !== null && achievement.id > openedWith
+              return (
+                <motion.li
+                  key={achievement.id}
+                  initial={isNew ? { scale: 0 } : false}
+                  animate={{ scale: 1 }}
+                  transition={CELEBRATE_SPRING}
+                  className={isNew ? 'medal-earned' : undefined}
                 >
-                  <FontAwesomeIcon icon={milestoneGlyph(achievement.kind)} className="w-4 h-4" aria-hidden="true" />
-                </Action>
-              </motion.li>
-            )
-          })}
+                  <Action
+                    variant="unstyled"
+                    aria-label={achievement.label}
+                    aria-pressed={achievement.id === picked.id}
+                    onClick={() => setPickedId(achievement.id)}
+                    className="medal"
+                  >
+                    <FontAwesomeIcon icon={milestoneGlyph(achievement.kind)} className="w-4 h-4" aria-hidden="true" />
+                  </Action>
+                </motion.li>
+              )
+            })}
+          </AnimatePresence>
         </ul>
         <p aria-live="polite" className="min-h-[34px] text-[13px] leading-[1.35] text-ink [overflow-wrap:anywhere]">
           <strong>{picked.label}</strong>

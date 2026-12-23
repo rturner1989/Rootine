@@ -172,6 +172,7 @@ Rob, 23 December:
 - **The cards sit on paper with the shadow every card has** (`paper-warm`), not the prototype's floating one. Rob saw the mismatch; the prototype is changed too. Its Overdue row now has its own four chips, as the ticket says.
 - **`useDoneChips(plants)`** returns the finished chips and a `forget`, and each done chip runs its own 650ms timer. A timer per list would restart when a second plant was cared for.
 - **Home waits for the milestones' very first attempt only.** Waiting on loading alone would have brought the page's skeleton back when Try again was pressed.
+- **A chip is done when its care date moves,** not when its next date does: changing a room's light moves the next date too.
 - **A medal is named by its label.** The label already names the plant ("Monty's first new leaf"), so adding it again would say it twice.
 - **No new fixture.** The unseen list has the same shape, so its fixture serves both.
 - **Found on the way, fixed in TICKET-126's branch:** in development, focus left a tile that moved down its room after care.
