@@ -34,7 +34,7 @@ export default function FilterChips({ chips, onClearAll }: FilterChipsProps) {
         variant="unstyled"
         type="button"
         onClick={onClearAll}
-        className="text-[11px] font-bold text-ink-softer underline decoration-dotted hover:text-coral-deep"
+        className="text-[11px] font-bold text-ink-softer underline decoration-dotted hover:text-coral-deep transition-colors"
       >
         Clear all
       </Action>

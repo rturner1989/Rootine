@@ -165,7 +165,7 @@ export default function Badge({
           variant="unstyled"
           onClick={onClear}
           aria-label={clearLabel}
-          className={`relative group shrink-0 rounded-full hover:bg-black/10 flex items-center justify-center ${sizeRecipe.clearButton}`}
+          className={`relative group shrink-0 rounded-full hover:bg-black/10 transition-colors flex items-center justify-center ${sizeRecipe.clearButton}`}
         >
           <FontAwesomeIcon icon={faXmark} className={sizeRecipe.clearIcon} />
           <Tooltip placement="top">{clearLabel}</Tooltip>

@@ -26,7 +26,7 @@ function FilterActions({ onReset, onCancel, onApply }: FilterActionsProps) {
         variant="unstyled"
         type="button"
         onClick={onReset}
-        className="text-[11px] font-bold text-ink-softer hover:text-coral-deep"
+        className="text-[11px] font-bold text-ink-softer hover:text-coral-deep transition-colors"
       >
         Reset
       </Action>
