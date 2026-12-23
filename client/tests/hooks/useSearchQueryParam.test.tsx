@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { BrowserRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
 import { useSearchQueryParam } from '../../src/hooks/useSearchQueryParam'
 
 function SearchPage() {
@@ -29,6 +29,8 @@ function renderAt(path: string) {
 const field = () => screen.getByRole('textbox', { name: 'Search' })
 
 describe('useSearchQueryParam', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('writes the address once typing pauses, without adding a history entry', async () => {
     const router = renderAt('/find')
     await userEvent.type(field(), 'fern')
@@ -65,5 +67,19 @@ describe('useSearchQueryParam', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 350)))
 
     expect(router.state.location.search).toBe('')
+  })
+
+  it('does not undo a navigation that has not rendered yet', async () => {
+    window.history.replaceState(null, '', '/find')
+    render(
+      <BrowserRouter>
+        <SearchPage />
+      </BrowserRouter>,
+    )
+    await userEvent.type(field(), 'fern')
+    window.history.pushState(null, '', '/species')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)))
+
+    expect(window.location.pathname).toBe('/species')
   })
 })

@@ -33,6 +33,10 @@ export function useSearchQueryParam(): SearchQueryParam {
   // A page stays mounted through its exit with the next page's address, so
   // both directions check it is still at home.
   const [homePath] = useState(pathname)
+  // The browser's address changes before React Router renders the next page. A
+  // late write in that gap would replace the page being opened, so it checks
+  // the real address too.
+  const [homeBrowserPath] = useState(() => window.location.pathname)
 
   if (key !== seenKey) {
     setSeenKey(key)
@@ -43,6 +47,7 @@ export function useSearchQueryParam(): SearchQueryParam {
 
   const writeToAddress = useEffectEvent((nextQuery: string) => {
     if (nextQuery === addressQuery || pathname !== homePath) return
+    if (window.location.pathname !== homeBrowserPath) return
 
     setSearchParams(
       (current) => {
