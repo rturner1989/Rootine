@@ -33,12 +33,10 @@ test.describe('Encyclopedia', () => {
     await expect(page).toHaveURL(/pet_safe=true/)
   })
 
-  test('the sidebar search swaps the grid for species results', async ({ page }) => {
+  test('a search swaps the grid for species results, and survives a reload', async ({ page }) => {
     await registerAndOnboard(page)
     await page.goto('/encyclopedia')
 
-    // The sidebar search is enabled on this page (scope registered) — its
-    // placeholder proves it, and typing swaps the browse grid for results.
     const search = page.getByPlaceholder(/Search all species/i)
     await search.fill('fern')
 
@@ -49,6 +47,11 @@ test.describe('Encyclopedia', () => {
     await expect(page.getByText(/maidenhair fern/i).first()).toBeVisible()
     await expect(page.locator('a[href*="/encyclopedia/species/"]').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(0)
+
+    await expect(page).toHaveURL(/\/encyclopedia\?q=fern$/)
+    await page.reload()
+    await expect(search).toHaveValue('fern')
+    await expect(page.getByText('Boston Fern').first()).toBeVisible()
   })
 
   test("the By space toggle groups species by the user's spaces", async ({ page }) => {

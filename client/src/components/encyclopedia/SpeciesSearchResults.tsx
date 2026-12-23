@@ -1,4 +1,3 @@
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { isSearchQuery, useSpeciesSearch } from '../../hooks/useSpecies'
 import Skeleton from '../ui/Skeleton'
 import SpeciesGrid from './SpeciesGrid'
@@ -6,28 +5,20 @@ import SpeciesGridSkeleton from './SpeciesGridSkeleton'
 
 export type SpeciesSearchResultsProps = {
   query: string
+  settledQuery: string
 }
 
-// Search results for the Encyclopedia — the sidebar query runs through
-// useSpeciesSearch (local catalogue first, then Perenual) and renders as the
-// same SpeciesGrid the browse view uses, so a result opens the same species
-// page.
+// Search results for the Encyclopedia: local catalogue first, then Perenual,
+// in the same SpeciesGrid the browse view uses, so a result opens the same
+// species page.
 //
-// The query is debounced before it hits the endpoint: the sidebar input
-// updates on every keystroke, and search now reaches Perenual (100 calls/day),
-// so firing per keystroke would burn the budget. 300ms matches SpeciesPicker.
-export default function SpeciesSearchResults({ query }: SpeciesSearchResultsProps) {
-  const debouncedQuery = useDebouncedValue(query, 300)
-  const searching = isSearchQuery(debouncedQuery)
-  const { data: results = [], isPending } = useSpeciesSearch(debouncedQuery)
+// Only the settled query is searched. This mounts part-way through a word, so
+// a pause kept in here would start with whatever had been typed so far and
+// spend one of Perenual's 100 daily calls on "fe".
+export default function SpeciesSearchResults({ query, settledQuery }: SpeciesSearchResultsProps) {
+  const { data: results = [], isPending } = useSpeciesSearch(settledQuery, { enabled: isSearchQuery(settledQuery) })
 
-  if (!searching) {
-    return <p className="px-4 py-8 text-center text-sm text-ink-soft">Start typing to find a species.</p>
-  }
-
-  // isPending stays true until the first debounced query resolves; also show
-  // the placeholders while the live query is ahead of the debounced one.
-  if (isPending || query !== debouncedQuery) {
+  if (isPending || query.trim() !== settledQuery) {
     return (
       <Skeleton.Region label="Searching species…">
         <SpeciesGridSkeleton count={4} />
@@ -36,7 +27,7 @@ export default function SpeciesSearchResults({ query }: SpeciesSearchResultsProp
   }
 
   if (results.length === 0) {
-    return <p className="px-4 py-8 text-center text-sm text-ink-soft">No species match “{query}”.</p>
+    return <p className="px-4 py-8 text-center text-sm text-ink-soft">No species match “{settledQuery}”.</p>
   }
 
   return <SpeciesGrid species={results} />
