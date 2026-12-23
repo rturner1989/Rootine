@@ -1,7 +1,7 @@
 // Who the user is here — the identity half of an intent, shared by the
 // onboarding picker and the Me page's read-only summary. How the wizard
 // *behaves* per intent (which steps it skips, where it lands) lives in
-// components/onboarding/intentConfig.js, which composes onto these.
+// components/onboarding/intentConfig.ts, which composes onto these.
 // Keys are the canonical `users.onboarding_intent` enum values.
 import type { OnboardingIntent } from '../types/user'
 
@@ -31,11 +31,3 @@ export const INTENTS: Record<OnboardingIntent, IntentInfo> = {
 }
 
 export const INTENT_KEYS = Object.keys(INTENTS)
-
-// Nil is a real state, not an edge case — the column is nullable and
-// accounts predating the intent step never picked one.
-export function getIntent(intent?: OnboardingIntent | null): IntentInfo | null {
-  if (!intent) return null
-
-  return INTENTS[intent] ?? null
-}
