@@ -2,12 +2,11 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useDoneChips } from '../../hooks/useDoneChips'
 import { useToday } from '../../hooks/useToday'
 import type { Plant } from '../../types/plant'
-import { COLLAPSE, TRANSITION } from '../../utils/motion'
+import { COLLAPSE, FADE } from '../../utils/motion'
 import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } from '../../utils/nextFewDays'
 import { pluralize } from '../../utils/pluralize'
-import Card from '../ui/Card'
-import Heading from '../ui/Heading'
 import PlantChip, { DonePlantChip } from './PlantChip'
+import SideCard from './SideCard'
 
 const TODAY_CAP = 6
 const ROW_CAP = 4
@@ -55,14 +54,7 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
     .filter(({ shown }) => shown.length > 0)
 
   return (
-    <Card variant="paper-warm" className="gap-2.5 p-4">
-      <Card.Header divider={false} className="flex items-baseline justify-between gap-3">
-        <Heading as="h2" variant="panel" className="!text-[18px] text-ink">
-          Next few days
-        </Heading>
-        {daysWithCare > 0 && <Card.Meta>{`${pluralize(daysWithCare, 'day')} with care`}</Card.Meta>}
-      </Card.Header>
-
+    <SideCard title="Next few days" meta={daysWithCare > 0 ? `${pluralize(daysWithCare, 'day')} with care` : undefined}>
       <div>
         {rows.length === 0 && <p className="text-[13px] italic text-ink-soft">Nothing due this week.</p>}
         <ul className="ml-[5px] border-l-[1.5px] border-paper-edge">
@@ -80,14 +72,7 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
                     <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
                       <AnimatePresence initial={false}>
                         {shown.map(({ chip, done }) => (
-                          <motion.li
-                            key={chip.plant.id}
-                            className="min-w-0 max-w-full"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0, transition: TRANSITION.standardExit }}
-                            transition={TRANSITION.standard}
-                          >
+                          <motion.li key={chip.plant.id} className="min-w-0 max-w-full" {...FADE}>
                             {done ? (
                               <DonePlantChip chip={chip} onEnd={() => forget(done)} />
                             ) : (
@@ -107,6 +92,6 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
           </AnimatePresence>
         </ul>
       </div>
-    </Card>
+    </SideCard>
   )
 }

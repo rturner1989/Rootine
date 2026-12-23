@@ -1,5 +1,6 @@
 import type { ScheduledCareKind } from '../types/journal'
 import type { Plant } from '../types/plant'
+import { CARE_KINDS, daysUntil } from './careStatus'
 import { parseLocalDate } from './dateInput'
 
 export type RowKey = 'overdue' | number
@@ -15,13 +16,8 @@ export type DayRow = { key: RowKey; label: string; chips: CareChip[] }
 
 export type DoneChip = { row: 'overdue' | 0; chip: CareChip }
 
-const KINDS: ScheduledCareKind[] = ['water', 'feed']
 const LAST_DAY = 6
 const LATER_ROWS = 4
-
-function daysUntil(plant: Plant, kind: ScheduledCareKind): number | null {
-  return kind === 'water' ? plant.days_until_water : plant.days_until_feed
-}
 
 // As an instant: the API writes times in the account's zone, so the same moment
 // is a different string once that zone changes.
@@ -44,7 +40,7 @@ function rowFor(plant: Plant, kind: ScheduledCareKind): RowKey | null {
 }
 
 function chipFor(plant: Plant, key: RowKey): CareChip | null {
-  const placed = KINDS.filter((kind) => rowFor(plant, kind) === key)
+  const placed = CARE_KINDS.filter((kind) => rowFor(plant, kind) === key)
   if (placed.length === 0) return null
 
   const isLeftToRain = key === 0 && plant.left_to_rain
@@ -94,7 +90,7 @@ export function finishedChips(before: Plant[], after: Plant[]): DoneChip[] {
         const plant = after.find(({ id }) => id === chip.plant.id)
         if (!plant || chipFor(plant, row)) return false
 
-        return KINDS.some((kind) => {
+        return CARE_KINDS.some((kind) => {
           if (rowFor(chip.plant, kind) !== row) return false
           return lastCaredAt(plant, kind) > lastCaredAt(chip.plant, kind)
         })

@@ -9,9 +9,8 @@ import { daysAgoLabel } from '../../utils/dates'
 import { milestoneGlyph } from '../../utils/milestoneGlyphs'
 import { CELEBRATE_SPRING, COLLAPSE } from '../../utils/motion'
 import Action from '../ui/Action'
-import Card from '../ui/Card'
 import WidgetError from '../ui/errors/WidgetError'
-import Heading from '../ui/Heading'
+import SideCard from './SideCard'
 
 const SHOWN = 12
 
@@ -44,21 +43,9 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
     if (!isFetched) return null
 
     return (
-      <Card variant="paper-warm" className="gap-2.5 p-4">
-        {renderHeader()}
+      <SideCard title="Milestones">
         <WidgetError label="Couldn't load your milestones just now." onRetry={() => refetch()} />
-      </Card>
-    )
-  }
-
-  function renderHeader(earned?: number) {
-    return (
-      <Card.Header divider={false} className="flex items-baseline justify-between gap-3">
-        <Heading as="h2" variant="panel" className="!text-[18px] text-ink">
-          Milestones
-        </Heading>
-        {earned !== undefined && <Card.Meta>{`${earned} earned`}</Card.Meta>}
-      </Card.Header>
+      </SideCard>
     )
   }
 
@@ -69,8 +56,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
     const picked = shown.find(({ id }) => id === pickedId) ?? shown[0]
 
     return (
-      <Card variant="paper-warm" className="gap-2.5 p-4">
-        {renderHeader(earned.length)}
+      <SideCard title="Milestones" meta={`${earned.length} earned`}>
         <ul className="flex flex-wrap gap-2.5">
           <AnimatePresence>
             {shown.map((achievement) => {
@@ -103,7 +89,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
             {`${daysAgoLabel(picked.earned_at, today, user?.timezone)} · ${ownerOf(picked)}`}
           </span>
         </p>
-      </Card>
+      </SideCard>
     )
   }
 
