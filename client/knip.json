@@ -2,5 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/main.tsx!", "scripts/*.mjs", "tests/**/*.{test,spec}.{ts,tsx}"],
   "project": ["src/**/*.{ts,tsx,css}!", "scripts/**/*.mjs", "tests/**/*.{ts,tsx}"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["lefthook"]
 }

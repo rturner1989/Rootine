@@ -14,7 +14,7 @@
     "lint:test-layout": "node scripts/check-test-layout.mjs",
     "lint:react-compiler": "node scripts/check-react-compiler.mjs",
     "lint:comments": "node scripts/check-comments.mjs",
-    "lint:unused": "knip --include files,exports,dependencies,unlisted,unresolved && knip --production --include files,exports",
+    "lint:unused": "knip --no-config-hints --include files,exports,dependencies,unlisted,unresolved && knip --no-config-hints --production --include files,exports",
     "typecheck": "tsc --noEmit",
     "format": "npx @biomejs/biome format --write .",
     "test": "npm run test:unit && npm run test:e2e",

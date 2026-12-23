@@ -18,6 +18,8 @@
 - **The ternary rule in Task 3:** caught four bad samples (through `??`, a call, a template, and direct), passed four good ones, and finds only `ConfirmDialog.tsx:52` in `src/` and `tests/`.
 - **Folder rules:** nothing in `hooks/` or `utils/` imports a component today, and the three config files are the only `.ts` files under `components/`.
 
+**Found in CI, not here:** `lefthook` counts as used only where its git hook is installed, which CI skips. It is the one exception in `knip.json`, and Knip's hints are off, because on a machine with the hook they say to remove it.
+
 ## Global Constraints
 
 - Every exception sits in one list with its reason, like `ALLOWED_SKIPS` and `ALLOWED_UNTESTED` do now.

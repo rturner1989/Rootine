@@ -969,7 +969,7 @@ keeps coming back in review.
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
-| No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason in this row (none today) | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
+| No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
 | `hooks/` and `utils/` import nothing from `components/` | Biome `noRestrictedImports` override |
 | No plain `.ts` files under `components/`, beyond the listed feature configs | `check-test-layout.mjs` |
 | Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
