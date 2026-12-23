@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { refreshAccessToken, request, setAccessToken, type setSessionExpiredHandler } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { AuthProvider } from '../../src/context/AuthContext'
-import { ToastProvider } from '../../src/context/ToastContext'
+import { ToastProvider, useToast } from '../../src/context/ToastContext'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { useAuth } from '../../src/hooks/useAuth'
 import { useProfile } from '../../src/hooks/useProfile'
@@ -398,6 +398,21 @@ describe('AuthContext', () => {
       })
 
       expect(queryClient.getQueryData(queryKeys.spaces.all)).toBeUndefined()
+    })
+
+    it("takes the account's toasts away, so no Retry is left for the next person", async () => {
+      const { result } = renderHook(() => ({ auth: useAuth(), toast: useToast() }), { wrapper })
+      await waitFor(() => expect(result.current.auth.loading).toBe(false))
+      act(() => {
+        result.current.toast.error("Couldn't log watering for Monty", { action: { label: 'Retry', onClick: () => {} } })
+      })
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+
+      mockedRequest.mockResolvedValueOnce(undefined)
+      await act(async () => {
+        await result.current.auth.logout()
+      })
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument())
     })
 
     it('retries a failed logout request once', async () => {

@@ -121,6 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // cache wiped so nothing leaks to the next sign-in.
     seedProfile(null)
     queryClient.clear()
+    // An error toast has no time limit, and its Retry would act for whoever
+    // signs in next.
+    toast.dismissAll()
     disconnectCable()
   }
 

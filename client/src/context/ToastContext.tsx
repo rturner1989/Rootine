@@ -30,6 +30,7 @@ type FireToast = (stringOrOptions: string | ToastOptions, extraOptions?: ToastOp
 type ToastContextValue = {
   show: FireToast
   dismiss: (id: number) => void
+  dismissAll: () => void
   resolve: (id: number, options?: string | ToastOptions) => void
   success: FireToast
   error: FireToast
@@ -82,6 +83,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const removeToast = (id: number) => {
     clearTimer(id)
     setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
+  }
+
+  const removeAllToasts = () => {
+    timersRef.current.forEach((timer) => {
+      clearTimeout(timer)
+    })
+    timersRef.current.clear()
+    setToasts([])
   }
 
   const scheduleAutoDismiss = (id: number, duration: number) => {
@@ -148,6 +157,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     show: (stringOrOptions: string | ToastOptions, extraOptions?: ToastOptions) =>
       showToast(normalize(stringOrOptions, extraOptions)),
     dismiss: removeToast,
+    dismissAll: removeAllToasts,
     resolve: resolveToast,
     success: fireKind('success'),
     error: fireKind('error'),

@@ -305,8 +305,8 @@ not-found state at once.
 photos, encyclopedia), so the old result stays on screen instead of a skeleton.
 
 **Logout clears everything.** A page Back restores from memory starts its session over too
-(`AuthContext`'s `pageshow` listener), so it can't show an account that has since signed out. `logout` (`context/AuthContext.tsx:245`) calls
-`queryClient.clear()`, so nothing from one account survives into the next sign-in. Order
+(`AuthContext`'s `pageshow` listener), so it can't show an account that has since signed out. `logout` (`context/AuthContext.tsx:248`) calls
+`queryClient.clear()`, and takes down every toast (an error's Retry has no time limit), so nothing from one account survives into the next sign-in. Order
 matters: it writes the profile to `null` **before** `clear()` (`AuthContext.tsx:118`), because
 `clear()` detaches the observer that reads the user, and a write after it never reaches it.
 
@@ -321,7 +321,7 @@ watches them is still mounted: the page re-renders (the success toast) before it
 its observer rebuilds the removed query, and that fetch 404s too (seen in backlog row 097's browser
 check). So a delete's `onSuccess` removes the deleted record's queries that nothing watches, and
 leaves the watched ones out of the invalidation with a `partialMatchKey` predicate; they're
-garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:93`). Prefix
+garbage-collected once the page goes (`useDeletePlant`, `hooks/usePlants.ts:94`). Prefix
 matching covers the children: `plants.detail(id)` also matches `plants.careLogs(id, …)`.
 `useDeleteSpace` only removes `spaces.detail(id)`, which no page watches. Archiving needs
 nothing, because an archived space still loads.
