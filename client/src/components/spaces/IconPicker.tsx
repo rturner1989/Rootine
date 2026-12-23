@@ -34,7 +34,7 @@ export default function IconPicker({ value, onChange }: IconPickerProps) {
             <label
               key={option.slug}
               aria-label={option.label}
-              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-shadow cursor-pointer ${SWATCH_FOCUS} ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition cursor-pointer ${SWATCH_FOCUS} ${
                 checked
                   ? 'bg-mint text-emerald shadow-warm-sm ring-2 ring-inset ring-emerald'
                   : 'bg-paper-deep text-ink-soft hover:bg-mint/60'

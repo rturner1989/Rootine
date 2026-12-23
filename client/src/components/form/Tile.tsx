@@ -42,7 +42,7 @@ const ICON_BY_SIZE = {
 } as const
 
 const REMOVE_BUTTON =
-  'relative group shrink-0 w-7 h-7 mr-1.5 rounded-full flex items-center justify-center text-ink-soft hover:bg-ink/10 cursor-pointer'
+  'relative group shrink-0 w-7 h-7 mr-1.5 rounded-full flex items-center justify-center text-ink-soft hover:bg-ink/10 transition-colors cursor-pointer'
 
 const DASHED =
   'flex items-center gap-2 px-3 py-2.5 dashed-add rounded-md text-sm font-bold text-ink-soft hover:text-emerald justify-center cursor-pointer'

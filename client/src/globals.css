@@ -763,8 +763,9 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 0.25rem;
 }
 
-/* Flat at rest with a hairline edge; hover trades the edge for a shadow. The
- * current page wears the focus colour as its edge, so its keyboard focus is an
+/* Flat at rest with a hairline edge; hover trades the edge for a shadow. Both
+ * states list the inset edge first: a browser can't animate an inset shadow into
+ * an outer one, so without it the change jumps. The current page wears the focus colour as its edge, so its keyboard focus is an
  * outline outside the button instead of the usual inset ring. */
 @utility action-flat {
   background: rgba(251, 248, 241, 0.82);
@@ -773,7 +774,9 @@ input[type="search"]::-webkit-search-cancel-button {
   box-shadow: inset 0 0 0 1px var(--color-paper-edge);
 
   &:hover {
-    box-shadow: var(--shadow-warm-sm);
+    box-shadow:
+      inset 0 0 0 1px transparent,
+      var(--shadow-warm-sm);
   }
 
   &[aria-current="page"] {
@@ -788,9 +791,12 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 /* Home's plant tile: a resting shadow, a coral edge when the plant needs care,
- * an emerald one on hover. The edge is an inset shadow so the box never moves. */
+ * an emerald one on hover. The edge is an inset shadow so the box never moves,
+ * and is there but clear at rest, so it can fade in. */
 @utility plant-tile {
-  box-shadow: var(--shadow-warm-sm);
+  box-shadow:
+    inset 0 0 0 2px transparent,
+    var(--shadow-warm-sm);
   transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
 
   &:hover {

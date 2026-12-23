@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 
 import { Link, type LinkProps, type To } from 'react-router-dom'
 
 // rounded-md (12px) is the app-wide default radius; pills stay rounded-full.
-const BASE_BUTTON = 'inline-flex items-center justify-center rounded-md transition-transform'
+const BASE_BUTTON = 'inline-flex items-center justify-center rounded-md transition'
 const SIZE_MD = 'gap-2 px-6 py-3 text-sm font-extrabold active:scale-[0.98]'
 
 // ghost-danger is reversible-but-red (log out, not delete). It mirrors

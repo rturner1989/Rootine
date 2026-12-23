@@ -559,6 +559,7 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 | `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
 
 - **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
+- **Shadows that change on hover keep the same layers in the same order.** A browser can't animate an inset shadow into an outer one, or the reverse: the change jumps, whatever the `transition` says. Keep the inset edge first in both states and make it `transparent` where it shouldn't show (`action-flat`, `plant-tile`).
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.

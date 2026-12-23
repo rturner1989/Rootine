@@ -57,3 +57,15 @@ describe('motion tokens', () => {
     })
   })
 })
+
+// An inset shadow can't animate into an outer one, so the first layer has to be
+// inset both at rest and on hover, or the hover jumps.
+describe('hover shadows', () => {
+  it.each(['action-flat', 'plant-tile'])('%s starts with an inset layer in both states', (name) => {
+    const block = css.split(`@utility ${name} {`)[1]?.split('\n}\n')[0] ?? ''
+    const [atRest = '', onHover = ''] = block.split('&:hover {')
+
+    expect(atRest).toMatch(/box-shadow:\s*inset/)
+    expect(onHover).toMatch(/^\s*box-shadow:\s*inset/)
+  })
+})
