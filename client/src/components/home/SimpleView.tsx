@@ -113,7 +113,8 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
   // shows it there. The old tile may still be fading out, so the menu is looked
   // for by room. Focus waiting in the old room is on that tile or, once the tile
   // has gone, on the room's heading; it is on <main> if the tile went before the
-  // dialog closed. No scrolling: a mouse user's page must stay where it is.
+  // dialog closed. The page scrolls only for the keyboard, which needs to see
+  // where it is; a mouse user's page stays where they left it.
   useEffect(() => {
     if (!movedPlant) return
 
@@ -124,7 +125,11 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
     const oldHeading = document.getElementById(roomHeadingId(fromSpaceId))
     const isWaiting =
       isFocusLostOrIn(tileMenu(fromSpaceId, plantId), oldHeading) || document.activeElement?.tagName === 'MAIN'
-    if (isWaiting) tileMenu(toSpaceId, plantId)?.focus({ preventScroll: true })
+    const menu = tileMenu(toSpaceId, plantId)
+    if (isWaiting && menu) {
+      menu.focus({ preventScroll: true })
+      if (menu.matches(':focus-visible')) menu.scrollIntoView({ block: 'nearest' })
+    }
     setMovedPlant(null)
   }, [rooms, movedPlant])
 

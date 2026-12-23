@@ -21,7 +21,7 @@
 **Found in review, after the build:**
 
 - A save or delete dismissed while in flight closed whichever dialog was open when its answer came, losing what was typed there. `closeDialog` now closes only the dialog it was handed to. Room dialogs had the same fault.
-- A moved plant could take focus long after the save. The wait now ends with the person's next key or press, and focus is only taken from the moved tile or the heading it left behind. The page does not scroll to the plant, and a form dismissed while saving never starts the wait.
+- A moved plant could take focus long after the save. The wait now ends with the person's next key or press, and focus is only taken from the moved tile or the heading it left behind. The page scrolls to the plant only for someone on the keyboard, and a form dismissed while saving never starts the wait.
 
 ## Global Constraints
 
