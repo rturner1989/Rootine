@@ -1,10 +1,12 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import weather from '../fixtures/api/weather.json' with { type: 'json' }
-import { expectSoundLayout, expectSoundLayoutAt, WIDTHS } from '../helpers/layout'
+import { expectReachable, expectSoundLayout, expectSoundLayoutAt, WIDTHS } from '../helpers/layout'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { addPlantAndOpen } from '../helpers/plants'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 const NARROWEST_AND_WIDEST = [1024, 2560]
 const SHORT_WINDOW = { width: 1024, height: 600 }
@@ -34,6 +36,15 @@ user.update_columns(name: '${LONG_NAME}')
 user.spaces.each { |space| 3.times { |index| space.plants.create!(nickname: "P#{index}#{'m' * 58}", species: Species.first!) } }
 Plant.where(space: user.spaces).update_all(last_watered_at: 60.days.ago)
 `)
+}
+
+async function expectNameBesideLogOut(page: Page): Promise<void> {
+  const name = page.getByRole('heading', { level: 1 }).locator('em')
+  const logOut = page.getByRole('main').getByRole('button', { name: 'Log out' })
+  const [nameBox, buttonBox] = await Promise.all([name.boundingBox(), logOut.boundingBox()])
+  if (!nameBox || !buttonBox) throw new Error('The name or Log out is not on screen')
+
+  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(buttonBox.x)
 }
 
 async function signUp(page: Page): Promise<string> {
@@ -66,6 +77,11 @@ test('names that never break hold together at every width', async ({ page }) => 
   for (const path of ['/', plantPath, '/journal', '/me']) {
     await openPage(page, path)
     await expectSoundLayoutAt(page, WIDTHS, `${path}, long names`)
+  }
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await expectNameBesideLogOut(page)
   }
 
   await openPage(page, '/')
@@ -129,8 +145,7 @@ test('menus and dialogs hold together, and their buttons can be reached in a sho
     await page.setViewportSize(SHORT_WINDOW)
     await expectSoundLayout(page, where, layer)
     if (lastControl) {
-      await lastControl.scrollIntoViewIfNeeded()
-      await expect(lastControl).toBeInViewport({ ratio: 1 })
+      await expectReachable(lastControl)
     }
 
     await page.keyboard.press('Escape')

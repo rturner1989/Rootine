@@ -3,18 +3,37 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const WIDTHS = [1024, 1200, 1440, 1920, 2560]
 const HEIGHT = 900
 
-// Entrances and exits move boxes, so measuring waits for them. Endless loops
-// (skeleton shimmer, the overdue pulse) never finish and don't count.
-async function waitForMotion(page: Page): Promise<void> {
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
-      ),
-  )
+// Measuring waits until the layer has faded in and its boxes have held still for
+// a few frames. Comparing boxes, not asking for running animations: Motion
+// moves things from JavaScript, which the browser doesn't list as animating.
+// Specs run with reduced motion, so nothing loops for ever.
+async function waitUntilStill(layer: Locator): Promise<void> {
+  await layer.evaluate(async (element) => {
+    const STILL_FRAMES = 5
+    const GIVE_UP_MS = 5000
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+    function snapshot(): string {
+      return [element, ...element.querySelectorAll('*')]
+        .map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return `${x},${y},${width},${height},${getComputedStyle(node).opacity}`
+        })
+        .join('|')
+    }
+
+    const startedAt = performance.now()
+    let previous = ''
+    let still = 0
+    while (still < STILL_FRAMES) {
+      if (performance.now() - startedAt > GIVE_UP_MS) throw new Error('The layout never held still')
+      await nextFrame()
+      const current = snapshot()
+      const isShown = element.checkVisibility({ opacityProperty: true })
+      still = isShown && current === previous ? still + 1 : 0
+      previous = current
+    }
+  })
 }
 
 // Three questions, asked of the page, or of the dialog or menu open over it:
@@ -24,9 +43,11 @@ async function waitForMotion(page: Page): Promise<void> {
 //                `overflow-x-auto` boxes and hidden decoration may.
 //   overlapping  do two controls share space? Each box is trimmed to the
 //                scrolling areas around it, so a field scrolled out of sight
-//                is not "under" the dialog's buttons.
-//   cutOff       does text have less room than it needs, in a box that hides
-//                the rest? An ellipsis or a line clamp is on purpose.
+//                is not "under" the dialog's buttons. A radio drawn as its
+//                label is measured by the label.
+//   cutOff       does a box around some text, or its own, hide part of it? An
+//                ellipsis or a line clamp is on purpose, and text in a
+//                scrolling area can be scrolled to.
 function measure(layer: HTMLElement) {
   const TOLERANCE = 1
   const CONTROLS = 'a[href], button, input, select, textarea, [role="switch"], [role="menuitem"]'
@@ -93,7 +114,14 @@ function measure(layer: HTMLElement) {
     }
   }
 
-  const controls = elements.filter((element) => element.matches(CONTROLS) && !element.closest('.sr-only'))
+  const controls = [
+    ...new Set(
+      elements
+        .filter((element) => element.matches(CONTROLS))
+        .map((control) => (control.closest('.sr-only') ? control.closest('label') : control))
+        .filter((control) => control !== null),
+    ),
+  ]
   const boxes = controls.map(visibleBox)
   const overlapping = controls.flatMap((control, index) =>
     controls
@@ -105,18 +133,36 @@ function measure(layer: HTMLElement) {
       .map((other) => `${describe(control)} and ${describe(other)}`),
   )
 
+  function textBox(element: HTMLElement): DOMRect {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect()
+  }
+
+  function isCutOff(element: HTMLElement): boolean {
+    const text = textBox(element)
+    let across = true
+    let down = true
+    for (let box: HTMLElement | null = element; box && (across || down); box = box.parentElement) {
+      const style = getComputedStyle(box)
+      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') return false
+      const edge = box.getBoundingClientRect()
+      if (/auto|scroll/.test(style.overflowX)) across = false
+      if (/auto|scroll/.test(style.overflowY)) down = false
+      const pastSide = text.right > edge.right + TOLERANCE || text.left < edge.left - TOLERANCE
+      const pastEnd = text.bottom > edge.bottom + TOLERANCE || text.top < edge.top - TOLERANCE
+      if (across && /hidden|clip/.test(style.overflowX) && pastSide) return true
+      if (down && /hidden|clip/.test(style.overflowY) && pastEnd) return true
+    }
+    return false
+  }
+
   const cutOff = elements
-    .filter(holdsText)
-    .filter((element) => {
-      const style = getComputedStyle(element)
-      const onPurpose = style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none'
-      if (onPurpose || element.closest('.sr-only')) return false
-      const hides = /hidden|clip/.test(style.overflow)
-      const tooLong = element.scrollWidth > element.clientWidth + TOLERANCE
-      const tooTall = element.scrollHeight > element.clientHeight + TOLERANCE
-      return hides && (tooLong || tooTall)
-    })
+    .filter((element) => holdsText(element) && !element.closest('.sr-only, [aria-hidden="true"]'))
+    .filter(isCutOff)
     .map(describe)
+
+  if (controls.length === 0) throw new Error('Nothing to measure: no controls are showing')
 
   return { tooWide, overlapping, cutOff }
 }
@@ -127,7 +173,7 @@ export async function expectSoundLayout(
   where: string,
   layer: Locator = page.locator('body'),
 ): Promise<void> {
-  await waitForMotion(page)
+  await waitUntilStill(layer)
   const window = page.viewportSize()
   expect(await layer.evaluate(measure), `${where} at ${window?.width} × ${window?.height}`).toEqual({
     tooWide: [],
@@ -142,4 +188,20 @@ export async function expectSoundLayoutAt(page: Page, widths: number[], where: s
     await page.setViewportSize({ width, height: HEIGHT })
     await expectSoundLayout(page, where, layer)
   }
+}
+
+// Playwright scrolls boxes that hide their overflow, which a person can't, so a
+// control reached that way is out of reach.
+export async function expectReachable(control: Locator): Promise<void> {
+  await control.scrollIntoViewIfNeeded()
+  await expect(control).toBeInViewport({ ratio: 1 })
+  const forced = await control.evaluate((element) => {
+    const moved: string[] = []
+    for (let box = element.parentElement; box; box = box.parentElement) {
+      const isLocked = !/auto|scroll/.test(getComputedStyle(box).overflowY)
+      if (isLocked && box !== document.documentElement && box.scrollTop > 0) moved.push(box.className)
+    }
+    return moved
+  })
+  expect(forced, 'scrolled a box that a person cannot scroll').toEqual([])
 }
