@@ -58,7 +58,7 @@
 
 Each item a later doc must pick up is also a row in `carried-forward.md`.
 
-- **The 3D house,** its 3D-unavailable notice, the sky and rain behind the page, and the weather pill in outdoor rooms.
+- **The 3D house,** its 3D-unavailable notice, the sky's colour behind the page, and the weather pill in outdoor rooms.
 - **Drawing the photo beside a plant's name.** No screen here has that heading; the field ships now (§8.3).
 - **The narrator's line on care logged from a tile.** It is built with the plant level.
 - **Me:** its Home view control and full list of milestones.
@@ -100,6 +100,8 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The logo goes Home. Journal is a link to the current Journal page, shown as pressed while that page is open.
 - **Why:** The house needs the whole width (D6).
 - **Buttons:** Journal, and later search and the weather pill, are flat at rest with a hairline edge and gain a shadow on hover (D34), an option added to `Action`. The menu and bell are plain cream discs, the look `ActionIcon` already has. The looks dialogs use do not change (D32).
+
+**Page background:** still, faint garden rows (wavy lines 24px apart) over the green gradient, on every signed-in page (TICKET-129). The `garden-rows` utility sits on `AppLayout`, so no page sets its own, and the rows stay put while a page scrolls or changes. They never move: rain shows in the sky's colour and the weather pill, not in moving lines. Sign-in and onboarding keep the plain gradient.
 
 ### 6.2 Menu
 
