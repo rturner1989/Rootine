@@ -23,7 +23,7 @@ export default function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className={`flex items-end justify-between gap-4 flex-wrap ${className}`}>
-      <div className="flex flex-col min-w-0">
+      <div className="flex flex-col flex-1 basis-80 min-w-0">
         {eyebrow && (
           <Preheading as="div" variant="card">
             {eyebrow}
