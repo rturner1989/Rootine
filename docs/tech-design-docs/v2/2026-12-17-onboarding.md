@@ -32,7 +32,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ## 3. What exists
 
-- **Client:** `/welcome/:step?` (`client/src/App.tsx:76`) renders `pages/Welcome.tsx` (the orchestrator) inside `layouts/OnboardingLayout.tsx`. The steps are `components/onboarding/Step0Welcome.tsx` … `Step7Done.tsx`; the wizard chrome is in `components/wizard/`. §4
+- **Client:** `/welcome/:step?` (`client/src/App.tsx:72`) renders `pages/Welcome.tsx` (the orchestrator) inside `layouts/OnboardingLayout.tsx`. The steps are `components/onboarding/Step0Welcome.tsx` … `Step7Done.tsx`; the wizard chrome is in `components/wizard/`. §4
 - **Intent config:** `intentConfig.ts` (wizard behaviour) composed onto `utils/intents.ts` (identity). §5.3
 - **API:** `PATCH /profile` for intent and step, `POST /onboarding/completion` to finish. The steps otherwise use the ordinary spaces, plants and species endpoints. §7
 - **After the wizard:** a first-run reveal in `AppLayout`, and Today's Start your jungle dialog. §4.9–4.10
@@ -108,7 +108,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ### 4.9 First-run reveal
 
-- **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` animates the Sidebar and main area in, and shows a "Welcome, <name>" toast.
+- **What:** `useFirstRunReveal` reads and clears the localStorage flag once. On that first app mount, `AppLayout` fades the main area in, and shows a "Welcome, <name>" toast.
 - **Why:** Device-local storage rather than a server field: the flag only gates a one-time welcome animation on this device, so it doesn't need to sync or survive a sign-out (confirmed 2026-12-17). The written trail partly supports this: the flag is `plantcare_tour_pending`, named for the planned post-onboarding tour whose completion the UI spec also kept in localStorage (`docs/tech-design-docs/v1/2026-04-09-plantcare-ui-design.md`, driver.js row), and PR #30 built the reveal as its consumer. Neither says why localStorage over a server field. A guided tour was planned to read this moment and the intent (TICKET-045 "What this unlocks"), but it isn't built (§9).
 
 ### 4.10 Start your jungle (Today)

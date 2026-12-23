@@ -33,7 +33,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 | Surface | `:toast` (default): broadcast on unlock. `:splash`: no broadcast, shown from the unseen queue. Only the two login streaks are splash. |
 | `seen_at` | Set when a splash is dismissed. Meaningful only for splash kinds. |
 | Milestone | `achievements.milestone`: the day count a plant anniversary was earned at (30, 100, then each yearly anniversary's day count). Part of the unique key; nil for every other kind. Also the older name for plant anniversaries (plan B6, `MilestoneNotifier`), which is why the Journal calendar still draws achievements as a "milestone" dot. |
-| Visit streak / Care streak | The UI names for the login streak (Today's ring, the Organiser) and the care streak (Me's stat strip, the journal rail) (#172). The `login_streak_*` labels read "visit streak" to match. |
+| Visit streak / Care streak | The UI names for the login streak (Today's ring) and the care streak (Me's stat strip, the journal rail) (#172). The `login_streak_*` labels read "visit streak" to match. |
 
 ## 3. What exists
 
@@ -66,7 +66,7 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 - **Bell and drawer rows, opt-out switch:** notifications doc §4 and §5.6. Achievement rows show the achievement's emoji on a sunshine disc under an "Achievement unlocked" eyebrow, with no plant avatar, and open the Journal filtered to achievements (#169).
 - **Journal entries and calendar dots:** journal doc §5.1. The plant filter hides user-level achievements.
-- **Me page:** shows only the Achievements notification switch. There is no achievements list on Me, and none on Today or in the Organiser, whose comment says achievements live in Notifications (`OrganiserDrawer.tsx:13`; memory: project_me_page_scope). A trophy room on Me is a parked Phase 2/3 idea, along with login rewards and a battle pass (memory: project_login_rewards_idea, project_battle_pass_avatars_idea).
+- **Me page:** shows only the Achievements notification switch. There is no achievements list on Me, and none on Today: achievements live in Notifications (memory: project_me_page_scope). A trophy room on Me is a parked Phase 2/3 idea, along with login rewards and a battle pass (memory: project_login_rewards_idea, project_battle_pass_avatars_idea).
 
 ## 5. Decisions and justifications
 

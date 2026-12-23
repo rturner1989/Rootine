@@ -50,10 +50,10 @@ one, find which of their rooms suit it, and search the wider Perenual library.
 - **What:** The grid is headed "Popular species" and shows the local catalogue, ranked by grower count. Typing swaps the grid for search results: local matches first, then Perenual hits. Opening a Perenual hit persists it, after which it appears in the grid.
 - **Why:** The catalogue is deliberately small. Bulk-seeding hundreds of Perenual species (about ten days of the daily quota) was declined, and the header was reframed so it doesn't promise more than the grid holds (PR #92). Whether the Encyclopedia becomes a comprehensive catalogue or embraces a curated shelf is an open product decision (memory: encyclopedia identity, 2026-07-23).
 
-### 4.2 Search input is debounced
+### 4.2 Search sits on the page, is debounced, and lives in the address
 
-- **What:** Search fires 300ms after typing stops, here and in the species picker.
-- **Why:** Before this, typing "rose" cost three Perenual calls, and the free tier is 100 a day (`f90e60a`; `SpeciesSearchResults.tsx:18`). It's debounced rather than deferred because the value triggers a network call (CLAUDE.md "Deferred rendering").
+- **What:** Find a plant has its own search field under the heading. Search fires 300ms after typing stops, here and in the species picker. The query is kept as `?q=` (`useSearchQueryParam`), replacing the history entry while typing, so a reload or a link arrives with the search filled in. While a search is on, the filters and the Grid / By Space switch step aside.
+- **Why:** Before this, typing "rose" cost three Perenual calls, and the free tier is 100 a day (`f90e60a`; `useSearchQueryParam.ts:21`). The page passes the one settled query down, because a second debounce lower in the tree sent "fe" and then "fern" (TICKET-124). The field moved out of the sidebar when the sidebar went. It's debounced rather than deferred because the value triggers a network call (CLAUDE.md "Deferred rendering").
 
 ### 4.3 A species page never goes blank while refreshing
 

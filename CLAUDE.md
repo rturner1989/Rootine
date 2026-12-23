@@ -26,7 +26,7 @@ Deeper personality work (richer emote sets, motion, personality-driven UI states
 
 ## Desktop-only
 
-The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), and no `min:` / `max-min:` either: `--breakpoint-min` (1024px) exists for the MinWidthNotice rule, and below it nothing else renders, no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), the sidebar's rail/full split; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
+The web app is desktop-only (TICKET-107). Below 1024px (`--breakpoint-min`) `MinWidthNotice` replaces it, through one CSS rule in `globals.css`. From 1024px to ultra-wide every layout is fluid: fr and percentage grids, and the page column caps at 1600px and centres (`AppLayout`). No phone variants and no touch gestures: no `sm:` / `md:` / `lg:` classes (each always applies on desktop, so write the base class; GritQL `no-phone-breakpoints` fails on them), and no `min:` / `max-min:` either: `--breakpoint-min` (1024px) exists for the MinWidthNotice rule, and below it nothing else renders, no `useMediaQuery`, no swipe or drag-to-dismiss. Every action has a click and keyboard path. The one custom breakpoint is `desktop:` (1200px), for the top bar and its page column; `xl:` / `2xl:` are fine for real wide-screen work. Mobile is a separate app, later.
 
 ## v3 design
 
@@ -275,7 +275,7 @@ in the registry, never in the key.
 
 - **New resource or variant → registry first**, then the hook. If the shape carries an invariant
   someone reads, pin it in `queryKeys.test.ts` (`species` keeps its discriminator at index 1
-  because `useSpecies.ts:30` reads `queryKey[1]`).
+  because `useSpecies.ts:25` reads `queryKey[1]`).
 - **Need a prefix the registry doesn't have** (every grouped browse, whatever its filters)? Add
   it as an entry; don't write the partial literal.
 - **`queryOptions` builders take their key from the registry** (`plantQuery(id)`,
@@ -284,7 +284,7 @@ in the registry, never in the key.
 
 ### Cache lifetimes and clearing
 
-**Defaults** (`App.tsx:27`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
+**Defaults** (`App.tsx:25`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
 Two minutes means a revisited page renders its cached data at once and refetches quietly, while
 cable updates and invalidation keep what matters fresh. Network failures and 5xx get one retry,
 which rides out a blip without holding up the error state. A 4xx (any error carrying a 400–499
@@ -297,16 +297,17 @@ not-found state at once.
 | Query | `staleTime` | Why |
 |---|---|---|
 | `useWeather` | 15 min (`useWeather.ts:12`) | The server already caches each location for 30 min; the client window skips refetches as the user moves around the app (`useWeather.ts:6`). |
-| `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell, drawer or sidebar mounts. |
-| Species search, browse, grouped | 5 min (`useSpecies.ts:33`, `useEncyclopedia.ts:33`, `:43`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
+| `useNotifications` | 30 s (`useNotifications.ts:14`) | The cable invalidates on every new notification, so 30 s only stops a refetch each time the bell or drawer mounts. |
+| Species search, browse, grouped | 5 min (`useSpecies.ts:28`, `useEncyclopedia.ts:33`, `:43`) | Catalogue data barely moves; set when the hooks were written (frontend plan: "cache species searches for 5 minutes"). |
 | `useUnseenAchievements` | 0 (`useUnseenAchievements.ts:19`) | Login achievements skip the cable, so the splash queue must refetch on every mount. |
 
 `placeholderData: keepPreviousData` goes with filter, search and period changes (journal,
 photos, encyclopedia, dashboard by date), so the old result stays on screen instead of a skeleton.
 
-**Logout clears everything.** `logout` (`context/AuthContext.tsx:218`) calls
+**Logout clears everything.** A page Back restores from memory starts its session over too
+(`AuthContext`'s `pageshow` listener), so it can't show an account that has since signed out. `logout` (`context/AuthContext.tsx:245`) calls
 `queryClient.clear()`, so nothing from one account survives into the next sign-in. Order
-matters: it writes the profile to `null` **before** `clear()` (`AuthContext.tsx:226`), because
+matters: it writes the profile to `null` **before** `clear()` (`AuthContext.tsx:118`), because
 `clear()` detaches the observer that reads the user, and a write after it never reaches it.
 
 **Profile writes go through `writeProfile`** (`api/profileCache.ts:10`), never a bare
@@ -362,18 +363,18 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:164`).
-2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:93`). Auth
+   preloaded while the browser is idle (`AppLayout.tsx:162`).
+2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:81`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:135`): one page
-   breaking shows the 500 state with Try again and Back to Today, and leaves the sidebar and the
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:133`): one page
+   breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:29`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:25`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 
 Prefetch into the page only if it joins the **Prefetch** list on purpose.
@@ -402,10 +403,8 @@ dependency. Decided 2026-12-17.
   measurement.
 - **Stable identity by contract still matters, and the compiler provides it.** Some values are
   compared by someone else: a context provider's `value` (a new object re-renders every
-  consumer), or a value in an effect's deps (`useRegisterSearchScope` re-registers and resets
-  the search whenever `onClearAll` or `renderResults` changes identity,
-  `hooks/useRegisterSearchScope.ts:16`). Write the plain object or function; the compiler keeps
-  it stable. Values that close over nothing go at module scope. A callback an effect calls but
+  consumer), or a value in an effect's deps (the effect re-runs whenever it changes identity).
+  Write the plain object or function; the compiler keeps it stable. Values that close over nothing go at module scope. A callback an effect calls but
   mustn't re-run on is a `useEffectEvent`, not a deps-array workaround.
 - **If identity breaks, check the file compiled.** The compiler skips, silently, a component that
   breaks the Rules of React (mutating props, reading refs in render), and then its identities
@@ -418,9 +417,8 @@ dependency. Decided 2026-12-17.
   refresh, because the read was memoised on `?view=` alone. Read storage once in a lazy
   `useState` initialiser or an effect, or put the value in the URL or state and let that drive
   the render.
-- **Splitting a context is design, not memoisation.** `SearchContext` serves actions and state
-  as two contexts (`context/SearchContext.tsx:80`, `:93`) so action-only consumers skip query
-  changes. Keep that.
+- **Splitting a context is design, not memoisation.** When part of a context changes on every
+  keystroke, serve actions and state as two contexts so action-only consumers skip the changes.
 - **`npm run lint` fails when the compiler skips a file** (`client/scripts/check-react-compiler.mjs`,
   which runs the compiler itself; Biome has no such check). A file that must stay uncompiled goes
   in its `ALLOWED_SKIPS` with the reason. Today that's `useFirstRunReveal` only.
@@ -548,14 +546,14 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 |---|---|---|
 | `quick` | 150ms | hover, tooltips, toggles; what a bare `transition` class gets |
 | `standard` | 200ms | menus, popovers, the action wheel, step crossfades, the page slide |
-| `large` | 300ms | dialogs, drawers, the lightbox, toasts, the sidebar collapse |
+| `large` | 300ms | dialogs, drawers, the lightbox, toasts |
 | `expressive` | 500ms | first-run reveals, the wheel's first-open orbit, the onboarding morph |
 | `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
 
 - **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `--duration-celebrate` (portrait pulse).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
-- **Instant on purpose:** sidebar tab switches (same-depth pages), query-string changes, the leaving page.
+- **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
 - **Outside the vocabulary:** ambient loops (skeleton shimmer, mood breathe and pulse, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
 
@@ -565,7 +563,7 @@ Three buckets, chosen by purpose not reusability:
 
 - **`components/ui/`** — general-purpose primitives that would survive being copy-pasted into a different React app unchanged. Action, Badge, Card, Logo.
 - **`components/form/`** — form-specific primitives encoding form UX conventions. TextInput today.
-- **`components/`** root — domain components that know about PlantCare data shapes. Sidebar, ProtectedRoute.
+- **`components/`** root — domain components that know about PlantCare data shapes. TopBar, ProtectedRoute.
 
 Test: "would this make sense in an app that doesn't have forms?" Yes → `ui/`. No → `form/`. Touches Plant/Space/CareLog → root.
 
@@ -592,7 +590,7 @@ Pick the frame by job, not by look:
 
 | Need | Reach for | Notes |
 |---|---|---|
-| A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Organiser widgets, notification groups, the weather card. Owns header chrome, the warm lifted frame and the loading body. |
+| A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups, Today's cards. Owns header chrome, the warm lifted frame and the loading body. |
 | A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | Today's week/plants cards, RoomCard, SpeciesView panels. Padding on the Card, gaps on the flex parent. |
 | Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
 | A repeated domain tile (room, species, plant row) | A domain component that composes Card | Ships with a sibling `*Skeleton` in the same folder (`RoomCardSkeleton`, `SpeciesGridSkeleton`, `RowSkeleton`). |
@@ -604,7 +602,7 @@ Every card that loads its own data handles four states, as early returns in a `r
 3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
 4. **Content.**
 
-Two exceptions. A section that may not exist at all (the House "Show archived" toggle) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query (Today's dashboard cards) has no loading branch of its own, unless it's also mounted somewhere without that page skeleton: `StreakStat` sits in Today's header and in the Organiser on every page, so it keeps its own.
+Two exceptions. A section that may not exist at all (the House "Show archived" toggle) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query (Today's dashboard cards) has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.
 
 **Coming:** TICKET-108 moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
 
@@ -625,7 +623,7 @@ Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover
 
 `ref` and `...kwargs` forward to underlying `<Action>` so popover anchors and arbitrary aria attrs work.
 
-**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (sidebar/topbar chrome), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `warning` (edit-style sunshine hover), `danger` (delete-style coral hover), `ghost` (transparent → paper-deep hover), `ghost-danger` (transparent + coral hover, logout-flavour).
+**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `warning` (edit-style sunshine hover), `danger` (delete-style coral hover), `ghost` (transparent → paper-deep hover), `ghost-danger` (transparent + coral hover, logout-flavour).
 
 **Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome).
 
@@ -667,8 +665,8 @@ the value can't actually be both.
 
 App has two icon paradigms, used for different jobs. Don't mix within a category.
 
-- **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), Sidebar nav, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
-- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for navigation.
+- **Font Awesome — chrome / interactive controls.** Sized + recoloured via CSS, themable. Use for: ActionIcon scheme buttons (close, menu, edit, delete, bell), top bar, overflow menu items, Breadcrumb chevrons, SegmentedControl env axes (`faSun` / `faTemperatureHalf` / `faDroplet`). Reach for FA whenever the icon is a button or sits in app chrome.
+- **Menu triggers: ⋮ for actions, ☰ for navigation.** Every action/overflow menu (`Menu.Trigger`, room cards, Plant detail, list rows) uses `faEllipsisVertical`, which is `Menu.Trigger`'s default; don't pass an `icon`. `faBars` is reserved for navigation, the top bar's `MainMenu`. A menu entry that goes to a page is `<Menu.Item to>`, with `current` on the page you're on; one that does something takes `onClick`.
 - **Emoji — identity / content.** Coloured + warm by default, personality-rich. Use for: space icons (couch, kitchen, balcony…), plant species avatars, Step 0 portrait, EmptyState illustration discs, hero-quote emotes, toast confirmations.
 - **Care-type icons (💧 water, 🌱 feed) — emoji even in chrome.** Single deliberate carve-out. The water-drop + seedling carry universal care-as-ritual meaning that FA's generic `faDroplet` loses. Applies to RadialWheel spokes, LogCareDialog care-type Segment, CareView log rows, wheel water/feed toast copy.
 
