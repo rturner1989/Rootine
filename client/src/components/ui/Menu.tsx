@@ -140,6 +140,20 @@ function Items({ placement = 'bottom-right', className = '', children }: MenuIte
     }
   }, [open, panelRef])
 
+  // The arrow keys belong to the menu for as long as it is open, so it can't
+  // stay open behind something that has taken focus, like a dialog.
+  useEffect(() => {
+    if (!open) return
+
+    function closeWhenFocusLeaves(event: FocusEvent) {
+      if (!(event.target instanceof Node)) return
+      if (panelRef.current?.contains(event.target) || triggerRef.current?.contains(event.target)) return
+      setOpen(false)
+    }
+    document.addEventListener('focusin', closeWhenFocusLeaves)
+    return () => document.removeEventListener('focusin', closeWhenFocusLeaves)
+  }, [open, setOpen, panelRef, triggerRef])
+
   function handleClose({ reason }: { reason?: 'outside' | 'escape' } = {}) {
     setOpen(false)
     if (reason === 'escape') triggerRef.current?.focus()

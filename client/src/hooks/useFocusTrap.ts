@@ -1,7 +1,16 @@
 import { type RefObject, useEffect } from 'react'
 
-export const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+// Every tab stop. A control with tabindex="-1" isn't one: Tab never reaches it.
+export const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]',
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(', ')
 
 // Trap Tab / Shift+Tab within `containerRef` while `active`, so keyboard
 // focus can't leak to background DOM behind a modal surface (WCAG 2.4.3,
