@@ -70,7 +70,7 @@ function LogFromPlantPage() {
   )
 }
 
-function renderHome(address = '/') {
+function renderHome(address = '/', { strict = false } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 120_000 }, mutations: { retry: false } },
   })
@@ -86,6 +86,7 @@ function renderHome(address = '/') {
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
+    { reactStrictMode: strict },
   )
   return { client, router }
 }
@@ -223,6 +224,26 @@ describe('Home', () => {
       })
       expect(screen.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Monty, thriving, Water in 7 days' })).toHaveFocus()
+    })
+
+    // StrictMode runs the effects again of a tile React moves in the list, which
+    // must not read as the tile leaving.
+    it('keeps focus on a tile that moves down its room once cared for', async () => {
+      const fern = { ...heldFern, left_to_rain: false, days_until_water: 3 }
+      renderHome('/', { strict: true })
+      const button = await screen.findByRole('button', { name: 'Water Monty' })
+      answerCareWith(() => {
+        serve({ plants: [fern, wateredMonty] })
+        return {}
+      })
+
+      button.focus()
+      await userEvent.click(button)
+
+      const moved = await screen.findByRole('link', { name: 'Monty, thriving, Water in 7 days' })
+      expect(moved.closest('li')?.previousElementSibling).toHaveTextContent('Fern')
+      await act(async () => {})
+      expect(moved).toHaveFocus()
     })
 
     it('leaves focus alone when it has moved on', async () => {
