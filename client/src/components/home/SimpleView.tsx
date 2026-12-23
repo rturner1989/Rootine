@@ -141,9 +141,11 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
     const stopWaiting = () => setMovedPlant(null)
     document.addEventListener('pointerdown', stopWaiting)
     document.addEventListener('keydown', stopWaiting)
+    document.addEventListener('wheel', stopWaiting, { passive: true })
     return () => {
       document.removeEventListener('pointerdown', stopWaiting)
       document.removeEventListener('keydown', stopWaiting)
+      document.removeEventListener('wheel', stopWaiting)
     }
   }, [movedPlant])
 

@@ -746,7 +746,10 @@ describe('Home', () => {
       expect(page).toHaveFocus()
     })
 
-    it('stops waiting for the plant once the person does something else', async () => {
+    it.each([
+      ['clicks elsewhere', () => userEvent.click(screen.getByRole('heading', { level: 1 }))],
+      ['scrolls with the wheel', async () => fireEvent.wheel(document.body)],
+    ])('stops waiting for the plant once the person %s', async (_case, moveOn) => {
       serve({ plants: [newMonty, newFern] })
       renderHome()
       const moved = { ...newMonty, space_id: 1 }
@@ -757,7 +760,7 @@ describe('Home', () => {
       }
       await moveMontyToKitchen()
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      await userEvent.click(screen.getByRole('heading', { level: 1 }))
+      await moveOn()
       await act(async () => arrive([moved, newFern]))
 
       const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
