@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig, type Variants } from 'motion/react'
 import type { ReactNode, Ref } from 'react'
-import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import AchievementSplash from '../components/AchievementSplash'
 import AchievementsListener from '../components/AchievementsListener'
@@ -152,8 +152,8 @@ export default function AppLayout() {
   useRefreshOnNewDay()
   const { isFirstRun } = useFirstRunReveal()
   const { user } = useAuth()
-  const { openKey: addSpaceKey } = useAddSpace()
-  const { open: openSearch } = useSearchDialog()
+  const { openKey: addSpaceKey, close: closeAddSpace } = useAddSpace()
+  const { open: openSearch, close: closeSearch } = useSearchDialog()
   const toast = useToast()
   const reduceMotion = useReducedMotionConfig()
   const animateMain = isFirstRun && !reduceMotion
@@ -177,6 +177,16 @@ export default function AppLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  // Both dialogs keep their open state above the router, so it would outlive
+  // the page they were opened on, and signing out.
+  const closeDialogs = useEffectEvent(() => {
+    closeSearch()
+    closeAddSpace()
+  })
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path isn't read, its change is the trigger
+  useEffect(() => () => closeDialogs(), [location.pathname])
+
   // Fetch every page's code while the browser is idle, so a first click on a
   // tab goes straight to the page's own skeleton instead of the route fallback.
   useEffect(() => {
@@ -188,6 +198,13 @@ export default function AppLayout() {
     return () => clearTimeout(timerId)
   }, [])
 
+  // Before the arriving page's own effects, so a page that scrolls to
+  // something (House, to one room) has the last word.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path isn't read, its change is the trigger
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [location.pathname])
+
   // Move focus to <main> on every route change so screen-reader users hear
   // the new page's context instead of dead silence after following a link.
   // previousPathRef starts seeded with the initial pathname so the first
@@ -196,10 +213,7 @@ export default function AppLayout() {
   useEffect(() => {
     if (previousPathRef.current === location.pathname) return
     previousPathRef.current = location.pathname
-    if (mainRef.current) {
-      mainRef.current.scrollTop = 0
-      mainRef.current.focus()
-    }
+    mainRef.current?.focus()
   }, [location.pathname])
 
   useEffect(() => {

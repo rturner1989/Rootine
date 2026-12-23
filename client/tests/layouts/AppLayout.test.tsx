@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MotionConfig } from 'motion/react'
-import { lazy } from 'react'
+import { lazy, useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
 
-const { firstRun, toastInfo, openSearch } = vi.hoisted(() => ({
+const { firstRun, toastInfo, openSearch, closeSearch, closeAddSpace } = vi.hoisted(() => ({
+  closeAddSpace: vi.fn(),
+  closeSearch: vi.fn(),
   openSearch: vi.fn(),
   firstRun: vi.fn(() => ({ isFirstRun: false })),
   toastInfo: vi.fn(),
@@ -17,8 +19,10 @@ const { firstRun, toastInfo, openSearch } = vi.hoisted(() => ({
 // enough to push motion past the frame these tests assert on.
 vi.mock('../../src/pages/appPages', () => ({ preloadAppPages: vi.fn(() => Promise.resolve([])) }))
 
-vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ openKey: 0 }) }))
-vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
+vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ openKey: 0, close: closeAddSpace }) }))
+vi.mock('../../src/hooks/useSearchDialog', () => ({
+  useSearchDialog: () => ({ open: openSearch, close: closeSearch }),
+}))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => firstRun() }))
 vi.mock('../../src/hooks/useRefreshOnNewDay', () => ({ useRefreshOnNewDay: vi.fn() }))
@@ -36,6 +40,14 @@ vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
 // Stands in for a page whose code chunk hasn't arrived: suspends forever.
 const NeverLoads = lazy(() => new Promise<{ default: () => null }>(() => {}))
 
+// Stands in for House, which scrolls to the room in its address.
+function ScrollsItself() {
+  useEffect(() => {
+    screen.getByRole('main').scrollTop = 300
+  }, [])
+  return <p>Scrolled page</p>
+}
+
 function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: 'always' | 'never' } = {}) {
   const router = createMemoryRouter(
     [
@@ -46,6 +58,7 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
           { path: 'house', element: <p>House page</p> },
           { path: 'journal', element: <p>Journal page</p> },
           { path: 'plants/:id', element: <p>Plant page</p> },
+          { path: 'scrolls', element: <ScrollsItself /> },
           { path: 'slow', element: <NeverLoads /> },
         ],
       },
@@ -225,6 +238,38 @@ describe('AppLayout page transitions', () => {
 
     expect(main).toHaveFocus()
     expect(main.scrollTop).toBe(0)
+  })
+
+  it('leaves the scroll to a page that sets its own', async () => {
+    const { navigate } = renderAt('/house')
+    await navigate('/scrolls')
+
+    expect(screen.getByRole('main').scrollTop).toBe(300)
+  })
+})
+
+describe('AppLayout dialogs', () => {
+  beforeEach(() => {
+    closeSearch.mockClear()
+    closeAddSpace.mockClear()
+  })
+
+  it('close when the page under them changes, and not for a new query string', async () => {
+    const { navigate } = renderAt('/house')
+    await navigate('/house?view=list')
+    expect(closeSearch).not.toHaveBeenCalled()
+
+    await navigate('/journal')
+    expect(closeSearch).toHaveBeenCalledOnce()
+    expect(closeAddSpace).toHaveBeenCalledOnce()
+  })
+
+  it('close with the layout, so signing back in starts without them', () => {
+    const { unmount } = renderAt('/house')
+    unmount()
+
+    expect(closeSearch).toHaveBeenCalledOnce()
+    expect(closeAddSpace).toHaveBeenCalledOnce()
   })
 })
 

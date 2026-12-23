@@ -151,6 +151,23 @@ describe('useSpaces hooks', () => {
     })
   })
 
+  it('useCreateSpace refreshes the species grouped by space', async () => {
+    mockedRequest.mockResolvedValueOnce(spaceFixture())
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useCreateSpace(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({ name: 'Loft' })
+    })
+
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: queryKeys.species.groupedAll }))
+  })
+
   // Changing a space's environment reschedules every plant in it on the server.
   describe('editing a space refreshes what rescheduling moves', () => {
     it.each([

@@ -64,6 +64,8 @@ export function useCreateSpace() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
+      // Species grouped by space has a group for each one.
+      queryClient.invalidateQueries({ queryKey: queryKeys.species.groupedAll })
     },
   })
 }
