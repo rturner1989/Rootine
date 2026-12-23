@@ -120,7 +120,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   | Rooms | name | none | goes Home, to that room (§6.9) |
   | Species | species the app holds (§8.4) | none | opens the species page |
   | Go to | Home, Journal, Find a plant, Me | all | goes there |
-  | Actions | Add a plant, Add a space | all | opens that dialog |
+  | Actions | Add a plant, Add a space | all; Add a plant only with a room to put it in | opens that dialog |
 
   - From two letters, after a pause in typing, the Species group searches and ends with "Search all species for …", which opens Find a plant with the query filled in.
   - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so without stopping the others.
@@ -144,7 +144,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **The house's place:** only the view changes. The Simple view accepts one notice above its rooms, for the house doc to fill.
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again.
-  - **No rooms:** "Nobody's moved in yet" and Add your first space. No headline and no cards.
+  - **No rooms:** "Nobody's moved in yet" and Add your first space. No headline and no cards. Archived spaces still follow when there are any: this is the only place to restore one.
 - **Why:** An unbuilt house, and later a failed 3D visit, both show the Simple view without changing what the person chose (D44).
 
 ### 6.6 Headline
@@ -297,6 +297,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **What:** The check that runs when the profile's day changes refreshes the plant list, the profile, the milestones and the journal. Today it refreshes the dashboard and the journal (`client/src/hooks/useRefreshOnNewDay.ts:18`).
 - **Why:** Every "due today" is relative to the day it was fetched, the streak can end at midnight, and a visit-streak milestone is never broadcast.
+- **Visit streaks:** the first request of a day earns the milestone, and the milestones list can be read just before it is saved. So the list also refreshes when the unseen milestones arrive with something in them.
 - **Limits:** day names can run one ahead of the data until the refresh lands, or while offline; a rain hold that starts or ends at about 5am reaches an open Home only at its next refresh.
 
 ### 8.7 The home view is set from the menu
