@@ -818,6 +818,18 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* Somewhere to add something that isn't there yet. */
+@utility dashed-add {
+  border: 1.5px dashed var(--color-control-edge);
+  transition: var(--transition-duration-quick) var(--ease-enter);
+  transition-property: background-color, border-color, color;
+
+  &:hover {
+    border-color: var(--color-emerald);
+    background-color: var(--color-mint);
+  }
+}
+
 /* A plant in Home's Next few days. */
 @utility plant-chip {
   display: inline-flex;

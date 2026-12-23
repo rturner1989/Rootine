@@ -602,7 +602,7 @@ Every card that loads its own data handles four states, as early returns in a `r
 
 1. **Loading:** a skeleton, never text (see Loading states). `DialogCard`: pass `loading` (header stays real, body shimmers) and `skeleton` for a closer shape. Domain cards: the sibling `*Skeleton`, same box sizes as the loaded card.
 2. **Error:** `ui/errors/WidgetError` with a retry. Never fall through to the empty state; a failed request is not "nothing here".
-3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action.
+3. **Empty:** `EmptyState variant="inline"` with a reason and, where there is one, the next action. `variant="beside"` puts a drawing to the left of the words with no disc (Home's empty rooms).
 4. **Content.**
 
 Two exceptions. A section that may not exist at all (Home's archived spaces, its milestones) renders nothing while loading rather than a placeholder for something the user may not have. A card mounted inside a page whose own skeleton already waits on the same query has no loading branch of its own, unless it's also mounted somewhere without that page skeleton.

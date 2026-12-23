@@ -94,7 +94,7 @@ test.describe('Home', () => {
   test('adds a space, archives it and restores it', async ({ page }) => {
     await registerAtHome(page)
 
-    await page.getByRole('button', { name: 'Add a space' }).click()
+    await page.getByRole('button', { name: 'Add a space' }).first().click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name').fill('Sunroom')
     await dialog.getByRole('button', { name: /Continue/ }).click()

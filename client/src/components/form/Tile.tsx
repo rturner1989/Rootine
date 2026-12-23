@@ -45,7 +45,7 @@ const REMOVE_BUTTON =
   'relative group shrink-0 w-7 h-7 mr-1.5 rounded-full flex items-center justify-center text-ink-soft hover:bg-ink/10 cursor-pointer'
 
 const DASHED =
-  'flex items-center gap-2 px-3 py-2.5 rounded-md border-[1.5px] text-sm font-bold border-dashed bg-transparent text-ink-soft hover:text-emerald hover:border-emerald/40 justify-center transition-colors duration-standard cursor-pointer'
+  'flex items-center gap-2 px-3 py-2.5 dashed-add rounded-md text-sm font-bold text-ink-soft hover:text-emerald justify-center cursor-pointer'
 
 // The branch of Action's discriminated union Tile actually renders —
 // it always passes variant="unstyled" and never a `to`/`href`, so its

@@ -153,6 +153,30 @@ describe('EmptyState', () => {
     })
   })
 
+  describe('beside variant', () => {
+    it('shows every slot, with the picture hidden from screen readers and no disc around it', () => {
+      render(
+        <EmptyState
+          variant="beside"
+          headingLevel="h3"
+          icon={<svg data-testid="picture" />}
+          title="Nothing here"
+          description="Not yet."
+          hint="Soon."
+          actions={<button type="button">Add one</button>}
+        />,
+      )
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Nothing here' })).toBeInTheDocument()
+      expect(screen.getByText('Not yet.')).toBeInTheDocument()
+      expect(screen.getByText('Soon.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Add one' })).toBeInTheDocument()
+      const frame = screen.getByTestId('picture').parentElement
+      expect(frame).toHaveAttribute('aria-hidden', 'true')
+      expect(frame).not.toHaveClass('rounded-full')
+    })
+  })
+
   describe('className passthrough', () => {
     it('merges a user-provided className onto the outer container', () => {
       const { container } = render(<EmptyState variant="inline" description="hi" className="custom-thing" />)
