@@ -99,12 +99,16 @@ end
 # Searches and perenual_id lookups can each spend a call from the shared
 # Perenual quota (100/day across every user), so one client looping on
 # them would starve everyone else for the rest of the day.
+#
+# A local search never calls Perenual, so it isn't counted. The path is matched
+# exactly: a lookup ignores `scope` and still spends a call.
 Rack::Attack.throttle('species_perenual/ip', limit: 30, period: 15.minutes) do |req|
   # Rails answers HEAD by running the GET action, Perenual call included.
   next unless (req.get? || req.head?) && req.path.start_with?('/api/v1/species')
 
   params = controller_params.call(req)
   next unless params['q'].present? || params['perenual_id'].present?
+  next if req.path == '/api/v1/species' && params['scope'] == Species::LOCAL_SCOPE && params['perenual_id'].blank?
 
   client_ip.call(req)
 end

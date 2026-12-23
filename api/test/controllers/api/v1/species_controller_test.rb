@@ -3,6 +3,9 @@
 require 'test_helper'
 
 class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
+  class PerenualBuilt < StandardError
+  end
+
   setup do
     @user = users(:john)
     # show caches per-species community stats; clear so a mutated-then-read
@@ -35,6 +38,42 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     names = response.parsed_body.pluck('common_name')
     assert_includes names, 'Monstera Deliciosa'
+  end
+
+  test 'a local search returns saved species and never builds a Perenual client' do
+    without_perenual_client do
+      get api_v1_species_index_path(q: 'fern', scope: 'local'), headers: auth_headers(@user), as: :json
+    end
+
+    assert_response :ok
+    assert_equal ['Community Fern'], response.parsed_body.pluck('common_name')
+    assert_equal 'fern', response.parsed_body.first['shape']
+  end
+
+  test 'a local search for nothing is an empty list, and wins over browse and group' do
+    [{}, { q: '' }, { browse: 1 }, { browse: 1, group: 'spaces' }].each do |params|
+      get api_v1_species_index_path(scope: 'local', **params), headers: auth_headers(@user), as: :json
+
+      assert_response :ok
+      assert_equal [], response.parsed_body
+    end
+
+    get api_v1_species_index_path(scope: 'local', browse: 1, q: 'monstera'), headers: auth_headers(@user), as: :json
+    assert_equal ['Monstera Deliciosa'], response.parsed_body.pluck('common_name')
+  end
+
+  test 'any other scope searches Perenual as before' do
+    [{ scope: 'LOCAL' }, { scope: ['local'] }, { scope: 'everything' }].each do |params|
+      without_perenual_client do
+        assert_raises(PerenualBuilt) { get api_v1_species_index_path(q: 'fern', **params), headers: auth_headers(@user), as: :json }
+      end
+    end
+  end
+
+  test 'a local search requires authentication' do
+    get api_v1_species_index_path(q: 'fern', scope: 'local'), as: :json
+
+    assert_response :unauthorized
   end
 
   test 'index requires authentication' do
@@ -183,4 +222,11 @@ class Api::V1::SpeciesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # PerenualClient answers nil without a key, so no request leaves the test.end
+
+  private def without_perenual_client
+    PerenualClient.define_singleton_method(:new) { |**| raise PerenualBuilt }
+    yield
+  ensure
+    PerenualClient.singleton_class.remove_method(:new)
+  end
 end

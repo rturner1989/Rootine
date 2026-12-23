@@ -106,6 +106,10 @@ class Species < ApplicationRecord
   SEARCH_LOCAL_LIMIT = 10
   SEARCH_RESULTS_LIMIT = 20
 
+  # The `scope` that keeps a search to species we hold. The rate limit in
+  # rack_attack.rb reads it too.
+  LOCAL_SCOPE = 'local'
+
   # Perenual can leave these out of a later answer. A refresh keeps the old value.
   KEPT_WHEN_MISSING = %w[family plant_type].freeze
 
@@ -182,6 +186,13 @@ class Species < ApplicationRecord
     species.suitability_for(space)[:fit] == FITS
   end
 
+  # Never calls Perenual, so it costs none of the daily quota.
+  def self.search_local(query)
+    return none if query.blank?
+
+    search(query).with_attached_image.limit(SEARCH_LOCAL_LIMIT)
+  end
+
   # Local catalogue matches first (they carry community data + link by id),
   # then Perenual results so a search reaches beyond what's cached — the
   # browse grid is intentionally the local set, but search spans the whole
@@ -191,7 +202,7 @@ class Species < ApplicationRecord
   def self.search_with_api(query, client: PerenualClient.new)
     return [] if query.blank?
 
-    local_results = search(query).with_attached_image.limit(SEARCH_LOCAL_LIMIT).to_a
+    local_results = search_local(query).to_a
     seen_external_ids = local_results.filter_map(&:external_id).to_set
 
     remote_results = client.search(query).reject { |result| seen_external_ids.include?(result['id'].to_s) }

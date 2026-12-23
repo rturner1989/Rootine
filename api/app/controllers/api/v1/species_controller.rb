@@ -17,10 +17,12 @@ module Api
         render json: species.as_json(community: true)
       end
 
-      # Three read modes on one collection: a text search, the filtered browse
-      # grid, or the default popular list. Guard clauses keep each mode its own
-      # line rather than an if/elsif chain.
+      # Four read modes on one collection: a search of the species we hold, a
+      # search that also asks Perenual, the filtered browse grid, or the default
+      # popular list. Guard clauses keep each mode its own line rather than an
+      # if/elsif chain.
       private def index_payload
+        return Species.search_local(params[:q]) if params[:scope] == Species::LOCAL_SCOPE
         return Species.search_with_api(params[:q]) if params[:q].present?
         return grouped_payload if params[:browse].present? && params[:group] == 'spaces'
         return browse_payload if params[:browse].present?
