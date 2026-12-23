@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { plantRecord } from '../helpers/records'
 import { test } from '../helpers/test'
 
 async function registerAndOnboard(page: Page): Promise<void> {
@@ -22,6 +23,27 @@ test.describe('Search everything', () => {
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+  })
+
+  test('shows its actions on opening, and reaches them by keyboard in a short window', async ({ page }) => {
+    await registerUser(page, 'Search Tester')
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    const plants = [1, 2, 3].map((id) => plantRecord({ id, nickname: `Plant ${id}` }))
+    await page.route('**/api/v1/plants', (route) => route.fulfill({ json: plants }))
+    await page.setViewportSize({ width: 1440, height: 780 })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /Search plants, rooms, species/ })).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+    const lastAction = page.getByRole('option', { name: /^Add a space/ })
+    await expect(page.getByRole('option', { name: /^Plant 3/ })).toBeVisible()
+    await expect(lastAction).toBeInViewport({ ratio: 1 })
+
+    await page.setViewportSize({ width: 1440, height: 560 })
+    await expect(lastAction).not.toBeInViewport({ ratio: 1 })
+    for (let row = 0; row < 9; row++) await page.keyboard.press('ArrowDown')
+    await expect(lastAction).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Close Search everything' })).toBeInViewport({ ratio: 1 })
   })
 
   test('scrolls to the room it opens, from another page', async ({ page }) => {
