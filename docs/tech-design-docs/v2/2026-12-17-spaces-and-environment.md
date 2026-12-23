@@ -71,7 +71,7 @@ How the environment turns into a schedule is in the scheduling doc
 ### 4.3 Edit
 
 - **What:** Name, category, open to rain (outdoor only), icon and environment in one dialog. Presets aren't shown. Saving patches every cached spaces list with the response, then refreshes plants and the species-by-space view.
-- **Why:** Patching lets onboarding Step 4 read the new environment when the user steps Back, without waiting for a refetch. Plants refresh because the server reschedules them (`client/src/hooks/useSpaces.ts:86`). This is the worked example in CLAUDE.md "Mutation cache pattern".
+- **Why:** Patching lets onboarding Step 4 read the new environment when the user steps Back, without waiting for a refetch. Plants refresh because the server reschedules them (`client/src/hooks/useSpaces.ts:88`). This is the worked example in CLAUDE.md "Mutation cache pattern".
 
 ### 4.4 Delete
 
@@ -79,7 +79,7 @@ How the environment turns into a schedule is in the scheduling doc
 - **Why:**
   - The delete cascades every plant and its history, so the effort should match what's destroyed: at least the guard a single plant over 30 days old gets (decided 2026-12-17, PR #120).
   - The display name is what the user sees, so that's what they type, not the stored casing (`DeleteSpaceDialog.tsx:17`).
-  - The cascade reaches every surface that lists plants or their history, and stale ones would render ghost rows (`useSpaces.ts:105`, PR #120).
+  - The cascade reaches every surface that lists plants or their history, and stale ones would render ghost rows (`useSpaces.ts:107`, PR #120).
   - Onboarding only lets a custom space be removed while it has no plants, because the delete takes user data with it (`Step2Spaces.tsx:147`).
 
 ## 5. Decisions and justifications

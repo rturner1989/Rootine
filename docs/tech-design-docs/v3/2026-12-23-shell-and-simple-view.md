@@ -124,7 +124,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
   - From two letters, after a pause in typing, the Species group searches and ends with "Search all species for …", which opens Find a plant with the query filled in.
   - Plants and rooms are matched in the browser. The dialog loads those lists itself, the same ones Home uses, so it works from any page; a list still loading shows skeleton rows, and one that failed says so in a row that tries again, without stopping the others.
-  - It is a combobox: focus stays in the field, the arrow keys move through results across groups, Enter picks the highlighted one, or the top one when something is typed and nothing is highlighted, Escape closes and focus returns to where it was.
+  - It is a combobox: focus stays in the field, the arrow keys move through results across groups, Enter picks the highlighted one, or the best match when something is typed and nothing is highlighted (the top row, but "Search all species" only when nothing else matches; pressed before the top group has loaded, it waits for it), Escape closes and focus returns to where it was.
 - **Why:** The search it replaces was a filter owned by whichever page was open, and inactive on every page but two (the v2 search doc).
 
 ### 6.4 Bell and weather pill

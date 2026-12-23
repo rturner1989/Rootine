@@ -162,3 +162,6 @@ Inputs the spec does not spell out, each pinned by a test in the task named.
 - **One hook holds "open" for both new dialogs:** `hooks/useDialogState.ts`. The two contexts would otherwise have been copies.
 - **Room rows use a glyph per room type** (`getSpaceGlyph`), as the prototype does. Plants share one glyph until their shapes are drawn.
 - **Test records** the three new test files share are in `tests/helpers/records.ts`.
+- **Every dialog's height is animated, in `Dialog` itself** (Rob, 23 December: shared, not built per dialog). `ui/AnimatedHeight` and `hooks/useHeightObserver.ts` are new; `WizardTransition` measures with the same hook. Rows and group labels fade in.
+- **Enter takes the best match, not strictly the top row.** "Search all species" sits above Go to and Actions, so "journal" and Enter would have gone to Find a plant. It now wins only when nothing else matches. An Enter pressed before the top group has loaded waits for it.
+- **Fixes the pre-review found outside the search dialog:** a menu closes when focus leaves it; the focus trap ignores controls with `tabindex="-1"`; House's scroll to one room is no longer undone by the layout; search and Add a space close when the page changes or the session ends; adding a space refreshes the species grouped by space.

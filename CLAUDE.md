@@ -334,7 +334,7 @@ Use `invalidateQueries` when: cascading server effects on other queries (counter
 
 Upgrade to `setQueriesData` only when ALL hold: response IS the canonical record for the cache shape, flow is submit → unmount → remount (no active subscriber to drive refetch), cascading effects covered by selective `invalidateQueries` layered on top.
 
-Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:86`). Step 4 remount on Back nav reads patched cache instead of stale.
+Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `queryKeys.spaces.all` entry with the response, then invalidates `queryKeys.plants.all` because the server reschedules every plant in the space (`hooks/useSpaces.ts:88`). Step 4 remount on Back nav reads patched cache instead of stale.
 
 ### Prefetch — selective, on intent
 
@@ -363,7 +363,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:184`).
+   preloaded while the browser is idle (`AppLayout.tsx:194`).
 2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:85`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
@@ -730,6 +730,8 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
   <Card.Footer divider={false} className="flex gap-2.5">…</Card.Footer>
 </Dialog>
 ```
+
+**Height and focus come with it.** A centred dialog follows its content's height smoothly (`ui/AnimatedHeight`), so a list that shrinks or an error that appears never makes it jump; don't animate a dialog's height by hand. `animateHeight={false}` is only for a fixed-height dialog (`AddPlantDialog`) or one whose content animates its own (`WizardDialog`, whose footer rides along). On close, focus returns to where it was, a text field included.
 
 **CRUD dialog title:** plain bold paragraph, `text-lg font-extrabold text-ink`. Not `<Heading variant="display">` (wizard/hero treatment, reads too large in CRUD utility).
 **Wizard / hero dialog title:** `<Heading variant="display">` + subtitle OK — surface is doing storytelling.

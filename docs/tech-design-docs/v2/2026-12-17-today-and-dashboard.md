@@ -138,7 +138,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 - **Why:**
   - Today passes no date so it shares the key with `StreakStat`, which reads the dashboard too (`Today.tsx:72`).
   - Holding previous data stops the rituals flashing empty on a day change (`useDashboard.ts:6`).
-  - The general rule is CLAUDE.md "Mutation cache pattern". A space edit reschedules every plant in the space, so it invalidates the dashboard, the journal and the profile too (`useSpaces.ts:87`, #168).
+  - The general rule is CLAUDE.md "Mutation cache pattern". A space edit reschedules every plant in the space, so it invalidates the dashboard, the journal and the profile too (`useSpaces.ts:89`, #168).
 
 ## 5. Decisions and justifications
 
