@@ -208,4 +208,23 @@ class Api::V1::DashboardControllerTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'sql.active_record', &)
     count
   end
+
+  test 'show carries a photo, with no query per plant' do
+    headers = auth_headers(@user)
+    first, *others = @user.plants.order(:id)
+    2.times { add_photo(first) }
+    @user.plants.update_all(last_watered_at: 60.days.ago)
+    get api_v1_dashboard_path, headers: headers, as: :json
+    one_with_photos = count_queries { get api_v1_dashboard_path, headers: headers, as: :json }
+
+    others.each { |plant| 2.times { add_photo(plant) } }
+    all_with_photos = count_queries { get api_v1_dashboard_path, headers: headers, as: :json }
+
+    assert_equal one_with_photos, all_with_photos
+    assert_equal(%w[own own own], response.parsed_body['plants_needing_water'].map { |plant| plant['photo']['source'] })
+  end
+
+  private def add_photo(plant)
+    plant.plant_photos.create!(image: fixture_file_upload('test_plant.jpg', 'image/jpeg'))
+  end
 end

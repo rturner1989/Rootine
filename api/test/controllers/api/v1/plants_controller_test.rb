@@ -505,6 +505,40 @@ class Api::V1::PlantsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'index carries a photo, with no query per plant' do
+    headers = auth_headers(@user)
+    first, *others = @user.plants.order(:id)
+    2.times { add_photo(first) }
+    get api_v1_plants_path, headers: headers, as: :json
+    one_with_photos = count_queries { get api_v1_plants_path, headers: headers, as: :json }
+
+    others.each { |plant| 2.times { add_photo(plant) } }
+    all_with_photos = count_queries { get api_v1_plants_path, headers: headers, as: :json }
+
+    assert_equal one_with_photos, all_with_photos
+    assert_equal(%w[own own own], response.parsed_body.map { |plant| plant['photo']['source'] })
+  end
+
+  test 'show, create and update carry a photo' do
+    @species.update_columns(image_url: 'https://perenual.com/monstera.jpg')
+    from_species = { 'source' => 'species', 'url' => 'https://perenual.com/monstera.jpg' }
+    headers = auth_headers(@user)
+
+    get api_v1_plant_path(@plant), headers: headers, as: :json
+    assert_equal from_species, response.parsed_body['photo']
+
+    patch api_v1_plant_path(@plant), params: { plant: { nickname: 'Monty' } }, headers: headers, as: :json
+    assert_equal from_species, response.parsed_body['photo']
+
+    post api_v1_plants_path, params: { plant: { nickname: 'New', space_id: @space.id, species_id: @species.id } }, headers: headers, as: :json
+    assert_response :created
+    assert_equal from_species, response.parsed_body['photo']
+  end
+
+  private def add_photo(plant)
+    plant.plant_photos.create!(image: fixture_file_upload('test_plant.jpg', 'image/jpeg'))
+  end
+
   private def count_queries(&)
     count = 0
     ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'sql.active_record', &)

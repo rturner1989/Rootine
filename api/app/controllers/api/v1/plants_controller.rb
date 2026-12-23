@@ -8,7 +8,7 @@ module Api
       before_action :set_species, only: [:create, :update], if: :species_given?
 
       def index
-        plants = current_user.plants.includes(:space, species: { image_attachment: :blob }).in_space(params[:space_id])
+        plants = current_user.plants.with_display_records.in_space(params[:space_id])
 
         render json: plants
       end
@@ -68,7 +68,7 @@ module Api
       end
 
       private def set_plant
-        @plant = current_user.plants.includes(:space, species: { image_attachment: :blob }).find(params[:id])
+        @plant = current_user.plants.with_display_records.find(params[:id])
       end
 
       # The foreign keys are expected so a move-only PATCH isn't rejected as

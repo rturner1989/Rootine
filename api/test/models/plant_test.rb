@@ -5,6 +5,7 @@ require 'test_helper'
 # rubocop:disable-next Rails/SkipsModelValidations -- update_columns seeds calculated schedule values directly so tests don't have to round-trip through Plant#calculate_schedule
 class PlantTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include ActionDispatch::TestProcess::FixtureFile
 
   setup do
     @space = spaces(:living_room)
@@ -14,6 +15,61 @@ class PlantTest < ActiveSupport::TestCase
   test 'valid plant' do
     plant = @space.plants.new(nickname: 'Test Plant', species: @species)
     assert plant.valid?
+  end
+
+  test 'photo is the latest by the date it was taken, whichever was added first' do
+    plant = plants(:sir_plantalot)
+    latest = add_photo(plant, taken_at: 1.day.ago)
+    add_photo(plant, taken_at: 1.week.ago)
+
+    assert_equal({ source: 'own', url: latest.thumbnail_proxy_path }, plant.reload.photo)
+    assert_match %r{\A/rails/active_storage/representations/proxy/}, plant.photo[:url]
+  end
+
+  test 'photos taken at the same moment go to the newer one, and deleting it brings back the other' do
+    plant = plants(:sir_plantalot)
+    taken_at = 1.day.ago.change(usec: 0)
+    first = add_photo(plant, taken_at: taken_at)
+    second = add_photo(plant, taken_at: taken_at)
+    assert_equal second, plant.reload.latest_photo
+
+    second.destroy!
+    assert_equal first, plant.reload.latest_photo
+  end
+
+  test 'a plant with no photo of its own carries its species picture' do
+    plant = plants(:sir_plantalot)
+    @species.update_column(:image_url, 'https://perenual.com/monstera.jpg')
+    assert_equal({ source: 'species', url: 'https://perenual.com/monstera.jpg' }, plant.reload.photo)
+
+    @species.image.attach(fixture_image)
+    assert_equal({ source: 'species', url: @species.thumbnail_proxy_path }, plant.reload.photo)
+    assert_match %r{/representations/proxy/}, plant.photo[:url]
+  end
+
+  test 'photo is null with no picture anywhere, and with no species' do
+    plant = plants(:sir_plantalot)
+    assert_nil plant.photo
+
+    plant.update!(species: nil)
+    assert_nil plant.as_json[:photo]
+  end
+
+  test 'a photo of a type that cannot be resized is served whole' do
+    plant = plants(:sir_plantalot)
+    photo = add_photo(plant, taken_at: 1.day.ago)
+    photo.image.blob.update_column(:content_type, 'image/svg+xml')
+
+    assert_equal({ source: 'own', url: photo.reload.image_url }, plant.reload.photo)
+    assert_match %r{/blobs/proxy/}, plant.photo[:url]
+  end
+
+  test 'loading a list reads one photo per plant' do
+    2.times { |day| add_photo(plants(:sir_plantalot), taken_at: (day + 1).days.ago) }
+
+    assert_queries_match(/DISTINCT ON \(plant_photos.plant_id\)/, count: 1) do
+      users(:john).plants.with_display_records.map(&:photo)
+    end
   end
 
   test 'requires nickname' do
@@ -657,5 +713,13 @@ class PlantTest < ActiveSupport::TestCase
 
   private def current_user
     @space.user
+  end
+
+  private def add_photo(plant, taken_at:)
+    plant.plant_photos.create!(taken_at: taken_at, image: fixture_image)
+  end
+
+  private def fixture_image
+    fixture_file_upload('test_plant.jpg', 'image/jpeg')
   end
 end

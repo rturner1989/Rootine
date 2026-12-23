@@ -34,6 +34,9 @@ class Plant < ApplicationRecord
   has_many :care_logs, dependent: :destroy
   # Photos before entries: an entry's photo points at it.
   has_many :plant_photos, dependent: :destroy
+  # DISTINCT ON so loading it for a list reads one photo per plant, not all.
+  has_one :latest_photo, -> { select('DISTINCT ON (plant_photos.plant_id) plant_photos.*').order(:plant_id, taken_at: :desc, id: :desc) },
+          class_name: 'PlantPhoto', inverse_of: :plant, dependent: false
   has_many :journal_entries, dependent: :destroy
   has_many :achievements, as: :source, dependent: :destroy
   has_many :noticed_events, as: :record, class_name: 'Noticed::Event', dependent: :destroy
@@ -49,8 +52,15 @@ class Plant < ApplicationRecord
   SCHEDULED = 'scheduled'
   ANCHOR_LOOKBACK = 12.months
   ANNIVERSARY_DAYS = [30, 100].freeze
+  OWN_PHOTO = 'own'
+  SPECIES_PHOTO = 'species'
 
   scope :in_space, ->(space_id) { where(space_id: space_id) if space_id.present? }
+
+  # Everything as_json reads.
+  scope :with_display_records, -> {
+    includes(:space, species: { image_attachment: :blob }, latest_photo: { image_attachment: :blob })
+  }
 
   # Locked in one order, so two transactions over the same plants queue instead
   # of deadlocking. OF plants leaves a joined space unlocked.
@@ -295,8 +305,17 @@ class Plant < ApplicationRecord
       last_watered_at: last_watered_at,
       last_fed_at: last_fed_at,
       acquired_at: acquired_at,
-      created_at: created_at
+      created_at: created_at,
+      photo: photo
     }
+  end
+
+  def photo
+    own_url = latest_photo&.thumbnail_proxy_path
+    return { source: OWN_PHOTO, url: own_url } if own_url
+
+    species_url = species&.display_thumbnail_url
+    { source: SPECIES_PHOTO, url: species_url } if species_url.present?
   end
 
   # The slim shape every journal row carries its plant in.

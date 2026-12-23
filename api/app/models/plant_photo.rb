@@ -24,9 +24,10 @@
 #  fk_rails_...  (plant_id => plants.id)
 #
 class PlantPhoto < ApplicationRecord
+  include ProxiedImage
+
   belongs_to :plant
   belongs_to :journal_entry, optional: true
-  has_one_attached :image
 
   # Roomier than an avatar — these are photos straight off a phone, and
   # the largest in the wild is ~3MB.
@@ -50,15 +51,8 @@ class PlantPhoto < ApplicationRecord
     }
   end
 
-  # Proxy mode (not redirect) — streams the blob through Rails at a
-  # stable /rails/active_storage/.../proxy/... path. Avoids the redirect
-  # controller's 302 to a host-dependent disk URL, which breaks behind a
-  # dev/prod reverse proxy (the redirect target would point at the
-  # internal API host the browser can't reach).
   def image_url
-    return nil unless image.attached?
-
-    Rails.application.routes.url_helpers.rails_storage_proxy_url(image, only_path: true)
+    image_proxy_path
   end
 
   private def set_taken_at
