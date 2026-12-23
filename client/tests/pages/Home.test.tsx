@@ -727,6 +727,25 @@ describe('Home', () => {
       expect(elsewhere).toHaveFocus()
     })
 
+    it('does not follow a plant whose form was dismissed before the save was answered', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const moved = { ...newMonty, space_id: 1 }
+      let answer: (plant: Plant) => void = () => {}
+      server['PATCH /api/v1/plants/1'] = () => new Promise((resolve) => (answer = resolve))
+      await moveMontyToKitchen()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      const page = screen.getByRole('main')
+      page.focus()
+      server['GET /api/v1/plants'] = () => [moved, newFern]
+      await act(async () => answer(moved))
+
+      const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
+      await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
+      expect(page).toHaveFocus()
+    })
+
     it('stops waiting for the plant once the person does something else', async () => {
       serve({ plants: [newMonty, newFern] })
       renderHome()
@@ -835,6 +854,23 @@ describe('Home', () => {
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith(refusal))
       expect(screen.getByRole('heading', { level: 2, name: 'Balcony' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Balcony actions' })).toHaveFocus()
+    })
+
+    it('leaves someone who clicked elsewhere where they are when an archived room goes', async () => {
+      renderHome()
+      let arrive: (spaces: Space[]) => void = () => {}
+      server['POST /api/v1/spaces/1/archive'] = () => {
+        server['GET /api/v1/spaces'] = () => new Promise((resolve) => (arrive = resolve))
+        return kitchen
+      }
+      await chooseFromMenu('Kitchen', 'Archive space')
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      const page = screen.getByRole('main')
+      page.focus()
+      await act(async () => arrive([balcony]))
+
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Kitchen' })).not.toBeInTheDocument())
+      expect(page).toHaveFocus()
     })
 
     it('deletes a room and moves focus to the heading', async () => {
