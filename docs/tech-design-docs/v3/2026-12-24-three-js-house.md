@@ -493,7 +493,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Reduced motion** is read by the house component and handed to the scene, which is outside the app's motion config.
 - **Pieces (§9.5):** the test's plant is four to six objects, and every edged mesh adds a line object. State the cap as a number of meshes and line objects in the model for the full house. Say how a posture change redraws a merged plant.
 - **Page (§6.2):** a page whose root has `min-h-0` is bounded by the layout, as Journal is. The page slides in with a transform; the canvas must size after it settles.
-- **Order (§6.3):** `created_at` then `id`, for rooms and for plants, compared as moments in time and not as text. `GET /plants` has no stated order, and includes plants of archived spaces.
+- **Order (§6.3):** `created_at` then `id`, for rooms and for plants, compared as moments in time and not as text. `GET /plants` has no stated order. An archived space holds no plants: it must be empty to be archived, and a plant cannot be moved into one.
 - **Places (§6.4):** the test has three to five places per kind, 31 in all, so about half of the eight a room are new. Along the front edge they must keep clear of the doorway gaps: the test leaves the last 1.2m of each wall free. The speed target is measured with all of them filled.
 - **Kind (§6.3):** an icon may be null or an empty string.
 
@@ -550,7 +550,6 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   | opening | adds a history entry, and drops `space_id` |
   | the back chip, Escape, a click on the greyed house | goes back, when the quick look was opened here; otherwise replaces the address |
   | `plant_id` while the Simple view shows | ignored |
-  | `plant_id` for a plant in an archived space | opens; the where line names no room |
   | a chip pressed before the house is drawn | the quick look opens once it is |
 
 - **Judging the id:** once the plants have loaded and the house is drawn; one that is not the person's plant is dropped from the address. A `space_id` that names no room on the house is ignored, as on the Simple view.
