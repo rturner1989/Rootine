@@ -1,0 +1,597 @@
+# The 3D house
+
+**Author:** Rob · **Date:** 2026-12-24 · **Status:** Draft
+**Ticket(s):** None yet
+
+> **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
+> **Building or reviewing?** Read 6, 9, 10 and 11.
+
+## 1. Outline
+
+**What we have now.** Home is the Simple view for everyone: rooms with plant tiles. A saved choice of "house" does nothing yet, tiles have no picture of the plant, and the app has no 3D code.
+
+**What we want to achieve.** Home opens as a house a person can look into: their rooms, their plants standing in the posture of their health, the ones that need care called out, and a plant watered without leaving the house. A browser that cannot draw it gets the Simple view, which gains a picture of each plant.
+
+**How we're doing it.**
+
+- The house is plain three.js in a new `scene/` folder, behind one React component. Someone on the Simple view never downloads it.
+- The 3D test's model code is converted to TypeScript; the code that ran it is rewritten as one scene object.
+- Everything a person reads or presses is a page element over the drawing, so keyboard and screen readers use ordinary buttons.
+- House level only. A room cannot be opened yet; the scene is built so those levels can follow.
+- **Rough size:** the biggest v3 step so far, larger than the shell and Simple view together, worked inline, a ticket at a time. Nothing has to land first.
+
+**Wondering what else this touches?** §7: the Simple view's tiles and states, the menu, search, every existing Home test, the milestones list.
+
+## 2. Links
+
+| What         | Link |
+| ------------ | ---- |
+| Scope source | Step 4 of the v3 build order, the rows of `carried-forward.md` that name the house, and the product decisions of 24 December 2026, recorded here |
+| Designs      | The private v3 prototype (link held locally), updated on 24 December 2026 for this doc: its flat house is repainted in the paper look, with pictures of the 3D plant models. Turning and light can only be seen in the 3D test |
+| Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant a button; rooms in the order added |
+| 3D test      | The second three.js trial, in its paper look: a throwaway copy outside the repository, which the house is converted from |
+| Earlier docs | [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
+
+## 3. Definitions
+
+| Term | Meaning |
+| ---- | ------- |
+| House view, Simple view | The two ways Home shows rooms and plants. `home_view` on the user saves which one a person wants: `house` (the default) or `simple`. |
+| 3D available | The browser gives a WebGL2 drawing context, checked on a throwaway canvas with no 3D code loaded. |
+| Standing in | The Simple view shown although the saved view is House. The saved view does not change. |
+| Paper look | The house, its rooms and its plants look like cut and folded card: flat colours from the app, square-cut furniture, pale cut edges, creased leaves, terracotta pots. |
+| Shape, nature | A species' `shape` (one of eight forms) and `personality` (one of five). The server sends both; the client does not read `shape` yet. |
+| Needs care | A plant whose `care_due` is not empty. A watering left to the rain is not in it. |
+
+## 4. Scope
+
+### In scope
+
+- **Home's view:** which view shows, the Simple view standing in, its notice, the menu, the skip link.
+- **The page:** no scrolling, cards on the left.
+- **The house:** rooms from real spaces, furniture by kind, outdoor spaces, the empty plot.
+- **Plants:** places, shape, posture from health and nature, plants beyond the places.
+- **Pointing and labels:** hover and focus, room label, callouts, name tag, coral ring, gold dot.
+- **Moving the view:** turning, reset, a big house shown closer.
+- **Keyboard and screen readers.**
+- **Quick look,** one plant brought forward from the house: state, narrator's line, photo, Water, Feed, Water anyway, Open its page.
+- **Room actions:** Add a plant; Edit, Archive and Delete space; Add a space.
+- **The shut house,** a drawing of the house closed up: the opening after signing in, no rooms, failed.
+- **Plant pictures,** rendered from the models, on the Simple view's tiles.
+- **Server:** which plant a milestone belongs to.
+
+### Out of scope
+
+Each is also a row in `carried-forward.md`, against the doc that picks it up.
+
+- **Opening a room.** The room label is not a button, and the wheel and arrow keys do nothing on the house. Room level.
+- **Weather as lighting,** the sky's colour and falling rain. The house is always sunny. Setup and arrival, which also settles whether rain falls.
+- **The new-leaf question and Looks wrong** in the quick look. Plant level; neither is shown before.
+- **Growth shown as size.** A plant's size comes from its place. Plant level.
+- **The shut house on signed-out pages,** the not-found page and the setup card. Setup and arrival.
+- **Own furniture for hallway, conservatory, patio and greenhouse,** which borrow the nearest set.
+- **Archived spaces on the house.** They stay on the Simple view. Room level.
+- **Floors.** Liked, not needed yet: an extension after the house.
+
+## 5. What we're building
+
+**The house view of Home:** a person's rooms and plants as a paper model they can point at, turn and care for, with the Simple view standing in wherever it cannot be drawn.
+
+**Changed interfaces** (each milestone gains `plant_id`; §9.9, §10)
+
+- `GET /api/v1/achievements`
+- `GET /api/v1/achievements/unseen`
+- `PATCH /api/v1/achievements/:id`
+- The achievements channel
+
+**Other changes**
+
+- **Home** shows the house when the saved view is House and the browser can draw it (§6.1).
+- **Simple view:** a picture on every tile, the shut house on two states, a notice (§6.1, §6.12, §6.13).
+- **Menu:** gains "Try the house again" while a failure stands (§6.1).
+- **Address:** Home reads `view`, `plant_id` and `space_id` (§6.1, §6.9).
+- **New code:** a `scene/` folder for 3D, a lint rule around it, `three` as a dependency (§9.1).
+- **New files:** 170 pictures in `client/public/` (§9.7).
+- **Client schemas** gain `shape`, `photo` and `plant_id`, each with its first reader.
+
+## 6. Front-end considerations
+
+### 6.1 Which view Home shows
+
+- **Design:** the prototype's "Prototype: 3D unavailable" mode, its skip link and its "Back to the house" line.
+- **What:** One rule, in `pages/Home.tsx`, which always shows the Simple view today (`client/src/pages/Home.tsx:38`). The first row that matches decides:
+
+  | Saved view | This visit | Home shows |
+  |---|---|---|
+  | Simple | any | Simple view. No 3D code is loaded. |
+  | House | a failure stands: no 3D, the 3D code failed to load, or the drawing was lost | Simple view, with the reason and "Try the house again" |
+  | House | the address has `view=simple` | Simple view, with "Back to the house" |
+  | House | otherwise | The house |
+
+  - **The list, when asked for,** lives in the address, so browser Back returns to the house. The skip link and every "+n more" go there.
+  - **A failure** is remembered until a reload, signing out, or "Try the house again" working, so Home does not retry on every visit.
+  - **The notice** is one line above the rooms: what happened, that the home view is still House, and the button. Its wording and the finer rules are in §11.
+- **Menu:** the view entry reads and saves as today. While a failure stands, "Try the house again" is added under it, so a browser that never has 3D can still save the Simple view.
+- **Why:** The view is the person's setting; nothing changes it for them. One slot serves every reason.
+
+### 6.2 The page
+
+- **Design:** the prototype's Home in the house view.
+- **What:** In the house view Home never scrolls. The headline is on top; under it the house fills the window, with Next few days and Milestones in a column on its left that scrolls by itself.
+  - The headline and cards are the Simple view's, without the headline's "Add a space" button: the house has its empty plot (§6.11). A chip in Next few days opens the quick look here, not the plant's page.
+  - The first stop in the house is a link shown on focus, "Skip the drawing: list rooms and plants".
+- **Why:** The mouse belongs to the model, so nothing may scroll under it. The cards sit left because a plant's details arrive on the right.
+
+### 6.3 Rooms
+
+- **Design:** the prototype's house; the 3D test for the layout.
+- **What:** Every space that is not archived is a room of the same size.
+  - **Order:** by the date the space was added. Today's lists are sorted by category then name (`api/app/controllers/api/v1/spaces_controller.rb:14`) and Home's by need (`client/src/utils/homeRooms.ts:16`); the house uses neither.
+  - **Indoor rooms** fill a grid from the back, as square as it can be: its columns are the square root of the room count, rounded up. Inner walls are short, with gaps for doorways; outer walls are full at the back and low at the front.
+  - **Outdoor spaces** sit in rows at the front, as wide as the house and at least two across, never walled, with a door gap where the house meets them.
+  - **Kind:** the space's category decides indoor or outdoor, and its icon picks the furniture. Couch, bed, kitchen, bath, and desk or study have their own; every other indoor room is a plain room. Outdoors, balcony and patio are a balcony and the rest a garden. The table is in §11.
+  - **An empty room** is drawn with its furniture and no plants.
+  - **A changing house reshuffles.** The 5th, 10th and 17th indoor room adds a column, and archiving or deleting a room moves up the ones after it. The house fades to its new plan.
+- **Why by date added:** a room that moved after a watering or rename could not be learned.
+- **Why accept the reshuffle:** a fixed-width grid never moves a room, but makes a big house a corridor.
+
+### 6.4 Plants
+
+- **Design:** the 3D test's plants in the paper look.
+- **What:** A room has eight places to start with (the number is tuned by eye in the build), on its furniture first and then along its front edge. Plants take them in the order they were added, so a plant keeps its place when it is watered.
+  - **More than eight:** the newest are not drawn. The room label counts every plant and adds "+3 more", which opens the Simple view at that room. When one of them needs care it is coral and shows without pointing at the room. They still count in the headline and Next few days.
+  - **Shape** is the species' `shape`. A plant with no species is drawn `leafy` and `chill`.
+  - **Posture** comes from health state: upright when thriving, leaning when watchful, drooping when thirsty, collapsed with dry leaves when struggling, a new shoot when recovering. Nature scales the droop, up to the model's full collapse and no further, and adds its own touch. Dry leaves and the new shoot always show in full, so a stoic plant that is struggling never looks thriving:
+
+    | Nature | Droop | Its own touch |
+    |---|---|---|
+    | dramatic | 1.35× | drops a leaf beside the pot when thirsty or struggling |
+    | needy | 1× | leans toward the viewer |
+    | chill | 0.7× | none |
+    | prickly | 0.3× | none |
+    | stoic | 0.15× | one leaf yellows at thirsty, a state early |
+
+  - Thriving looks the same for every nature. Nature is new work on the models; the numbers are a starting point, tuned by eye.
+- **Limits:** places are worked out, not stored, so deleting a plant or moving one into a room can shift the plants added after it. A plant left to the rain is drawn by its health state, which ignores the rain, so it can droop under a "left to the rain" callout.
+- **Why a fixed order:** the prototype drew the first four plants plus any that needed care, so plants appeared and vanished as they were watered.
+
+### 6.5 Pointing at a room
+
+- **Design:** the prototype's house, point at a room.
+- **What:** At rest the whole house is lit, lamps on. Pointing at a room or anything in it, or moving keyboard focus into it, turns every other room dark grey with its lamps out. The room keeps its colour and gains a green glow round its outline, and its label (§6.6).
+  - Callouts in the other rooms fade out. Moving between rooms crossfades; leaving the house brings the light back after a short pause.
+  - Whichever of the pointer and keyboard focus moved last decides which room is lit, so a pointer left resting on one room cannot fade the room a keyboard user has tabbed into.
+
+### 6.6 Labels, callouts and marks
+
+- **Design:** the prototype's house labels, with the changes of §6.11.
+- **What:** All are page elements placed over the drawing.
+
+  | Element | Shows | Reads |
+  |---|---|---|
+  | Room label | on hover or focus of its room | "Living Room · 4", its actions (§6.11), "+n more" |
+  | Callout | always, on a plant that needs care or is left to the rain | who and what: "Monty · 2 days overdue" |
+  | Name tag | on hover or focus of a plant with no callout | "**Penny** Thriving" |
+  | Coral ring | under a plant that needs care | a slow pulse at the pot's base |
+  | Gold dot | on a pot, by the rule below | a small gold disc |
+
+  - **Every drawn plant has a button** that opens its quick look: its callout, or its name tag when it has none. The plant itself answers the mouse through the canvas.
+  - **A callout is coral** for a care past its day, paper for one due today and sky for a plant left to the rain. Callouts never cover one another: close ones stack upward and a long name is cut short. Wording in §11.
+  - **Gold dot:** one pot at a time has it: the pot of the medal picked on the Milestones card, which is the newest until another is chosen. Choosing a medal moves the dot and pulses it.
+- **Why callouts are the buttons:** boxes over plants standing side by side would overlap.
+- **Why one dot:** every plant earns a 30-day anniversary, so "any milestone, ever" dots every pot within a month, and so does "any of the twelve on the card" in a small home. One dot always says something, with no timer.
+
+### 6.7 Turning, and a big house
+
+- **Design:** the 3D test. The prototype gains the turn buttons with this doc.
+- **What:** Dragging turns the whole house, to about 33° either side of where it starts. It does not tilt.
+  - Three icon buttons at the bottom right: turn left, turn right, and reset view once it has been turned. A turn button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.
+  - **A big house is not shrunk to fit.** Rooms are never drawn smaller than in a four-room house. A plan too big for the canvas at that size slides toward the pointer, or to the room that focus is in, whichever moved last.
+- **Why:** past 33° the low front walls would have to swap sides; twelve rooms fitted whole were too small to read; and tilt had no keyboard path, which every action has.
+
+### 6.8 Keyboard and screen readers
+
+- **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the turn buttons.
+  - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them, lights their room and, in a big house, slides it into view.
+  - Enter or Space on a plant opens the quick look; Escape closes it.
+- **Why always in the tab order:** an empty room has nothing else to focus, and Tab must be able to leave a lit room.
+
+### 6.9 Quick look
+
+- **Design:** the prototype's quick look, without Looks wrong and the new-leaf question.
+- **What:** Choosing a plant on the house, or a chip in Next few days, brings it forward: the plant stands large on the left in its colours, the house shrinks back grey behind it, and its details arrive on the right. The headline, cards, labels and turn buttons go.
+  - **It shows:** the back chip, top left; a state line; the nickname; "species · room · Dramatic by nature"; the plant's photo; the narrator's line; Water and Feed (§6.10); "Open Monty's page".
+  - **The photo** is the plant's `photo`: the person's latest of it, else the species picture, captioned as which.
+  - **The narrator's line** is one of 25 sentences, one per nature and state; a plant left to the rain has its own. They live in the client, in `personality/`, for the plant level to reuse.
+  - **It lives in the address** as `plant_id`, so Back closes it and a reload keeps it. The finer rules are in §11.
+  - **Focus** moves to the back chip on opening and returns to what opened it on closing, or to the plant's button if that has gone.
+  - A plant that is not drawn (§6.4) still has a quick look; it arrives with a fade.
+- **Why in the address:** Back is the natural way out of a view that arrives in place.
+
+### 6.10 Care from the quick look
+
+- **Design:** the prototype's quick look, its care tools.
+- **What:** Built like care from a tile (shell doc §6.10): the same save, the same wait for the refreshed plant, the same toasts and Retry. What differs:
+  - Both buttons always show. One whose care is due is filled, with a coral flag, "overdue" or "due today". For a plant left to the rain, Water reads "Water anyway", unfilled.
+  - A care logged here leaves its button off, reading done, until the quick look closes. Unlike a tile's, the button stays on screen, and a care log cannot be deleted.
+  - After a save the narrator's line becomes a reaction line for that nature and care, sent with the care log as its `narration` (server foundations §8.3), a field nothing has written yet. Care from a tile sends the same line.
+  - The plant eases to its new posture when the refreshed data arrives.
+
+### 6.11 Room actions on the house
+
+- **Design:** the prototype's room label, changed here: its bin becomes a ⋮ menu.
+- **What:** A room's label carries "Add a plant" and a ⋮ menu: Edit space, Archive space, Delete space. They are the Simple view's (`client/src/components/home/Room.tsx:85`) and open the same dialogs.
+  - **Archiving** says where the room went: its toast carries "View archived", which shows the Simple view for this visit.
+  - **The empty plot** is a dashed outline labelled "Add a space". It stands in the grid's free cell when there is one, and otherwise beside the back row, outside the grid. It marks the action, not where the next room will land.
+- **Why the menu:** the prototype offered only add and delete, by mouse only, so the most destructive action was the easiest to reach.
+
+### 6.12 The shut house
+
+- **Design:** the prototype's shut house and its opening, on Home only.
+- **What:**
+
+  | Home is | House view | Simple view |
+  |---|---|---|
+  | loading | Home's skeleton in the house's shape: the cards, and bare pale rooms where the house will be; then the house fades in | its skeleton, as today |
+  | shown straight after signing in, when a new account finishes setup, or after a first room is added | the opening: the shut house lifts away and the rooms drop in one after another | nothing new |
+  | without rooms | the shut house, lights on, beside "Nobody's moved in yet" | a picture of it, beside the same words |
+  | failed to load | the shut house, lights off, beside "The house would not open" | a picture of it, lights off |
+
+  - After signing in, the shut house stands while Home loads, as its picture until the 3D code arrives, and then opens. On any other load, a reload included, the open house simply fades in.
+  - The opening lasts about a second and a half at most, however many rooms there are, and any key or press finishes it. With reduced motion it is a fade.
+- **Why only after signing in:** the opening is the arrival. Played on every load it would stand between a person and their plants.
+
+### 6.13 Plant pictures on the Simple view
+
+- **Design:** the prototype's tiles.
+- **What:** Every tile gains a picture of its plant above the name: the model of its shape, in the posture of its state and nature, rendered ahead of time to a file (§9.7). The dashed Add a space tile and the skeleton grow to match.
+- **Why files:** the Simple view must work with no 3D, and a plant then looks the same on a tile as in the house.
+
+### 6.14 Motion
+
+- **What:** Moves in the scene take their time and easing from the app's motion tokens.
+
+  | Move | Token |
+  |---|---|
+  | hover dimming; labels and callouts fading | `quick` |
+  | the house fading in, or to a new plan | `large` |
+  | a plant coming forward, the house shrinking back, a posture change, a turn step, reset view, the shut house lifting away | `expressive` |
+  | a room dropping in | `expressive`, each room after the one before (§6.12) |
+
+  - Motion that follows the hand (the view sliding after the pointer, a drag) is not timed; it has its own named constants.
+  - **Reduced motion,** followed live: positions, sizes and postures snap; colour still fades; the coral ring and the callouts' bob stop.
+- **Why:** the 3D test eased everything by its own numbers, so a label and the room under it could drift apart.
+
+## 7. Impact on other areas
+
+**Other screens in this app**
+
+- **Simple view:** tiles are taller by their picture. Its edit-space and delete-space dialogs move up to Home so both views open them (`client/src/components/home/SimpleView.tsx:225`). It gains the notice and the shut-house pictures.
+- **Next few days:** its "+n more" is plain text today; on the house it becomes a link to the Simple view, where every plant is listed.
+- **Search everything:** choosing a room goes to `/?space_id=…`, as today, which in the house view lights and focuses that room.
+- **Photos:** adding or deleting a plant's photo now refreshes the plant lists, since the quick look draws `photo`. Today it refreshes photos and the journal (`client/src/hooks/usePhotos.ts:70`).
+
+**Other clients of the same data**
+
+- **The Milestones card, the unseen splash and the achievements channel** receive `plant_id`.
+
+**Existing data and users**
+
+- **Everyone whose saved view is House gets the house** when the last ticket merges: seven of eight development users, and every new account.
+- **Browser tests that reach Home** sign up a new account, which would land on the house, so they save the Simple view first.
+
+## 8. Open questions
+
+| # | Question | Who or what answers it | Blocks |
+| --- | --- | --- | --- |
+| 1 | Does CI's headless Chromium give 3D? The same browser does on a Mac, drawing in software. | The first ticket that draws, run in CI | Nothing. If not, the house's browser tests run on a developer's machine only |
+| 2 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
+
+## 9. Technical highlights and justifications
+
+### 9.1 3D code has one home and three doors
+
+- **What:** A new top-level folder, `client/src/scene/`, holds plain TypeScript and is the only code that imports three.js. It imports no React, components, hooks or API code.
+  - **Three doors in:** the house component in `client/src/components/house/`, by a dynamic import; the development-only picture page (§9.7); the scene's own tests. A lint rule of its own refuses three.js, and `scene/`, anywhere else.
+  - **Rules both sides need** (the order of rooms, who stands where, kind from icon, a picture's name) are plain functions in `utils/`, with no 3D in them.
+- **Why a new folder:** it is not components (no React, and plain `.ts` files are refused there) and not `utils/`, which any page may import. One wrong import would put three.js, about 160 kB compressed, in front of everyone.
+- **Why a rule of its own:** the project's import rule is set per folder, and a folder's own setting replaces the general one, which would leave `hooks/` and `utils/` open.
+
+### 9.2 The 3D test is converted, not copied
+
+- **What:** Its model code converts to TypeScript nearly as it is: the grid plan, furniture, plant shapes, the paper look, the greying and the glow. The file that ran it is rewritten (§9.3), and its page elements become React components. Its switches for trying looks, soft contact shading, weather and frame statistics are left behind. No lint exemptions.
+- **Why plain three.js:** the scene is built in one go from a room list and leans on merged pieces, patched shaders and labels placed on every frame, none of which gets simpler written as React elements.
+- **Why rewrite the rest:** it cannot be mounted. It removes no listener, leaks materials on every rebuild and sizes itself to the window.
+### 9.3 One scene object: created, given data, destroyed
+
+- **What:** Create it on a canvas. Give it the rooms, the plants and what to show. Destroy it, which stops drawing and frees everything it made.
+  - **Two layers.** A builder turns data into the model, with no renderer and no page, so it runs in tests. A stage owns the renderer, the loop, the listeners and the size, and is the only part that needs 3D.
+  - **React owns what is shown:** loading, open, empty or failed; which room is lit; which plant is forward; how far the house is turned. These are ids and plain values held by the house component or the address, never 3D objects. The scene is told, and moves toward it.
+  - **The scene reports back:** the pointer is over this room or plant, this plant was chosen, the first frame is drawn, the opening has finished, the drawing was lost.
+  - **New data updates in place.** Only a change to which rooms exist, or who stands where, replans the house, keeping the turn and whatever is forward.
+  - **One canvas for the whole visit.** The house component is mounted once and stays through loading, the opening, no rooms and failed.
+- **Why:** levels held as ids survive a refetch and a replan, and the room and plant levels add things to show without changing how the scene is driven.
+- **For the later levels:** parts a later level moves by themselves (a room's own walls) stay separate pieces. A level is a state of Home's address, as the quick look is: a page of its own would destroy the scene.
+
+### 9.4 Labels are page elements the scene places
+
+- **What:** React renders each label once. The scene is handed the elements and writes their positions as it draws; positions never pass through React state.
+- **Why:** real buttons bring focus, screen-reader names and the app's fonts. Re-rendering React on every frame of a turn would not hold 60 frames a second.
+
+### 9.5 Limits
+
+- **What:**
+  - **Draw only when something changed.** A still house costs nothing. The coral ring and the callouts' bob are page elements, outside the canvas.
+  - **Fewer pieces.** A room's still parts merge into a few, and a plant is one or two. A test caps the count.
+  - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
+  - **Target:** 60 frames a second while something moves on that house.
+  - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
+  - **Download:** about 180 kB compressed, three.js included.
+- **Why:** the 3D test held 120 frames a second at twelve rooms and 52 plants on one fast laptop with little to spare, drawing over 1,700 pieces on every frame. Soft contact shading cost several frames' worth by itself and stays off.
+
+### 9.6 Loading the 3D code, and losing it
+
+- **What:** Home asks the house component for the 3D code as soon as it knows the view is House and 3D is available, beside its data.
+  - **Three failures** end at the Simple view standing in (§6.1): no 3D; the code fails to arrive or to start; the drawing is lost.
+  - **What Home and the menu both read** (the failure, and that the person has just signed in) is state in one place above the pages, cleared on signing out.
+- **Why not React's lazy loading:** it remembers a failed import, so a retry would need a reload.
+
+### 9.7 Pictures are rendered by a hand-run script and committed
+
+- **What:** A script opens a page that exists only in development, renders each picture with the plant models and the light the house uses, and writes the files to `client/public/plants/`.
+  - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit.
+  - A picture is found from shape, state and nature alone; a test fails if any combination has no file. Every plant is framed the same way, so a droop shows as a droop.
+  - It is run when a model changes, in a headless browser that draws in software.
+- **Why by hand, and committed:** pictures change only when a model changes, and a changed picture in a pull request can be looked at.
+
+### 9.8 Scene colours mirror the app's tokens
+
+- **What:** Every scene colour is a named value in one file. Where the app has a token, the scene uses its value. The paper-only colours, about twenty (terracotta, soil, the woods, grass, the pale cut edge, each room's accent wall), become tokens too. A test reads the stylesheet and fails if the two drift.
+- **Why:** three.js cannot read a stylesheet where the tests and the picture script run. The motion tokens are kept in two places the same way.
+
+### 9.9 A milestone says which plant it is about
+
+- **What:** Each milestone the server sends gains `plant_id`: the plant it was earned for, or null. It is stored as the milestone's source and not sent today (`api/app/models/achievement.rb:131`).
+- **Why:** the gold dot needs the plant. The label keeps only a nickname, which need not be unique.
+
+### 9.10 How it is tested
+
+- **What:**
+  - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
+  - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
+  - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
+  - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
+- **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
+
+### 9.11 Release order
+
+- **What:** Seven tickets, one stack. Until the last, Home stays the Simple view unless the address asks for the house (`view=house`, removed in step 7). Steps 1 and 6 change the Simple view on purpose. A step that changes a standard lands that change in `CLAUDE.md` with it (§9.13).
+  1. **Plant models and pictures.** The `scene/` folder and its lint rule, colours, the paper materials, the eight shapes with postures, the picture script and files, the picture on tiles.
+  2. **The house, standing still.** The scene object; rooms and plants from real data; drawing on change; the page.
+  3. **Pointing, labels and moving the view.** Hover and focus, labels, callouts, turning, the big house, keyboard order.
+  4. **Room actions and the gold dot.** Add a plant, the ⋮ menu, the empty plot, "+n more"; `plant_id`, server and client in one pull request.
+  5. **Quick look.** The view, narrator's lines, care, the photo, the address.
+  6. **The shut house.** Its model and pictures, the opening, the loading skeleton, no rooms, failed.
+  7. **The house becomes Home.** The view rule, standing in, the menu, stepping down when slow, browser tests moved to the Simple view.
+- **Why this order:** three.js comes in with the smallest thing that uses it. Nobody is given a house they cannot care for plants in.
+
+### 9.12 Conventions the build follows
+
+The project's standards (`CLAUDE.md`), as they stood on this doc's date, where this build could drift.
+
+- **The server owns calculations.** The house reads `health_state`, `care_due`, `left_to_rain`, the two `days_until_*` and `shape`. Kind, places, posture numbers and narrator's lines are presentation.
+- **REST actions only.** This build adds no endpoint. Should a ticket need one, it is a standard action on a resource, nested where scoped, never a custom action (`Plantcare/CrudControllerActions`).
+- **No new query key.** The house reads the lists Home already loads, and the tile's care hook is shared, not copied (`client/src/hooks/useTileCare.ts:107`).
+- **Schemas say what arrives.** `shape` is a closed list mirroring the server's eight, required on a saved species only. `photo` and `plant_id` are nullable, not optional.
+- **Reuse before building.** Room actions, dialogs, headline, cards, and a tile's state words and care line are the Simple view's; a second user moves each to where both reach it.
+- **v3 screen rules:** no emoji; no control moves on hover; views arrive in place; one back chip, top left; nothing appears or leaves without a transition.
+- **Colour contrast:** coral text is `coral-deep`, the ring's edge `coral-edge`. Buttons over the drawing take the two-band focus ring, since the room behind can be dark grey.
+- **Render reads only props, state and context.** The scene lives in a ref touched only in effects and handlers. What is remembered across pages (§9.6) is state, never a module variable.
+- **Docs in the same branch:** this doc, the shell doc and the as-built achievements doc at each ticket; `carried-forward.md`; `CLAUDE.md`; the README.
+
+### 9.13 Standards this build changes
+
+Each lands in `CLAUDE.md` with the step that makes it true.
+
+| Standard | Change | Step |
+|---|---|---|
+| Client directory layout | gains `scene/`, with its reason | 1 |
+| Enforced by tooling | a row for the import rule of §9.1; the picture page as a named entry of the unused-code check | 1 |
+| Colours | the scene's colour file mirrors the tokens, held by a test | 1 |
+| Tests | the scene is tested without a graphics card; no picture comparisons | 1 |
+| Motion | scene moves use the tokens; motion that follows the hand has named constants in one scene file | 3 |
+| Prefetch | adds a plant's details when its quick look opens | 5 |
+| Loading states | the house view's status line sits beside the house, not round it; after signing in, the shut house stands in for the skeleton | 6 |
+| v3 design | the wheel does nothing on the house until the room level | 7 |
+
+**First of their kind,** listed in `carried-forward.md`: pictures rendered by a hand-run script and committed; one view standing in for another for a visit.
+
+## 10. APIs
+
+### 10.1 Milestones
+
+#### `GET /api/v1/achievements`, `GET /api/v1/achievements/unseen`, `PATCH /api/v1/achievements/:id`, the achievements channel: Changed
+
+- **Access:** unchanged.
+- **Response:** each milestone gains `plant_id`. The list and the unseen queue wrap milestones in `achievements`, the update in `achievement`, and the channel sends one bare; the milestone's own shape is the same in all four.
+  - The id of the plant it was earned for: plant anniversaries, first measurement, first new leaf.
+  - Null for every other kind.
+  - Deleting a plant deletes its milestones. The plant list and the milestones list can still be of different ages, so the client ignores an id it cannot find.
+- **Errors, side effects:** unchanged.
+
+<details>
+<summary>Example response</summary>
+
+```json
+{
+  "achievements": [
+    {
+      "id": 1071,
+      "kind": "first_measurement",
+      "label": "First measurement of Monty",
+      "emoji": "📏",
+      "earned_at": "2026-12-22T18:04:11.555Z",
+      "seen_at": null,
+      "metadata": { "plant_nickname": "Monty" },
+      "plant_id": 3
+    },
+    {
+      "id": 1064,
+      "kind": "first_plant",
+      "label": "First plant added",
+      "emoji": "🌱",
+      "earned_at": "2026-11-12T14:56:50.214Z",
+      "seen_at": null,
+      "metadata": {},
+      "plant_id": null
+    }
+  ]
+}
+```
+
+</details>
+
+### Unchanged but relied on
+
+Each is a standard action on a resource; archiving is the create of a space's `archive`.
+
+- `GET /api/v1/plants`, `GET /api/v1/spaces`: everything the house draws. Each plant's `species.shape`, `species.personality` and `photo` are already sent.
+- `POST /api/v1/plants/:plant_id/care_logs`: care from the quick look and from a tile, sent with `care_type` and `narration`.
+- `POST /api/v1/spaces`, `PATCH` and `DELETE /api/v1/spaces/:id`, `POST /api/v1/spaces/:space_id/archive`, `POST /api/v1/plants`: room actions.
+- `GET /api/v1/plants/:id`: prefetched when a quick look opens.
+- `PATCH /api/v1/profile` with `user[home_view]`: the menu's switch.
+
+## 11. Notes for the tickets
+
+Finer points for whoever builds each slice, grouped by the steps of §9.11. Each ticket rereads its slice against the code. "The test" below is the 3D test.
+
+**Where the 3D test and the prototype's decision log disagreed, the newer wins:**
+
+  - a plant comes forward and the house greys behind it; the house does not slide left and fade;
+  - the paper look replaces pale oak floors and soft furniture;
+  - a square-ish grid with outdoor spaces in front, not three fixed columns;
+  - every plant has a button, not only the ones that need care;
+  - about 33° of turn each side, not a quarter turn;
+  - a big house is shown closer, not shrunk to fit.
+
+
+### Step 1: plant models and pictures
+
+- **Lint rule (§9.1):** `client/biome.json` has two import rules in three override blocks, and a block's options replace the general ones. Hold the wall with a plugin keyed on the file name, as the motion rule is (`client/biome-plugins/motion-tokens.grit`), and check it sees a dynamic `import()` and an `import type`.
+- **Unused-code check:** in this step the picture page is the only user of `scene/` outside tests, and the check's second pass looks only at what production reaches. Name the page as a production entry in `client/knip.json`. Say where the page lives, for example a second HTML file at the client's root.
+- **Materials and light:** the test builds its shared materials when the file is imported, and a second set per plant in the house; its greying values and glow targets are also made once per file. In the app they belong to a scene, so destroying it frees them. The plants' and pots' paper materials and the sunny light arrive in this step, or every picture is rendered again at step 2. Plants and pots carry no cut-edge lines in the test; those are on walls and furniture, and arrive with them. The sunny values are the ones in the test's weather file, which overrode those in its look file on every frame.
+- **Pictures (§9.7):** start from the test's `pictures-page.js`, added on 24 December 2026: it frames every plant the same, uses the house's sunny light and resets both greying values, at 240 by 280, doubled. The older `picture.js` zooms to fit each plant, which hides a droop, lights it differently from the house, and resets only one greying value. The folder shares its first word with the plant page's address, which is harmless: a picture's address ends in a file name. The shut house's two pictures sit beside the plants'. Decide the format and the size, and how a re-rendered picture gets past the browser's cache. Tuning a posture by eye renders its pictures again.
+- **Tiles (§6.13):** nickname truncation and the 176px column are unchanged. The tile, the dashed tile (`client/src/components/home/SimpleView.tsx:205`) and the skeleton (`client/src/components/home/HomeSkeleton.tsx:28`) move off 150px together.
+- **Test fixtures:** `tests/helpers/records.ts` and, under `tests/fixtures/api/`, `plants-index.json`, `species-search.json`, `species-browse.json` and `species-grouped.json` have no `shape`. Eleven unit test files also build a species by hand.
+- **Colours (§9.8):** `client/src/globals.css` declares most colours twice already, in its theme block and in a mirror below it (five have no mirror). Scene-only colours are plain custom properties in one named block, so they make no Tailwind classes; one becomes a theme colour the day a page element needs it.
+- **Nature in posture (§6.4):** the test's droop runs from 0 to 1 by state: thriving 0, watchful 0.2, thirsty 0.55, struggling 0.95, recovering 0.25. It has no nature. With the starting multipliers, dramatic and struggling passes 1 and is capped there; prickly and thirsty comes to 0.17, under plain watchful, which is the character but must still read as thirsty by eye. The prototype's multipliers were written for other base numbers.
+- **Pinned to three's inner workings:** the greying replaces a named piece of three.js's own shader. Pin the version.
+
+### Step 2: the house, standing still
+
+- **Sizing:** the test reads the window's size everywhere. The scene sizes from its canvas, and labels are placed against the canvas.
+- **Shadows:** redrawn only when something moved. The light follows the turn, so they redraw through a turn. A big house used a larger shadow map in the test. Its `blurSamples` setting has no effect with the shadow type it uses.
+- **Lamps:** every room has a real light in the test, so a twelve-room house works out fourteen for each pixel, and a change of room count recompiles every material during the fade. Try lamps that glow without lighting, by eye with Rob.
+- **Not drawing (§9.5):** nothing is drawn while the tab is hidden or the canvas has no size, as under the min-width notice. The canvas is see-through, so the page's own background is behind the house; the greying fades toward it.
+- **Reduced motion** is read by the house component and handed to the scene, which is outside the app's motion config.
+- **Pieces (§9.5):** the test's plant is four to six objects, and every edged mesh adds a line object. State the cap as a number of meshes and line objects in the model for the full house. Say how a posture change redraws a merged plant.
+- **Page (§6.2):** a page whose root has `min-h-0` is bounded by the layout, as Journal is. The page slides in with a transform; the canvas must size after it settles.
+- **Order (§6.3):** `created_at` then `id`, for rooms and for plants, compared as moments in time and not as text. `GET /plants` has no stated order. An archived space holds no plants: it must be empty to be archived, and a plant cannot be moved into one.
+- **Places (§6.4):** the test has three to five places per kind, 31 in all, so about half of the eight a room are new. Along the front edge they must keep clear of the doorway gaps: the test leaves the last 1.2m of each wall free. The speed target is measured with all of them filled.
+- **Kind (§6.3):** an icon may be null or an empty string.
+
+  | Indoor icon | Kind | | Outdoor icon | Kind |
+  |---|---|---|---|---|
+  | couch | living room | | balcony, patio | balcony |
+  | bed | bedroom | | any other, or none | garden |
+  | kitchen | kitchen | | | |
+  | bath | bathroom | | | |
+  | desk, study | office | | | |
+  | any other, or none | plain room | | | |
+
+### Step 3: pointing, labels and moving the view
+
+- **Callout wording (§6.6),** first row that matches, reading only care that is in `care_due`:
+
+  | The plant | Callout | Colour |
+  |---|---|---|
+  | has a care past its day | "Monty · 2 days overdue" (the most days late) | coral |
+  | water and feed due today | "Fern · water and feed today" | paper, `sunshine-deep` text |
+  | water due today | "Sansa · water today" | the same |
+  | feed due today | "Basil · feed today" | the same |
+  | nothing due, left to the rain | "Olive · left to the rain" | sky |
+
+- **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which slides it into view; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
+- **A big house (§6.7):** "too big" counts the outdoor rows, the plot and the widest turn. Clamp the slide again when the window is resized.
+- **Picking:** the test casts a ray every frame even when the pointer is still. Cast when the pointer or the view moves.
+- **Labels (§9.4):** the test throws its labels away and rebuilds them after every care, which drops focus. Labels are keyed by plant and room and stay. The position the scene writes goes on a plain wrapper, with the bob and the fades inside it; a label is hidden until first placed.
+- **Layout check:** it fails when two controls overlap, when one runs past the page or is cut off, and waits for five still frames. It runs with reduced motion, so the ring and bob are already still. Decide whether the house joins its long-names test.
+- **Turn buttons:** in the second test their wrapper covered the back chip's corner. Buttons at a limit use `aria-disabled`.
+- **Hover pause (§6.5):** the prototype waits 80ms between rooms and 420ms on leaving. Timers, so plain numbers.
+- **Easing:** the scene needs to work out the tokens' easing curves for itself. The 3D test's feel is the reference: each move is tuned by eye with Rob once it runs on the tokens.
+- **Global keys:** the test took the arrow keys and the wheel for the whole window. The house takes neither. ⌘K (`client/src/layouts/AppLayout.tsx:171`) and focus on a change of page (`:213`) must keep working.
+- **Before step 5:** a plant's button has nowhere to go. Behind `view=house` it opens the plant's page.
+
+### Step 4: room actions and the gold dot
+
+- **Focus (§6.11):** after a room is archived or deleted, to the page's heading; after one is added, to that room. With no indoor room, the plot stands where the house would.
+- **Dialogs:** the Simple view holds the dialogs' state (`client/src/components/home/SimpleView.tsx:65`) and moves focus after an archive, delete or restore (`:97`) and after a move (`:118`). The house opens only edit space and delete space; Add a plant and Add a space are already app-wide. Each view keeps its own rule for where focus lands. The Add a space dialog reports nothing back, so "focus to the new room" and "a first room was added" come from comparing the room list.
+- **Headline:** its Add a space button has no way to be hidden today (`client/src/components/home/Headline.tsx:40`).
+- **Milestones card:** it shows twelve (`client/src/components/home/Milestones.tsx:15`) and keeps the chosen medal to itself; the choice moves up to Home, so the house can dot that medal's pot. A medal that is not about a plant, or whose plant is not drawn, dots nothing. Its note says "look for the gold dot on Monty's pot" only when that plant is drawn.
+- **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
+- **`plant_id`:** the source is stored by type and id; send the id only when the type is a plant, from a method on the model (a choice written inside the hash trips a lint rule). The channel sends the same shape (`api/app/models/achievement.rb:147`). It changes the server test that pins the key list, `tests/fixtures/api/achievements-unseen.json`, and every test that builds a milestone by hand.
+- **Checking it by eye:** development data has no milestone that belongs to a plant.
+- **Archive toast (§6.11):** a house that still has rooms shows no standing link to archived spaces. the prototype's toasts carry no link, so its words stand in for "View archived". Today's toast says "under the rooms" (`client/src/components/home/SimpleView.tsx:163`), which stays right for the Simple view.
+- **"+n more":** the room label's is a stop in the tab order whenever it exists, and in coral it also says in words that a plant there needs care. Next few days' is plain text today (`client/src/components/home/NextFewDays.tsx:84`).
+
+### Step 5: quick look
+
+- **Address:**
+
+  | Case | What happens |
+  |---|---|
+  | opening | adds a history entry, and drops `space_id` |
+  | the back chip, Escape, a click on the greyed house | goes back, when the quick look was opened here; otherwise replaces the address |
+  | `plant_id` while the Simple view shows | ignored |
+  | a chip pressed before the house is drawn | the quick look opens once it is |
+
+- **Judging the id:** once the plants have loaded and the house is drawn; one that is not the person's plant is dropped from the address. A `space_id` that names no room on the house is ignored, as on the Simple view.
+- **Focus on closing:** to what opened it; if that has gone, to the plant's button; if the plant is not drawn, to the page's heading.
+- **Wording (§6.9):** the state line names each care by itself, "Struggling · water 2 days overdue · feed in 9 days", and, for a held one, what the app's care line already says ("skipping water · rain expected"); it is built from the `days_until_*` fields, as the app's care line is (`client/src/utils/careStatus.ts:40`), and says "overdue" for a late feed where the prototype says "due today". The where line: "Swiss cheese plant · Living Room · Dramatic by nature"; with no species, the room alone. The photo's caption: "Your photo" or "Species photo". The rain line: "Out in the rain, which is doing your job for you today."
+- **Narrator's lines:** the line for a needy plant that is struggling says "a long two days"; drop the number. The longest reaction line is 62 characters against a limit of 255.
+- **Care hook (§6.10):** `useTileCare` is not tied to a tile. Rename it for both users. Its Retry runs the save again from the toast, so the narration travels with the call; the write type has no `narration` yet (`client/src/hooks/usePlants.ts:29`). The reaction line stays until the quick look closes.
+- **Feed:** a plant never fed has no feed date, so Feed never shows as due; the prototype's "does not take feed" line is left out.
+- **A plant deleted elsewhere** while its quick look is open: it closes.
+- **Prefetch:** called on the query client directly, since the prefetch hook returns handlers for an element.
+- **Photo:** a species picture may be served from its source at its own size, and can be an expired link. Show nothing if it fails to load. Both photo writes need the plant lists refreshed (`client/src/hooks/usePhotos.ts:70`, `:82`).
+
+### Step 6: the shut house
+
+- **The shut house's model** is new, made by eye with Rob.
+- **Taking over from the picture (§6.12):** the camera has no perspective, so the model's size on screen is known. Frame the picture to match; a short crossfade covers what is left.
+- **Status:** the skeleton kit's region wraps what it announces and is removed when loading ends, which would take the canvas with it. The status line sits beside the house, not round it.
+- **When the opening plays:** after every sign-in, when a new account finishes setup and reaches Home, and after a first room is added. "Just signed in" is used up the first time Home shows, so an account whose setup ends on another page gets the opening when it first reaches Home. It never plays on a reload, on coming back to Home, or on switching to the house from the menu. The first-run reveal (the fade and welcome toast a new account gets on first reaching Home) must not stack with it.
+- **Checking it in this step:** until step 7 the house shows only when the address asks, and typing an address is a reload, which forgets that someone has just signed in. In this step the opening is checked through a first room being added; after sign-in is checked in step 7.
+- **Empty with archived spaces:** the Simple view lists them under "Nobody's moved in yet". On the house, say how many there are and link to the simple view.
+- **Offline at load:** rooms, plants and the 3D code can all fail together. One state shows, "The house would not open", and its Try again retries all three.
+
+### Step 7: the house becomes Home
+
+- **Notice wording (§6.1),** each ending "Your home view is still set to House.":
+
+  | Reason | Opens with | Button |
+  |---|---|---|
+  | No 3D | "**The house can't be drawn here.** This browser isn't giving us 3D graphics, so this is the simple view for now." | Try the house again |
+  | Code failed to load | "**The house would not load.** This is the simple view for now." | Try the house again |
+  | Drawing lost | "**The house stopped drawing.** This is the simple view for now." | Try the house again |
+  | Asked for | "**This is the simple view for now.**" | Back to the house |
+
+- **The finer rules of §6.1:** "asked for" lasts while the address carries `view=simple`: "Back to the house", the logo and every other link to Home leave it. Try the house again checks for 3D and loads the code afresh; when it works, `view` leaves the address; pressed from another page, it goes Home first. No notice shows while rooms and plants are loading or have failed to load; that state's own Try again retries the 3D code too.
+- **The notice** is announced when it appears, and takes focus when the drawing is lost mid-visit. Try the house again shows it is busy, and says so when it fails again. "Back to the house" is a link to Home, never history back.
+- **Retrying a failed load:** a browser may keep a failed fetch of the same file for the life of the page. If it does, Try the house again reloads the page.
+- **Menu toast:** `client/src/components/topBar/MainMenu.tsx:15`. Saving House now says "Saved. Home will open as the house." Where the house cannot be drawn, saving House cannot promise it: "Saved. The house will open when it can be drawn." That is judged when the switch is pressed, by running the check for 3D there and then, not only from a remembered failure: someone on the Simple view has had no check, and a reload forgets a failure.
+- **Tests:** browser tests sign up through `tests/helpers/onboarding.ts:9` and get `house` from the column's default. The test fixture's default is `house` too (`tests/helpers/user.ts:31`), and Home's own unit test gives no home view at all.
+- **Losing the drawing:** the test reloaded the page. Here the scene reports it and Home shows the Simple view.
+- **Focus after a change of view:** the skip link, "Back to the house" and a retry that works all swap what is on the page, and focus goes to the page's heading. A lost drawing is the exception: focus goes to the notice.
+- **Content security policy:** the app has none yet. The house needs nothing beyond its own scripts and images.
+- **Me:** the current Me page does not show the home view. Its note for a visit without 3D is that page's own step.

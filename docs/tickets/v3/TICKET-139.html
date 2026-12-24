@@ -1,0 +1,279 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-139: The house becomes Home</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-139</div><h1>The house becomes Home</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+<section><h2>Summary</h2><p>Home shows the house to everyone whose saved view is House and whose browser can draw it. Where it cannot be drawn, or the person asks for the list, the Simple view stands in for that visit, with one line saying why and a button back. The saved view is never changed for them. The <code>view=house</code> address goes, the browser tests that reach Home save the Simple view first, the house gets browser tests of its own, and its speed is measured on a full house.</p><p>In one sentence: <strong>the house is Home, and the Simple view catches every case where it cannot be.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step done"><span class="num">done</span>Server foundations</div><div class="plan-step done"><span class="num">done</span>Shell + Simple view (110-132)</div><div class="plan-step"><span class="num">133</span>Plant models</div><div class="plan-step"><span class="num">134</span>House, still</div><div class="plan-step"><span class="num">135</span>Pointing + labels</div><div class="plan-step"><span class="num">136</span>Room actions</div><div class="plan-step"><span class="num">137</span>Quick look</div><div class="plan-step"><span class="num">138</span>Shut house</div><div class="plan-step current"><span class="num">139</span>Becomes Home</div><div class="plan-step"><span class="num">later</span>Room level</div><div class="plan-step"><span class="num">later</span>Plant level</div></div><p><strong>What came before:</strong> TICKET-133 to 137 built the house behind <code>/?view=house</code>: the models and pictures, the scene, pointing and labels, room actions, the quick look. TICKET-138 gave it the shut house, the opening and the visit state above the pages. Home itself has stayed the Simple view for everyone, whatever is saved (<code>client/src/pages/Home.tsx:38</code>).</p><p><strong>What this unlocks:</strong> the room level and the plant level, which are further states of Home's address built on this house. Me's Home view control, and its line for a visit without 3D, come with the Me step. This is the last ticket of the stack: when it merges, 7 of the 8 development users and every new account get the house.</p><p><strong>Mental model:</strong> removing a feature flag (<code>view=house</code> was the flag), plus a <code>rescue_from</code> at the level of the view: any failure to draw renders the other template with a <code>flash.now</code> saying why.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list"><div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/pages/Home.tsx (the view rule)</span><div class="role">The one place that decides which view Home shows, from the saved view, a standing failure and the address. Starts the 3D code loading beside the data when the answer is the house.</div></div><div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/ (which view; the check for 3D)</span><div class="role">Two plain functions with no 3D in them. One takes the three facts and returns the view and the reason, so the table can be tested row by row. The other asks the browser for a drawing context on a throwaway canvas.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/context/ (the visit state, from TICKET-138)</span><div class="role">Gains the failure: no 3D, the 3D code would not load, or the drawing was lost. Home and the menu both read it. It lasts until a reload, signing out, or Try the house again working.</div></div><div class="artifact"><span class="kind component">component</span><span class="name">the notice</span><div class="role">One line above the rooms of the Simple view: what happened, that the home view is still House, and a button. One component serves all four reasons.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/house/ and client/src/scene/</span><div class="role">The house component asks for the 3D code by a dynamic import it can run again, and turns a failed load, a failed start and a lost drawing into a reported failure. The scene steps its drawn resolution down, then drops shadows, when frames run slow.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/topBar/MainMenu.tsx</span><div class="role">Keeps its view entry and gains "Try the house again" under it while a failure stands. Its toast says what saving House will do on this browser.</div></div><div class="artifact"><span class="kind">tests</span><span class="name">client/tests/helpers/onboarding.ts, client/tests/pages/house.spec.ts</span><div class="role">The sign-up helper saves the Simple view, so every existing browser test stays on the page it was written for. A new spec drives the house through the buttons over the canvas.</div></div><div class="artifact"><span class="kind">numbers</span><span class="name">the speed measurements</span><div class="role">Taken by hand on the full house and written into the pull request: frames a second while something moves, and what stepping down did.</div></div></div><div class="shape">Home (/)                        the first row that matches decides
+├─ saved Simple                 → Simple view             no 3D code, no check
+├─ saved House, failure stands  → Simple view + notice    reason · "Try the house again"
+├─ saved House, ?view=simple    → Simple view + notice    "Back to the house"
+└─ saved House, otherwise       → the house               3D code asked for beside the data
+
+visit state (above the pages)
+├─ just signed in               TICKET-138
+└─ failure                      no 3D · code would not load · drawing lost
+
+Menu
+├─ Switch to simple view / Switch to house view           as today
+└─ Try the house again                                    only while a failure stands</div><p>Removed: <code>view=house</code>, and everything that reads it.</p></section>
+<section><h2>Requirements</h2><ol><li><strong>Which view</strong> (§6.1): the first row that matches decides.<table class="rails-map"><thead><tr><th>Saved view</th><th>This visit</th><th>Home shows</th></tr></thead><tbody><tr><td>Simple</td><td>any</td><td>Simple view. No 3D code is loaded.</td></tr><tr><td>House</td><td>a failure stands</td><td>Simple view, with the reason and "Try the house again"</td></tr><tr><td>House</td><td>the address has <code>view=simple</code></td><td>Simple view, with "Back to the house"</td></tr><tr><td>House</td><td>otherwise</td><td>The house</td></tr></tbody></table></li><li><strong>The saved view is the person's.</strong> Nothing here changes it: standing in lasts for the visit and the profile still says House.</li><li><strong>Three failures</strong> end at the Simple view standing in: the browser gives no 3D; the 3D code fails to arrive or to start; the drawing is lost during a visit (§9.6). A failure is remembered until a reload, signing out, or Try the house again working, so Home does not retry on every visit.</li><li><strong>Asked for</strong> lives in the address as <code>view=simple</code>, so the browser's Back returns to the house. The skip link and every "+n more" go there. It lasts while the address carries it: "Back to the house", the logo and every other link to Home leave it.</li><li><strong>The notice</strong> is one line above the rooms, each ending "Your home view is still set to House." (§11 step 7):<table class="rails-map"><thead><tr><th>Reason</th><th>Opens with</th><th>Button</th></tr></thead><tbody><tr><td>No 3D</td><td>"<strong>The house can't be drawn here.</strong> This browser isn't giving us 3D graphics, so this is the simple view for now."</td><td>Try the house again</td></tr><tr><td>Code failed to load</td><td>"<strong>The house would not load.</strong> This is the simple view for now."</td><td>Try the house again</td></tr><tr><td>Drawing lost</td><td>"<strong>The house stopped drawing.</strong> This is the simple view for now."</td><td>Try the house again</td></tr><tr><td>Asked for</td><td>"<strong>This is the simple view for now.</strong>"</td><td>Back to the house</td></tr></tbody></table>It is announced when it appears. No notice shows while rooms and plants are loading or have failed to load; that state's own Try again retries the 3D code too.</li><li><strong>Try the house again</strong> checks for 3D and loads the code afresh. It shows that it is busy, and says so when it fails again. When it works the house shows and <code>view</code> leaves the address. Pressed from another page, it goes Home first.</li><li><strong>"Back to the house"</strong> is a link to Home, never the browser's Back.</li><li><strong>The menu</strong> keeps its view entry, which reads and saves as today. While a failure stands, "Try the house again" is added under it, so a browser that never has 3D can still save the Simple view (§6.1).</li><li><strong>The menu's toast</strong> says what the save will do. Whether the house can be drawn is judged when the switch is pressed, by running the check for 3D there and then, not only from a remembered failure:<table class="rails-map"><thead><tr><th>Saving</th><th>Toast</th></tr></thead><tbody><tr><td>Simple</td><td>"Saved. Home will open as the simple view." (as today)</td></tr><tr><td>House, and it can be drawn</td><td>"Saved. Home will open as the house."</td></tr><tr><td>House, and it cannot</td><td>"Saved. The house will open when it can be drawn."</td></tr></tbody></table></li><li><strong>Loading:</strong> Home asks for the 3D code as soon as it knows the saved view is House and 3D is available, beside its data and not after it. Someone on the Simple view never downloads it (§9.6).</li><li><strong>Focus after a change of view:</strong> the skip link, "Back to the house" and a retry that works all move focus to the page's heading. A drawing lost during a visit is the exception: focus goes to the notice.</li><li><strong>When frames run slow</strong> the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness (§9.5).</li><li><strong>Speed is measured</strong> by hand on the full house: twelve rooms and two outdoor spaces with every place filled, 112 plants. The target is 60 frames a second while something moves. The numbers go in the pull request (§9.5, §9.10).</li><li><strong><code>view=house</code> is removed.</strong> Nothing reads it, and the address does nothing.</li><li><strong>Browser tests:</strong> every test that reaches Home saves the Simple view first. The house has its own, through the buttons over the canvas: keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost during a visit. The layout check has the house and the quick look (§7, §9.10).</li><li><strong>The opening after signing in</strong> (TICKET-138) is checked here, now that signing in lands on the house.</li><li><strong>Access and cache:</strong> nothing new on the server and no new query key. Saving the view writes the cached profile as today, and Home follows it at once.</li><li><strong>Visual changes:</strong> the notice, "Try the house again" and "Back to the house" are in the private v3 prototype. Its menu replaces the view entry with "Try the house again" and shows no toast then; requirements 8 and 9 are newer. The prototype is updated with this ticket and Rob sees before and after.</li><li><strong>Standards:</strong> <code>CLAUDE.md</code> "v3 design" says the wheel steps from house to rooms; it does nothing on the house until the room level (§9.13, step 7).</li></ol></section>
+<section><h2>Acceptance criteria</h2><div class="criterion"><div class="box"></div><span>With House saved and 3D available, <code>/</code> shows the house. <code>/?view=house</code> shows the same: the word is ignored. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Each row of the view table gives its view and reason, and an earlier row wins over a later one (Simple saved with <code>view=simple</code> and a failure: the Simple view, no notice). <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>With Simple saved, no page of the app requests the 3D code. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>With House saved, the 3D code's request starts alongside the plants and spaces requests in the network panel, not after they finish. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>In a browser that gives no 3D: the Simple view with "The house can't be drawn here…" and Try the house again. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>With the 3D code's request blocked: "The house would not load…". Try the house again shows it is busy and says it failed; unblocked, it brings the house and focus is on the page's heading. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Taking the drawing away during a visit shows the Simple view with "The house stopped drawing…", and focus is on the notice. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>After any of the three, <code>home_view</code> on the profile response is still <code>house</code>. <em>(data)</em></span></div><div class="criterion"><div class="box"></div><span>With a failure standing, going to another page and back shows the Simple view at once and makes no new request for the 3D code. A reload tries the house again. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>The skip link leads to <code>/?view=simple</code>: "This is the simple view for now. Your home view is still set to House." with Back to the house, focus on the heading. The browser's Back, the logo and Back to the house each return to the house. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>A room label's "+n more" opens the Simple view at that room. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>While rooms and plants are loading or have failed, no notice shows, and that state's Try again also asks for the 3D code. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The menu shows "Try the house again" under the view entry only while a failure stands. Pressed on another page, it lands on Home. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The menu's three toasts match the table. In a browser with no 3D, with Simple saved and no failure remembered, switching to House says "The house will open when it can be drawn." <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Switching the view from the menu while on Home changes the page at once. The house fades in; the opening does not play. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Signing in lands on the shut house, which stands while Home loads and then opens. A reload afterwards shows the skeleton and a fade, no opening. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>A new account finishing setup sees the opening once, without the page's first-run fade on top. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Slow frames step the drawn resolution down once, then again, then turn shadows off, and never show the Simple view. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The pull request carries the measured frames a second on the full house (turning, pointing from room to room, opening the quick look) and the machine they were measured on. <em>(data)</em></span></div><div class="criterion"><div class="box"></div><span>Every browser spec that was there before passes with its new accounts on the Simple view, and none of them requests the 3D code. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The house's spec passes: Tab to a plant, Enter opens the quick look, Water logs, the callout goes; the turn buttons turn and stop at their limits. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The house and the quick look hold together at 1024, 1200, 1440, 1920 and 2560px. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>No file under <code>client/src</code> or <code>client/tests</code> contains <code>view=house</code>. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+<section><h2>Design references</h2><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-24-three-js-house.md">The 3D house</a> §6.1, §7, §8, §9.5, §9.6, §9.10, the step 7 row of §9.13, and the step 7 notes in §11.</p><p>Designs: the private v3 prototype (link held locally), v3 app. "Prototype: 3D unavailable" for the notice and Try the house again; on Home in the house view, the skip link ("Skip the drawing: list rooms and plants") and the "Back to the house" line it leads to; the menu's view entry. The prototype shows the no-3D and asked-for notices; the other two reasons take their words from the table above.</p><blockquote>Why: The view is the person's setting; nothing changes it for them. One slot serves every reason. (§6.1)</blockquote><blockquote>Why not React's lazy loading: it remembers a failed import, so a retry would need a reload. (§9.6)</blockquote><p><strong>In the design, not in this ticket:</strong> Me's Home view control and its note for a visit without 3D (the Me step, a row in <code>carried-forward.md</code>); opening a room, and the wheel and arrow keys on the house (room level).</p><p>Implementation plan: written once this ticket is approved.</p></section>
+<section><h2>React concepts worth looking up</h2><div class="learn"><strong>Dynamic <code>import()</code>, and why not <code>React.lazy</code> here.</strong> <code>import('./file')</code> returns a promise for a module, and Vite puts that module in a file of its own, fetched only when the line runs. <code>React.lazy</code> wraps one so a component can render under <code>&lt;Suspense&gt;</code>; the app's pages load that way, through <code>lazyPage</code> (<code>pages/appPages.tsx:29</code>). But it keeps a failed promise for good. Here the house component calls <code>import()</code> itself, holds "loading, failed or ready" as state, and can call it again. Start it when the view is known, not when the data has arrived, or the two downloads run one after the other.</div><div class="learn"><strong>The query string as state.</strong> <code>useSearchParams</code> reads and writes the address. Keeping "asked for the list" there, not in <code>useState</code>, is what makes the browser's Back undo it and a plain link to <code>/</code> clear it. A change to the query string does not remount the page or move focus: the layout keys pages by path (<code>layouts/AppLayout.tsx:141</code>) and moves focus on a change of path only (<code>:213</code>). So Home moves focus itself when the view swaps.</div><div class="learn"><strong>What an error boundary catches.</strong> It catches errors thrown while rendering, and in effects, below it. Every page sits inside one (<code>AppLayout.tsx:143</code>). It does not catch a rejected <code>import()</code> promise or a browser event such as the drawing being lost. So a scene that throws while starting would replace all of Home with "Something wobbled", and a failed download would show nothing at all. Each failure is caught where it happens and recorded as state.</div><div class="learn"><strong>One piece of state, two distant readers.</strong> Home sits inside the router's page slot and the menu in the top bar. Neither is the other's parent, so the failure lives in a context above both, as the signed-in user does. It changes a handful of times in a visit, so one context is enough.</div><div class="learn"><strong>three.js: the drawing can be refused or taken away.</strong> To draw, a canvas asks the browser for a link to the graphics card (WebGL calls it a context). The browser can say no, which is "no 3D". It can also take it back later, when a laptop sleeps or the graphics driver restarts, and the canvas fires an event to say so. The 3D test (a throwaway copy kept outside the repository) reloaded the page when that happened; here the scene reports it and Home shows the Simple view.</div><div class="learn"><strong>three.js: resolution and shadows are the two cheap levers.</strong> The renderer draws the canvas at its size times a pixel ratio, which the 3D test caps at 2. Lowering the ratio draws fewer pixels and lets the browser scale them up: softer, and much cheaper. Shadows are a second drawing of the scene from the light's side, so turning them off saves that whole pass.</div></section>
+<section><h2>Rails ↔ React mental map</h2><table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody><tr><td><code>rescue_from</code> rendering another template with <code>flash.now[:notice]</code></td><td>the view rule in <code>pages/Home.tsx</code> and the notice</td><td>A failure shows the other view and says why</td></tr><tr><td><code>params[:view]</code></td><td><code>useSearchParams()</code> reading <code>view=simple</code></td><td>The address owns it, so Back works</td></tr><tr><td><code>current_user.update(home_view: …)</code></td><td><code>useUpdateProfile()</code>, then <code>writeProfile</code></td><td>Unchanged; Home re-renders from the one cached profile</td></tr><tr><td><code>session[:…]</code>, cleared by <code>reset_session</code></td><td>the failure in the visit state</td><td>Held in memory: signing out and a reload both clear it</td></tr><tr><td>autoload on first use, not <code>require</code> at boot</td><td>the dynamic <code>import()</code> of <code>scene/</code></td><td>Only someone who gets the house pays for it</td></tr><tr><td><code>link_to "…", root_path</code></td><td>"Back to the house" as <code>&lt;Action to="/"&gt;</code></td><td>A link, never <code>history.back()</code></td></tr><tr><td>a shared <code>setup</code> block in tests</td><td><code>tests/helpers/onboarding.ts</code> saving the Simple view</td><td>One change covers every spec that signs up</td></tr><tr><td>removing a feature flag</td><td>deleting <code>view=house</code></td><td>The branch it guarded becomes the default</td></tr></tbody></table></section>
+<section><h2>Related files</h2><ul class="file-list"><li>client/src/pages/Home.tsx:38 <span class="action">rewrite</span></li><li>client/src/utils/ (which view; the check for 3D) <span class="action">create</span></li><li>client/src/context/ (the visit state, from TICKET-138) <span class="action">extend</span></li><li>client/src/components/home/SimpleView.tsx:56 (takes the notice) <span class="action">extend</span></li><li>client/src/components/home/ (the notice) <span class="action">create</span></li><li>client/src/components/house/, client/src/scene/ <span class="action">extend</span></li><li>client/src/components/topBar/MainMenu.tsx:13, :15, :52 <span class="action">extend</span></li><li>links to the Simple view from TICKET-134 to 138 (skip link, "+n more", "View archived", the empty house) <span class="action">minor tidy</span></li><li>client/tests/helpers/onboarding.ts:9, :32 <span class="action">extend</span></li><li>client/tests/helpers/user.ts:31, client/tests/pages/Home.test.tsx:26 <span class="action">extend</span></li><li>client/tests/pages/house.spec.ts <span class="action">create</span></li><li>client/tests/pages/overflow.spec.ts:62 <span class="action">extend</span></li><li>client/tests/components/topBar/MainMenu.test.tsx <span class="action">extend</span></li><li>client/tests/ that opened /?view=house (TICKET-134 to 138) <span class="action">minor tidy</span></li><li>CLAUDE.md: v3 design (the wheel) <span class="action">sync</span></li><li>README.md (shipped list) <span class="action">sync</span></li><li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md <span class="action">sync</span></li><li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md (which view; the menu) <span class="action">sync</span></li><li>docs/tech-design-docs/v3/carried-forward.md (the home view row) <span class="action">sync</span></li></ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul><li><strong>Two questions in the doc stay open</strong> (§8). Whether CI's browser gives 3D was found out by TICKET-134: if it does not, the house's drawing tests run on a developer's machine only, and the no-3D test runs anywhere. How the house runs on a weaker machine is still unanswered until Rob has one to measure on; the limits of §9.5 hold until then. Do not guess a threshold for it.</li><li><strong>Open, for Rob, before the plan.</strong><ul><li>With Simple saved and a failure still remembered from earlier in the visit, does the menu show "Try the house again"? The doc says "while a failure stands" and does not cover this case.</li><li>What counts as "slow", and whether the resolution ever steps back up, are not in the doc. The plan proposes both from this ticket's measurements.</li><li>Proposed standard: a line in <code>CLAUDE.md</code> "Tests" saying a browser spec that reaches Home saves the Simple view unless it is testing the house.</li></ul></li><li><strong>Who gets the house at merge:</strong> everyone whose saved view is House. That is 7 of the 8 development users, and every new account, since the column defaults to <code>house</code> (<code>api/db/schema.rb:235</code>).</li><li><strong>Browser tests.</strong> 12 of the 13 spec files sign up through <code>registerUser</code> and <code>completeOnboarding</code> (<code>tests/helpers/onboarding.ts:9</code>, <code>:32</code>), so one change there covers them. The client keeps the profile in its cache: a view saved on the server is only seen at the next profile response, and finishing setup returns one (<code>context/AuthContext.tsx:208</code>). Saving through the menu after landing is too late; the house has started loading by then.</li><li><strong>Unit tests.</strong> The user fixture defaults to <code>house</code> (<code>tests/helpers/user.ts:31</code>) and Home's own test gives no home view at all (<code>tests/pages/Home.test.tsx:26</code>). Vitest's browser stand-in has no 3D, so each test of Home has to say which view it means.</li><li><strong>Simulating the failures in a browser test.</strong> No 3D: make the canvas refuse before the page loads. Drawing lost: browsers ship an extension made for testing that takes the drawing away on demand (<code>WEBGL_lose_context</code>). Code failed: block the request.</li><li><strong>The check for 3D</strong> is the one in the 3D test's small boot file: a throwaway canvas, WebGL2, inside a <code>try</code>. It loads no 3D code, which is why the menu can run it. The test's <code>?no3d</code> and <code>?lost3d</code> switches are left behind, and its fallback wording loses to the table above.</li><li><strong>Retrying a failed load.</strong> A browser may keep a failed fetch of the same file for the life of the page. If it does, Try the house again reloads the page; a reload forgets the failure, so Home tries by itself (§11 step 7).</li><li><strong>Only <code>scene/</code> sits behind the dynamic import.</strong> The house component is an ordinary import of Home, and Home's code is preloaded while the browser is idle (<code>AppLayout.tsx:196</code>); that must not pull three.js in. TICKET-133's lint rule holds the wall.</li><li><strong>The failure is React state</strong> in the visit state, never a module variable or storage (§9.12). A reload forgetting it is intended.</li><li><strong>The menu's comment and copy</strong> at <code>MainMenu.tsx:13</code> describe a Home that ignores the saved view. Both go.</li><li><strong>Links from TICKET-134 to 138</strong> that reach the Simple view by leaving <code>view=house</code> off the address now carry <code>view=simple</code>, with <code>space_id</code> where they name a room. <code>plant_id</code> is ignored while the Simple view shows (TICKET-137).</li><li><strong>Measuring.</strong> The 3D test's frame counter was left behind on purpose (§9.2). Whatever measures the app is development-only and has to pass the unused-code check. Fill the full house with a runner script on a throwaway account, as <code>tests/pages/overflow.spec.ts:31</code> does.</li><li><strong>Content security policy:</strong> the app has none yet. The house needs nothing beyond its own scripts and images.</li><li><strong>Not here:</strong> Me's Home view control (the Me step); opening a room (room level); weather as light (Setup and arrival).</li><li><strong>Conventions</strong> (§9.12): no endpoint is added (any would be a standard REST action); no new query key; the profile is written through <code>writeProfile</code>; no emoji; views arrive in place, with a transition; the notice's button over paper takes the app's solid focus ring.</li><li><strong>Tests owed</strong> (§9.10), written at sign-off once it works in the browser: the view table and the check for 3D without a browser; the visit state; the menu; stepping down with a stand-in renderer; the house's browser spec; the layout check.</li><li><strong>Gate tier: Standard.</strong> Worked inline with Rob: one step at a time, his yes before each commit and the PR.</li></ul><p><strong>Settled with Rob, 24 December 2026.</strong> These replace any "ask Rob" or "needs a decision" wording above.</p><ul><li>With Simple saved, the menu shows no "Try the house again", even if a failure is remembered.</li><li><code>CLAUDE.md</code> "Tests" gains a line: a browser test that reaches Home saves the Simple view first, unless it is testing the house.</li></ul><p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the house as Home, signing in, a new account, each notice, the menu, plus a walk of every route), docs and enforcement in the same branch (<code>/sync-tech-design-doc</code>, the <code>CLAUDE.md</code> row, the README's shipped list), and <code>./scripts/lint.sh</code> last. Screenshots: Home before (the Simple view) and after (the house); each notice; the menu with a failure standing. Commit on a feature branch, run <code>/code-review high</code> on the final diff, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>. Merge <code>origin/main</code> and TICKET-138's branch before every push. Stack: 7 of 7, on TICKET-138's branch.</p></section>
+</div></body></html>

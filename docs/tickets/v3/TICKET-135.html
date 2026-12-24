@@ -1,0 +1,453 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-135: Pointing, labels and moving the view</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-135</div><h1>Pointing, labels and moving the view</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The house starts answering. Pointing at a room, or tabbing into it, lights it and turns the rest dark grey. A plant that needs care wears a callout, every other plant shows a name tag on hover or focus, and each of those is a real button. The house turns by dragging or by three buttons, and a big house is shown closer and slides to wherever you point or tab. Still behind <code>/?view=house</code>.</p>
+<p>In one sentence: <strong>everything a person reads or presses on the house is a page element the scene places, so the keyboard and a screen reader get ordinary buttons.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">done</span>Server foundations</div>
+<div class="plan-step done"><span class="num">done</span>Shell + Simple view (110-132)</div>
+<div class="plan-step"><span class="num">133</span>Plant models</div>
+<div class="plan-step"><span class="num">134</span>House, still</div>
+<div class="plan-step current"><span class="num">135</span>Pointing + labels</div>
+<div class="plan-step"><span class="num">136</span>Room actions</div>
+<div class="plan-step"><span class="num">137</span>Quick look</div>
+<div class="plan-step"><span class="num">138</span>Shut house</div>
+<div class="plan-step"><span class="num">139</span>Becomes Home</div>
+<div class="plan-step"><span class="num">later</span>Room level</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-134 built the scene object (a builder with no renderer, and a stage that owns the canvas), drew real rooms and plants, and put the house on Home's page behind <code>view=house</code> with a skip link. So far it reports only that its first frame is drawn, or that the drawing is lost. TICKET-133 supplied the plant models, their postures and the paper materials. Neither built the greying of rooms or the glow.</p>
+<p><strong>What this unlocks:</strong> TICKET-136 puts Add a plant, the ⋮ menu and "+n more" on the room label built here, and adds the gold dot and the empty plot to the tab order. TICKET-137 changes what a plant's button opens, from the plant's page to the quick look. TICKET-138's opening runs on the motion this ticket sets up.</p>
+<p><strong>Mental model:</strong> a view full of <code>link_to plant_path(plant)</code>, each one positioned by a script that knows where its plant is drawn. The links are ordinary HTML; only where they sit comes from the scene.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/ (pointing and lighting)</span>
+<div class="role">Works out which room and which plant are under the pointer, and reports it. Told which room is lit, it greys the others, puts their lamps out and draws the green glow round the lit one. The greying and the glow are both converted from the 3D test here: TICKET-133 and 134 left them for their first user.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/ (placing labels)</span>
+<div class="role">Handed one page element for each room and each plant, it writes where each belongs as it draws a frame. It stacks callouts that would cover one another and hides a label whose plant is off the canvas. React never hears about a position.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/ (the view)</span>
+<div class="role">Turning, by drag and by steps, stopping about 33° either side. Reset. A big house drawn no smaller than a four-room one, and sliding toward the pointer or the focused room. It reports how far it is turned and whether it is at a limit.</div></div>
+<div class="artifact"><span class="kind">scene</span><span class="name">client/src/scene/ (one motion file)</span>
+<div class="role">Every timed move in the scene runs through here, on the app's tokens: durations and easing curves read from <code>utils/motion.ts</code>, never restated. The same file holds the named constants for motion that follows the hand (a drag, the slide), which is not timed.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/ (room label, callout, name tag, coral ring)</span>
+<div class="role">The words over the drawing. The room label is text. A callout and a name tag are buttons that open their plant. The ring is decoration under a pot. Each is rendered once, keyed by its room or plant, and kept through every refresh.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/ (turn buttons)</span>
+<div class="role">Turn left, turn right and reset view, bottom right, as <code>ActionIcon</code>s. They give turning a keyboard path, which dragging does not have.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/ (callout wording, a plant button's name, the state words)</span>
+<div class="role">What a callout says and which colour it is, and the name a screen reader hears for a plant's button. The state words and their colours move out of the tile so the tile and the name tag share one copy.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">the house component (TICKET-134)</span>
+<div class="role">Holds what is shown as plain values: which room is lit, how far the house is turned. Listens to the scene's reports and to focus moving between labels, decides which moved last, and tells the scene.</div></div>
+</div>
+<div class="shape">house component                 holds: lit room (an id) · how far turned
+├─ skip link                    TICKET-134
+├─ canvas "Your house"          plants answer the mouse through it; drag turns
+├─ labels                       page elements; the scene writes where each one sits
+│  ├─ room label                "Living Room · 4"          on hover or focus of its room; text
+│  ├─ callout                   "Monty · 2 days overdue"   always showing; a button
+│  ├─ name tag                  "Penny Thriving"           on hover or focus; a button
+│  └─ coral ring                under a pot that needs care
+└─ turn buttons                 turn left · turn right · reset view
+
+Tab:  cards → skip link → room by room, each room's plants → turn buttons</div>
+<p><strong>Placeholder note:</strong> the room label is text only. Do not give it Add a plant, the ⋮ menu or "+n more" (TICKET-136), and do not make it a button that opens the room (the room level). A plant's button opening the plant's page is a stand-in for one ticket: keep "what choosing a plant does" in one place, so TICKET-137 changes one thing.</p>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li><strong>Pointing at a room (§6.5).</strong> At rest the whole house is lit, lamps on. Pointing at a room or anything in it (a plant, a label), or moving keyboard focus into it, turns every other room dark grey with its lamps out. The room keeps its colour, gains a green glow round its outline, and shows its label. Callouts in the other rooms fade out.</li>
+<li>Moving between rooms crossfades. Leaving the house brings the light back after a short pause. Whichever of the pointer and keyboard focus moved last decides which room is lit, so a pointer left resting on one room cannot grey the room a keyboard user has tabbed into.</li>
+<li><strong>Room label (§6.6).</strong> "Living Room · 4": the room's name as the app displays it, and a count of every plant in the room, drawn or not (§6.4). It shows on hover or focus of its room and is text only here.</li>
+<li><strong>Callouts (§6.6; §11, step 3).</strong> A callout always shows on a drawn plant that needs care or is left to the rain. Its words are the first of these that matches, reading only care that is in <code>care_due</code>:
+  <ul>
+  <li>a care is past its day: "Monty · 2 days overdue", counting the most days late; coral</li>
+  <li>water and feed are due today: "Fern · water and feed today"; paper, with <code>sunshine-deep</code> text</li>
+  <li>water is due today: "Sansa · water today"; the same</li>
+  <li>feed is due today: "Basil · feed today"; the same</li>
+  <li>nothing is due and the plant is left to the rain: "Olive · left to the rain"; sky</li>
+  </ul>
+  Callouts never cover one another: close ones stack upward, and a long name is cut short.</li>
+<li><strong>Name tag (§6.6).</strong> Hover or focus on a plant with no callout shows its tag: the name in bold, then its state in a word and in that state's colour ("<strong>Penny</strong> Thriving"). The words and colours are the tile's.</li>
+<li><strong>Coral ring (§6.6).</strong> A slow pulse at the base of the pot, under every drawn plant that needs care. A plant only left to the rain has none.</li>
+<li><strong>Every drawn plant has a button (§6.6):</strong> its callout, or its name tag when it has none. A screen reader hears the plant, its state and the callout's words. Until TICKET-137 it opens the plant's page (§11, "Before step 5"): by a press, by Enter or Space, and by clicking the plant itself in the drawing.</li>
+<li><strong>Turning (§6.7).</strong> Dragging turns the whole house, to about 33° either side of where it starts. It does not tilt. Three icon buttons at the bottom right: turn left, turn right, and reset view once the house has been turned. A turn button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.</li>
+<li><strong>A big house (§6.7).</strong> Rooms are never drawn smaller than in a four-room house. A plan too big for the canvas at that size, counting the outdoor rows and the widest turn, slides toward the pointer, or to the room that focus is in, whichever moved last. The slide stays inside its limits when the window is resized.</li>
+<li><strong>Keyboard (§6.8).</strong> The stops, in order: the cards; the skip link; then room by room in the house's order, each room's plants; then the turn buttons. Every drawn plant's button stays in the tab order whether or not it is showing. Focus shows it, lights its room and, in a big house, slides it into view, even when its plant was off the canvas.</li>
+<li>The house takes no arrow keys and no wheel (§4; §11). ⌘K, and focus moving on a change of page, work as before.</li>
+<li><strong>Screen readers (§6.8, §9.10).</strong> The drawing stays one picture named "Your house". One pass with a screen reader, by hand with Rob, covers the order above, each plant's name and what is said when focus lights a room. Its findings are fixed here or listed in the PR.</li>
+<li><strong>Motion (§6.14).</strong> Scene moves take their time and easing from the app's tokens: hover dimming, and labels and callouts fading, <code>quick</code>; the house fading in or to a new plan, <code>large</code>; a posture change, a turn step and reset view, <code>expressive</code>. Motion that follows the hand (a drag, the view sliding after the pointer) is not timed and has named constants.</li>
+<li><strong>Reduced motion (§6.14),</strong> followed live: positions, sizes and postures snap; colour still fades; the coral ring and the callouts' bob stop.</li>
+<li><strong>Limits (§9.4, §9.5).</strong> React renders each label once and keeps it through a refresh, so focus on a plant's button survives one. Positions are written by the scene and never pass through React state. A still house still draws nothing: what is under the pointer is worked out only when the pointer or the view moves. The target is 60 frames a second on the full house while it turns or crossfades.</li>
+<li><strong>States, access and cache.</strong> No new state, no server change, no new query key. The house's plant buttons do not prefetch: the Prefetch list is unchanged here, and TICKET-137 adds its own entry.</li>
+<li><strong>Standards (§9.13).</strong> <code>CLAUDE.md</code>, "Motion", gains: scene moves use the tokens; motion that follows the hand has named constants in one scene file.</li>
+<li><strong>Visual changes:</strong> all in the private v3 prototype, which gained the turn buttons with the doc. Turning and light are seen only in the 3D test. Each move is tuned by eye with Rob once it runs on the tokens (§11).</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Pointing at a room turns every other room dark grey with its lamps out, glows that room green and shows "Living Room · 4". Pointing at a plant or a callout in the room does the same. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Crossing from room to room never flashes the whole house lit. Leaving the canvas brings the light back after a short pause, not at once. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With the pointer resting on one room, tabbing to a plant in another lights the second room. Moving the pointer again lights the room under it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A room with eleven plants reads "· 11" on its label. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Callout words, one test for each: water 2 days late with feed due today is "2 days overdue" in coral; water 1 day late and feed 3 days late is "3 days overdue"; one day late is "1 day overdue"; both due today is "water and feed today"; left to the rain with feed due today is "feed today", not the rain line; left to the rain with nothing due is "left to the rain" in sky. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with nothing due, and not left to the rain, has no callout and no ring. Hover or focus shows "Penny Thriving" with the state word in the tile's colour for that state. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In a home with no more than eight plants in a room, the headline's count equals the number of coral rings, and equals the callouts that are not sky. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Two plants standing side by side that both need care show two callouts, one above the other, neither covering the other. A 60-character nickname is cut with an ellipsis. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>From the skip link, Tab visits the plants room by room in the house's order, then turn left and turn right, and nothing else in the house. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Tabbing to a plant that has no callout shows its name tag and its room's label. Its name is the plant then its state, in the tile's pattern: "Penny, thriving". A plant that needs care adds the callout's words: "Monty, struggling, 2 days overdue". <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Enter on a plant's button, Space on it, and a click on the plant in the drawing each open that plant's page. Back returns to the house view. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Dragging turns the house and stops at about 33° either side; dragging up or down never tilts it. A press on a plant without moving opens it; a drag that starts on a plant turns the house and opens nothing. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A turn button at its limit has <code>aria-disabled="true"</code>, stays in the tab order, and does nothing when pressed. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Reset view appears once the house is turned, by drag or by button, and brings it back. When it then leaves while holding focus, focus is on turn left. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With twelve rooms and two outdoor spaces, a room is the same size on screen as in a four-room house. Moving the pointer toward an edge slides the house that way; tabbing to a plant in a room off the canvas slides that room into view; resizing the window never leaves the house slid past its edge. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Arrow keys and the wheel over the house do nothing. The wheel over the cards column scrolls the cards. ⌘K opens search from the house view, with focus on a plant's button and without. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>When the plant list refreshes while a plant's button has focus, the same element still has focus afterwards. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant watered on another device loses its callout and ring with a fade and eases upright, without the house being rebuilt. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With reduced motion on, a turn step, reset view and a posture change snap; the grey still fades; the ring and the bob are still. Switching the system setting with the page open is followed without a reload. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With a stand-in renderer: a pointer resting still causes no further frames; lighting a room draws frames for the length of the <code>quick</code> token and then stops; destroy still leaves nothing behind. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The scene's easing gives the same curve as the app's <code>enter</code> and <code>exit</code> tokens, and no duration or curve is written a second time in <code>scene/</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The layout check passes for the house view at 1024, 1200, 1440, 1920 and 2560px: no two controls overlap, the turn buttons and the skip link included, and nothing is cut off. It passes again for the long-names home: twelve rooms, every plant late, names with nowhere to break. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The screen-reader pass has been done with Rob, and the PR lists what it found. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The PR gives frames a second on the full house through a turn and through a crossfade between rooms, against the target of 60. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes, with the <code>CLAUDE.md</code> Motion rule in the same branch. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-24-three-js-house.md">The 3D house</a> §6.5, §6.6 (room label, callout, name tag, coral ring), §6.7, §6.8, §6.14, §9.4, §9.5, §9.10, §9.12, the Motion row of §9.13, and the step 3 notes in §11.</p>
+<p>Designs: the private v3 prototype (link held locally), Home in the house view: point at a room; the room label, callouts, name tag and coral ring; the turn buttons. "Prototype: crowded house" for stacked callouts. Turning, the big house sliding, and light are seen only in the 3D test (a throwaway copy kept outside the repository). The 3D test has no coral ring: that one is the prototype's alone.</p>
+<blockquote>React renders each label once. The scene is handed the elements and writes their positions as it draws; positions never pass through React state. <strong>Why:</strong> real buttons bring focus, screen-reader names and the app's fonts. Re-rendering React on every frame of a turn would not hold 60 frames a second. (§9.4)</blockquote>
+<blockquote><strong>In the design, not in this ticket:</strong> the room label's Add a plant, ⋮ menu and "+n more", the empty plot, the gold dot, and <code>space_id</code> in the address lighting and focusing a room (§7), which waits for TICKET-136, when a room has something to focus: its Add a plant button; the quick look, Escape, and labels leaving the tab order while it is open (TICKET-137); the shut house and its opening (TICKET-138); stepping down when frames run slow (TICKET-139); the room label as a button that opens the room, and the wheel and arrow keys stepping to rooms (the room level).</blockquote>
+<p>Implementation plan: written once this ticket is approved.</p>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Why positions skip React.</strong> Setting state re-renders the component and everything under it, which is fine for a click and far too slow sixty times a second for a hundred labels. So React renders each label once, hands the scene the element through a ref, and the scene sets one style on it directly. React still owns what the label says and whether it exists; only where it sits bypasses it.</div>
+<div class="learn"><strong>Keys keep an element alive.</strong> <code>key={plant.id}</code> is how React knows that the label in this render is the same one as last time, like <code>dom_id(plant)</code> for a Turbo update. With a stable key the DOM element survives a refetch, and keyboard focus with it. The 3D test threw its labels away and rebuilt them after every care, which is exactly what dropped focus.</div>
+<div class="learn"><strong><code>useEffectEvent</code>.</strong> New since you last used React. The scene is given its callbacks once, when it is created, but "the pointer is over room 7" must be answered with the newest props and state. An effect event is a function that always sees the latest values without being listed as a dependency, so the effect that creates the scene does not run again. <code>AppLayout.tsx:171</code> uses one for ⌘K.</div>
+<div class="learn"><strong>Hidden, but still a tab stop.</strong> <code>display: none</code>, <code>visibility: hidden</code> and <code>inert</code> all take an element out of the tab order. A name tag has to be out of sight and still focusable, so it is hidden by opacity alone and shown by its own focus. That is also why the layout check, which skips anything with no opacity, does not count it as overlapping.</div>
+<div class="learn"><strong>three.js: finding what is under the pointer.</strong> There is no hover event inside a canvas. The scene draws an imaginary line from the camera through the pointer and asks which objects it passes through; three.js calls that a raycast. It costs a walk over the model, so it is done when the pointer or the view moves, not on every frame as the test did.</div>
+<div class="learn"><strong>three.js: from a place in the model to a pixel.</strong> A label needs the reverse: given a point in the house, where is it on the canvas? The camera can answer that for any point. This camera has no perspective, so the size of things on screen does not change with distance, and a label's position depends only on the turn, the slide and the canvas's size. That is why labels are placed against the canvas and not the window.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>link_to plant_path(plant)</code></td><td>a plant's button on the house, which goes to <code>/plants/:id</code></td><td>For one ticket; TICKET-137 points it at the quick look</td></tr>
+<tr><td><code>dom_id(plant)</code></td><td><code>key={plant.id}</code> on each label</td><td>The same element after a refetch, so focus stays</td></tr>
+<tr><td>Stimulus targets</td><td>refs to the label elements, handed to the scene</td><td>The scene moves them; React never re-renders for it</td></tr>
+<tr><td><code>helper_method</code></td><td>callout wording and state words in <code>utils/</code></td><td>One copy, read by the tile and by the house</td></tr>
+<tr><td><code>config/locales/en.yml</code> (named values)</td><td><code>utils/motion.ts</code>: <code>DURATION</code>, <code>EASE</code></td><td>The scene reads the tokens; a lint rule rejects literal timings</td></tr>
+<tr><td><code>around_action</code> applying one rule to every action</td><td><code>&lt;MotionConfig reducedMotion="user"&gt;</code> in <code>App.tsx</code></td><td>The scene is outside it: the house component reads the setting and passes it on</td></tr>
+<tr><td><code>plant.care_due</code> in a view</td><td>reading <code>care_due</code>, <code>left_to_rain</code> and <code>health_state</code> for callouts and rings</td><td>Read, never recompute: the server owns it</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/scene/ (pointing, glow, label placing, the view, the motion file) <span class="action">extend</span></li>
+<li>client/src/components/house/ (the house component; labels; turn buttons) <span class="action">extend, create</span></li>
+<li>client/src/utils/ (callout wording, button name, state words) <span class="action">create</span></li>
+<li>client/src/components/home/PlantTile.tsx:16, :97 (state words and the tile's name move to where both reach them) <span class="action">extend</span></li>
+<li>client/src/utils/careOrder.ts:7 (days late), careStatus.ts:12 <span class="action">reuse</span></li>
+<li>client/src/utils/motion.ts:7 (DURATION, EASE) <span class="action">reuse</span></li>
+<li>client/src/components/ui/ActionIcon.tsx:9, ui/Action.tsx:37 (a focus ring for buttons over the drawing) <span class="action">extend</span></li>
+<li>client/src/globals.css (the callout's bob, the ring's pulse, both stopped under reduced motion) <span class="action">extend</span></li>
+<li>client/src/layouts/AppLayout.tsx:171, :213 <span class="action">must keep working</span></li>
+<li>client/tests/scene/, tests/utils/, tests/components/house/ <span class="action">extend, create</span></li>
+<li>client/tests/pages/ (the house's browser test) <span class="action">extend</span></li>
+<li>client/tests/pages/overflow.spec.ts:62, :68 <span class="action">extend</span></li>
+<li>CLAUDE.md: "Motion — tokens, never literal timings" <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>How this is worked:</strong> inline with Rob, one step at a time, with his yes before each commit and the PR. Gate tier: standard.</li>
+<li><strong>Read the prototype's source for the house's labels before the JSX</strong> (<code>CLAUDE.md</code>, "Accountability for visual work"): the label, callout, tag and ring styles, and the turn buttons' glyphs and place. No emoji; nothing moves on hover; nothing appears or leaves without a transition, reset view included.</li>
+<li><strong>Labels (§11).</strong> The test throws its labels away and rebuilds them after every care, which drops focus. Here they are keyed by plant and room and stay. The position the scene writes goes on a plain wrapper, with the bob and the fades inside it, so one never overwrites the other. A label is hidden until it has first been placed. The test has one shared name tag; here every plant without a callout needs its own, since each is a button.</li>
+<li><strong>Names and hidden labels (§11).</strong> A label whose plant is off the canvas is hidden but still takes focus, which slides it into view. Labels leave the tab order only while the quick look is open, which is TICKET-137.</li>
+<li><strong>Space as well as Enter (§6.8).</strong> A link answers Enter only. Whatever element a plant's control is, Space must open it too.</li>
+<li><strong>Callouts are counted from <code>care_due</code>,</strong> never from <code>water_status</code>, or a watering left to the rain reads as overdue. <code>daysLate</code> already gives the most days late across what is due (<code>careOrder.ts:7</code>). The callout's words are new: the tile's care line (<code>careStatus.ts:40</code>) says it differently, and stays as it is.</li>
+<li><strong>Stacking (§6.6).</strong> The test stacks callouts within one room only, within 150px across and 27px apart. "Never cover one another" has no such limit, and the layout check fails on any two controls that overlap: callouts in neighbouring rooms, the turn buttons and the skip link all count.</li>
+<li><strong>Colour contrast (§9.12).</strong> Text on a coral callout is <code>on-coral</code>; on a sky one, <code>sky-deep</code>; state words in coral are <code>coral-deep</code>. The ring's edge is <code>coral-edge</code>. Buttons over the drawing take the two-band focus ring, since the room behind them can be dark grey.</li>
+<li><strong>The greying and the glow (§11, step 1).</strong> The greying replaces a named piece of three.js's own shader (the small program the graphics card runs for each pixel), which is why TICKET-133 pinned three.js to an exact version: a bump means checking that piece still exists. It fades toward the page's own background, since the canvas is see-through. It lets two rooms be part-lit at once, the one coming on and the one going off, which is what makes the crossfade. In the test the greying's values and the glow's off-screen pictures are made once per file; here they belong to the scene, are resized with the canvas and are freed on destroy. The glow costs extra drawing only while a room is lit.</li>
+<li><strong>Hover pause (§11).</strong> The prototype waits 80ms between rooms and 420ms on leaving. They are timers, so plain numbers, not tokens.</li>
+<li><strong>The ring's pulse and the callouts' bob</strong> are page elements outside the canvas (§9.5), so they cost no frames. They are ambient loops: their own timings, as <code>@utility</code> blocks in <code>globals.css</code>, stopped under reduced motion (<code>CLAUDE.md</code>, "Motion").</li>
+<li><strong>Tab order inside a room.</strong> The doc orders rooms, not a room's plants among themselves. The order they were added, which is the order of their places, is the one already worked out in TICKET-134's rules.</li>
+<li><strong>Picking (§11).</strong> The test casts its ray on every frame, even with the pointer still. Cast when the pointer or the view moves. The test shows a hand cursor over any room, because rooms opened there; here only a plant answers a click.</li>
+<li><strong>Click or drag.</strong> The test counts a press that moved less than 5px as a click. The page elements lie over the canvas: the space between labels must still let the pointer through to the drawing.</li>
+<li><strong>Turning (§6.7, §11).</strong> The test's drag also tilts, between two limits; the house's must not, because tilt has no keyboard path. Its turn buttons step 0.3 of a radian, about 17°, a starting point to tune by eye. In the second test their wrapper covered the back chip's corner: the wrapper takes no clicks itself. Buttons at a limit use <code>aria-disabled</code>, not <code>disabled</code>, so they keep focus.</li>
+<li><strong>Shadows redraw through a turn (§11):</strong> the light follows the turn.</li>
+<li><strong>A big house (§11).</strong> "Too big" counts the outdoor rows, the plot and the widest turn. The plot arrives with TICKET-136; leave room for it in the sum. Clamp the slide again when the window is resized. The test slides only for focus that came from a key press; a click on a label also focuses it, and then the mouse is already steering.</li>
+<li><strong>Easing (§11).</strong> The test chases every value a little each frame, which never quite arrives. A token is a fixed time and a curve, so the scene works the curve out for itself from the token's four numbers, and a move has an end: that is when drawing stops. The 3D test's feel is the reference, tuned by eye with Rob once each move runs on the tokens.</li>
+<li><strong>No lint exemptions (§9.2).</strong> <code>motion-tokens</code> already rejects a literal <code>duration</code> or <code>ease</code> outside <code>utils/motion.ts</code>, and <code>scene/</code> is not exempt. The hand-following constants are rates, not durations, and sit in the one motion file.</li>
+<li><strong>Global keys (§11).</strong> The test took the arrow keys and the wheel for the whole window, and called <code>preventDefault</code> on every wheel event. The house listens for neither. Do not add a key listener on <code>window</code>.</li>
+<li><strong>An empty room has no stop until TICKET-136</strong> gives it Add a plant. Until then the keyboard passes it by, and focus cannot light it.</li>
+<li><strong>The layout check (§11)</strong> fails when two controls overlap, when one runs past the page or is cut off, and it waits for five still frames. It runs with reduced motion, so the ring and the bob are already still. The house joins its long-names test (<code>overflow.spec.ts:68</code>): that home, twelve rooms with every plant late and no name that can break, is the hardest case for "stack upward" and "cut short". The doc left this choice to the ticket.</li>
+<li><strong>The screen-reader pass</strong> should also answer one thing the doc does not: whether a listener tabbing through plant buttons can tell which room each is in, since the room label is shown, not announced. If they cannot, that comes back to Rob before anything is added.</li>
+<li><strong>Checking by eye needs made-up data.</strong> Measured on 24 December 2026: the largest development home has six rooms and at most five plants in a room. The big house, stacked callouts and a 112-plant turn need the throwaway account from TICKET-134.</li>
+<li><strong>Tests</strong> are written at sign-off, once this works in the browser. Owed, from §9.10: callout wording and button names without a browser; the scene with a stand-in renderer for lighting, placing, turn limits, the slide's limits, drawing on change and destroy; in a browser, through the buttons over the canvas, keyboard to a plant and the turn buttons; the layout check. By hand with Rob: the look, with before and after pictures; speed on the full house; the one screen-reader pass.</li>
+</ul>
+<p><strong>Settled with Rob, 24 December 2026.</strong> These replace any "ask Rob" or "needs a decision" wording above.</p><ul><li>For screen readers each room's plant buttons are a named group ("Living Room, 4 plants"). Confirm it at the screen-reader pass.</li></ul><p>When you're done: run the pre-commit gate at the <strong>standard</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (pointing, every label, the keyboard order, the turn buttons, a big house, reduced motion, plus a walk of Home's Simple view, where the tile's state words moved), docs and enforcement in the same branch (<code>/sync-tech-design-doc</code>, the <code>CLAUDE.md</code> Motion rule), and <code>./scripts/lint.sh</code> last. Screenshots: the still house before, and after with a room lit, with callouts, and turned. Commit on a feature branch, run <code>/code-review high</code> on the final diff, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>. Merge <code>origin/main</code> and TICKET-134's branch in before every push. Stack: 3 of 7, on TICKET-134's branch.</p>
+</section>
+</div></body></html>

@@ -1,0 +1,279 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-136: Room actions and the gold dot</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-136</div><h1>Room actions and the gold dot</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+<section><h2>Summary</h2><p>After TICKET-135 the house can be pointed at and read, but a room can only be managed from the Simple view. This ticket puts the Simple view's room actions on each room's label (Add a plant, and a ⋮ menu with Edit space, Archive space and Delete space), adds the empty plot that adds a space, and says "+n more" where a room has more plants than places. It also adds the gold dot: one pot wears it, the pot of the medal picked on the Milestones card. To know which pot, each milestone the server sends gains <code>plant_id</code>, the one server change of the whole house feature.</p><p>In one sentence: <strong>the house can do to a room everything the Simple view can, and shows which plant a milestone belongs to.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step done"><span class="num">done</span>Server foundations</div><div class="plan-step done"><span class="num">done</span>Shell + Simple view (110-132)</div><div class="plan-step"><span class="num">133</span>Plant models</div><div class="plan-step"><span class="num">134</span>House, still</div><div class="plan-step"><span class="num">135</span>Pointing + labels</div><div class="plan-step current"><span class="num">136</span>Room actions</div><div class="plan-step"><span class="num">137</span>Quick look</div><div class="plan-step"><span class="num">138</span>Shut house</div><div class="plan-step"><span class="num">139</span>Becomes Home</div><div class="plan-step"><span class="num">later</span>Room level</div><div class="plan-step"><span class="num">later</span>Plant level</div></div><p><strong>What came before:</strong> TICKET-133 brought in the plant models and their pictures. TICKET-134 drew the house from real rooms and plants, with the headline on top, the cards on the left and a link that skips the drawing. TICKET-135 made it answer: pointing at a room lights it and shows its label ("Living Room · 4"), plants have callouts and name tags, the house turns, and every plant has a place in the keyboard order. The label is text only, so an empty room has no stop for the keyboard and cannot be lit by it.</p><p><strong>What this unlocks:</strong> TICKET-137 (the quick look) builds on a house whose rooms can already be managed. TICKET-138 (the shut house) plays its opening "after a first room is added", which it learns from the room-list comparison this ticket builds for focus. TICKET-139 makes the house Home for everyone, which is only fair once nothing has to be done on the Simple view; it also turns this ticket's links to the Simple view into <code>view=simple</code>.</p><p><strong>Until TICKET-139,</strong> Home shows the house only at <code>/?view=house</code>. Every merge before that leaves Home on the Simple view.</p><p><strong>Mental model:</strong> the same <code>_actions</code> partial rendered on a second <code>index</code> view, with its modals moved up to the layout both views share; plus one key added to a model's <code>as_json</code>.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list"><div class="artifact"><span class="kind extend">extend</span><span class="name">api/app/models/achievement.rb</span><div class="role">A milestone says which plant it is about. <code>as_json</code> (<code>:131</code>) gains <code>plant_id</code>: the id of the plant it was earned for, or null. The list, the unseen queue, the update and the channel's broadcast (<code>:147</code>) all send <code>as_json</code>, so all four follow from this one method.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/achievement.ts</span><div class="role">The milestone schema gains <code>plant_id</code>, a number or null. It ships in the same pull request as the server change, because the client checks every response against its schema and fails on a missing field.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/pages/Home.tsx</span><div class="role">Becomes the owner of two things both views need: the edit-space and delete-space dialogs, and which medal is picked on the Milestones card. It hands each view a way to open the dialogs, and hands the house the picked medal's plant.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/SimpleView.tsx</span><div class="role">Gives up the two space dialogs (<code>:225</code>, <code>:235</code>) and asks Home to open them. It keeps its plant dialogs, its own archive toast and its own rules for where focus lands.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">the room label, in client/src/components/house/</span><div class="role">TICKET-135's label gains Add a plant, the ⋮ menu and "+n more". The menu's entries are the ones <code>home/Room.tsx:85</code> already has; a second user means they move to where both views reach them, not a copy.</div></div><div class="artifact"><span class="kind component">component</span><span class="name">the empty plot</span><div class="role">A dashed outline on the ground where a room could go, with an "Add a space" button over it. It opens the app's Add a space dialog. It marks the action, not where the next room will land.</div></div><div class="artifact"><span class="kind component">component</span><span class="name">the gold dot</span><div class="role">A small gold disc the scene keeps over one pot: the pot of the picked medal's plant, when that plant is drawn. It is decoration for the eye; the Milestones card's note says the same thing in words.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/Milestones.tsx</span><div class="role">Stops keeping the picked medal to itself (<code>:31</code>). It is told which is picked and reports a choice. On the house its note points at the gold dot.</div></div><div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/Headline.tsx, NextFewDays.tsx</span><div class="role">The headline can be shown without its Add a space button (<code>Headline.tsx:40</code>), for the house, which has the plot. Next few days' "+n more" (<code>NextFewDays.tsx:84</code>) becomes a link to the Simple view when it is told where that is.</div></div></div><div class="shape">Home  (/?view=house)              owns: edit-space + delete-space dialogs · the picked medal
+├─ Headline                       no "Add a space" button on the house
+├─ cards (left column)
+│  ├─ Next few days               "+n more" is a link to the Simple view
+│  └─ Milestones                  choosing a medal tells Home
+└─ the house
+   ├─ room label    LIVING ROOM · 9   [+1 more]  [+]  [⋮ Edit · Archive · Delete]
+   ├─ gold dot      on one pot: the picked medal's plant, if it is drawn
+   └─ empty plot    dashed outline · "Add a space"
+
+Simple view                       unchanged to use; its space dialogs now open through Home
+
+server   Achievement#as_json  +  plant_id   →  list · unseen · update · channel</div></section>
+<section><h2>Requirements</h2><ol><li><strong>Room actions.</strong> Every room's label on the house carries Add a plant and a ⋮ menu: Edit space, Archive space, a divider, then Delete space in red. They are the Simple view's actions and open the same dialogs (§6.11). Add a plant opens the app's dialog with that room chosen.</li><li><strong>One set of dialogs.</strong> The edit-space and delete-space dialogs live in Home, so both views open the same ones (§7). Using the Simple view is unchanged: same forms, same typed-name guard, same focus afterwards.</li><li><strong>Editing</strong> a room from the house updates its label. A change of icon or category changes how the room is drawn (furniture comes from the icon, indoor or outdoor from the category, §6.3) without a reload.</li><li><strong>Archiving</strong> a room that still has plants shows the server's own refusal and changes nothing, as on the Simple view. Archiving an empty room takes it off the house, which fades to its new plan, and the toast says where it went: it carries "View archived", which shows the Simple view for this visit (§6.11). The Simple view's own toast keeps saying "under the rooms".</li><li><strong>Deleting</strong> a room uses the same confirmation, waits for the server, and on failure stays open and says so. On success the room and its plants leave the house.</li><li><strong>The empty plot</strong> is a dashed outline labelled "Add a space". It stands in the grid's free cell when there is one, otherwise beside the back row, outside the grid; with no indoor room it stands where the house would (§6.11, §11). In the house view the headline has no Add a space button (§6.2); in the Simple view it keeps it.</li><li><strong>"+n more" on a room.</strong> When a room has more plants than places, its label counts every plant and adds "+3 more", a link that opens the Simple view at that room. When one of the plants that are not drawn needs care, it is coral, shows without pointing at the room, and says in words that a plant there needs care (§6.4, §11).</li><li><strong>"+n more" in Next few days</strong> is a link to the Simple view on the house, where every plant is listed. On the Simple view it stays plain text (§7).</li><li><strong>Keyboard.</strong> A room's Add a plant, ⋮ and "+n more" are stops in the tab order whether or not the label is showing; focus shows them and lights the room (§6.8). The order is a room's actions, then its plants. The plot comes after the last room and before the turn buttons.</li><li><strong>A room in the address.</strong> <code>space_id</code> in the house view lights that room and puts focus on its Add a plant button, which is where search sends someone who chooses a room (§7). An id that names no room on the house is ignored, as on the Simple view. TICKET-135 left this for the ticket that gives a room something to focus.</li><li><strong>Focus afterwards.</strong> After a room is archived or deleted, focus goes to the page's heading. After one is added, to that room, meaning its Add a plant button. After Cancel or Save in a dialog, back to the ⋮ that opened it. The Simple view keeps its own rules (§11).</li><li><strong>The gold dot.</strong> One pot at a time has it: the pot of the medal picked on the Milestones card, which is the newest until another is chosen. Choosing a medal moves the dot and pulses it. A medal that is not about a plant, or whose plant is not drawn, dots nothing (§6.6, §11).</li><li><strong>The card's note,</strong> on the house, ends "look for the gold dot on Monty's pot" only when that plant is drawn; a medal with no plant keeps "for the whole house"; a medal whose plant is not drawn shows the date alone, as the prototype does. On the Simple view the note is unchanged.</li><li><strong>Server.</strong> Each milestone gains <code>plant_id</code>: the plant's id for plant anniversaries, first measurement and first new leaf, null for every other kind. The shape is the same in the list, the unseen queue, the update and the channel (§9.9, §10).</li><li><strong>Access:</strong> unchanged. Milestones are read through <code>current_user.achievements</code>, and another person's is a 404 from the scoped <code>find</code>. No endpoint is added.</li><li><strong>A plant that has gone.</strong> Deleting a plant deletes its milestones (<code>plant.rb:41</code>), but the plant list and the milestones list can be of different ages, so the client ignores a <code>plant_id</code> it cannot find: no dot, no error (§10).</li><li><strong>Cache:</strong> no new query key and no new refresh rule. Deleting a plant or a space already refreshes the milestones list (<code>usePlants.ts:114</code>, <code>useSpaces.ts:108</code>). No server cache holds a milestone, so no cache key is bumped.</li><li><strong>States:</strong> loading, failed and no rooms are not this ticket's; they stay as TICKET-134 left them until TICKET-138.</li><li><strong>Visual changes:</strong> all in the private v3 prototype (the label's menu and "+n more", the plot, the gold dot's rule), except the two points marked open in Notes.</li></ol></section>
+<section><h2>Acceptance criteria</h2><div class="criterion"><div class="box"></div><span>Pointing at a room shows its label with a button named "Add a plant to Living Room" and a ⋮ that opens Edit space, Archive space and Delete space. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Add a plant from a label opens the dialog with that room chosen, and the new plant is drawn in that room. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Edit space from the house opens the same form as on the Simple view. Renaming updates the label; changing the icon from couch to bed changes the furniture, with no reload. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>On the Simple view, Edit space and Delete space work as before, and focus after an archive, delete, restore and a plant's move lands where it did. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Archive on a room with plants shows the server's message and the house does not change. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Archive on an empty room: the room goes, the house fades to its new plan, and the toast has "View archived". Pressing it shows the Simple view, where the room is listed in Archived spaces, and browser Back returns to the house. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Delete space asks for the typed name where the Simple view does. A failed delete keeps the dialog open with a message. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>After a room is archived or deleted from the house, keyboard focus is on the page's heading. After Cancel, it is on that room's ⋮. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The plot: with three indoor rooms it fills the grid's free cell; with four it stands beside the back row; with only outdoor spaces it stands where the house would. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Pressing the plot's "Add a space" opens the dialog. After saving, the new room is on the house and focus is on its Add a plant button. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>The headline has no Add a space button in the house view and still has it in the Simple view. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>A room with one plant more than it has places: its label counts every plant and shows "+1 more", which lands on the Simple view with that room's heading focused. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>When a plant that is not drawn needs care, "+1 more" is coral, is visible without pointing at the room, and its name for a screen reader says care is needed. When none does, it shows only with the label. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Tab reaches each room's Add a plant, ⋮ and "+n more" before its plants, whether or not the label is showing; the plot comes after the last room and before the turn buttons. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>An empty room can be reached by Tab, which lights it and shows its label. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span><code>/?view=house&amp;space_id=7</code> lights room 7 with focus on its Add a plant button; an id that is not a room on the house changes nothing. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Next few days' "+n more" is a link on the house and plain text on the Simple view. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span><code>GET /api/v1/achievements</code> returns <code>plant_id</code> on every milestone: the plant's id for an anniversary, a first measurement and a first new leaf; null for the rest. <em>(data)</em></span></div><div class="criterion"><div class="box"></div><span>The unseen queue, the update's response and the channel's broadcast carry the same key. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>With a plant's milestone newest, that plant's pot has the gold dot and the card's note ends "look for the gold dot on …'s pot". <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Choosing another plant's medal moves the dot to that pot and pulses it. Choosing "First plant added" leaves no dot, and the note reads "for the whole house". <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>A medal whose plant is beyond the room's places, or is not in the plant list, dots nothing and its note has no gold-dot sentence. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>With reduced motion the dot moves without pulsing. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Deleting the plant that wears the dot takes the dot away with no error on the page or in the console. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>On the Simple view the Milestones card reads as it does today. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>The label's buttons, the plot's button and "+n more" show a focus ring that can be seen on a lit room and on a greyed one. <em>(UI)</em></span></div><div class="criterion"><div class="box"></div><span>Home without <code>view=house</code> is the Simple view, as before. <em>(test)</em></span></div><div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div></section>
+<section><h2>Design references</h2><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-24-three-js-house.md">The 3D house</a> §6.11 (room actions, the plot), §6.4 ("+n more"), §6.6 (the gold dot), §6.8 (keyboard order), §6.2 (the headline), §7 (dialogs move up, Next few days, a room chosen in search), §9.9 and §10 (<code>plant_id</code>), §9.11 (one pull request), §9.12 (conventions), and the Step 4 notes in §11.</p><p>Designs: the private v3 prototype (link held locally), Home in the house view: point at a room for its label, its + and its ⋮; the dashed plot; the Milestones card and its note; the gold dot on a pot. "Prototype: crowded house" for a room with more plants than places. The 3D test (a throwaway copy kept outside the repository) has no plot, no "+n more" and no gold dot: all three are new in the scene.</p><blockquote><strong>Why one dot (§6.6):</strong> every plant earns a 30-day anniversary, so "any milestone, ever" dots every pot within a month, and so does "any of the twelve on the card" in a small home. One dot always says something, with no timer.</blockquote><blockquote><strong>Why the menu (§6.11):</strong> the prototype offered only add and delete, by mouse only, so the most destructive action was the easiest to reach.</blockquote><p><strong>In the design, not in this ticket:</strong> the room label's name as a button that opens the room (the room level; here it is text); archived spaces and Restore on the house (the room level; they stay on the Simple view); the quick look (TICKET-137); the shut house and the no-rooms state (TICKET-138); the gold dot at the room and plant levels (a row in <code>carried-forward.md</code>).</p><p>Implementation plan: written once this ticket is approved.</p></section>
+<section><h2>React concepts worth looking up</h2><div class="learn"><strong>Lifting state up, twice.</strong> A dialog that two views open cannot live inside either, and neither can a choice (the picked medal) that a card makes and the house reads. Both move to the nearest parent of everything that needs them, <code>Home</code>, and the children get a value and a function to call. The Simple view did this for its tiles in TICKET-132; this is the same move one level higher.</div><div class="learn"><strong>The schema check at the edge (Zod <code>.parse</code>).</strong> Every response is checked against its schema as it arrives, and a missing field throws, which a page shows as its error state. Unknown extra fields are dropped without complaint. So an old client is fine against the new server, and a new client is broken against an old one: that is why the server commit comes first and both ship in one pull request. <code>.nullable()</code> means "the key is always there and may be null"; <code>.optional()</code> means "the key may be absent". <code>plant_id</code> is the first.</div><div class="learn"><strong>Portals, and what "focus is inside" means.</strong> The menu draws its panel at the end of the page's body (a portal) so nothing can clip it. In the page's structure the panel is then not inside the room label, so a rule like "the label shows while focus is inside it" stops being true the moment the menu opens. The room has to stay lit and labelled while its menu is open, as it does in the prototype.</div><div class="learn"><strong>Noticing what changed between two renders.</strong> The Add a space dialog reports nothing back, so "which room is new" comes from comparing the room list now with the one before. The earlier list is kept in a ref and compared in an effect, after the render. It is never read while rendering: the React Compiler assumes render reads only props, state and context, and would keep serving a stale answer.</div><div class="learn"><strong>three.js: from a spot in the model to a spot on the page.</strong> The gold dot and the plot's button are ordinary page elements, but they must sit over a pot or a patch of ground in a 3D scene. three.js can "project" a 3D point through the camera into a position on the canvas; the scene does that as it draws and writes the result straight onto the element's style. The position never goes through React state, or a turn would re-render React sixty times a second (§9.4). TICKET-135's labels already work this way.</div></section>
+<section><h2>Rails ↔ React mental map</h2><table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody><tr><td>A key added to <code>as_json</code></td><td><code>achievementSchema</code> in <code>types/achievement.ts</code></td><td>The shape lives on both sides; they change in the same pull request</td></tr><tr><td>One <code>_actions</code> partial on two <code>index</code> views</td><td>The room's menu entries, used by <code>home/Room.tsx</code> and the house's label</td><td>Shared, not copied</td></tr><tr><td>A modal rendered in the layout, opened from any view</td><td>The space dialogs in <code>pages/Home.tsx</code></td><td>The views ask; Home owns the open state</td></tr><tr><td><code>flash[:notice]</code> with a link in it</td><td>A toast with an <code>action</code> ("View archived")</td><td><code>ToastContext</code> already takes a label and a handler</td></tr><tr><td><code>link_to root_path(space_id: 7)</code></td><td><code>&lt;Link to="/?space_id=7"&gt;</code> for "+n more"</td><td>The Simple view already scrolls to that room and focuses its heading</td></tr><tr><td><code>AchievementsChannel.broadcast_to(user, as_json)</code></td><td><code>AchievementsListener.tsx</code>, which checks the payload with the same schema</td><td>It uses the lenient check, so a bad broadcast is logged, not thrown</td></tr><tr><td><code>has_many :achievements, dependent: :destroy</code></td><td>Looking the id up in the plant list and doing nothing on a miss</td><td>Two cached lists can be a moment apart</td></tr></tbody></table></section>
+<section><h2>Related files</h2><ul class="file-list"><li>api/app/models/achievement.rb:131 <span class="action">extend</span></li><li>api/test/models/achievement_test.rb:101 <span class="action">extend</span></li><li>api/test/controllers/api/v1/achievements_controller_test.rb:22 (the key list) <span class="action">extend</span></li><li>api/test/controllers/api/v1/achievements/unseen_controller_test.rb, api/test/channels/achievements_channel_test.rb <span class="action">extend</span></li><li>client/src/types/achievement.ts <span class="action">extend</span></li><li>client/tests/fixtures/api/achievements-unseen.json <span class="action">extend</span></li><li>client/tests/components/home/Milestones.test.tsx, AchievementsListener.test.tsx, AchievementSplash.test.tsx, tests/hooks/useUnseenAchievements.test.tsx (milestones built by hand) <span class="action">extend</span></li><li>client/src/pages/Home.tsx <span class="action">extend</span></li><li>client/src/components/home/SimpleView.tsx:65, :97, :163, :225 <span class="action">extend</span></li><li>client/src/components/home/Room.tsx:85 (its actions, shared) <span class="action">extend</span></li><li>client/src/components/home/Milestones.tsx:15, :31 <span class="action">extend</span></li><li>client/src/components/home/Headline.tsx:40 <span class="action">extend</span></li><li>client/src/components/home/NextFewDays.tsx:84 <span class="action">extend</span></li><li>client/src/components/house/ (the room label; the plot; the gold dot) <span class="action">extend / create</span></li><li>client/src/scene/ (where the plot stands; a spot for the dot) <span class="action">extend</span></li><li>client/src/utils/ (which medal is picked; which plants are beyond the places) <span class="action">extend</span></li><li>client/src/components/spaces/SpaceFormDialog.tsx, DeleteSpaceDialog.tsx <span class="action">reuse as they are</span></li><li>client/src/hooks/useAddSpace.ts, useAddPlant.ts, useSpaces.ts <span class="action">reuse as they are</span></li><li>client/tests/pages/Home.test.tsx, home.spec.ts, overflow.spec.ts <span class="action">extend</span></li><li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md <span class="action">sync</span></li><li>docs/tech-design-docs/v2/2026-12-17-achievements.md (the milestone's shape, the cable payload) <span class="action">sync</span></li><li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md (who owns the space dialogs) <span class="action">sync</span></li><li>docs/tech-design-docs/v3/carried-forward.md (the gold dot row; archived spaces on the house) <span class="action">sync</span></li><li>README.md (shipped list) <span class="action">sync</span></li></ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul><li><strong>Heavy tier, worked inline.</strong> The server change makes this the one Heavy ticket of the stack: the full gate with <code>/dhh-rails-reviewer</code>, and a full regression walk. Like the rest of the house it is worked inline with Rob, one step at a time, with his yes before each commit and the PR.</li><li><strong>Server commit first, one pull request (§9.11, §11).</strong> A client that expects <code>plant_id</code> fails against a server that does not send it. A tab left open on the old client drops the field unread.</li><li><strong><code>plant_id</code> comes from a method on the model.</strong> The source is stored by type and id (<code>source_type</code>, <code>source_id</code>); send the id only when the type is a plant. A choice written inside the hash trips <code>Plantcare/TernaryInLiteral</code>. Compare against <code>Plant.name</code>, as <code>journal_stream.rb:191</code> does. It reads two columns, so the list costs no extra query. All three plant kinds store the plant itself as their source (<code>achievement_catalogue.rb:64</code>, <code>:75</code>, <code>:85</code>), not the journal entry.</li><li><strong>Tests that pin or build the shape.</strong> Server: the key list (<code>achievements_controller_test.rb:22</code>) and the <code>as_json</code> test (<code>achievement_test.rb:101</code>). Client: the fixture and the four test files in Related files. The journal's own milestone row is a different shape and does not change.</li><li><strong>Checking the gold dot by eye.</strong> Development has 9 milestones and none belongs to a plant (measured 24 December 2026: 6 first plant, 2 first care, 1 visit streak), so the dot cannot appear on today's data. 12 of the 14 development plants have passed their 30-day anniversary and were never swept. Running the daily sweep once from the console (<code>NotificationsSweeperJob.perform_now</code>, through <code>./scripts/console.sh</code>) earns each a "30 days with …" milestone that belongs to its plant, by the real code path. It runs for every account and writes milestones and notifications to development data, so do it on Rob's yes. Then: the newest medal's pot has the dot; choose another plant's medal and watch it move; choose "First plant added" and watch it go.</li><li><strong>Checking "+n more" by eye.</strong> No development room has more plants than places (the fullest has 5, measured the same day). It needs a throwaway account with a crowded room; make one overdue to see the coral form.</li><li><strong>The Simple view's focus rule listens to the delete dialog</strong> (<code>SimpleView.tsx:240</code> fills the list its effect at <code>:97</code> reads), and the edit form takes the room names from it (<code>:233</code>). Once the dialogs live in Home, both still have to reach whichever view is showing. Each view keeps its own rule for where focus lands; do not merge them.</li><li><strong>Add a plant and Add a space are already app-wide</strong> (<code>layouts/AppLayout.tsx:265</code>). The house opens only edit space and delete space through Home.</li><li><strong>"Focus to the new room" and "a first room was added" come from comparing the room list,</strong> since the Add a space dialog reports nothing back (§11). Build the comparison so TICKET-138 can ask the second question.</li><li><strong>The menu's panel is drawn outside the label</strong> (see the portal note above). The room stays lit and its label showing while its menu is open.</li><li><strong>Where "the Simple view" is, for now.</strong> "View archived" and both "+n more" links go to the Simple view. Until TICKET-139 that is Home without <code>view=house</code>; TICKET-139 makes it <code>view=simple</code> (§6.1). TICKET-134's skip link goes to the same place: use what it uses, so TICKET-139 changes one thing. "View archived" behaves as the skip link does, with focus on the page's heading; "+n more" on a room adds <code>space_id</code>, which the Simple view already scrolls to and focuses (<code>SimpleView.tsx:86</code>). Browser Back must return to the house either way.</li><li><strong>The plot takes up room.</strong> TICKET-135's sum for "is this house too big for the canvas" counts the plot (§11 step 3) and left a place for it. Add it there, and check the plot's button against the layout check: it fails on any two controls that overlap.</li><li><strong>A house that still has rooms shows no standing link to archived spaces,</strong> which is why the toast carries one (§11). Restore stays on the Simple view.</li><li><strong>Icon-only buttons</strong> are <code>ActionIcon</code>, and the ⋮ is <code>Menu.Trigger</code>'s default with no <code>icon</code> passed. The prototype's Add a plant is a 20px dashed circle with a plus and a larger hit area; if no <code>ActionIcon</code> scheme fits, say in the plan whether a scheme is added or it is hand-rolled, with the reason. Every target reaches 24px.</li><li><strong>Colour (§9.12).</strong> The coral "+n more" is text on a coral fill: <code>on-coral</code> on <code>coral</code>, never <code>text-coral</code>. Buttons over the drawing take the two-band focus ring, because the room behind can be dark grey. The dot is <code>sunshine</code> with a <code>sunshine-deep</code> edge, as the medals are.</li><li><strong>Motion.</strong> The dot's pulse is the medal's ring (<code>globals.css</code>, <code>medal-ring</code>): three rings, then still, and none under reduced motion. The dot dims with its room when another room is lit, as the prototype's does. The house fading to a new plan is TICKET-134's and uses <code>large</code>.</li><li><strong>v3 screen rules:</strong> no emoji; nothing moves on hover; nothing appears or leaves without a transition. The scene lives in a ref touched only in effects and handlers; nothing about it is read in render. No file outside <code>scene/</code> imports three.js.</li><li><strong>REST only.</strong> No endpoint is added. Archiving is the create of a space's <code>archive</code>, as today.</li><li><strong>Open, to confirm with Rob before building</strong> (neither the doc nor the saved prototype settles them):<ul><li>The sentence beside "View archived" in the house's archive toast. The prototype has no link in its toasts, so its words stand in for one: "Its history is kept. View archived: it is on the simple view, where it can be restored."</li><li>What stands at rest when "+n more" is coral. §6.4 says it "shows without pointing at the room"; the saved prototype shows it only with the label. This ticket reads it as the coral "+n more" alone.</li></ul></li><li><strong>Not here:</strong> the room label as a button, and archived spaces on the house (room level); the quick look (TICKET-137); the shut house, the opening and the no-rooms state (TICKET-138); <code>view=simple</code> and the notice (TICKET-139).</li><li><strong>Tests owed</strong> (written at sign-off, once it works in the browser; §9.10). Server: <code>plant_id</code> for each plant kind and null for the rest, in the list, the unseen queue, the update and the broadcast. Without a browser: where the plot stands; which plants are beyond the places and when "+n more" is coral; which medal is picked and what it dots; the moved dialogs on the Simple view. In a browser, through the buttons over the canvas: a room's menu by keyboard, archive, and focus afterwards. The layout check gains the label with its actions and the plot. If TICKET-134 found that CI's browser gives no 3D (open question 1), the browser tests run on a developer's machine only.</li><li><strong>Docs in the same branch:</strong> the house doc, the as-built achievements doc (its example payload and "the payload is the same <code>as_json</code>"), the shell doc, <code>carried-forward.md</code>, the README. §9.13 has no row for this step, so no <code>CLAUDE.md</code> standard changes here; moved line references in it still get checked.</li></ul><p><strong>Settled with Rob, 24 December 2026.</strong> These replace any "ask Rob" or "needs a decision" wording above.</p><ul><li>The archive toast reads "{Name} archived. Its history is kept." with the action "View archived".</li><li>A coral "+n more" shows by itself at the label's spot when the room is not pointed at.</li><li>"View archived" shows the Simple view scrolled to Archived spaces, with that section open.</li><li>To check the gold dot by eye, use a throwaway account with a milestone made for it in the console. Do not run the sweep over every account.</li><li>"Add a plant" on the label is an <code>ActionIcon</code> in an existing scheme; no new scheme.</li></ul><p>When you're done: run the pre-commit gate at the <strong>heavy</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, then <code>/dhh-rails-reviewer</code> for the model change and <code>/accessibility</code> and <code>/react-best-practices</code> for the rest, then <code>/browser-check</code> (every room action from the house and from the Simple view, the plot, "+n more", the gold dot, plus a full regression walk), then docs and enforcement in the same branch (<code>/sync-tech-design-doc</code> on the docs above, README), and <code>./scripts/lint.sh</code> last. Screenshots: the house's label before and after; the Milestones card's note. Commit on a feature branch, server commit first, with Rob's yes; run <code>/code-review high</code> on the final diff; then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>. Merge <code>origin/main</code> and the layer below before every push. Stack: 4 of 7, on TICKET-135's branch.</p></section>
+</div></body></html>

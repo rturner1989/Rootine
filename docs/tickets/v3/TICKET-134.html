@@ -1,0 +1,441 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-134: The house, standing still</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-134</div><h1>The house, standing still</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The first ticket that draws. Behind the address <code>/?view=house</code>, Home shows a person's real rooms and plants as the paper house: rooms on a grid in the order they were added, furniture by kind of room, and every plant standing in its place in the posture of its health. Nothing in the drawing answers the mouse or the keyboard yet, apart from a link that skips it: this is a house you can look at. Everyone else still gets the Simple view.</p>
+<p>In one sentence: <strong>the 3D test's house, rebuilt as one scene object the app can create, feed and destroy, drawing real data and costing nothing while it stands still.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">done</span>Server foundations</div>
+<div class="plan-step done"><span class="num">done</span>Shell + Simple view (110-132)</div>
+<div class="plan-step"><span class="num">133</span>Plant models</div>
+<div class="plan-step current"><span class="num">134</span>House, still</div>
+<div class="plan-step"><span class="num">135</span>Pointing + labels</div>
+<div class="plan-step"><span class="num">136</span>Room actions</div>
+<div class="plan-step"><span class="num">137</span>Quick look</div>
+<div class="plan-step"><span class="num">138</span>Shut house</div>
+<div class="plan-step"><span class="num">139</span>Becomes Home</div>
+<div class="plan-step"><span class="num">later</span>Room level</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-133 brought three.js into the app: the <code>scene/</code> folder and the lint rule round it, the scene's colours, the paper materials, the pale cut edges and the sunny light, the eight plant shapes with their postures, and a picture on every Simple-view tile. TICKET-126 to 132 built Home, its headline, its two cards and the Simple view, none of which this ticket changes.</p>
+<p><strong>What this unlocks:</strong> TICKET-135 lays labels, callouts and plant buttons over this canvas and lets the house be turned. TICKET-136 adds room actions and the empty plot. TICKET-137 brings a plant forward for the quick look. All three drive the scene object built here: they tell it what to show, by id, and it moves there. TICKET-139 makes the house Home and removes <code>view=house</code>.</p>
+<p><strong>Mental model:</strong> a Stimulus controller round a third-party widget. <code>connect</code> creates the widget on an element, changed values are handed to it, <code>disconnect</code> tears it down. The house component is the controller; the scene is the widget.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/ (the house's rules, one new file)</span>
+<div class="role">The three rules both the drawing and the page need, as plain functions with no 3D in them: rooms in the order they were added; which of a room's plants stand in its eight places and which are left out; a room's kind from its category and icon. TICKET-135 and 136 read the same answers for labels and "+n more", which is why they live outside <code>scene/</code> (§9.1).</div></div>
+<div class="artifact"><span class="kind">scene</span><span class="name">client/src/scene/ (plan, rooms, furniture)</span>
+<div class="role">Converted from the 3D test to TypeScript nearly as it is: the grid plan with its walls and doorway gaps, the outdoor rows, the eight furniture sets. Each set grows from the test's three to five plant places to eight.</div></div>
+<div class="artifact"><span class="kind">scene</span><span class="name">client/src/scene/ (the builder)</span>
+<div class="role">Turns rooms and plants into the model. It has no renderer (the three.js object that draws to a canvas) and no page, so it runs in a unit test. It merges a room's still parts into a few pieces, updates in place when data changes, and replans only when the rooms, or who stands where, change.</div></div>
+<div class="artifact"><span class="kind">scene</span><span class="name">client/src/scene/ (the stage)</span>
+<div class="role">Owns everything that needs a canvas: the renderer, the loop that draws frames, the listeners and the size. It is created on a canvas, given data, and destroyed. It draws only when something changed, and tells its owner when the first frame is drawn and if the drawing is lost.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/ (the house component)</span>
+<div class="role">The one door from React into <code>scene/</code>. It owns the canvas, loads the 3D code with a dynamic import, creates the stage once and keeps it for the visit, hands it new data and the reduced-motion setting, and destroys it on leaving. It also renders the skip link. Later tickets add labels, turn buttons and the quick look as its children.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/pages/Home.tsx</span>
+<div class="role">Reads <code>view</code> from the address. With <code>view=house</code> it lays the page out for the house: no page scroll, the headline on top, the cards in a column on the left, the house in the rest. Without it, nothing changes.</div></div>
+<div class="artifact"><span class="kind">test</span><span class="name">client/tests/pages/ (a browser test for the house)</span>
+<div class="role">Opens the house view in the headless browser and waits for the first frame. Run in CI, it answers the doc's open question 1: whether CI's browser gives 3D at all.</div></div>
+</div>
+<div class="shape">Home  /?view=house                 the page never scrolls
+├─ headline                        the Simple view's, unchanged
+├─ cards column, on the left       Next few days · Milestones; scrolls by itself
+└─ house component                 components/house/
+   ├─ skip link                    "Skip the drawing: list rooms and plants"
+   └─ canvas                       a picture named "Your house"
+        ▲  create · give data · destroy          ▼  first frame drawn · drawing lost
+   scene/ stage                    renderer, loop, listeners, size
+   └─ scene/ builder               rooms + plants → model   (no renderer: unit-tested)
+      ├─ plan                      grid, walls, doorway gaps, outdoor rows
+      ├─ rooms + furniture         kind → furniture set, eight places
+      └─ plants                    TICKET-133's models
+
+utils/ house rules                 order · who stands where · kind    (read by both sides)</div>
+<p><strong>Placeholder note:</strong> the stage's other reports (the pointer is over a room, a plant was chosen, the opening has finished) and the other things it can be told to show (a lit room, a plant forward, a turn) arrive with the tickets that use them. Shape create / give data / destroy so they slot in, and do not stub them now: the unused-code check fails on an export nothing uses.</p>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li><strong>Reach.</strong> <code>/?view=house</code> shows the house view when the person has at least one room. Without it Home is the Simple view for everyone, whatever view is saved. Nothing in the app links to <code>view=house</code>, and the saved home view is not read yet (§9.11; that is TICKET-139).</li>
+<li><strong>The page (§6.2).</strong> In the house view Home never scrolls. The headline is on top, the same one the Simple view has. Under it the house fills what is left of the window, with Next few days and Milestones in a column on its left that scrolls by itself when the window is short. The cards work as they do today.</li>
+<li><strong>Skip link (§6.2, §6.8).</strong> After the cards, the first stop in the house is a link shown on focus: "Skip the drawing: list rooms and plants". It shows the Simple view and puts focus on the page's heading (§11, step 7). The drawing is a picture named "Your house" and cannot take focus.</li>
+<li><strong>Rooms (§6.3).</strong> Every space that is not archived is a room of the same size, in the order the spaces were added. Indoor rooms fill a grid from the back, as square as it can be: its columns are the square root of the room count, rounded up. Inner walls are short, with gaps for doorways; outer walls are full at the back and low at the front. Outdoor spaces sit in rows at the front, as wide as the house and at least two across, never walled, with a door gap where the house meets them.</li>
+<li><strong>Kind (§6.3; table in §11, step 2).</strong> The space's category decides indoor or outdoor; its icon picks the furniture. Indoors: couch is a living room, bed a bedroom, kitchen a kitchen, bath a bathroom, desk or study an office, and any other icon, or none, a plain room. Outdoors: balcony or patio is a balcony, and any other, or none, a garden. An empty room is drawn with its furniture and no plants.</li>
+<li><strong>Plants (§6.4).</strong> A room has eight places, on its furniture first and then along its front edge. Its plants take them in the order they were added, so a watering, a rename or a refresh never moves one. A ninth plant is not drawn; it still counts in the headline and Next few days. Each plant is the model of its species' shape, in the posture of its health state and nature (TICKET-133). A plant with no species is drawn leafy and chill.</li>
+<li><strong>Look.</strong> The paper look under the sunny light, the whole house lit with every lamp on, and shadows. No weather.</li>
+<li><strong>One scene, kept (§9.3).</strong> The canvas and the scene are made once for a visit to Home and survive a refetch, a replan and a change of query string. New data updates in place: a plant whose health state changed takes its new posture and nothing else is rebuilt. A change to which rooms exist, to a room's kind, or to who stands where replans the house, which fades to its new plan (§6.3; the <code>large</code> token, §6.14).</li>
+<li><strong>Arriving.</strong> The house fades in when its first frame is drawn (<code>large</code>). The stage reports that frame, and reports a lost drawing.</li>
+<li><strong>A still house costs nothing (§9.5).</strong> A frame is drawn only when something changed. Nothing is drawn while the tab is hidden or the canvas has no size, as under the min-width notice. The canvas is see-through, so the page's own background is behind the house.</li>
+<li><strong>Size.</strong> The house is fitted to its canvas, not to the window, and refits when the window or the layout round it changes.</li>
+<li><strong>Pieces (§9.5).</strong> A room's still parts merge into a few pieces, and a plant is one or two. A test holds the count for the full house (twelve rooms, two outdoor spaces, every place filled: 112 plants) under a cap the implementation plan states as a number.</li>
+<li><strong>Leaving.</strong> Destroying the scene stops the loop, removes every listener and frees everything the scene made. Going to another page and back, any number of times, leaves one canvas and nothing behind.</li>
+<li><strong>Download.</strong> The 3D code is fetched only when the house view is asked for. Someone on the Simple view downloads none of it (§9.1).</li>
+<li><strong>States.</strong> Unchanged here. While the lists load, when they fail, and with no rooms, Home shows what it shows today, even with <code>view=house</code>. If the browser gives no 3D, the 3D code fails to load or the drawing is lost, Home shows the Simple view with no notice. TICKET-138 and TICKET-139 replace these.</li>
+<li><strong>Access and cache.</strong> No server change. The house reads the two lists Home already loads, each scoped to the signed-in person, and adds no query key (§9.12).</li>
+<li><strong>Open question 1 (§8).</strong> A browser test opens the house view and waits for its first frame. What it does in CI is the answer, and the answer is written into the doc.</li>
+<li><strong>Visual changes:</strong> none beyond the private v3 prototype and the 3D test. The eight places for each kind of room, and the lamps, are tuned by eye with Rob in the build, as the doc leaves them (§6.4; §11, step 2).</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>For someone whose saved view is House, <code>/</code> is still the Simple view and <code>/?view=house</code> shows the house. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Opening <code>/</code> requests none of the 3D code: no file holding three.js appears in the Network tab until <code>view=house</code> is in the address. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In the house view the page has no scrollbar at 1024, 1200, 1440, 1920 and 2560px wide, and in a window 600px tall; in the short window the cards column scrolls by itself and its last card can be reached. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Tab from the last card lands on "Skip the drawing: list rooms and plants", which is visible only while focused. Enter shows the Simple view with focus on the page's heading. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The drawing is exposed as one image named "Your house", and Tab never stops on it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Rooms stand in the order they were added: renaming a space, or watering a plant in it, moves nothing. Two spaces added at the same instant fall back to their ids. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Four indoor rooms make a 2 by 2 grid; the 5th, the 10th and the 17th each add a column. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>One indoor room with two outdoor spaces puts both outdoor spaces in one row at the front, two across. Outdoor spaces alone still draw. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each row of the kind table gives its kind, including an icon that is <code>null</code>, one that is an empty string, an outdoor space with an indoor icon (a garden) and an indoor space with an outdoor icon (a plain room). <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A room with eleven plants draws the eight added first. Watering any of them, or the three left out, changes nobody's place. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with no species is drawn leafy and chill, and nothing throws. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An empty room shows its furniture and no plants. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Beside the 3D test at one room, at four rooms with two outdoor spaces, and at twelve with two, the app's house matches in plan, furniture, paper look and light, with real names and plants. Rob has seen each pair. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Given the same data twice, the builder rebuilds nothing. Given one plant's new health state, only that plant changes. Given a new room, a changed icon, or a plant moved between rooms, it replans. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Adding a space from the headline while on the house view fades the house to its new plan; the canvas is the same element before and after. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With a stand-in renderer, a settled house draws no further frames; none are drawn while the page is hidden or the canvas has no size; one is drawn after a resize. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With a stand-in renderer, create then destroy leaves no listener, no running loop, and every geometry, material and texture the scene made freed. Create, destroy, create on one canvas works. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The count of pieces in the model for the full house is under the cap. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Home, a plant's page and back, ten times: one canvas in the page, and memory in DevTools does not climb. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Resizing the window refits the house without stretching it. Arriving from a plant's page, where Home slides in, the house is the right size once the slide ends. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The house test passes in CI, or skips itself there because CI's browser gives no 3D. Either way the doc's §8 row 1 says which, and so does the PR. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The PR gives, for the full house: the count of pieces and of draws for one frame, the time to build, the time to the first frame, and the compressed size of the 3D download against the doc's 180 kB. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+
+<section><h2>Design references</h2>
+<p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-24-three-js-house.md">The 3D house</a> §6.2, §6.3, §6.4 (places), §9.1 to §9.3, §9.5, §9.10, §9.12, and the step 2 notes in §11. Its open question 1 (§8) is this ticket's to answer.</p>
+<p>Designs: the private v3 prototype (link held locally), Home in the house view, for the page: the headline, the cards on the left, the skip link. "Prototype: crowded house" for twelve rooms. Its flat house shows the paper look; the layout of rooms, and the light, are seen only in the 3D test (a throwaway copy kept outside the repository), which the scene is converted from.</p>
+<blockquote><strong>Two layers.</strong> A builder turns data into the model, with no renderer and no page, so it runs in tests. A stage owns the renderer, the loop, the listeners and the size, and is the only part that needs 3D. […] <strong>One canvas for the whole visit.</strong> (§9.3)</blockquote>
+<blockquote><strong>In the design, not in this ticket:</strong> hover and focus, room labels, callouts, name tags, the coral ring, turning, a big house shown closer (TICKET-135); room actions, the empty plot, "+n more", the gold dot, the headline losing its Add a space button (TICKET-136); the quick look, and chips in Next few days opening it (TICKET-137); the shut house, the opening, the skeleton in the house's shape (TICKET-138); the view rule, the notice, stepping down when frames run slow (TICKET-139).</blockquote>
+<p>Implementation plan: written once this ticket is approved.</p>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>An effect that owns something outside React.</strong> <code>useEffect</code> returns a cleanup, and the pair is how a component owns a thing React did not make: set up on mount, tear down on unmount. In development StrictMode mounts, unmounts and mounts every component again on purpose, so the scene is created, destroyed and created on the same canvas the first time you look. If destroy misses anything, that is where it shows.</div>
+<div class="learn"><strong>A ref for the scene, state for what it shows.</strong> A ref holds a value that survives renders without causing one, which suits the scene object. The catch is the React Compiler: it memoises on props and state and cannot see a ref change, so render must never read the scene. It is touched only in effects and handlers (<code>CLAUDE.md</code>, "Memoisation"). What the page shows is plain values in state or the address.</div>
+<div class="learn"><strong>A dynamic <code>import()</code>, not <code>React.lazy</code>.</strong> <code>import('…')</code> returns a promise and makes Vite split that code into a file of its own, fetched when the line runs: the nearest Rails idea is a script tag only one page includes. <code>React.lazy</code> wraps the same thing for components, but it remembers a failed import for good. TICKET-139 has to be able to try again, so the house component starts the import itself (§9.6).</div>
+<div class="learn"><strong>The address as state (<code>useSearchParams</code>).</strong> React Router gives the query string as a value the page re-renders on, like reading <code>params[:view]</code> on every request. The layout keys a page by its path alone (<code>AppLayout.tsx:141</code>), so a change of query string re-renders Home without remounting it: the canvas survives.</div>
+<div class="learn"><strong>three.js: a mesh is a shape plus a material, and each one is drawn separately.</strong> The graphics card is handed one instruction per mesh, per frame, and the count of those instructions matters more than the count of triangles. The 3D test drew over 1,700 for twelve rooms. Merging the shapes that never move, and share a material, into one mesh is what "fewer pieces" means, and why the builder decides what stays separate.</div>
+<div class="learn"><strong>three.js: nothing is freed for you.</strong> Geometries, materials, textures and the renderer hold memory on the graphics card that JavaScript's garbage collector never sees; each has a <code>dispose()</code>. The usual loop redraws 60 times a second whether or not anything moved; this scene draws on request, which is why a still house costs nothing.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A Stimulus controller: <code>connect</code> / <code>disconnect</code></td><td>the house component's effect and its cleanup</td><td>Creates the scene on the canvas, destroys it on leaving</td></tr>
+<tr><td><code>params[:view]</code> in an action</td><td><code>useSearchParams()</code> in <code>pages/Home.tsx</code></td><td>One page, two views; the address picks until TICKET-139</td></tr>
+<tr><td>Instance variables (<code>@spaces</code>, <code>@plants</code>)</td><td><code>useSpaces()</code> and <code>usePlants()</code>, as Home calls them now</td><td>The same two cached lists; no new query key</td></tr>
+<tr><td><code>helper_method</code></td><td>plain functions in <code>utils/</code>: order, places, kind</td><td>Imported by the page and by <code>scene/</code>; no 3D inside</td></tr>
+<tr><td><code>javascript_include_tag</code> on one page only</td><td><code>import('…')</code> of the scene from the house component</td><td>Vite makes it a separate file; the Simple view never asks for it</td></tr>
+<tr><td>Model tests against system tests</td><td>the builder in Vitest against the house in Playwright</td><td>Most of the scene is checked with no browser and no graphics card</td></tr>
+<tr><td><code>application.html.erb</code> with <code>yield</code></td><td><code>AppLayout.tsx</code>, which bounds a page whose root has <code>min-h-0</code></td><td>How Home stops scrolling, as the Journal does</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/utils/ (house rules: order, places, kind) <span class="action">create</span></li>
+<li>client/src/scene/ (plan, rooms, furniture, builder, stage) <span class="action">create</span></li>
+<li>client/src/components/house/ (the house component) <span class="action">create</span></li>
+<li>client/src/pages/Home.tsx:30 <span class="action">extend</span></li>
+<li>client/src/globals.css:936 (home-column, sized for a page that scrolls) <span class="action">extend</span></li>
+<li>client/src/components/home/Headline.tsx, NextFewDays.tsx, Milestones.tsx <span class="action">reuse as they are</span></li>
+<li>client/src/utils/homeRooms.ts:16 (the headline's rooms, by need) <span class="action">reuse; not the house's order</span></li>
+<li>client/src/pages/Journal.tsx:6, layouts/AppLayout.tsx:110 <span class="action">pattern to follow</span></li>
+<li>client/tests/utils/, tests/scene/, tests/components/house/ <span class="action">create</span></li>
+<li>client/tests/pages/Home.test.tsx <span class="action">extend</span></li>
+<li>client/tests/pages/ (the house's browser test) <span class="action">create</span></li>
+<li>client/tests/pages/overflow.spec.ts:62 <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md (§8 row 1, the cap in §9.5, its ticket line) <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md (which view Home shows) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>How this is worked:</strong> inline with Rob, one step at a time, with his yes before each commit and the PR. Gate tier: standard.</li>
+<li><strong>Read the prototype's source for Home in the house view before the JSX</strong> (<code>CLAUDE.md</code>, "Accountability for visual work"). In particular: whether the canvas runs under the headline and the cards or sits beside them, since the quick look (TICKET-137) later uses the space they leave. Either way the house is fitted into the space the cards leave free.</li>
+<li><strong>The page column is capped at 1600px</strong> and centred (<code>AppLayout.tsx:139</code>), like every page, so at 1920 and 2560 the house sits inside it. A page whose root has <code>min-h-0</code> is bounded by the layout, as the Journal is (<code>Journal.tsx:6</code>, <code>AppLayout.tsx:110</code>); Home's root needs it in the house view only. <code>home-column</code> is sticky and sized from the window for a page that scrolls (<code>globals.css:936</code>); here its parent bounds it.</li>
+<li><strong>Sizing (§11).</strong> The test reads the window's size everywhere: framing, pointing and labels. The scene sizes from its canvas. Home slides in with a transform (<code>AppLayout.tsx:82</code>); the canvas must size after that settles. In unit tests <code>ResizeObserver</code> is a stub that never calls back (<code>tests/setup.ts:27</code>).</li>
+<li><strong>Order (§11).</strong> <code>created_at</code> then <code>id</code>, for rooms and for plants, compared as moments in time and not as text. Spaces arrive by category then name (<code>spaces_controller.rb:14</code>), <code>GET /plants</code> has no stated order (<code>plants_controller.rb:11</code>), and Home sorts rooms by need (<code>homeRooms.ts:16</code>). The house uses none of these. The headline keeps <code>homeRooms</code>.</li>
+<li><strong>Places (§11).</strong> The test has 31 places across its eight kinds, three to five each, so about half of the eight a room are new. Those along the front edge keep clear of the doorway gaps: the test leaves the last 1.2m of each wall free. Speed is measured with all of them filled. An archived space holds no plants, so no plant is ever without a room.</li>
+<li><strong>Kind (§11).</strong> An icon may be <code>null</code> or an empty string (<code>types/space.ts:39</code>). The test picks kind from the room's name; the app uses the icon.</li>
+<li><strong>Lamps (§11).</strong> Every room has a real light in the test, so a twelve-room house works out fourteen lights for each pixel, and a change in the number of rooms recompiles every material during the fade. Try lamps that glow without lighting anything, by eye with Rob.</li>
+<li><strong>Shadows (§11).</strong> Redrawn only when something moved. A big house used a larger shadow map in the test. Its <code>blurSamples</code> setting has no effect with the shadow type it uses: leave it behind.</li>
+<li><strong>Pieces (§11).</strong> The test's plant is four to six objects, and every mesh with cut edges adds a line object. The plan states the cap as a number of meshes and line objects in the model for the full house, and says how a posture change redraws a merged plant. Walls stay separate pieces: the room level moves them by themselves later (§9.3).</li>
+<li><strong>Left behind from the test (§9.2):</strong> its switches for trying looks, soft contact shading, weather, frame statistics, the room list (rooms sliding apart), the wheel and arrow keys, and reloading the page when the drawing is lost. The file that ran it is rewritten, not converted: it removes no listener and leaks materials on every rebuild. No lint exemptions.</li>
+<li><strong>The sunny light</strong> is the one in the test's weather file, which overrode its look file on every frame; it arrived with TICKET-133. Nothing here changes it.</li>
+<li><strong>Materials and colours.</strong> TICKET-133 makes a set of paper materials by a function, owned and freed by whoever asked: here that is the scene, one set for its life. Its plan may have left the colours of furniture, floors, grass and each kind of room's painted wall for this ticket; if so they join the scene's colour file and the stylesheet's block here, under the same drift test (§9.8). The test paints one wall of each room in a colour by kind, and the greying of rooms is not built here (TICKET-135).</li>
+<li><strong>Reduced motion (§11)</strong> is read by the house component and handed to the scene, which sits outside the app's motion config (<code>App.tsx:63</code>). Only the two fades exist here, and fades stay under reduced motion. TICKET-135 builds the scene's other moves on it.</li>
+<li><strong>Render reads only props, state and context (§9.12).</strong> The scene lives in a ref touched only in effects and handlers. <code>npm run lint</code> fails if the compiler skips the component.</li>
+<li><strong>Only the house component imports <code>scene/</code>,</strong> and only by a dynamic import; TICKET-133's lint rule refuses it anywhere else. <code>scene/</code> imports no React, components, hooks or API code.</li>
+<li><strong>The server owns calculations (§9.12).</strong> The house reads <code>health_state</code>, <code>species.shape</code> and <code>species.personality</code>. Kind and places are presentation, and live in the client.</li>
+<li><strong>Checking by eye needs made-up data.</strong> Measured on 24 December 2026: the largest development home has six rooms (five indoor, one balcony) and at most five plants in a room; no room has more than eight plants, no plant is without a species, and no space has a blank icon. The full house, a ninth plant, a plant with no species and a blank icon all need a throwaway account seeded through the console.</li>
+<li><strong>Stand-ins behind <code>view=house</code>, each replaced later:</strong> a house with more than four rooms is fitted whole, so it is drawn small (TICKET-135 shows it closer); the headline keeps its Add a space button (TICKET-136 swaps it for the empty plot); a chip in Next few days opens the plant's page (TICKET-137); between the page appearing and the first frame the house's space is empty (TICKET-138 gives it a skeleton and a status line).</li>
+<li><strong>The skip link, for now,</strong> goes to Home without <code>view=house</code>. TICKET-139 gives it <code>view=simple</code> and the "Back to the house" line. The layout moves focus only when the path changes (<code>AppLayout.tsx:213</code>), and this changes the query string alone, so Home puts focus on the heading itself.</li>
+<li><strong>Tests</strong> are written at sign-off, once the house works in the browser. Owed, from §9.10: the three shared rules without a browser; the builder for what is in the model, for updating in place and for the cap on pieces; the stage with a stand-in renderer, for drawing on change and for destroy leaving nothing behind; the house in a browser, and in the layout check. No picture-comparison tests.</li>
+<li><strong>Standards:</strong> no row of §9.13 carries this step's number, so no <code>CLAUDE.md</code> rule changes here. If the build shows one should, it goes to Rob as a proposal first.</li>
+</ul>
+<p><strong>Settled with Rob, 24 December 2026.</strong> These replace any "ask Rob" or "needs a decision" wording above.</p><ul><li>On a wide screen the house stays inside the page's 1600px column, like every page.</li><li>The scene spans the width under the headline; the cards sit over its left edge and the house is placed clear of them, as the prototype does.</li></ul><p>When you're done: run the pre-commit gate at the <strong>standard</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the house at one, four and twelve rooms at each width, the skip link by keyboard, and a walk of Home's Simple view to show nothing moved), docs in the same branch (<code>/sync-tech-design-doc</code> on the two docs above), and <code>./scripts/lint.sh</code> last. Screenshots: the app's house beside the 3D test's at each size. Commit on a feature branch, run <code>/code-review high</code> on the final diff, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>. Merge <code>origin/main</code> and TICKET-133's branch in before every push. Stack: 2 of 7, on TICKET-133's branch.</p>
+</section>
+</div></body></html>
