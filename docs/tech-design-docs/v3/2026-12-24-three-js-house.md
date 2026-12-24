@@ -489,6 +489,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 2: the house, standing still
 
+- **Settled on 24 December 2026:** on a wide screen the house stays inside the page's 1600px column, like every page. The scene spans the width under the headline; the cards sit over its left edge and the house is placed clear of them, as the prototype does.
 - **Sizing:** the test reads the window's size everywhere. The scene sizes from its canvas, and labels are placed against the canvas.
 - **Shadows:** redrawn only when something moved. The light follows the turn, so they redraw through a turn. A big house used a larger shadow map in the test. Its `blurSamples` setting has no effect with the shadow type it uses.
 - **Lamps:** every room has a real light in the test, so a twelve-room house works out fourteen for each pixel, and a change of room count recompiles every material during the fade. Try lamps that glow without lighting, by eye with Rob.
@@ -511,6 +512,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 3: pointing, labels and moving the view
 
+- **Settled on 24 December 2026:** for screen readers each room's plant buttons are a named group ("Living Room, 4 plants"), to be confirmed at the screen-reader pass.
 - **Callout wording (§6.6),** first row that matches, reading only care that is in `care_due`:
 
   | The plant | Callout | Colour |
@@ -534,6 +536,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 4: room actions and the gold dot
 
+- **Settled on 24 December 2026:** the archive toast reads "{Name} archived. Its history is kept." with the action "View archived", which shows the Simple view scrolled to Archived spaces with that section open. A coral "+n more" shows by itself at the label's spot when the room is not pointed at. "Add a plant" on the label is an `ActionIcon` in an existing scheme. To check the gold dot by eye, use a throwaway account with a milestone made for it in the console, not the sweep over every account.
 - **Focus (§6.11):** after a room is archived or deleted, to the page's heading; after one is added, to that room. With no indoor room, the plot stands where the house would.
 - **Dialogs:** the Simple view holds the dialogs' state (`client/src/components/home/SimpleView.tsx:65`) and moves focus after an archive, delete or restore (`:97`) and after a move (`:118`). The house opens only edit space and delete space; Add a plant and Add a space are already app-wide. Each view keeps its own rule for where focus lands. The Add a space dialog reports nothing back, so "focus to the new room" and "a first room was added" come from comparing the room list.
 - **Headline:** its Add a space button has no way to be hidden today (`client/src/components/home/Headline.tsx:40`).
@@ -546,6 +549,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 5: quick look
 
+- **Settled on 24 December 2026:** a care logged in the quick look leaves its button reading "Watered" or "Fed" with a tick, unfilled and off, until it closes. The line for a needy plant that is struggling reads "Every frond is stretched your way. It has been a long wait." A plant with no watering date has a state line of the state word alone. These go into the prototype when this step is built, with before and after.
 - **Address:**
 
   | Case | What happens |
@@ -567,6 +571,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 6: the shut house
 
+- **Settled on 24 December 2026:** after a first room is added, the opening plays when the Add a space dialog closes. While the shut house stands after signing in, the cards show as skeletons and the headline is hidden. The welcome toast shows after the opening has finished. On the empty house, archived spaces read "2 archived spaces" with "View archived".
 - **The shut house's model** is new, made by eye with Rob.
 - **Taking over from the picture (§6.12):** the camera has no perspective, so the model's size on screen is known. Frame the picture to match; a short crossfade covers what is left.
 - **Status:** the skeleton kit's region wraps what it announces and is removed when loading ends, which would take the canvas with it. The status line sits beside the house, not round it.
@@ -577,6 +582,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 7: the house becomes Home
 
+- **Settled on 24 December 2026:** with Simple saved, the menu shows no "Try the house again", even if a failure is remembered. `CLAUDE.md` "Tests" gains a line: a browser test that reaches Home saves the Simple view first, unless it is testing the house.
 - **Notice wording (§6.1),** each ending "Your home view is still set to House.":
 
   | Reason | Opens with | Button |
