@@ -1,0 +1,393 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-133: Plant models and their pictures</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-133</div><h1>Plant models and their pictures</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+<section><h2>Summary</h2><p>three.js comes into the app here, with the smallest thing that uses it. The eight plant models are converted from the 3D test into a new, walled-off <code>scene/</code> folder, in the paper look, each standing in a posture that comes from the plant's health state and its nature. A script run by hand renders them to 168 picture files, and every tile on Home's Simple view gains the picture of its plant. No house is drawn yet and no browser downloads any 3D code: the pictures are ordinary image files.</p><p>In one sentence: <strong>every plant tile shows a picture of that plant, rendered ahead of time from the same models the house will be built from.</strong></p></section>
+<section><h2>Where this fits</h2><div class="plan-strip"><div class="plan-step done"><span class="num">v3</span>Server foundations</div><div class="plan-step done"><span class="num">110–132</span>Shell + Simple view</div><div class="plan-step current"><span class="num">133</span>Plant models</div><div class="plan-step"><span class="num">134</span>House, still</div><div class="plan-step"><span class="num">135</span>Pointing + labels</div><div class="plan-step"><span class="num">136</span>Room actions</div><div class="plan-step"><span class="num">137</span>Quick look</div><div class="plan-step"><span class="num">138</span>Shut house</div><div class="plan-step"><span class="num">139</span>Becomes Home</div><div class="plan-step"><span class="num">later</span>Room level</div><div class="plan-step"><span class="num">later</span>Plant level</div></div><p><strong>What came before:</strong> Server foundations made the server send a <code>shape</code> with every saved species and a <code>health_state</code> with every plant. TICKET-126 built the Simple view's tile without a picture on purpose, so that three.js would come in once, with the house. TICKET-132 gave the tile its ⋮ menu. The house's tech design doc, agreed on 24 December 2026, splits the house into seven tickets in one stack, and this is the first.</p><p><strong>What this unlocks:</strong> TICKET-134 builds the house, standing still, from what lands here: the <code>scene/</code> folder and its wall, the colours, the paper materials, the sunny light and the plants. TICKET-137's quick look brings one of these plants forward. TICKET-138 adds the shut house's two pictures beside these 168, with the same script.</p><p><strong>Mental model:</strong> a gem kept behind <code>require: false</code> so it loads only where it is asked for, plus a rake task whose output is committed and read in the diff, as <code>schema.rb</code> is.</p></section>
+<section><h2>What you're building</h2><div class="artifact-list">
+<div class="artifact"><span class="kind">folder</span><span class="name">client/src/scene/</span><div class="role">The one home for 3D code: plain TypeScript, and the only code in the app that imports three.js. It imports no React, components, hooks or API code. Three doors lead in (§9.1): the house component (TICKET-134), the picture page below, and the scene's own tests. Two of the three exist after this ticket.</div></div>
+<div class="artifact"><span class="kind">lint rule</span><span class="name">client/biome-plugins/ (one new plugin)</span><div class="role">Holds the wall. A file outside the three doors that imports three.js, or anything under <code>scene/</code>, fails lint, whether by a plain import, an <code>import type</code> or a dynamic <code>import()</code>. It is a plugin keyed on the file's path, as the motion rule is, because Biome's own import rule is set per folder and a folder's setting replaces the general one.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">the scene's colours</span><div class="role">Every colour the scene draws with, named once, in one file. Where the app has a token, the scene uses that token's value. The paper-only colours (terracotta, soil, the trunk, the dry leaf, the pale cut edge) are declared in one named block of the stylesheet. A test reads the stylesheet and fails if the two drift (§9.8).</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">paper materials, the cut edge, the sunny light</span><div class="role">The paper look: one flat colour a side, no shine, both sides of a cut-out showing; the pale line drawn where two faces meet; and the house's own sunny light. A set is made by whoever needs one and freed by them, never when a file is imported, so the scene object of TICKET-134 can own a set and free it.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">the eight plant shapes</span><div class="role">Leafy, trailing, rosette, strappy, tree, fern, cactus and bushy, each in its terracotta pot, converted from the 3D test nearly as they are. Each is drawn from a posture and can be redrawn in another.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">posture</span><div class="role">Turns a health state and a nature into what a shape is drawn from: how far it droops, how many leaves have dried, whether a new shoot shows, and the nature's own touch. Plain numbers with no 3D in them, so they are tested without a browser. Nature is new work: the 3D test has none.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/ (a picture's name)</span><div class="role">One plain function: shape, health state and nature in, the picture's address out, plus the list of all 168 combinations. The tile, the picture page and the test that counts the files all use it, which is why it lives outside <code>scene/</code> (§9.1).</div></div>
+<div class="artifact"><span class="kind page">dev page</span><span class="name">client/pictures.html, with its script in scene/</span><div class="role">A page that exists only in development. It renders every picture from the plant models under the sunny light, every plant framed the same way, and lays them all out with their names so they can be looked over. Vite's dev server serves a second HTML file at the client's root, and the build leaves it out.</div></div>
+<div class="artifact"><span class="kind">script</span><span class="name">client/scripts/ (render the pictures)</span><div class="role">Run by hand when a model changes. It opens the picture page in a headless browser, which draws in software, and writes each picture to <code>client/public/plants/</code>.</div></div>
+<div class="artifact"><span class="kind">files</span><span class="name">client/public/plants/</span><div class="role">168 committed pictures: each of the eight shapes thriving, and each shape in the other four states for each of the five natures. A picture that changed shows in a pull request and can be looked at.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/PlantTile.tsx</span><div class="role">Gains the picture above the name. The dashed Add a space tile and the loading skeleton grow with it, so all three stay the same height.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/types/species.ts</span><div class="role">Gains <code>shape</code>, a closed list of the server's eight, required on a saved species. The tile is its first reader.</div></div>
+</div><div class="shape">client/
+├─ pictures.html              development only; never in the build
+├─ scripts/  render pictures  run by hand  ──▶  public/plants/
+├─ public/plants/             168 pictures, committed
+└─ src/
+   ├─ scene/                  the only code that imports three.js
+   │  ├─ colours              named values; a test holds them to globals.css
+   │  ├─ materials + light    paper look, cut edge, sunny light
+   │  ├─ plants               eight shapes, each drawn from a posture
+   │  ├─ posture              health state × nature ─▶ droop, dry leaves, shoot, own touch
+   │  └─ picture page script
+   ├─ utils/  picture name    shape + state + nature ─▶ address     (no 3D)
+   ├─ types/species.ts        + shape
+   └─ components/home/PlantTile.tsx     the picture, above the name
+
+who may import three.js or scene/
+   pictures.html  ·  tests/scene/  ·  components/house/ by import()   (TICKET-134)
+   everything else: lint fails</div><p style="margin-top: 12px">Don't build ahead: no scene object, no drawing loop, no house component and no greying of rooms. The picture page is the only thing that draws in this ticket, and it draws each picture once.</p></section>
+<section><h2>Requirements</h2><ol>
+<li><strong>The picture.</strong> Every plant tile on Home's Simple view shows a picture of its plant above the name: the model of its species' shape, in the posture of its health state and its nature, the species' <code>personality</code> (§6.13). A plant with no species is drawn <code>leafy</code> and <code>chill</code> (§6.4).</li>
+<li><strong>Posture from health state</strong> (§6.4): upright when thriving, leaning when watchful, drooping when thirsty, collapsed with dry leaves when struggling, a new shoot when recovering. The droop starts from the 3D test's numbers, on a scale of 0 to 1: thriving 0, watchful 0.2, thirsty 0.55, struggling 0.95, recovering 0.25.</li>
+<li><strong>Nature</strong> scales the droop and adds its own touch (§6.4):
+<table class="rails-map"><thead><tr><th>Nature</th><th>Droop</th><th>Its own touch</th></tr></thead><tbody><tr><td>dramatic</td><td>1.35×</td><td>drops a leaf beside the pot when thirsty or struggling</td></tr><tr><td>needy</td><td>1×</td><td>leans toward the viewer</td></tr><tr><td>chill</td><td>0.7×</td><td>none</td></tr><tr><td>prickly</td><td>0.3×</td><td>none</td></tr><tr><td>stoic</td><td>0.15×</td><td>one leaf yellows at thirsty, a state early</td></tr></tbody></table>
+The droop stops at 1, the model's full collapse. Dry leaves and the new shoot always show in full, whatever the nature, so a stoic plant that is struggling never looks thriving. Thriving looks the same for every nature.</li>
+<li><strong>Tuned by eye.</strong> The numbers are a starting point: each state and nature is looked at with Rob and adjusted. A prickly plant that is thirsty droops less than a plain watchful one (0.17 against 0.2), which is its character, but it must still read as thirsty.</li>
+<li><strong>168 pictures,</strong> one for each combination, found from shape, state and nature alone (§9.7). Every plant is framed the same way, so a droop shows as a droop, and lit with the house's own sunny light. The script that makes them is run by hand, and the page it opens is never part of the production build.</li>
+<li><strong>Tile layout.</strong> The tile, the dashed Add a space tile and the loading skeleton move off 150px together, to the prototype's height. The 176px column and the nickname's cut-off do not change. The picture's box is kept before the file arrives, so nothing jumps.</li>
+<li><strong>A change of state.</strong> When a plant's state changes, after a watering for example, its picture changes in place with the app's fade and the tile keeps its size (<code>CLAUDE.md</code>, "v3 design": swaps in place fade).</li>
+<li><strong>Screen readers</strong> hear a tile exactly as they do today. The picture is decoration: the tile's name already says the plant's state in words.</li>
+<li><strong>The wall.</strong> three.js and <code>scene/</code> are imported only through the three doors of §9.1. Someone on the Simple view downloads no 3D code: after this ticket the production build holds no three.js at all.</li>
+<li><strong>Colours.</strong> Every scene colour is a named value in one file, and the scene and the stylesheet cannot drift without a test failing (§9.8).</li>
+<li><strong>Schema.</strong> <code>shape</code> is one of the server's eight (<code>api/app/models/species.rb:94</code>). It is required on a saved species and absent from a search result that is not saved yet (§9.12).</li>
+<li><strong>States.</strong> Loading is the skeleton, at the new height. Failed and no rooms do not change here: their shut-house pictures are TICKET-138. <strong>Access and cache:</strong> the pictures are static files, the same for everyone, with nothing personal in them. No endpoint, no query key, no server change.</li>
+<li><strong>Visual changes.</strong> The tile with its picture is in the private v3 prototype. Nature's effect on a posture is not: the prototype has 40 pictures, by shape and state. Once the postures are tuned, the prototype's pictures are rendered again from the same models in this piece of work, and Rob is shown before and after.</li>
+<li><strong>Standards.</strong> The four changes of §9.13 marked step 1 land in <code>CLAUDE.md</code> in this branch: the directory layout gains <code>scene/</code>; the tooling table gains the import rule and the picture page's entry in the unused-code check; the scene's colour file and its test; the scene tested without a graphics card, with no picture comparisons.</li>
+</ol></section>
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>On Home, every plant tile shows its plant's picture above the name, and the tile, the dashed Add a space tile and the loading skeleton are the same height. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A struggling plant's picture is collapsed with dry leaves, a recovering one shows a new shoot, and a thriving one stands upright. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Watering a thirsty plant from its tile: once the new state arrives the picture fades to the new posture and the tile does not move or change size. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Two plants of the same shape and state but different natures show different pictures, unless both are thriving, when they show the same one. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant with no species shows the leafy, chill picture for its state. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>client/public/plants/</code> holds a picture for each of the 168 combinations. Deleting one makes a test fail and name it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Posture numbers: each nature's droop is its multiplier times the state's base; dramatic and struggling is 1, not 1.28; prickly and thirsty is 0.17; thriving is 0 for every nature. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Dry leaves and the new shoot are the same for all five natures in every state, apart from the stoic's one yellow leaf at thirsty. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each of the eight shapes builds in every one of the 21 postures with no graphics card and no browser. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Changing a colour in the scene's file or in the stylesheet, and not in the other, fails a test that names the colour. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A throwaway file outside the three doors fails <code>npm run lint</code> for each of: a plain import of three.js, an <code>import type</code> from it, a dynamic <code>import()</code> of it, and an import of a file under <code>scene/</code>. The result is written in the pull request's test plan. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After <code>npm run build</code>, no file in <code>client/dist/</code> contains three.js and there is no picture page in it. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In development the picture page shows all 168 pictures with their names, and Rob has looked them over. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Running the script writes all 168 files, and running it a second time straight after leaves <code>git status</code> clean. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A long nickname is still cut with an ellipsis, and Home's layout check passes at 1024, 1200, 1440, 1920 and 2560px with the taller tiles. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A tile's name for a screen reader is unchanged, and the picture adds nothing to it. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A saved species without <code>shape</code>, or with a ninth value, fails to parse; a search result that is not saved yet parses without one. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Both passes of the unused-code check pass, with the picture page named as an entry. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes. <em>(test)</em></span></div>
+</section>
+<section><h2>Design references</h2><p>Tech design doc: <a href="../../tech-design-docs/v3/2026-12-24-three-js-house.md">The 3D house</a> §6.4 (shape, posture, nature), §6.13, §9.1, §9.7, §9.8, §9.10 to §9.13, and the Step 1 notes in §11.</p><p>Designs: the private v3 prototype (link held locally), v3 app, Menu › Switch to simple view: a plant tile with its picture, the dashed Add a space tile, and the loading skeleton. Its pictures are by shape and state only. The light on the models can only be seen in the 3D test.</p><p>The 3D test (a throwaway copy kept outside the repository): its plant shapes, its look file, the sunny values in its weather file, and the picture page added to it on 24 December 2026.</p><blockquote>Every tile gains a picture of its plant above the name: the model of its shape, in the posture of its state and nature, rendered ahead of time to a file. The dashed Add a space tile and the skeleton grow to match. Why files: the Simple view must work with no 3D, and a plant then looks the same on a tile as in the house. (§6.13)</blockquote><p><strong>In the design, not in this ticket:</strong> the house, its rooms and its labels (TICKET-134 and 135); the shut house and its two pictures, which bring the doc's count to 170 (TICKET-138); these pictures anywhere but the Simple view's tiles. The prototype also draws them on other screens, and each of those is that screen's own step.</p><p>Implementation plan: written once this ticket is approved.</p></section>
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Vite's <code>public/</code> folder.</strong> Files in <code>client/public/</code> are copied to the site's root as they are and addressed by a plain path, never imported. Unlike a file imported from <code>src/</code>, their names get no content fingerprint, so a browser that has kept a picture has no reason to ask for the new one after a re-render. So the plan has to say how a re-rendered picture gets past the cache. Rails has the same split: <code>public/</code> against the asset pipeline.</div>
+<div class="learn"><strong>More than one HTML page in Vite.</strong> The dev server serves any <code>.html</code> file at the client's root, and each can load its own script. The production build only bundles the pages it is told about, and <code>vite.config.ts</code> names none, so it is <code>index.html</code> alone. A second page is development-only with nothing to switch off.</div>
+<div class="learn"><strong>Plain and dynamic imports decide what everyone downloads.</strong> A plain <code>import</code> puts the imported code in the bundle of whatever imported it; a dynamic <code>import()</code> makes a separate file that is fetched when asked for. One plain import of three.js from a page or a util would put about 160 kB, compressed, in front of every visitor, which is the whole reason for the wall. An <code>import type</code> is erased at build time, but the rule refuses it as well: the wall is meant to be complete (§9.1).</div>
+<div class="learn"><strong>Tailwind 4: <code>@theme</code> against a plain custom property.</strong> A colour declared inside <code>@theme</code> becomes classes (<code>bg-…</code>, <code>text-…</code>) across the app. A custom property declared in an ordinary block is only a named value that CSS and tests can read. Scene-only colours are the second kind, so they make no classes nobody uses; one moves into <code>@theme</code> the day a page element needs it.</div>
+<div class="learn"><strong>three.js: geometry, material, mesh, and freeing them.</strong> A mesh is a shape (its geometry) wearing a surface (its material). Both hold memory on the graphics card that JavaScript's garbage collector never frees: each has a <code>dispose()</code> that someone must call. A set built when a file is imported has no owner, so it can never be freed.</div>
+<div class="learn"><strong>three.js: a camera with no perspective, and drawing to a file.</strong> An orthographic camera draws a thing the same size however far away it is. One fixed frame round the pot then gives every picture the same scale, and a drooping plant simply sits lower in it. "Draws in software" means the browser works the picture out on the processor, with no graphics card, as a headless browser does.</div>
+</section>
+<section><h2>Rails ↔ React mental map</h2><table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A gem behind <code>require: false</code> (<code>ruby-vips</code>)</td><td><code>three</code> behind the <code>scene/</code> wall</td><td>Loaded only where it is asked for; a lint rule holds the wall</td></tr>
+<tr><td>A custom RuboCop cop (<code>Plantcare/…</code>)</td><td>A GritQL plugin in <code>client/biome-plugins/</code></td><td>Keyed on the file's path, like <code>motion-tokens.grit</code></td></tr>
+<tr><td>A rake task whose output is committed (<code>schema.rb</code>)</td><td>The picture script and <code>client/public/plants/</code></td><td>Made by a command, read as a diff</td></tr>
+<tr><td><code>public/</code> (<code>public/404.html</code>)</td><td><code>client/public/</code></td><td>Served as it is from the root; no fingerprint in the name</td></tr>
+<tr><td>A route mounted only in development (<code>letter_opener</code>)</td><td><code>client/pictures.html</code></td><td>The dev server serves it; the build never has it</td></tr>
+<tr><td><code>config/locales/en.yml</code> (named values)</td><td>The stylesheet's tokens and the scene's colour file</td><td>Named once on each side; a test fails if they drift, as <code>motion.test.ts</code> does for motion</td></tr>
+<tr><td><code>Species::SHAPES</code> and <code>as_json</code></td><td><code>shape</code> in <code>types/species.ts</code></td><td>The list is mirrored; drift throws where the response is parsed</td></tr>
+<tr><td><code>image_tag</code> with a helper for the path</td><td><code>&lt;img&gt;</code> in <code>PlantTile.tsx</code></td><td>The address comes from one function in <code>utils/</code></td></tr>
+</tbody></table></section>
+<section><h2>Related files</h2><ul class="file-list">
+<li>client/src/scene/ (colours, materials and light, plants, posture, the picture page's script) <span class="action">create</span></li>
+<li>client/pictures.html <span class="action">create</span></li>
+<li>client/scripts/ (the picture script) <span class="action">create</span></li>
+<li>client/public/plants/ (168 pictures) <span class="action">create</span></li>
+<li>client/src/utils/ (a picture's name) <span class="action">create</span></li>
+<li>client/biome-plugins/ (the scene wall), client/biome.json:11 <span class="action">create</span></li>
+<li>client/biome-plugins/motion-tokens.grit <span class="action">pattern to follow</span></li>
+<li>client/knip.json:3 (the picture page as a production entry) <span class="action">extend</span></li>
+<li>client/package.json (three at an exact version, and its types) <span class="action">extend</span></li>
+<li>client/src/globals.css:178 (a named block of scene-only colours) <span class="action">extend</span></li>
+<li>client/src/types/species.ts:34 <span class="action">extend</span></li>
+<li>client/src/components/home/PlantTile.tsx:90 <span class="action">extend</span></li>
+<li>client/src/components/home/SimpleView.tsx:205 <span class="action">extend</span></li>
+<li>client/src/components/home/HomeSkeleton.tsx:28 <span class="action">extend</span></li>
+<li>client/tests/scene/, tests/utils/, tests/components/home/PlantTile.test.tsx <span class="action">create</span></li>
+<li>client/tests/utils/motion.test.ts:6 (how a test reads the stylesheet) <span class="action">pattern to follow</span></li>
+<li>client/tests/types/species.test.ts, tests/pages/home.spec.ts, tests/pages/overflow.spec.ts <span class="action">extend</span></li>
+<li>client/tests/helpers/records.ts:7, four files in tests/fixtures/api/, eleven tests that build a species by hand <span class="action">add shape</span></li>
+<li>CLAUDE.md: Stack, Client directory layout, Enforced by tooling, Colour contrast, Tests <span class="action">sync</span></li>
+<li>README.md:42 (plugin count, shipped list) <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/2026-12-23-shell-and-simple-view.md (§6.9, §6.11) <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/carried-forward.md <span class="action">sync</span></li>
+</ul><p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p></section>
+<section><h2>Notes &amp; gotchas</h2><ul>
+<li><strong>How this is worked.</strong> Inline with Rob: one step at a time, his yes before each commit and before the pull request. Gate tier: <strong>standard</strong>. Stack: 1 of 7, the bottom layer, based on <code>main</code>. Home stays the Simple view, which this ticket changes on purpose; a house first shows in TICKET-134, and only when the address asks for it.</li>
+<li><strong>Converted, not copied (§9.2).</strong> The shapes convert to TypeScript nearly as they are, with no lint exemptions. The test's switches for trying looks (smoother pieces, calmer greens) are left behind.</li>
+<li><strong>Materials are never made at import.</strong> The test builds one shared set when its look file is imported, and its greying values once per file. Here a set is made by a function and freed by its owner. The greying itself is not built in this ticket.</li>
+<li><strong>The sunny light</strong> is the one in the test's weather file (sun 1.45, sky 2.1), which overrode the look file's values on every frame. The test's picture page already uses it. With the wrong one, every picture is rendered again at TICKET-134.</li>
+<li><strong>Edges.</strong> In the 3D test the pale edge line is drawn on boxes, walls and floor slabs. Plants and pots have none, and the prototype's pictures were rendered that way. The edge and its colour still arrive here with the materials. An edge on a pot would be a change of look: ask Rob first.</li>
+<li><strong>Start from the test's picture page of 24 December,</strong> not its older picture file. The older one zooms to fit each plant, which hides a droop, and lights it differently from the house. The page makes 40 pictures, by shape and state; this ticket's makes 168.</li>
+<li><strong>Left for the plan (§11):</strong> the pictures' format and pixel size, and how a re-rendered picture gets past the browser's cache. The facts: the test's page renders 240 by 280, doubled, with a clear background; the prototype's tile draws the picture 90px wide at 6:7, in a tile 236px tall; files in <code>public/</code> get no fingerprint; the repository has no production server settings to set cache headers in yet. Put the folder's total size in the pull request. Also for the plan: whether the colours of furniture and rooms join the colour file now or with TICKET-134 (the project's rule is that code arrives with its first user).</li>
+<li><strong>The stylesheet's mirror is not complete.</strong> The theme block is at <code>globals.css:37</code> and its mirror at <code>:178</code>, but five theme colours have no mirror: <code>control-edge</code> (<code>:47</code>), <code>on-coral</code>, <code>water</code>, <code>water-edge</code> and <code>scrim</code>. The drift test reads the theme block. The test's three leaf greens already equal <code>leaf</code>, <code>leaf-deep</code> and <code>lime</code>; terracotta, soil, the trunk, the dry leaf and the cut edge have no token.</li>
+<li><strong>Pin three.js to an exact version,</strong> with no caret. A later ticket replaces a named piece of three.js's own shader, which a minor release may rename. The 3D test runs 0.187.0.</li>
+<li><strong>After changing <code>package.json</code></strong> run <code>./scripts/npm_install.sh</code>, or the dev server's container will not have three.js.</li>
+<li><strong>The unused-code check runs twice,</strong> and its second pass follows only what production reaches (<code>client/package.json:17</code>). Nothing in production reaches <code>scene/</code> yet, so the picture page's script is named as a production entry (<code>client/knip.json:3</code>), with its reason in <code>CLAUDE.md</code>.</li>
+<li><strong>Tests mirror <code>src/</code>,</strong> so the scene's tests live in <code>client/tests/scene/</code>. Plain <code>.ts</code> files are fine in <code>scene/</code>; only <code>components/</code> refuses them. Unit tests run with no 3D: they build models and never make a renderer. No picture-comparison tests (§9.10).</li>
+<li><strong>More test data lacks <code>shape</code> than the doc lists.</strong> Besides <code>records.ts</code> and the four fixtures (<code>plants-index</code>, <code>species-search</code>, <code>species-browse</code>, <code>species-grouped</code>), eleven Vitest files build a species by hand, without that helper. The journal's slim species (id, name, nature) is another schema and gains nothing.</li>
+<li><strong>Development data shows little of this.</strong> 14 plants, none without a species, in 5 of the 8 shapes: 9 of the 168 pictures. The picture page is where the rest are seen, and a plant with no species is checked by a test.</li>
+<li><strong>The script is never run in CI,</strong> so it neither answers nor waits for open question 1 (§8), whether CI's browser gives 3D. TICKET-134 finds that out.</li>
+<li><strong>No emoji, and nothing moves on hover.</strong> The tile's hover stays an emerald edge.</li>
+<li><strong>Tests are written at sign-off,</strong> once the pictures and tiles are right in the browser. Owed (§9.10): posture numbers; a picture's name, and a file for every combination; the colour drift test; every shape building without a graphics card; the species schema; the tile's picture; one browser check that a tile's picture has loaded; the layout check at the five widths.</li>
+<li><strong>Not here:</strong> the scene object, the house, rooms, furniture and labels (TICKET-134, 135); greying and the glow (later tickets in this stack); the shut house's pictures (TICKET-138); plant pictures on any other screen (each screen's own v3 step; not planned in this stack).</li>
+</ul><p><strong>Settled with Rob, 24 December 2026.</strong> These replace any "ask Rob" or "needs a decision" wording above.</p><ul><li>Plants and pots carry no cut-edge lines, as in the 3D test. Do not add them.</li><li>A tile whose picture fails to load shows no picture and keeps its height.</li><li>Once the app's pictures exist, the prototype's 40 pictures (shape by health state) are rendered again from the app's models and shown before and after. The prototype gains no nature variants.</li></ul><p>When you're done: run the pre-commit gate at the <strong>standard</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (Home's tiles, care from a tile, the loading skeleton, the picture page, plus a walk of the routes this touches), docs and enforcement in the same branch (<code>/sync-tech-design-doc</code> on the docs above, the <code>CLAUDE.md</code> rows, the README), and <code>./scripts/lint.sh</code> last. Screenshots: Home's tiles and its skeleton, before and after. Commit on a feature branch, run <code>/code-review high</code> on the final diff, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>. Merge <code>origin/main</code> before every push.</p></section>
+</div></body></html>
