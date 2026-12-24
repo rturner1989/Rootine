@@ -29,7 +29,7 @@
 | Scope source | Step 4 of the v3 build order, the rows of `carried-forward.md` that name the house, and the product decisions of 24 December 2026, recorded here |
 | Designs      | The private v3 prototype (link held locally), updated on 24 December 2026 for this doc: its flat house is repainted in the paper look, with pictures of the 3D plant models. Turning and light can only be seen in the 3D test |
 | Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant a button; rooms in the order added |
-| 3D test      | The second three.js trial, in its paper look: a throwaway working copy kept outside the repository. The house is converted from it |
+| 3D test      | The second three.js trial, in its paper look: a throwaway copy outside the repository, which the house is converted from |
 | Earlier docs | [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
 
 ## 3. Definitions
@@ -132,8 +132,8 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **Kind:** the space's category decides indoor or outdoor, and its icon picks the furniture. Couch, bed, kitchen, bath, and desk or study have their own; every other indoor room is a plain room. Outdoors, balcony and patio are a balcony and the rest a garden. The table is in §11.
   - **An empty room** is drawn with its furniture and no plants.
   - **A changing house reshuffles.** The 5th, 10th and 17th indoor room adds a column, and archiving or deleting a room moves up the ones after it. The house fades to its new plan.
-- **Why by date added:** a room that moved after a watering or a rename could not be learned.
-- **Why accept the reshuffle:** a grid of fixed width never moves a room, but makes a big house a corridor.
+- **Why by date added:** a room that moved after a watering or rename could not be learned.
+- **Why accept the reshuffle:** a fixed-width grid never moves a room, but makes a big house a corridor.
 
 ### 6.4 Plants
 
@@ -206,7 +206,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **It lives in the address** as `plant_id`, so Back closes it and a reload keeps it. The finer rules are in §11.
   - **Focus** moves to the back chip on opening and returns to what opened it on closing, or to the plant's button if that has gone.
   - A plant that is not drawn (§6.4) still has a quick look; it arrives with a fade.
-- **Why in the address:** Back is the natural way out of a view that arrived in place.
+- **Why in the address:** Back is the natural way out of a view that arrives in place.
 
 ### 6.10 Care from the quick look
 
@@ -278,7 +278,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 **Existing data and users**
 
 - **Everyone whose saved view is House gets the house** when the last ticket merges: seven of eight development users, and every new account.
-- **Every browser test that reaches Home** signs up a new account, which would land on the house. They save the Simple view first (§9.11, step 7).
+- **Browser tests that reach Home** sign up a new account, which would land on the house, so they save the Simple view first.
 
 ## 8. Open questions
 
@@ -311,7 +311,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **New data updates in place.** Only a change to which rooms exist, or who stands where, replans the house, keeping the turn and whatever is forward.
   - **One canvas for the whole visit.** The house component is mounted once and stays through loading, the opening, no rooms and failed.
 - **Why:** levels held as ids survive a refetch and a replan, and the room and plant levels add things to show without changing how the scene is driven.
-- **For the later levels:** parts a later level moves by themselves (a room's own walls) stay separate pieces. A level is expected to be a state of Home's address, as the quick look is; one on a page of its own would destroy the scene between levels.
+- **For the later levels:** parts a later level moves by themselves (a room's own walls) stay separate pieces. A level is a state of Home's address, as the quick look is: a page of its own would destroy the scene.
 
 ### 9.4 Labels are page elements the scene places
 
@@ -324,7 +324,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **Draw only when something changed.** A still house costs nothing. The coral ring and the callouts' bob are page elements, outside the canvas.
   - **Fewer pieces.** A room's still parts merge into a few, and a plant is one or two. A test caps the count.
   - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
-  - **Target:** 60 frames a second while something moves, on that house.
+  - **Target:** 60 frames a second while something moves on that house.
   - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
   - **Download:** about 180 kB compressed, three.js included.
 - **Why:** the 3D test held 120 frames a second at twelve rooms and 52 plants on one fast laptop with little to spare, drawing over 1,700 pieces on every frame. Soft contact shading cost several frames' worth by itself and stays off.
@@ -341,7 +341,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:** A script opens a page that exists only in development, renders each picture with the plant models and the light the house uses, and writes the files to `client/public/plants/`.
   - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit.
   - A picture is found from shape, state and nature alone; a test fails if any combination has no file. Every plant is framed the same way, so a droop shows as a droop.
-  - It is run when a model changes. A headless browser draws them in software, so it needs no graphics card.
+  - It is run when a model changes, in a headless browser that draws in software.
 - **Why by hand, and committed:** pictures change only when a model changes, and a changed picture in a pull request can be looked at.
 
 ### 9.8 Scene colours mirror the app's tokens
@@ -360,7 +360,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
   - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
   - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
-  - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, by a development-only measure on the full house, with the numbers in the pull request; one pass with a screen reader at the labels ticket.
+  - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
 - **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
 
 ### 9.11 Release order
@@ -380,9 +380,10 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 The project's standards (`CLAUDE.md`), as they stood on this doc's date, where this build could drift.
 
 - **The server owns calculations.** The house reads `health_state`, `care_due`, `left_to_rain`, the two `days_until_*` and `shape`. Kind, places, posture numbers and narrator's lines are presentation.
+- **REST actions only.** This build adds no endpoint. Should a ticket need one, it is a standard action on a resource, nested where scoped, never a custom action (`Plantcare/CrudControllerActions`).
 - **No new query key.** The house reads the lists Home already loads, and the tile's care hook is shared, not copied (`client/src/hooks/useTileCare.ts:107`).
 - **Schemas say what arrives.** `shape` is a closed list mirroring the server's eight, required on a saved species only. `photo` and `plant_id` are nullable, not optional.
-- **Reuse before building.** Room actions, dialogs, the headline, both cards, and a tile's state words and care line are the Simple view's; the second user moves each to where both reach it.
+- **Reuse before building.** Room actions, dialogs, headline, cards, and a tile's state words and care line are the Simple view's; a second user moves each to where both reach it.
 - **v3 screen rules:** no emoji; no control moves on hover; views arrive in place; one back chip, top left; nothing appears or leaves without a transition.
 - **Colour contrast:** coral text is `coral-deep`, the ring's edge `coral-edge`. Buttons over the drawing take the two-band focus ring, since the room behind can be dark grey.
 - **Render reads only props, state and context.** The scene lives in a ref touched only in effects and handlers. What is remembered across pages (§9.6) is state, never a module variable.
@@ -451,6 +452,8 @@ Each lands in `CLAUDE.md` with the step that makes it true.
 </details>
 
 ### Unchanged but relied on
+
+Each is a standard action on a resource; archiving is the create of a space's `archive`.
 
 - `GET /api/v1/plants`, `GET /api/v1/spaces`: everything the house draws. Each plant's `species.shape`, `species.personality` and `photo` are already sent.
 - `POST /api/v1/plants/:plant_id/care_logs`: care from the quick look and from a tile, sent with `care_type` and `narration`.
