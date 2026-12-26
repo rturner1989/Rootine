@@ -376,7 +376,7 @@ Tab:  cards → skip link → room by room, each room's plants → turn buttons<
 <p>Designs: the private v3 prototype (link held locally), Home in the house view: point at a room; the room label, callouts, name tag and coral ring; the turn buttons. "Prototype: crowded house" for stacked callouts. Turning, the big house sliding, and light are seen only in the 3D test (a throwaway copy kept outside the repository). The 3D test has no coral ring: that one is the prototype's alone.</p>
 <blockquote>React renders each label once. The scene is handed the elements and writes their positions as it draws; positions never pass through React state. <strong>Why:</strong> real buttons bring focus, screen-reader names and the app's fonts. Re-rendering React on every frame of a turn would not hold 60 frames a second. (§9.4)</blockquote>
 <blockquote><strong>In the design, not in this ticket:</strong> the room label's Add a plant, ⋮ menu and "+n more", the empty plot, the gold dot, and <code>space_id</code> in the address lighting and focusing a room (§7), which waits for TICKET-136, when a room has something to focus: its Add a plant button; the quick look, Escape, and labels leaving the tab order while it is open (TICKET-137); the shut house and its opening (TICKET-138); stepping down when frames run slow (TICKET-139); the room label as a button that opens the room, and the wheel and arrow keys stepping to rooms (the room level).</blockquote>
-<p>Implementation plan: written once this ticket is approved.</p>
+<p>Implementation plan: <a href="../../implementation-plans/v3/2026-12-26-house-pointing-and-labels.md">The house: pointing, labels and turning</a>.</p>
 </section>
 
 <section><h2>React concepts worth looking up</h2>
