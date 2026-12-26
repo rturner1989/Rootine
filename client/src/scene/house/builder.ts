@@ -262,11 +262,14 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
               .filter((one) => one.roomId === room.id)
               .map((one) => one.spot),
           )
-          const reshaped = leavingPlants.find(
-            (one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id,
-          )
-          const isOwnSpotFree =
-            reshaped && ![...drawnPlants.values()].some((one) => one.roomId === room.id && one.spot === reshaped.spot)
+          const reshaped = [...leavingPlants]
+            .reverse()
+            .find((one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id)
+          const holders = [
+            ...drawnPlants.values(),
+            ...leavingPlants.filter((one) => wanted.get(one.model.object.userData.plantId) === room.id),
+          ].filter((one) => one.roomId === room.id && one.model.object.userData.plantId !== plant.id)
+          const isOwnSpotFree = reshaped && !holders.some((one) => one.spot === reshaped.spot)
           const free = isOwnSpotFree
             ? reshaped.spot
             : (placesOf.get(room.id) ?? []).findIndex((_, spot) => !taken.has(spot))

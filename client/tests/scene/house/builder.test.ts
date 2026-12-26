@@ -200,6 +200,29 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('sends a plant that comes back mid-shrink to a free spot when its old one was taken', () => {
+    const rooms = fullHouse()
+      .slice(0, 2)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 2) }))
+    const model = buildHouse(rooms)
+    const moved = rooms[0].plants[0]
+    const away = structuredClone(rooms)
+    away[0].plants = away[0].plants.slice(1)
+    away[1].plants.push(moved)
+    model.update(away)
+    const newcomer = structuredClone(away)
+    newcomer[0].plants.push(housePlant(800))
+    model.update(newcomer)
+    const back = structuredClone(newcomer)
+    back[1].plants = back[1].plants.filter((plant) => plant.id !== moved.id)
+    back[0].plants.push(moved)
+    model.update(back)
+
+    const spots = back[0].plants.map((plant) => model.plants.get(plant.id)?.base.toArray().join(','))
+    expect(new Set(spots).size).toBe(spots.length)
+    model.dispose()
+  })
+
   it('moves a plant between rooms and swaps a reshaped one in its own spot, without a new plan', () => {
     const rooms = fullHouse()
       .slice(0, 2)

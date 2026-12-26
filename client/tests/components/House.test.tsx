@@ -210,4 +210,18 @@ describe('House', () => {
     )
     expect(careCallouts).toHaveLength(needCare.length)
   })
+
+  it('lights a plant room on hovering its callout without placing the labels again', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    stage.placeLabels.mockClear()
+
+    fireEvent.pointerEnter(screen.getByRole('button', { name: /Monty/ }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+    expect(stage.placeLabels).not.toHaveBeenCalled()
+
+    fireEvent.focus(screen.getByRole('button', { name: /Monty/ }))
+    expect(stage.placeLabels).toHaveBeenCalled()
+  })
 })
