@@ -254,22 +254,22 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
       for (const plant of room.plants) {
         const drawn = drawnPlants.get(plant.id)
         if (!drawn) {
-          const taken = new Set(
-            [
-              ...drawnPlants.values(),
-              ...leavingPlants.filter((one) => wanted.get(one.model.object.userData.plantId) === room.id),
-            ]
-              .filter((one) => one.roomId === room.id)
-              .map((one) => one.spot),
-          )
+          // A spot is held by a drawn plant, or by a shrinking one whose plant is
+          // coming back to this room and has not been drawn again yet.
+          const holders = [
+            ...drawnPlants.values(),
+            ...leavingPlants.filter((one) => {
+              const leavingId = one.model.object.userData.plantId
+              return wanted.get(leavingId) === room.id && !drawnPlants.has(leavingId)
+            }),
+          ].filter((one) => one.roomId === room.id)
+          const taken = new Set(holders.map((one) => one.spot))
           const reshaped = [...leavingPlants]
             .reverse()
             .find((one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id)
-          const holders = [
-            ...drawnPlants.values(),
-            ...leavingPlants.filter((one) => wanted.get(one.model.object.userData.plantId) === room.id),
-          ].filter((one) => one.roomId === room.id && one.model.object.userData.plantId !== plant.id)
-          const isOwnSpotFree = reshaped && !holders.some((one) => one.spot === reshaped.spot)
+          const isOwnSpotFree =
+            reshaped &&
+            !holders.some((one) => one.spot === reshaped.spot && one.model.object.userData.plantId !== plant.id)
           const free = isOwnSpotFree
             ? reshaped.spot
             : (placesOf.get(room.id) ?? []).findIndex((_, spot) => !taken.has(spot))
