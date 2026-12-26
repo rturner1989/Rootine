@@ -174,10 +174,10 @@ function Entry({ entry, onUndoRain }: EntryProps) {
       </time>
       {entry.kind === 'rain' && onUndoRain && (
         <Action
-          variant="unstyled"
+          variant="link"
           onClick={() => onUndoRain(entry)}
           aria-label={`It didn't rain here, ${formatDay(entry.occurred_at)}`}
-          className="ml-auto -my-0.5 shrink-0 rounded-sm px-1 py-1 text-xs font-extrabold text-emerald hover:underline"
+          className="ml-auto -my-0.5 shrink-0 rounded-sm px-1 py-1 text-xs font-extrabold"
         >
           It didn't rain here
         </Action>
