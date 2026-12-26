@@ -316,4 +316,50 @@ describe('createStage', () => {
     expect(canvas.style.cursor).toBe('pointer')
     stage.destroy()
   })
+
+  it('redraws shadows after a drag, which moves the turn without a tween', () => {
+    const { canvas, renderer, stage } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    renderer.shadowMap.needsUpdate = false
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 460, clientY: 300, buttons: 1 }))
+    flushFrames()
+    expect(renderer.shadowMap.needsUpdate).toBe(true)
+    stage.destroy()
+  })
+
+  it('drags only with the main button, and lets go of a press whose button was released elsewhere', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 2, buttons: 2 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 500, clientY: 300, buttons: 2 }))
+    expect(options.onView).not.toHaveBeenCalled()
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 500, clientY: 300, buttons: 0 }))
+    expect(options.onView).not.toHaveBeenCalled()
+    stage.destroy()
+  })
+
+  it('asks the pointer again after the light came from elsewhere, so the last mover wins', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 300 }))
+    expect(options.onPoint).toHaveBeenCalledTimes(1)
+    stage.light(99)
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 401, clientY: 300 }))
+    expect(options.onPoint).toHaveBeenCalledTimes(2)
+    stage.destroy()
+  })
 })

@@ -36,6 +36,15 @@ describe('PlantLabel', () => {
     expect(container.querySelector('.care-ring')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('cuts a long name short but always keeps the words', () => {
+    renderLabel(
+      plantRecord({ nickname: 'M'.repeat(40), care_due: ['water', 'feed'], days_until_water: 0, days_until_feed: 0 }),
+    )
+    const words = screen.getByText(/water and feed today/)
+    expect(words.className).toContain('shrink-0')
+    expect(screen.getByText('M'.repeat(40)).className).toContain('truncate')
+  })
+
   it('reports a press, focus and the pointer by its plant', () => {
     const { onChoose, onFocus, onPoint } = renderLabel(plantRecord({ id: 8, care_due: ['water'], days_until_water: 0 }))
     const button = screen.getByRole('button')

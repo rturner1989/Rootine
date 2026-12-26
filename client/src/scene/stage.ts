@@ -61,6 +61,9 @@ const CALLOUT_RISE = 27
 const PLANT_REACH = 18
 // How far above the canvas a label may stand, in the gap under the page's heading.
 const LABEL_HEADROOM_PX = 48
+// The highest a focused callout's point may sit: low enough that the callout,
+// drawn above its point, stays inside the drawing.
+const FOCUSED_TOP = 40
 // A pot's top radius in metres (shapes.ts), how much wider than it its ring is,
 // and the smallest ring worth drawing.
 const POT_RADIUS = 0.2
@@ -70,6 +73,9 @@ const SHADE_LIT = 0.95
 const SHADE_DIM = 0.08
 
 export type PointedAt = { roomId: number | null; plantId: number | null }
+// Not yet asked: differs from every real answer, empty space included, so the
+// next pointer move is always reported.
+const UNKNOWN: PointedAt = { roomId: -1, plantId: -1 }
 export type ViewState = { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }
 export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> }
 
@@ -155,6 +161,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // Where the pointer last was over the canvas, so a view that moves under a
   // still pointer can ask again what it is over.
   let lastPointer: { x: number; y: number } | null = null
+  // The turn and pose the shadow map was last drawn for: a snap (a drag, reduced
+  // motion) changes them without a tween, so the map is compared, not timed.
+  let drawnShadows = ''
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -181,7 +190,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     ].some(Boolean)
     const isPosing = pose.step(now)
     if (isPosing || pose.value === 1) model.pose(pose.value)
-    if (isTurning || isPosing) renderer.shadowMap.needsUpdate = true
+    const shadowKey = `${turn.value}:${pose.value}:${model.plants.size}`
+    if (shadowKey !== drawnShadows) renderer.shadowMap.needsUpdate = true
+    drawnShadows = shadowKey
 
     aimCamera()
     lightRooms()
@@ -300,7 +311,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     return { x: ((projected.x + 1) / 2) * size.x, y: ((1 - projected.y) / 2) * size.y }
   }
 
-  function write(element: HTMLElement, x: number, y: number) {
+  // `from` is the plant's own point when the label is stacked above it: whether
+  // the plant is in view decides, not where its stacked label landed.
+  function write(element: HTMLElement, x: number, y: number, from = y) {
     const transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
     if (written.get(element) !== transform) {
       element.style.transform = transform
@@ -309,7 +322,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element.dataset.placed = ''
     element.toggleAttribute(
       'data-off-canvas',
-      isOffCanvas(x, y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
+      isOffCanvas(x, from, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
     )
   }
 
@@ -326,14 +339,24 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element: HTMLElement,
     x: number,
     y: number,
-    plant: { top: number; base: number; ringWidth: number } | undefined,
+    plant: { x: number; top: number; base: number; ringWidth: number } | undefined,
   ) {
     if (plant) {
       element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
       element.style.setProperty('--lift', `${Math.round(plant.top - y)}px`)
       element.style.setProperty('--to-base', `${Math.round(plant.base - y)}px`)
     }
-    write(element, x, y)
+    element.style.setProperty('--to-plant', `${Math.round((plant?.x ?? x) - x)}px`)
+    const isFocused = element.matches(':focus-within')
+    write(element, x, isFocused ? Math.max(FOCUSED_TOP, y) : y, plant?.top)
+  }
+
+  // A callout slides sideways to stay inside the drawing; its stem and ring stay
+  // on the plant (--to-plant). A focused one also stays below the top, so
+  // keyboard focus is never on something out of sight.
+  function clampAcross(element: HTMLElement, x: number): number {
+    const half = (labelWidths.get(element) ?? 0) / 2
+    return Math.min(size.x - half, Math.max(leftClear + half, x))
   }
 
   // Writes where every label belongs, as the frame is drawn. React never hears.
@@ -349,18 +372,18 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       element.toggleAttribute('data-lit', roomId === litNow.roomId && dim.target === 1)
     }
     const callouts = []
-    const tops = new Map<number, { top: number; base: number; ringWidth: number }>()
+    const tops = new Map<number, { x: number; top: number; base: number; ringWidth: number }>()
     for (const [plantId, element] of labels.plants) {
       const plant = model.plants.get(plantId)
       if (!plant) continue
 
       const at = onScreen(plant.top)
-      tops.set(plantId, { top: at.y, base: onScreen(plant.base).y, ringWidth: ringWidthFor(plant.scale) })
+      tops.set(plantId, { x: at.x, top: at.y, base: onScreen(plant.base).y, ringWidth: ringWidthFor(plant.scale) })
       element.toggleAttribute(
         'data-dimmed',
         litNow.roomId !== null && dim.target === 1 && plant.roomId !== litNow.roomId,
       )
-      callouts.push({ id: plantId, x: at.x, y: at.y, width: labelWidths.get(element) ?? 0 })
+      callouts.push({ id: plantId, x: clampAcross(element, at.x), y: at.y, width: labelWidths.get(element) ?? 0 })
     }
     const stacked = stackCallouts(callouts, CALLOUT_RISE)
     for (const callout of callouts) {
@@ -450,11 +473,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function onPointerDown(event: PointerEvent) {
+    if (event.button !== 0) return
+
     press = { x: event.clientX, y: event.clientY, turn: turn.value, tilt: tilt.value, isDrag: false }
     canvas.setPointerCapture?.(event.pointerId)
   }
 
   function onPointerMove(event: PointerEvent) {
+    if (press && event.buttons === 0) press = null
     if (press) {
       const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y)
       if (moved >= CLICK_SLOP) press.isDrag = true
@@ -480,10 +506,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (chosen.plantId !== null) options.onChoosePlant(chosen.plantId)
   }
 
+  function onPressLost() {
+    press = null
+  }
+
   // Whatever was pointed at before the pointer left (for a label, say) is
   // forgotten, so its first move back over the drawing is always reported.
   function onPointerEnter() {
-    pointed = { roomId: null, plantId: null }
+    pointed = UNKNOWN
   }
 
   // Onto a label is still over the house: the room stays lit, and only the
@@ -547,6 +577,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (change === 'replan') replan(rooms)
     if (change !== 'postures') return
 
+    // New plants may bring materials no plant used before, and the glow marks
+    // only what was in the lit room when it was set.
+    greying.apply(model.object)
+    glow.setGlowing(null)
     pose.snap(0)
     if (isReduced) pose.snap(1)
     else pose.to(1, DURATION.expressive)
@@ -604,6 +638,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointerleave', onPointerLeave)
   canvas.addEventListener('pointerenter', onPointerEnter)
+  canvas.addEventListener('pointercancel', onPressLost)
+  canvas.addEventListener('lostpointercapture', onPressLost)
 
   function moveTo(tween: Tween, target: number) {
     if (isReduced) tween.snap(target)
@@ -620,9 +656,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       requestFrame()
     },
     light: (roomId) => {
+      if (roomId !== pointed.roomId) pointed = UNKNOWN
       if (roomId === litNow.roomId && dim.target === (roomId === null ? 0 : 1)) return
 
-      if (roomId !== litNow.roomId) {
+      // Leaving the house only brings the dim down; the room that was lit stays
+      // lit underneath, so it never flashes darker on the way out.
+      if (roomId !== litNow.roomId && roomId !== null) {
         if (litNow.share.value >= litBefore.share.value) {
           litBefore.roomId = litNow.roomId
           litBefore.share.snap(litNow.share.value)
@@ -630,7 +669,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         litBefore.share.to(0, DURATION.large)
         litNow.roomId = roomId
         litNow.share.snap(0)
-        litNow.share.to(roomId === null ? 0 : 1, DURATION.large)
+        litNow.share.to(1, DURATION.large)
       }
       // As in the paper copy, the house dims more slowly than a room lights, so
       // crossing it reads calm.
@@ -671,6 +710,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointerleave', onPointerLeave)
       canvas.removeEventListener('pointerenter', onPointerEnter)
+      canvas.removeEventListener('pointercancel', onPressLost)
+      canvas.removeEventListener('lostpointercapture', onPressLost)
       model?.dispose()
       model = null
       glow.dispose()

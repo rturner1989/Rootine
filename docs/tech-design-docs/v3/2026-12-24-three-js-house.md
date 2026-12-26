@@ -192,7 +192,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 ### 6.8 Keyboard and screen readers
 
 - **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the turn buttons.
-  - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them, lights their room and, in a big house, slides it into view.
+  - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them and lights their room; a focused label is kept inside the drawing.
   - Enter or Space on a plant opens the quick look; Escape closes it.
 - **Why always in the tab order:** an empty room has nothing else to focus, and Tab must be able to leave a lit room.
 
@@ -525,7 +525,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   | water due today | "Sansa · water today" | the same |
   | feed due today | "Basil · feed today" | the same |
 
-- **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which slides it into view; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
+- **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which shows it inside the drawing; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
 - **A big house (§6.7):** "too big" counts the outdoor rows, the plot and the widest turn. Clamp the slide again when the window is resized.
 - **Picking:** the test casts a ray every frame even when the pointer is still. Cast when the pointer or the view moves.
 - **Labels (§9.4):** the test throws its labels away and rebuilds them after every care, which drops focus. Labels are keyed by plant and room and stay. The position the scene writes goes on a plain wrapper, with the bob and the fades inside it; a label is hidden until first placed.

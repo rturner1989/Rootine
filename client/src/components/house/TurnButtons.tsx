@@ -4,6 +4,9 @@ import { useRef } from 'react'
 import { FADE } from '../../utils/motion'
 import ActionIcon from '../ui/ActionIcon'
 
+// A button at its limit stays focusable and says so, and looks it too.
+const AT_LIMIT = 'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+
 type TurnButtonsProps = {
   turned: boolean
   atLeft: boolean
@@ -44,6 +47,7 @@ export default function TurnButtons({
         label="Turn left"
         size="md"
         scheme="paper"
+        className={AT_LIMIT}
         aria-disabled={atLeft || undefined}
         onClick={() => !atLeft && onTurn(-1)}
       />
@@ -52,6 +56,7 @@ export default function TurnButtons({
         label="Turn right"
         size="md"
         scheme="paper"
+        className={AT_LIMIT}
         aria-disabled={atRight || undefined}
         onClick={() => !atRight && onTurn(1)}
       />
@@ -60,6 +65,7 @@ export default function TurnButtons({
         label="Tilt to look from above"
         size="md"
         scheme="paper"
+        className={AT_LIMIT}
         aria-disabled={atAbove || undefined}
         onClick={() => !atAbove && onTilt(-1)}
       />
@@ -68,6 +74,7 @@ export default function TurnButtons({
         label="Tilt to look from the side"
         size="md"
         scheme="paper"
+        className={AT_LIMIT}
         aria-disabled={atLevel || undefined}
         onClick={() => !atLevel && onTilt(1)}
       />

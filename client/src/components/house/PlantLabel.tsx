@@ -28,6 +28,7 @@ const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string }> = {
 //   --lift        how far down the leaves are, which the stem reaches
 //   --to-base     how far down the pot's foot is, where the ring sits
 //   --ring-width  the pot's width as drawn
+//   --to-plant    how far the plant is from the callout, slid to stay in view
 export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur }: PlantLabelProps) {
   const callout = calloutOf(plant)
   if (!callout) return null
@@ -35,10 +36,13 @@ export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur }
   const look = CALLOUT_LOOK[callout.look]
   return (
     <div data-plant-label={plant.id} className="house-label z-20">
-      <span aria-hidden="true" className="care-ring absolute top-[var(--to-base)] -translate-x-1/2 -translate-y-1/2" />
       <span
         aria-hidden="true"
-        className={`absolute -top-3 left-0 h-[calc(12px+var(--lift,0px))] w-[1.5px] bg-current opacity-50 ${look.stem}`}
+        className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute -top-3 left-[var(--to-plant,0px)] h-[calc(12px+var(--lift,0px))] w-[1.5px] bg-current opacity-50 ${look.stem}`}
       />
       <Action
         variant="unstyled"
@@ -47,9 +51,10 @@ export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur }
         onFocus={() => onFocus(plant.id)}
         onPointerEnter={() => onPoint(plant.id)}
         onBlur={onBlur}
-        className={`callout-bob block w-max max-w-[150px] -translate-x-1/2 -translate-y-[calc(100%+12px)] truncate rounded-full px-2.5 py-[5px] text-[11px] font-extrabold shadow-warm-md ${look.callout}`}
+        className={`callout-bob flex w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+12px)] rounded-full px-2.5 py-[5px] text-[11px] font-extrabold whitespace-nowrap shadow-warm-md ${look.callout}`}
       >
-        {plant.nickname} · {callout.words}
+        <span className="min-w-0 truncate">{plant.nickname}</span>
+        <span className="shrink-0">&nbsp;· {callout.words}</span>
       </Action>
     </div>
   )

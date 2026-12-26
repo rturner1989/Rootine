@@ -254,7 +254,7 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
         const drawn = drawnPlants.get(plant.id)
         if (!drawn) {
           const taken = new Set(
-            [...drawnPlants.values(), ...leavingPlants].filter((one) => one.roomId === room.id).map((one) => one.spot),
+            [...drawnPlants.values()].filter((one) => one.roomId === room.id).map((one) => one.spot),
           )
           const reshaped = leavingPlants.find(
             (one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id,
@@ -283,7 +283,8 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
   function pose(progress: number) {
     for (const drawn of drawnPlants.values()) {
       if (drawn.arriving) {
-        drawn.model.object.scale.setScalar(Math.max(GROWN_FROM, fullScale(drawn) * progress))
+        const grown = Math.max(drawn.model.object.scale.x, fullScale(drawn) * progress)
+        drawn.model.object.scale.setScalar(Math.max(GROWN_FROM, grown))
         if (progress >= 1) drawn.arriving = false
       }
       if (!drawn.easing) continue
@@ -293,7 +294,8 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
       if (progress >= 1) drawn.easing = null
     }
     for (const drawn of [...leavingPlants]) {
-      drawn.model.object.scale.setScalar(Math.max(GROWN_FROM, fullScale(drawn) * (1 - progress)))
+      const shrunk = Math.min(drawn.model.object.scale.x, fullScale(drawn) * (1 - progress))
+      drawn.model.object.scale.setScalar(Math.max(GROWN_FROM, shrunk))
       if (progress < 1) continue
 
       drawn.model.object.removeFromParent()

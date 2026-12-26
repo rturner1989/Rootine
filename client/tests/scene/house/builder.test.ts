@@ -129,6 +129,28 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('draws the next due plant when a full room waters one, and never pops a shrinking plant back', () => {
+    const rooms = fullHouse().slice(0, 1)
+    const model = buildHouse(rooms)
+    const [watered] = rooms[0].plants
+    const next = structuredClone(rooms)
+    next[0].plants = [...next[0].plants.slice(1), housePlant(900)]
+
+    expect(model.update(next)).toBe('postures')
+    expect(model.plants.has(900)).toBe(true)
+    model.pose(0.5)
+    const leaving: number[] = []
+    model.object.traverse((child) => {
+      if (child.userData.plantId === watered.id) leaving.push(child.scale.x)
+    })
+    model.pose(0)
+    model.object.traverse((child) => {
+      if (child.userData.plantId === watered.id) expect(child.scale.x).toBeLessThanOrEqual(leaving[0])
+    })
+    model.pose(1)
+    model.dispose()
+  })
+
   it('moves a plant between rooms and swaps a reshaped one in its own spot, without a new plan', () => {
     const rooms = fullHouse()
       .slice(0, 2)

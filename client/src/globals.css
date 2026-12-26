@@ -990,7 +990,7 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* A label over the 3D house. The stage writes where it sits as it draws, and
    marks it: data-placed once it has a place, data-off-canvas when its plant is
-   out of sight (still focusable, which slides it into view), data-dimmed while
+   out of sight (still focusable: focus shows it, kept inside the drawing), data-dimmed while
    another room is lit. */
 @utility house-label {
   /* No width of its own: the point it stands on is all it is, and the label
