@@ -105,6 +105,10 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
   // the plant in the drawing does.
   function lightRoomOf(plantId: number) {
     lightRoom(roomOfPlant.get(plantId) ?? null)
+  }
+
+  function focusPlant(plantId: number) {
+    lightRoomOf(plantId)
     refreshLabels()
   }
 
@@ -196,7 +200,7 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
                     key={id}
                     plant={plant}
                     onChoose={openPlant}
-                    onFocus={lightRoomOf}
+                    onFocus={focusPlant}
                     onPoint={lightRoomOf}
                     onBlur={leaveLabels}
                   />

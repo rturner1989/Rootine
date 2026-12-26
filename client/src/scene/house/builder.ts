@@ -238,10 +238,7 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     if (planKey(next) !== drawnKey) return 'replan'
 
     let changed = false
-    // A change mid-ease carries on from where each plant is now.
-    for (const drawn of drawnPlants.values()) {
-      if (drawn.easing) drawn.easing = { from: drawn.posture, to: drawn.easing.to }
-    }
+    const easingBefore = [...drawnPlants.values()].filter((drawn) => drawn.easing)
     const wanted = new Map(next.flatMap((room) => room.plants.map((plant) => [plant.id, room.id] as const)))
     const shapes = new Map(next.flatMap((room) => room.plants.map((plant) => [plant.id, plant.look.shape] as const)))
     for (const [plantId, drawn] of drawnPlants) {
@@ -268,7 +265,11 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
           const reshaped = leavingPlants.find(
             (one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id,
           )
-          const free = reshaped ? reshaped.spot : (placesOf.get(room.id) ?? []).findIndex((_, spot) => !taken.has(spot))
+          const isOwnSpotFree =
+            reshaped && ![...drawnPlants.values()].some((one) => one.roomId === room.id && one.spot === reshaped.spot)
+          const free = isOwnSpotFree
+            ? reshaped.spot
+            : (placesOf.get(room.id) ?? []).findIndex((_, spot) => !taken.has(spot))
           if (free >= 0) placePlant(room.id, plant, free, true)
           changed = changed || free >= 0
           continue
@@ -282,7 +283,14 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
         changed = true
       }
     }
-    return changed ? 'postures' : 'unchanged'
+    if (!changed) return 'unchanged'
+
+    // The stage restarts the ease for this change, so one already under way
+    // carries on from where the plant is now.
+    for (const drawn of easingBefore) {
+      if (drawn.easing) drawn.easing = { from: drawn.posture, to: drawn.easing.to }
+    }
+    return 'postures'
   }
 
   function fullScale(drawn: DrawnPlant): number {

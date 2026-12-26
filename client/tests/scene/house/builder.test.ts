@@ -167,22 +167,35 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
-  it('carries an ease on from where the plant is when another change arrives', () => {
+  it('carries an ease on from where the plant is when another change arrives, and ignores one that changes nothing', () => {
     const rooms = fullHouse('struggling')
       .slice(0, 1)
       .map((room) => ({ ...room, plants: room.plants.slice(0, 2) }))
     const model = buildHouse(rooms)
+    const id = rooms[0].plants[0].id
+    const leaves = () => {
+      const shapes: string[] = []
+      model.plants.get(id)?.object.traverse((child) => {
+        if (child instanceof Mesh)
+          shapes.push(Array.from(child.geometry.getAttribute('position').array.slice(0, 30)).join(','))
+      })
+      return shapes.join('|')
+    }
     const watered = structuredClone(rooms)
     watered[0].plants[0].look.healthState = 'thriving'
     model.update(watered)
     model.pose(0.5)
-    const halfway = model.plants.get(watered[0].plants[0].id)?.object.clone()
+    const halfway = leaves()
+
+    expect(model.update(structuredClone(watered))).toBe('unchanged')
+    model.pose(0.5)
+    expect(leaves()).toBe(halfway)
 
     const second = structuredClone(watered)
     second[0].plants[1].look.healthState = 'thriving'
-    model.update(second)
+    expect(model.update(second)).toBe('postures')
     model.pose(0)
-    expect(model.plants.get(watered[0].plants[0].id)?.object.children.length).toBe(halfway?.children.length)
+    expect(leaves()).toBe(halfway)
     model.pose(1)
     model.dispose()
   })
