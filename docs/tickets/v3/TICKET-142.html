@@ -275,9 +275,9 @@ code {
 <section><h2>What you're building</h2>
 <div class="artifact-list">
 <div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/ActionIcon.tsx</span>
-<div class="role">Gains a slot for a small badge over the icon (the bell's unread dot), tooltip text separate from its accessible name (the bell is named "Notifications (N unread)" but its tooltip says "Notifications"; a tile's button is named "Remove Kitchen" with the tooltip "Remove"), an <code>lg</code> size (40px) and an overlay scheme whose hover turns coral for delete. Then the bell, a tile's remove button and the photo viewer's controls use it.</div></div>
+<div class="role">Gains a slot for a small badge over the icon (the bell's unread dot), tooltip text separate from its accessible name (the bell is named "Notifications (N unread)" but its tooltip says "Notifications"; a tile's button is named "Remove Kitchen" with the tooltip "Remove"), an <code>lg</code> size (40px), and what the tile and photo viewer need to look as today: the tile's smaller glyph (<code>w-2.5</code> in a 28px button) and its clear-to-<code>ink/10</code> hover, and the viewer's translucent paper with a ring and shadow, no tooltips (<code>tooltip={false}</code>) and a coral hover for delete, added without changing the existing <code>overlay</code> scheme that <code>me/Hero.tsx</code> uses. Then the bell, a tile's remove button and the photo viewer's controls use it.</div></div>
 <div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Action.tsx</span>
-<div class="role">Gains <code>variant="link"</code>, plain and dotted-underline forms, in emerald, coral or a neutral that keeps the surrounding text colour (Terms and Privacy, "Clear all"), for inline text links. Gains a prop that gives an unstyled dark-filled button the existing paper-behind-a-band focus ring (<code>FOCUS_ON_DARK</code>, <code>Action.tsx:39</code>) instead of each caller writing it.</div></div>
+<div class="role">Gains <code>variant="link"</code> for inline text links, matching today's looks: underline on hover, always underlined (Terms and Privacy, <code>auth/AuthBody.tsx:43</code>), or dotted; in emerald, coral, the surrounding text colour with an emerald hover (Terms and Privacy), or <code>ink-softer</code> with a <code>coral-deep</code> hover ("Clear all", <code>ui/FilterChips.tsx:37</code>). Gains a prop that gives an unstyled dark-filled button the existing paper-behind-a-band focus ring (<code>FOCUS_ON_DARK</code>, <code>Action.tsx:39</code>) instead of each caller writing it.</div></div>
 <div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/ToggleChip.tsx</span>
 <div class="role">A pressed or unpressed filter chip with <code>aria-pressed</code>, an optional icon, and the dark-fill focus ring. Replaces the two copies of <code>CHIP_BASE</code>/<code>CHIP_SELECTED</code>/<code>CHIP_IDLE</code> in the Journal's and Find a plant's filter fields.</div></div>
 <div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/action-icon.grit</span>
@@ -330,14 +330,15 @@ code {
 <li>client/src/components/ui/ToggleChip.tsx <span class="action">create</span></li>
 <li>client/src/components/notifications/NotificationsTrigger.tsx, form/Tile.tsx, journal/PhotoLightbox.tsx <span class="action">minor tidy</span></li>
 <li>the nine link sites above, journal/filter/Fields.tsx, encyclopedia/filter/Fields.tsx <span class="action">minor tidy</span></li>
-<li>client/biome-plugins/action-icon.grit and its test <span class="action">extend</span></li>
-<li>CLAUDE.md ("Icon-only buttons", "Enforced by tooling" row for action-icon), README GritQL count <span class="action">sync</span></li>
+<li>client/biome-plugins/action-icon.grit (no plugin has a test harness: check it with a temporary violating file, then delete it) <span class="action">extend</span></li>
+<li>CLAUDE.md ("Icon-only buttons"; the "Colour contrast" bullet that tells dark unstyled Actions to hand-write <code>focus-visible:!ring-paper</code>, now the prop; "Enforced by tooling" row for action-icon), README GritQL count <span class="action">sync</span></li>
 </ul>
 <p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
 </section>
 
 <section><h2>Notes &amp; gotchas</h2>
 <ul>
+<li><strong>The rule for every swap:</strong> a site moves onto a primitive only if the primitive can reproduce its look exactly, with an option other sites could use. If it would need a flag only that site uses, it stays hand-rolled and is listed in the PR with the reason.</li>
 <li><strong>The search field's clear button</strong> (<code>form/SearchInput.tsx:55</code>) stays hand-rolled: its <code>biome-ignore</code> explains that its tooltip differs from its name.</li>
 <li><strong>Unused <code>ActionIcon</code> schemes</strong> (<code>warning</code>, <code>danger</code>, <code>ghost</code>, <code>ghost-danger</code>): keep or remove in the same PR, with the reason.</li>
 <li><strong>The house's callout</strong> (TICKET-135, on the house stack) can adopt the focus-ring prop once both have merged; not here.</li>

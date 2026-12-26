@@ -336,7 +336,7 @@ code {
 <li>client/src/components/ui/Heading.tsx, Card.tsx, FileTabs.tsx <span class="action">extend</span></li>
 <li>client/src/components/ui/SectionCard.tsx, StatGrid.tsx, ListRow.tsx; plants/SpeciesName.tsx <span class="action">create</span></li>
 <li>home/SideCard.tsx, me/SettingRow.tsx, plants/CareView.tsx, plants/SpeciesView.tsx, encyclopedia/CommunityStats.tsx, encyclopedia/SpaceGroups.tsx, the four dialogs, Journal.tsx, onboarding/Step6Journal.tsx, plants/StepDetails.tsx, onboarding/plants/PlantFormDialog.tsx, plants/SpeciesPicker.tsx <span class="action">minor tidy</span></li>
-<li>client/biome-plugins/ (new rule) and its test <span class="action">create</span></li>
+<li>client/biome-plugins/ (new rule; no plugin has a test harness, so check it with a temporary violating file, then delete it) <span class="action">create</span></li>
 <li>CLAUDE.md ("Cards" table, "Card slots", "Enforced by tooling"), README GritQL count, tech docs naming SideCard or SettingRow <span class="action">sync</span></li>
 </ul>
 <p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
@@ -346,7 +346,7 @@ code {
 <ul>
 <li><strong>The biggest visual risk:</strong> Card.Body's default. Changing it for every page card at once is attractive but touches screens not listed here; prefer a prop unless the plan shows every caller.</li>
 <li><strong>Don't force it:</strong> SpeciesView's header and SpaceGroups' icon heading stay apart from SectionCard; the one-line empty texts stay plain text, not EmptyState.</li>
-<li><strong>Overrides out of scope,</strong> each needing a prop of its own later: <code>search/SearchButton.tsx:17</code> (<code>!px-3.5 !font-semibold !text-ink-soft</code> on Action), <code>journal/DayGroup.tsx:25</code> (<code>!text-[13px]</code> on Heading) and <code>me/EditProfileDialog.tsx:172</code> (<code>!text-3xl</code> on Medallion). The rule does not cover them.</li>
+<li><strong>Overrides out of scope,</strong> each needing a prop of its own later: <code>search/SearchButton.tsx:17</code> (<code>!px-3.5 !font-semibold !text-ink-soft</code> on Action), <code>journal/DayGroup.tsx:25</code> (<code>!text-[13px]</code> on Heading) <code>me/EditProfileDialog.tsx:172</code> (<code>!text-3xl !w-20 !h-20</code> on Medallion) and <code>spaces/SpaceFormDialog.tsx:128</code> (<code>!max-w-2xl</code> on Dialog). The rule does not cover them.</li>
 <li><strong>The inset panel class</strong> in <code>plants/DeletePlantDialog.tsx:81</code> and <code>me/DeleteAccountDialog.tsx:77</code> waits for a third copy before becoming a utility.</li>
 <li>Gate tier: <strong>standard</strong>.</li>
 </ul>

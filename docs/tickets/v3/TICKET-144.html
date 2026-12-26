@@ -257,7 +257,7 @@ code {
 
 <section><h2>Summary</h2>
 <p>Small, unrelated places that hand-roll something a primitive or helper already does: a spinner, a card frame, three plurals, a focus trap, two skip links styled differently, and one primitive variant nothing uses. Each is a line or two; together they make one tidy PR.</p>
-<p>In one sentence: <strong>six small re-rolls go back to the helpers and primitives that already exist, and one dead variant goes.</strong></p>
+<p>In one sentence: <strong>five kinds of small re-roll go back to the helpers and primitives that already exist, and one dead variant goes.</strong></p>
 </section>
 
 <section><h2>Where this fits</h2>
@@ -283,7 +283,7 @@ code {
 <div class="artifact"><span class="kind tidy">tidy</span><span class="name">client/src/components/AchievementSplash.tsx:38</span>
 <div class="role">Its hand-written Tab trap uses <code>hooks/useFocusTrap</code>. Closing it with Continue still moves focus to <code>#main-content</code> (<code>:48</code>), as today; it gains no Escape.</div></div>
 <div class="artifact"><span class="kind style">style</span><span class="name">a skip-link @utility in globals.css</span>
-<div class="role">One look for the app's "Skip to main content" (<code>layouts/AppLayout.tsx:235</code>) and the house's "Skip the drawing" (<code>components/House.tsx</code>, on the house stack).</div></div>
+<div class="role">The shared show-on-focus behaviour of the app's "Skip to main content" (<code>layouts/AppLayout.tsx:235</code>) and the house's "Skip the drawing" (<code>components/House.tsx</code>, on the house stack): hidden until focused, then shown in place. Each keeps its own colours and position, so neither looks different.</div></div>
 <div class="artifact"><span class="kind remove">remove</span><span class="name">Action <code>cta-card</code></span>
 <div class="role">A variant no caller uses (<code>ui/Action.tsx:17</code>, its focus ring at <code>:44</code>), removed with its styles. Card <code>glass</code> stays: <code>ui/Drawer.tsx:31</code> uses it, as do Badge, Popover and FilterControl in their own glass looks.</div></div>
 </div>
@@ -291,9 +291,9 @@ code {
 
 <section><h2>Requirements</h2>
 <ol>
-<li>Each of the six sites uses its primitive or helper and looks and behaves as before.</li>
+<li>Each site uses its primitive or helper and looks and behaves as before.</li>
 <li>The focus trap in the achievement splash still keeps Tab inside, and Continue still moves focus to the page's main content.</li>
-<li>Both skip links share one utility and still show only on keyboard focus.</li>
+<li>Both skip links share one utility for showing on focus, still show only on keyboard focus, and look as they did.</li>
 <li>No code refers to Action's <code>cta-card</code>, and Knip reports nothing new.</li>
 </ol>
 </section>

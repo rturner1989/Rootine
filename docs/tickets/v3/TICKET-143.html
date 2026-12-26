@@ -275,7 +275,7 @@ code {
 <section><h2>What you're building</h2>
 <div class="artifact-list">
 <div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Badge.tsx</span>
-<div class="role">Gains an <code>xs</code> size (9px text), a deep-coral scheme for the overdue pills (<code>coral-deep</code> fill, paper text, as they are today), and whatever the care-match pill needs to look as it does (<code>bg-mint text-emerald</code>, or <code>bg-coral/15 text-coral-deep</code>, uppercase, wider tracking; <code>plants/CareView.tsx:233</code>). The existing solid coral stays as it is: <code>on-coral</code> text on the coral fill is the approved pairing, which "N NEW" already uses. Unused variants and schemes are kept or removed, with the reason.</div></div>
+<div class="role">Gains an <code>xs</code> size taken from the overdue pills (9px text, <code>py-0.5</code>, <code>leading-none</code>), a deep-coral scheme for the overdue pills (<code>coral-deep</code> fill, paper text, as they are today), and whatever the care-match pill needs to look as it does (<code>bg-mint text-emerald</code>, or <code>bg-coral/15 text-coral-deep</code>, uppercase, wider tracking; <code>plants/CareView.tsx:233</code>). The existing solid coral stays as it is: <code>on-coral</code> text on the coral fill is the approved pairing, which "N NEW" already uses. Unused variants and schemes are kept or removed, with the reason.</div></div>
 <div class="artifact"><span class="kind extend">extend</span><span class="name">five call sites</span>
 <div class="role">The care-match pill (<code>plants/CareView.tsx:234</code>), the overdue pills in <code>journal/WeekAgenda.tsx:110</code> and <code>journal/calendar/MonthGrid.tsx:186</code>, and the "N NEW" count (<code>NotificationsDrawer.tsx:107</code>) render Badge.</div></div>
 </div>
@@ -320,7 +320,7 @@ code {
 <li>client/src/components/ui/Badge.tsx <span class="action">extend</span></li>
 <li>plants/CareView.tsx, journal/WeekAgenda.tsx, journal/calendar/MonthGrid.tsx, NotificationsDrawer.tsx <span class="action">minor tidy</span></li>
 <li>tests/components/ui/Badge.test.tsx <span class="action">extend</span></li>
-<li>CLAUDE.md "Colour contrast" if Badge's solid coral changes token <span class="action">sync</span></li>
+<li>CLAUDE.md "Colour contrast": add the new deep-coral scheme beside the coral row <span class="action">sync</span></li>
 </ul>
 <p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
 </section>
@@ -328,7 +328,7 @@ code {
 <section><h2>Notes &amp; gotchas</h2>
 <ul>
 <li><strong>Leave apart:</strong> the bell's unread dot (TICKET-142 gives it a slot), the Journal rail's clickable chip (<code>journal/StatsRail.tsx:101</code>, interactive, so not a Badge), and onboarding's added-plant chip (<code>onboarding/Step3Plants.tsx:112</code>: an avatar disc and a remove button, not a pill).</li>
-<li><strong>Don't force it:</strong> if a pill needs a flag only it uses, leave it hand-rolled and say why in the PR.</li>
+<li><strong>Don't force it:</strong> if a pill needs a flag only it uses, leave it hand-rolled and say why in the PR. "N NEW" is the likely one: it is <code>py-px</code> with <code>tracking-[0.06em]</code> (<code>NotificationsDrawer.tsx:107</code>), not the overdue pills' padding; if <code>xs</code> can't match it without an override, it stays.</li>
 <li><strong>The house's labels</strong> (TICKET-135) are placed by the scene and stay apart.</li>
 <li>Gate tier: <strong>light</strong>.</li>
 </ul>
