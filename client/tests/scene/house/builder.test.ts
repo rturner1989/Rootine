@@ -2,7 +2,8 @@ import { type BufferGeometry, LineSegments, type Material, Mesh, PointLight } fr
 import { describe, expect, it, vi } from 'vitest'
 import { buildHouse, type HouseModel } from '../../../src/scene/house/builder'
 import type { HealthState } from '../../../src/types/plant'
-import type { HouseRoom, RoomKind } from '../../../src/utils/house'
+import type { HouseRoom, RoomKind } from '../../../src/utils/house/rooms'
+import { housePlant, houseRoom } from '../../helpers/house'
 
 const KINDS: RoomKind[] = ['living', 'bedroom', 'kitchen', 'bathroom', 'office', 'other']
 const SHAPES = ['leafy', 'trailing', 'rosette', 'strappy', 'tree', 'fern', 'cactus', 'bushy'] as const
@@ -14,15 +15,14 @@ function fullHouse(healthState: HealthState = 'thirsty'): HouseRoom[] {
     const outdoor = index >= 12
     let kind: RoomKind = KINDS[index % KINDS.length]
     if (outdoor) kind = index === 12 ? 'garden' : 'balcony'
-    return {
+    return houseRoom({
       id: index + 1,
       kind,
       outdoor,
-      plants: Array.from({ length: 8 }, (_, spot) => ({
-        id: ++plantId,
-        look: { shape: SHAPES[(index + spot) % SHAPES.length], healthState, personality: 'dramatic' as const },
-      })),
-    }
+      plants: Array.from({ length: 8 }, (_, spot) =>
+        housePlant(++plantId, { shape: SHAPES[(index + spot) % SHAPES.length], healthState, personality: 'dramatic' }),
+      ),
+    })
   })
 }
 
@@ -49,15 +49,8 @@ describe('buildHouse', () => {
   })
 
   it('draws an empty room with its furniture and no plants', () => {
-    const empty = buildHouse([{ id: 1, kind: 'living', outdoor: false, plants: [] }])
-    const withPlant = buildHouse([
-      {
-        id: 1,
-        kind: 'living',
-        outdoor: false,
-        plants: [{ id: 9, look: { shape: 'fern', healthState: 'thriving', personality: 'chill' } }],
-      },
-    ])
+    const empty = buildHouse([houseRoom({ id: 1, kind: 'living' })])
+    const withPlant = buildHouse([houseRoom({ id: 1, kind: 'living', plants: [housePlant(9)] })])
 
     expect(count(empty).meshes).toBeGreaterThan(0)
     expect(count(withPlant).meshes - count(empty).meshes).toBe(2)
@@ -90,19 +83,15 @@ describe('buildHouse', () => {
     next[0].plants[0].look.healthState = 'thriving'
 
     expect(model.update(next)).toBe('postures')
+    model.pose(1)
     const after = leavesOf()
     expect(after.filter((geometry, index) => geometry !== before[index])).toHaveLength(1)
     model.dispose()
   })
 
   it.each([
-    ['a new room', (rooms: HouseRoom[]) => rooms.push({ id: 99, kind: 'other', outdoor: false, plants: [] })],
+    ['a new room', (rooms: HouseRoom[]) => rooms.push(houseRoom({ id: 99 }))],
     ['a changed icon', (rooms: HouseRoom[]) => Object.assign(rooms[0], { kind: 'office' })],
-    [
-      'a plant moved between rooms',
-      (rooms: HouseRoom[]) => rooms[1].plants.push(rooms[0].plants.pop() as HouseRoom['plants'][number]),
-    ],
-    ['a plant of a new shape', (rooms: HouseRoom[]) => Object.assign(rooms[0].plants[0].look, { shape: 'cactus' })],
   ])('asks for a new plan after %s', (_change, change) => {
     const rooms = fullHouse()
       .slice(0, 3)
@@ -112,6 +101,50 @@ describe('buildHouse', () => {
     change(next)
 
     expect(model.update(next)).toBe('replan')
+    model.dispose()
+  })
+
+  it('lets a watered plant shrink out and a newly due one grow in, keeping everyone else in their spot', () => {
+    const rooms = fullHouse()
+      .slice(0, 2)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 3) }))
+    const model = buildHouse(rooms)
+    const [watered, stays] = rooms[0].plants
+    const where = model.plants.get(stays.id)?.base.clone()
+    const next = structuredClone(rooms)
+    next[0].plants = next[0].plants.filter((plant) => plant.id !== watered.id)
+    next[0].plants.push(housePlant(500))
+
+    expect(model.update(next)).toBe('postures')
+    expect(model.plants.has(watered.id)).toBe(false)
+    expect(model.plants.get(500)?.object.scale.x).toBeLessThan(0.01)
+    model.pose(1)
+    expect(model.plants.get(stays.id)?.base).toEqual(where)
+    expect(model.plants.get(500)?.object.scale.x).toBeGreaterThan(0.5)
+    const left: number[] = []
+    model.object.traverse((child) => {
+      if (child.userData.plantId === watered.id) left.push(child.id)
+    })
+    expect(left).toHaveLength(0)
+    model.dispose()
+  })
+
+  it('moves a plant between rooms and swaps a reshaped one in its own spot, without a new plan', () => {
+    const rooms = fullHouse()
+      .slice(0, 2)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 2) }))
+    const model = buildHouse(rooms)
+    const next = structuredClone(rooms)
+    const moved = next[0].plants.pop() as HouseRoom['plants'][number]
+    next[1].plants.push(moved)
+    const reshaped = next[0].plants[0]
+    const spot = model.plants.get(reshaped.id)?.base.clone()
+    reshaped.look.shape = reshaped.look.shape === 'cactus' ? 'fern' : 'cactus'
+
+    expect(model.update(next)).toBe('postures')
+    expect(model.plants.get(moved.id)?.roomId).toBe(next[1].id)
+    expect(model.plants.get(reshaped.id)?.base).toEqual(spot)
+    model.pose(1)
     model.dispose()
   })
 
