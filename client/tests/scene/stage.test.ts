@@ -199,6 +199,7 @@ describe('createStage', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     listeners.get('change')?.()
     expect(renderer.setPixelRatio).toHaveBeenCalledWith(2)
+    expect(window.matchMedia).toHaveBeenLastCalledWith('(resolution: 2dppx)')
 
     stage.destroy()
     expect(query.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function))
