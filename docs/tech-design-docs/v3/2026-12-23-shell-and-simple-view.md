@@ -143,6 +143,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Design:** the prototype's Home in the Simple view, with its loading and error states.
 - **What:** Home lives at `/`: the headline, the view, and a column of two cards.
   - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. Until the house is built it cannot, so everyone gets the Simple view, with no notice.
+  - **Since the house's second step:** `/?view=house` draws the house for anyone with a room, whatever their saved view; without it Home is still the Simple view. The house doc's step 7 replaces the address with the rule above.
   - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again.

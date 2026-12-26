@@ -1,7 +1,7 @@
 # The 3D house
 
 **Author:** Rob · **Date:** 2026-12-24 · **Status:** Draft
-**Ticket(s):** None yet
+**Ticket(s):** TICKET-133 to TICKET-139
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 9, 10 and 11.
@@ -324,6 +324,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Draw only when something changed.** A still house costs nothing. The coral ring and the callouts' bob are page elements, outside the canvas.
   - **Fewer pieces.** A room's still parts merge into a few, and a plant is one or two. A test caps the count.
+  - **As built in step 2:** a room is four pieces (its still parts as one mesh with a group per material, their cut edges, its walls, their cut edges) and a plant two (pot, leaves with any dropped piece). The full house is 276 meshes and line objects, under a cap of 400, and 705 draws a frame with the shadow pass, against the 3D test's 2,018. On the measuring laptop it held 120 frames a second redrawing every frame, shadows included, with a real lamp in every room; the 3D code downloads as 148 kB compressed.
   - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
   - **Target:** 60 frames a second while something moves on that house.
   - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
