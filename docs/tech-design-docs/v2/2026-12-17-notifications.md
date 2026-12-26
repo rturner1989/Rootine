@@ -50,7 +50,7 @@ overdue, and achievements they've unlocked. Two switches on the Me page turn eac
 
 - **What:** The bell shows the server's `unread_count` as a coral badge, `9+` above nine. If the request fails, it shows no badge and its label becomes "Notifications unavailable".
 - **Why:**
-  - Chrome has no room for an error panel, and "no notifications" would be a false claim when the count is unknown (`NotificationsTrigger.tsx:12`).
+  - Chrome has no room for an error panel, and "no notifications" would be a false claim when the count is unknown (`NotificationsTrigger.tsx:11`).
   - The `9+` cap: the badge is 16px and two digits overflow it; `9+` is the common convention, and "lots" is all the number needs to say (confirmed 2026-12-17).
 
 ### 4.2 The drawer
