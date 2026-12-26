@@ -931,9 +931,9 @@ Tests live in `client/tests/`, mirroring `client/src/` one-for-one. `src/hooks/u
 - `.spec.ts` — Playwright, under `tests/pages/` or `tests/e2e/`
 
 Two extensions are how Vitest and Playwright tell their files apart — don't cross.
+No `.test.jsx` / `.spec.js` remain; don't add new ones.
 
 The 3D scene is tested without a graphics card: tests build models and check what is in them, and never make a renderer. There are no picture-comparison tests anywhere: CI draws in software and a laptop on its graphics card, so pixels never match.
-No `.test.jsx` / `.spec.js` remain; don't add new ones.
 
 Playwright specs import `test` from `tests/helpers/test.ts`, not `@playwright/test`. It serves
 captured payloads for the routes Rails proxies to Open-Meteo and Perenual and blocks every
@@ -979,7 +979,7 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
-| three.js and `scene/` are imported only from `src/scene/`, `tests/scene/` and the house's dynamic import: plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail | GritQL `scene-wall` |
+| three.js and `scene/` are imported only from `src/scene/` and `tests/scene/` (the house's dynamic import joins them when the house is built): plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
 | A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
