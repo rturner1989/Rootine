@@ -8,22 +8,26 @@ import { pictureUrl } from '../../utils/plant/pictures'
 // keeps its size before a picture arrives and after one fails, so the tile never
 // moves. A new state's picture is loaded before the swap, so the old one stays
 // until there is something to fade to. A failed picture hides at once rather
-// than fading out its broken-image mark, until a later one loads.
+// than fading out its broken-image mark. Failures are kept per address, so a
+// picture fading out can never change whether its replacement shows.
+const withFailure = (failed: string) => (current: string[]) => [...current, failed]
+const withoutFailure = (loaded: string) => (current: string[]) => current.filter((address) => address !== loaded)
+
 export default function PlantPicture({ plant }: { plant: Plant }) {
   const url = pictureUrl(plant)
   const [shownUrl, setShownUrl] = useState(url)
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
 
   useEffect(() => {
     if (url === shownUrl) return
 
     const next = new Image()
     next.onload = () => {
-      setFailedUrl(null)
+      setFailedUrls(withoutFailure(url))
       setShownUrl(url)
     }
     next.onerror = () => {
-      setFailedUrl(url)
+      setFailedUrls(withFailure(url))
       setShownUrl(url)
     }
     next.src = url
@@ -44,9 +48,9 @@ export default function PlantPicture({ plant }: { plant: Plant }) {
           height={105}
           loading="lazy"
           decoding="async"
-          onLoad={() => setFailedUrl(null)}
-          onError={() => setFailedUrl(shownUrl)}
-          className={`absolute inset-0 ${shownUrl === failedUrl ? 'invisible' : ''}`}
+          onLoad={() => setFailedUrls(withoutFailure(shownUrl))}
+          onError={() => setFailedUrls(withFailure(shownUrl))}
+          className={`absolute inset-0 ${failedUrls.includes(shownUrl) ? 'invisible' : ''}`}
           {...FADE}
         />
       </AnimatePresence>

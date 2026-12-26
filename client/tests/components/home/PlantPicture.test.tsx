@@ -102,6 +102,47 @@ describe('PlantPicture', () => {
     expect(container.querySelector('img')).not.toHaveClass('invisible')
   })
 
+  it('ends on the last state when it changes twice, even if the first preload lands late', async () => {
+    const { container, rerender } = render(plantIn('struggling'))
+
+    rerender(plantIn('thirsty'))
+    const slow = preloads.at(-1)
+    rerender(plantIn('thriving'))
+    settle('load')
+    act(() => {
+      slow?.onload?.()
+    })
+
+    await expect.poll(() => sources(container)).toEqual([expect.stringMatching(/tree-thriving\.webp/)])
+  })
+
+  it('stays on the shown picture when the state comes back before its preload settles', () => {
+    const { container, rerender } = render(plantIn('struggling'))
+
+    rerender(plantIn('thirsty'))
+    const abandoned = preloads.at(-1)
+    rerender(plantIn('struggling'))
+    act(() => {
+      abandoned?.onload?.()
+    })
+
+    expect(sources(container)).toEqual([expect.stringMatching(/tree-struggling-needy/)])
+  })
+
+  it('keeps a failed replacement hidden when the picture fading out loads late', async () => {
+    const { container, rerender } = render(plantIn('thirsty'))
+    const fading = container.querySelector('img') as HTMLImageElement
+
+    rerender(plantIn('struggling'))
+    settle('error')
+    act(() => {
+      fireEvent.load(fading)
+    })
+
+    await expect.poll(() => sources(container)).toEqual([expect.stringMatching(/tree-struggling-needy/)])
+    expect(container.querySelector('img')).toHaveClass('invisible')
+  })
+
   it('hides a new picture whose preload fails', async () => {
     const { container, rerender } = render(plantIn('thirsty'))
 
