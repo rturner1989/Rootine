@@ -1,0 +1,348 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-142: Buttons and links go through their primitives</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-142</div><h1>Buttons and links go through their primitives</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Most buttons already use <code>Action</code>, but some icon buttons re-roll what <code>ActionIcon</code> does, nine text links each spell out their own link look, dark-fill buttons copy Action's focus ring by hand, and the filter chip is copied between two pages. This ticket moves them onto the primitives, extending each a little where needed, and tightens the lint rule that missed them.</p>
+<p>In one sentence: <strong>every icon button, text link and toggle chip comes from one primitive, so a change to how they look or focus lands everywhere at once.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step current"><span class="num">142</span>Buttons and links</div>
+<div class="plan-step"><span class="num">143</span>Badges</div>
+<div class="plan-step"><span class="num">144</span>Quick sweep</div>
+<div class="plan-step"><span class="num">145</span>Layout primitives</div>
+</div>
+<p><strong>What came before:</strong> an audit of the shared primitives in <code>client/src/components/ui/</code> and <code>form/</code> on 26 December 2026, run while building TICKET-135, found screens re-rolling what a primitive already does, mostly in code written before the primitives settled. Rob asked for it to be fixed as a small set of tickets, separate from the 3D house stack.</p>
+<p><strong>What this unlocks:</strong> TICKET-145's section cards reuse the link variant for their "View all" links, and the house's coral callout (TICKET-135) can drop its hand-written focus ring for the new prop.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code>, one PR, not part of the house stack. The four can be built in any order; each says where it touches another.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/ActionIcon.tsx</span>
+<div class="role">Gains a slot for a small badge over the icon (the bell's unread dot), an <code>lg</code> size (40px) and an overlay scheme whose hover turns coral for delete. Then the bell, a tile's remove button and the photo viewer's controls use it.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Action.tsx</span>
+<div class="role">Gains <code>variant="link"</code>, plain and dotted-underline forms, in emerald or coral, for inline text links. Gains a prop that gives an unstyled dark-filled button the existing paper-behind-a-band focus ring (<code>FOCUS_ON_DARK</code>, <code>Action.tsx:39</code>) instead of each caller writing it.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/ToggleChip.tsx</span>
+<div class="role">A pressed or unpressed filter chip with <code>aria-pressed</code>, an optional icon, and the dark-fill focus ring. Replaces the two copies of <code>CHIP_BASE</code>/<code>CHIP_SELECTED</code>/<code>CHIP_IDLE</code> in the Journal's and Find a plant's filter fields.</div></div>
+<div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/action-icon.grit</span>
+<div class="role">Catches an unstyled Action whose only child is a FontAwesome glyph whatever its class string, so moving the classes into a constant (as <code>form/Tile.tsx:44</code> and <code>journal/PhotoLightbox.tsx:15</code> do) no longer slips past.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>The bell (<code>notifications/NotificationsTrigger.tsx:31</code>), a tile's remove button (<code>form/Tile.tsx:44</code>, <code>:121</code>) and the photo viewer's controls (<code>journal/PhotoLightbox.tsx:15</code>) are <code>ActionIcon</code>s, looking and behaving as before, the bell's unread dot included.</li>
+<li>These text links use <code>Action variant="link"</code>: <code>auth/body/AuthSwitch.tsx:24</code>, <code>pages/auth/Login.tsx:59</code>, <code>journal/Entry.tsx:180</code>, <code>plants/EditPlantDialog.tsx:150</code> (coral), <code>auth/AuthBody.tsx:43</code> and <code>:47</code>, and the dotted ones at <code>NotificationsDrawer.tsx:289</code>, <code>ui/DialogCard.tsx:159</code> and <code>ui/FilterChips.tsx:37</code>.</li>
+<li>No caller writes <code>focus-visible:!ring-paper</code> with a ring offset by hand; the Action prop gives it.</li>
+<li>Both filter fields use <code>ToggleChip</code>, and the chip constants exist nowhere else.</li>
+<li>The tightened <code>action-icon</code> rule fails on an icon-only unstyled Action with its classes in a constant, and passes the real exceptions (the search field's clear button, which already carries a <code>biome-ignore</code> with its reason).</li>
+<li>Left as they are, with the reason in the PR: the Journal toolbar's "Today" pill and rail toggle (one caller each, no variant fits) and the calendar's day cells (a roving-focus grid).</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>The bell, a tile's remove button and the photo viewer look and work as before, by mouse and keyboard, with the same focus rings. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each converted text link looks the same, focuses with a visible ring, and goes where it went. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A filter chip toggles, announces pressed or not, and shows the dark-fill focus ring when selected. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>lint.sh</code> fails on a test file with an icon-only unstyled Action whose classes sit in a constant. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The layout check (<code>overflow.spec.ts</code>) still passes for Home, the Journal, Find a plant and the photo viewer. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change is intended.</strong> Every screen this touches should look the same before and after; where a primitive's look differs from the hand-rolled one, the primitive is extended to match rather than the screen changed. So the private prototype needs no update; if the build finds a difference worth keeping, it comes back to Rob and the prototype follows.</li>
+<li><code>CLAUDE.md</code>: "Reuse existing primitives before building new ones", "Components", "Enforced by tooling".</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Props that pick a look.</strong> <code>variant</code> and <code>scheme</code> are this project's two-axis convention (<code>CLAUDE.md</code> "Components"): one picks the shape, the other the colour. A new variant is a new entry in a lookup, not a new component.</div>
+<div class="learn"><strong><code>aria-pressed</code>.</strong> A toggle button tells a screen reader its state with <code>aria-pressed</code>; a chip that only changes colour says nothing. The new chip owns that so no caller forgets.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A shared partial with locals</td><td><code>ActionIcon</code> with <code>scheme</code>, <code>size</code></td><td>One component, options picked by props</td></tr><tr><td><code>link_to</code> with a CSS class</td><td><code>Action variant="link"</code></td><td>The look lives in one place</td></tr><tr><td>A custom RuboCop cop</td><td><code>action-icon.grit</code></td><td>Fails the build on the pattern</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/ui/ActionIcon.tsx, Action.tsx <span class="action">extend</span></li>
+<li>client/src/components/ui/ToggleChip.tsx <span class="action">create</span></li>
+<li>client/src/components/notifications/NotificationsTrigger.tsx, form/Tile.tsx, journal/PhotoLightbox.tsx <span class="action">minor tidy</span></li>
+<li>the nine link sites above, journal/filter/Fields.tsx, encyclopedia/filter/Fields.tsx <span class="action">minor tidy</span></li>
+<li>client/biome-plugins/action-icon.grit and its test <span class="action">extend</span></li>
+<li>CLAUDE.md ("Icon-only buttons", "Enforced by tooling" row for action-icon), README GritQL count <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The search field's clear button</strong> (<code>form/SearchInput.tsx:55</code>) stays hand-rolled: its <code>biome-ignore</code> explains that its tooltip differs from its name.</li>
+<li><strong>Unused <code>ActionIcon</code> schemes</strong> (<code>warning</code>, <code>danger</code>, <code>ghost</code>, <code>ghost-danger</code>): keep or remove in the same PR, with the reason.</li>
+<li><strong>The house's callout</strong> (TICKET-135, on the house stack) can adopt the focus-ring prop once both have merged; not here.</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (each converted control by mouse and keyboard on Home, the Journal, Find a plant, sign-in and the photo viewer), docs and enforcement in the same branch (<code>CLAUDE.md</code> rules and the "Enforced by tooling" table, the README's GritQL count), and <code>./scripts/lint.sh</code> last. Screenshots: one before/after per touched screen, showing no change. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

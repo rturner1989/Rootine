@@ -1,0 +1,337 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-143: Badges and count pills use Badge</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-143</div><h1>Badges and count pills use Badge</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Low</span></div></div>
+
+<section><h2>Summary</h2>
+<p><code>Badge</code> is used in four files while pills that match it are hand-rolled elsewhere: the care-match pill, two identical "N overdue" pills, the notifications' "N NEW" count and an onboarding chip. This ticket gives Badge the two options it lacks, a smaller size and a paper colour, and moves those pills onto it.</p>
+<p>In one sentence: <strong>every small pill that labels or counts something is a Badge, and the two copies of the overdue pill become one.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step"><span class="num">142</span>Buttons and links</div>
+<div class="plan-step current"><span class="num">143</span>Badges</div>
+<div class="plan-step"><span class="num">144</span>Quick sweep</div>
+<div class="plan-step"><span class="num">145</span>Layout primitives</div>
+</div>
+<p><strong>What came before:</strong> an audit of the shared primitives in <code>client/src/components/ui/</code> and <code>form/</code> on 26 December 2026, run while building TICKET-135, found screens re-rolling what a primitive already does, mostly in code written before the primitives settled. Rob asked for it to be fixed as a small set of tickets, separate from the 3D house stack.</p>
+<p><strong>What this unlocks:</strong> TICKET-145's stat grid and section cards can then use Badge for any count they show.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code>, one PR, not part of the house stack. The four can be built in any order; each says where it touches another.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Badge.tsx</span>
+<div class="role">Gains an <code>xs</code> size (9px text) and a <code>paper</code> scheme (paper fill with a warm shadow), and a solid coral that matches the existing overdue pills, which use <code>coral-deep</code> with paper text. Unused variants and schemes are kept or removed, with the reason.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">five call sites</span>
+<div class="role">The care-match pill (<code>plants/CareView.tsx:234</code>), the overdue pills in <code>journal/WeekAgenda.tsx:110</code> and <code>journal/calendar/MonthGrid.tsx:186</code>, the "N NEW" count (<code>NotificationsDrawer.tsx:109</code>) and the onboarding chip (<code>onboarding/Step3Plants.tsx:112</code>) render Badge.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>The five pills render <code>Badge</code> and look as they do today.</li>
+<li>The overdue pill is written once: both journal views use the same Badge setting, and no hand-written <code>bg-coral-deep … text-[9px]</code> pill is left.</li>
+<li>Badge's text stays AA on its fill in every scheme it offers (<code>CLAUDE.md</code> "Colour contrast"): solid coral uses <code>coral-deep</code> under paper text, not the 2.7:1 <code>coral</code> fill.</li>
+<li>Every Badge variant and scheme left in the file has a caller, or a stated reason to stay.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>The care-match pill, both overdue pills, the "N NEW" count and the onboarding chip look the same as before at 1024 and 1920px. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Badge renders <code>xs</code> and <code>paper</code> as specified. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Text on every solid scheme is 4.5:1 or better. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change is intended.</strong> Every screen this touches should look the same before and after; where a primitive's look differs from the hand-rolled one, the primitive is extended to match rather than the screen changed. So the private prototype needs no update; if the build finds a difference worth keeping, it comes back to Rob and the prototype follows.</li>
+<li><code>CLAUDE.md</code>: "Reuse existing primitives before building new ones", "Components", "Enforced by tooling".</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Variants as a lookup.</strong> Badge keeps its looks in objects keyed by size and scheme; adding one is a new key, which keeps the component's shape the same for every caller.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A view helper with options</td><td><code>&lt;Badge size="xs" scheme="coral"&gt;</code></td><td>One helper, many looks</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/ui/Badge.tsx <span class="action">extend</span></li>
+<li>plants/CareView.tsx, journal/WeekAgenda.tsx, journal/calendar/MonthGrid.tsx, NotificationsDrawer.tsx, onboarding/Step3Plants.tsx <span class="action">minor tidy</span></li>
+<li>tests/components/ui/Badge.test.tsx <span class="action">extend</span></li>
+<li>CLAUDE.md "Colour contrast" if Badge's solid coral changes token <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Leave apart:</strong> the bell's unread dot (TICKET-142 gives it a slot), and the Journal rail's clickable chip (<code>journal/StatsRail.tsx:101</code>, interactive, so not a Badge).</li>
+<li><strong>Don't force it:</strong> if a pill needs a flag only it uses, leave it hand-rolled and say why in the PR.</li>
+<li><strong>The house's labels</strong> (TICKET-135) are placed by the scene and stay apart.</li>
+<li>Gate tier: <strong>light</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the five pills on the plant page, the Journal (week and month), notifications and onboarding), docs and enforcement in the same branch (<code>CLAUDE.md</code> rules and the "Enforced by tooling" table, the README's GritQL count), and <code>./scripts/lint.sh</code> last. Screenshots: one before/after per touched screen, showing no change. Commit on a branch off <code>main</code>, run <code>/code-review medium</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

@@ -1,0 +1,354 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-145: Layout primitives for section cards, stats and rows</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-145</div><h1>Layout primitives for section cards, stats and rows</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Page sections keep working around two primitives with <code>!</code> overrides: <code>Heading variant="panel"</code> forced to 18px six times, and <code>Card.Body</code> told not to scroll ten times. Three shapes are copied between features: Home's side card, a grid of stat tiles and a settings-style row. This ticket adds the two missing options, promotes the three shapes into <code>ui/</code>, gives the species name block one home, and adds a lint rule so new <code>!</code> overrides on a primitive fail.</p>
+<p>In one sentence: <strong>the section cards, stat grids and list rows the app repeats become primitives, and the <code>!</code> overrides that work around Heading and Card.Body are gone and can't come back.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step"><span class="num">142</span>Buttons and links</div>
+<div class="plan-step"><span class="num">143</span>Badges</div>
+<div class="plan-step"><span class="num">144</span>Quick sweep</div>
+<div class="plan-step current"><span class="num">145</span>Layout primitives</div>
+</div>
+<p><strong>What came before:</strong> an audit of the shared primitives in <code>client/src/components/ui/</code> and <code>form/</code> on 26 December 2026, run while building TICKET-135, found screens re-rolling what a primitive already does, mostly in code written before the primitives settled. Rob asked for it to be fixed as a small set of tickets, separate from the 3D house stack.</p>
+<p><strong>What this unlocks:</strong> new pages (the room and plant levels of the house) can build sections from these without copying a sibling.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code>, one PR, not part of the house stack. The four can be built in any order; each says where it touches another.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Heading.tsx</span>
+<div class="role">A <code>section</code> variant: panel at 18px, replacing <code>!text-[18px]</code> at <code>encyclopedia/CommunityStats.tsx:18</code> and <code>:43</code>, <code>encyclopedia/SpaceGroups.tsx:19</code>, <code>home/SideCard.tsx:11</code>, <code>plants/CareView.tsx:26</code> and <code>plants/SpeciesView.tsx:36</code>.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Card.tsx</span>
+<div class="role"><code>Card.Body</code> gains a way to not scroll (a prop, or the default for page cards), replacing <code>!flex-none !overflow-visible</code> on the page cards (CommunityStats, CareView, SpeciesView) and <code>!flex-none</code> in dialogs (<code>ui/ConfirmDialog.tsx:104</code>, <code>me/ChangePasswordDialog.tsx:50</code>, <code>me/EditProfileDialog.tsx:170</code>, <code>onboarding/plants/PlantFormDialog.tsx:95</code>).</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/SectionCard.tsx</span>
+<div class="role">Promoted from <code>home/SideCard.tsx</code>: a paper-warm card with a section heading, optional meta and a body. CareView's panel header and CommunityStats use it. SpeciesView (media and subtitle) and SpaceGroups (icon in the heading) stay apart.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/StatGrid.tsx</span>
+<div class="role">The identical grid of label-and-value tiles in <code>plants/SpeciesView.tsx:58</code> and <code>encyclopedia/CommunityStats.tsx:50</code>, as one component taking a list of stats and a column count.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/ListRow.tsx</span>
+<div class="role">The row shape shared by <code>me/SettingRow.tsx:20</code> and CareView's <code>PanelRow</code> (<code>plants/CareView.tsx:42</code>): an icon disc, a title, a line under it and a trailing slot, in two sizes. Pick one divider colour.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/FileTabs.tsx</span>
+<div class="role"><code>FileTabs.Panel</code> gains a bare option, replacing <code>!shadow-none !p-0</code> at <code>components/Journal.tsx:37</code> and <code>onboarding/Step6Journal.tsx:98</code>.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/plants/SpeciesName.tsx</span>
+<div class="role">The common-plus-scientific name block copied in <code>plants/StepDetails.tsx:103</code>, <code>onboarding/plants/PlantFormDialog.tsx:105</code> and <code>plants/SpeciesPicker.tsx:71</code>. In <code>plants/</code>, not <code>ui/</code>, because it knows about species.</div></div>
+<div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/ (new rule)</span>
+<div class="role">Fails on a <code>!</code>-prefixed class on a <code>ui/</code> primitive's <code>className</code> (<code>!text-</code>, <code>!flex-none</code>, <code>!overflow-</code>, <code>!p-</code>, <code>!shadow-</code>), with ui/'s own internals excepted.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>No <code>!text-[18px]</code>, <code>!flex-none</code>, <code>!overflow-visible</code> or <code>!shadow-none !p-0</code> is left on a Heading, Card.Body or FileTabs.Panel outside <code>ui/</code>.</li>
+<li>SectionCard, StatGrid and ListRow each replace their copies, and the feature-folder originals (<code>home/SideCard</code>, <code>me/SettingRow</code>, CareView's <code>PanelRow</code>) are gone or are thin wrappers with a reason.</li>
+<li>SpeciesName replaces its three copies.</li>
+<li>Every touched screen looks the same at 1024 and 1920px.</li>
+<li>The new GritQL rule fails on a <code>!</code> override on a primitive and has a row in "Enforced by tooling".</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Home's side cards, the plant page's care and species panels, a species' community stats and Me's settings look the same as before. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Dialogs (confirm, change password, edit profile, onboarding plant form) keep their heights and scroll as before. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The Journal and onboarding step 6's tab panels look the same. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>lint.sh</code> fails on <code>&lt;Heading className="!text-[18px]"&gt;</code> in a test file. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The layout check passes for Home, the plant page, a species, the Journal and Me. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change is intended.</strong> Every screen this touches should look the same before and after; where a primitive's look differs from the hand-rolled one, the primitive is extended to match rather than the screen changed. So the private prototype needs no update; if the build finds a difference worth keeping, it comes back to Rob and the prototype follows.</li>
+<li><code>CLAUDE.md</code>: "Reuse existing primitives before building new ones", "Components", "Enforced by tooling".</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Why <code>!</code> overrides are a smell.</strong> A <code>!</code> class beats the primitive's own styles, which works until the primitive changes, then breaks silently at each caller. A prop moves the choice into the primitive, where a change is made once.</div>
+<div class="learn"><strong>Slots.</strong> A section card's heading, meta and body are slots: props or children the card places. <code>CLAUDE.md</code> "Components" has the slot rules (single paired slot: a prop; free body: children).</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A layout partial with <code>yield</code></td><td><code>SectionCard</code> with <code>children</code></td><td>The frame is shared, the body is yours</td></tr><tr><td>A collection partial</td><td><code>StatGrid</code> taking a list</td><td>One template, many rows</td></tr><tr><td>A RuboCop cop</td><td>the new GritQL rule</td><td>Keeps the overrides from coming back</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/ui/Heading.tsx, Card.tsx, FileTabs.tsx <span class="action">extend</span></li>
+<li>client/src/components/ui/SectionCard.tsx, StatGrid.tsx, ListRow.tsx; plants/SpeciesName.tsx <span class="action">create</span></li>
+<li>home/SideCard.tsx, me/SettingRow.tsx, plants/CareView.tsx, plants/SpeciesView.tsx, encyclopedia/CommunityStats.tsx, encyclopedia/SpaceGroups.tsx, the four dialogs, Journal.tsx, onboarding/Step6Journal.tsx, plants/StepDetails.tsx, onboarding/plants/PlantFormDialog.tsx, plants/SpeciesPicker.tsx <span class="action">minor tidy</span></li>
+<li>client/biome-plugins/ (new rule) and its test <span class="action">create</span></li>
+<li>CLAUDE.md ("Cards" table, "Card slots", "Enforced by tooling"), README GritQL count, tech docs naming SideCard or SettingRow <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The biggest visual risk:</strong> Card.Body's default. Changing it for every page card at once is attractive but touches screens not listed here; prefer a prop unless the plan shows every caller.</li>
+<li><strong>Don't force it:</strong> SpeciesView's header and SpaceGroups' icon heading stay apart from SectionCard; the one-line empty texts stay plain text, not EmptyState.</li>
+<li><strong>The inset panel class</strong> in <code>plants/DeletePlantDialog.tsx:81</code> and <code>me/DeleteAccountDialog.tsx:77</code> waits for a third copy before becoming a utility.</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (Home, a plant page, a species, Me, the Journal, onboarding step 6 and the four dialogs, at 1024 and 1920px), docs and enforcement in the same branch (<code>CLAUDE.md</code> rules and the "Enforced by tooling" table, the README's GritQL count), and <code>./scripts/lint.sh</code> last. Screenshots: one before/after per touched screen, showing no change. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>
