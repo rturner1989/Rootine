@@ -22,7 +22,8 @@
     "test:unit:watch": "vitest",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pictures": "node scripts/plant/render-pictures.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.2.9",
