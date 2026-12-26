@@ -30,6 +30,7 @@ function speciesFixture(overrides: Partial<Species> = {}): Species {
     difficulty: null,
     growth_rate: null,
     personality: 'chill',
+    shape: 'leafy',
     popular: true,
     description: null,
     care_tips: null,
