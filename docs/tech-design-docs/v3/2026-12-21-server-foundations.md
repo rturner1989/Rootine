@@ -107,7 +107,7 @@ No v3 screen is built here. These changes keep the screens in use correct once t
 - **Undo on a rainy day:** its row carries "It didn't rain here", behind a confirm that waits for the server like the app's delete confirms. Afterwards, and when the bell note for a rainy day arrives, the journal, plants, Today, the bell and the profile are refetched; the profile because its vitality figure reads each plant's water status. From the calendar's day popover, the popover closes before the confirm opens.
 - **How the types split:** the kinds a row can have (`JournalKind`) and the kinds the page filters on (`FILTER_KINDS`, `client/src/components/journal/filter/config.ts`) are two lists.
   - Rows and calendar events accept every kind: the row's maps (`journal/Entry.tsx:7`) grow.
-  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx`) and calendar dots (`utils/calendarGrid.ts`) keep to today's five.
+  - Filter chips, the address check, stats tiles (`journal/StatsRail.tsx`) and calendar dots (`utils/journal/calendarGrid.ts`) keep to today's five.
 
 ### 6.3 Plant care history names rain
 

@@ -180,7 +180,7 @@ app shell doc (`2026-12-17-app-shell-and-navigation.md` §4.3–4.4).
 
 - **Header ring:** `StreakStat` reads the dashboard on Today.
 - **Me:** shows vitality and streaks from the profile's stats, not the dashboard; the same mutations refresh both.
-- **Journal:** the week strip shares `utils/careDots.ts` with the journal calendar (journal doc §4.3).
+- **Journal:** the week strip shares `utils/care/dots.ts` with the journal calendar (journal doc §4.3).
 
 **Writers into Today**
 

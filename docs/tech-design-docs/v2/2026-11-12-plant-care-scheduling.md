@@ -39,7 +39,7 @@ is next due: Home, Plant Detail, the journal calendar and the notification drawe
 - **Status and due dates:** `Plant#water_status`, `#days_until_water`, `#next_water_on`, and the feed equivalents (`plant.rb:136–199`). §5.5
 - **Re-anchoring:** `CareLog#advance_plant_anchor` (`api/app/models/care_log.rb:121`), plus anchors editable directly on the plant. §5.4
 - **Readers:** `GET /plants` (`care_due`, `left_to_rain` and `days_until_*`, which Home reads), `GET /dashboard` (no caller since TICKET-126), `GET /journal/calendar` via `CareSchedule` (`api/app/models/care_schedule.rb`), and `NotificationsSweeperJob`. §6, §7
-- **Client:** reads the fields above; `client/src/utils/careStatus.ts` formats `days_until_*` only. §4
+- **Client:** reads the fields above; `client/src/utils/care/status.ts` formats `days_until_*` only. §4
 
 ## 4. Front-end behaviour
 
