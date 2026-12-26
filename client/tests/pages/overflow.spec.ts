@@ -5,6 +5,7 @@ import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { addPlantAndOpen } from '../helpers/plants'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
+import { hasWebGL2 } from '../helpers/webgl'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
@@ -87,6 +88,24 @@ test('names that never break hold together at every width', async ({ page }) => 
   await openPage(page, '/')
   await expect(page.getByRole('main').locator('section').getByRole('heading', { level: 2 })).toHaveCount(12)
   await expect(page.getByRole('complementary').getByText(/^\+\d+ more$/)).toBeVisible()
+})
+
+test('the house view holds together at every width and never scrolls, with its cards in reach', async ({ page }) => {
+  test.setTimeout(90_000)
+  const email = await signUp(page)
+  fillWithLongNames(email)
+  test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+
+  await openPage(page, '/?view=house')
+  await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
+  await expectSoundLayoutAt(page, WIDTHS, 'the house view')
+
+  await page.setViewportSize(SHORT_WINDOW)
+  const main = page.getByRole('main')
+  await expect
+    .poll(() => main.evaluate((element) => element.scrollHeight - element.clientHeight))
+    .toBeLessThanOrEqual(0)
+  await expectReachable(page.getByRole('heading', { name: 'Milestones' }))
 })
 
 test('onboarding greets a long name without spilling', async ({ page }) => {

@@ -27,7 +27,7 @@ export function pictureName({ shape, healthState, personality }: PlantLook): str
 const NO_SPECIES_SHAPE: PlantShape = 'leafy'
 const NO_SPECIES_NATURE: Personality = 'chill'
 
-function lookOf(plant: Plant): PlantLook {
+export function plantLook(plant: Plant): PlantLook {
   const healthState = plant.health_state
   if (!plant.species) return { shape: NO_SPECIES_SHAPE, healthState, personality: NO_SPECIES_NATURE }
 
@@ -35,5 +35,5 @@ function lookOf(plant: Plant): PlantLook {
 }
 
 export function pictureUrl(plant: Plant): string {
-  return `/plants/${pictureName(lookOf(plant))}.webp?v=${PICTURE_VERSION}`
+  return `/plants/${pictureName(plantLook(plant))}.webp?v=${PICTURE_VERSION}`
 }
