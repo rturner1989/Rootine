@@ -289,7 +289,7 @@ code {
 <div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/plants/SpeciesName.tsx</span>
 <div class="role">The common-plus-scientific name block copied in <code>plants/StepDetails.tsx:103</code>, <code>onboarding/plants/PlantFormDialog.tsx:105</code> and <code>plants/SpeciesPicker.tsx:71</code>. In <code>plants/</code>, not <code>ui/</code>, because it knows about species.</div></div>
 <div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/ (new rule)</span>
-<div class="role">Fails on a <code>!</code>-prefixed class on a <code>ui/</code> primitive's <code>className</code> (<code>!text-</code>, <code>!flex-none</code>, <code>!overflow-</code>, <code>!p-</code>, <code>!shadow-</code>), with ui/'s own internals excepted.</div></div>
+<div class="role">Fails on the overrides this ticket removes: <code>!text-[18px]</code> on a Heading, <code>!flex-none</code> or <code>!overflow-visible</code> on a Card.Body, and <code>!shadow-none</code> or <code>!p-0</code> on a FileTabs.Panel, with ui/'s own internals excepted. Three other overrides exist outside this ticket and stay for now, listed in Notes; widening the rule waits for their fix.</div></div>
 </div>
 </section>
 
@@ -299,7 +299,7 @@ code {
 <li>SectionCard, StatGrid and ListRow each replace their copies, and the feature-folder originals (<code>home/SideCard</code>, <code>me/SettingRow</code>, CareView's <code>PanelRow</code>) are gone or are thin wrappers with a reason.</li>
 <li>SpeciesName replaces its three copies.</li>
 <li>Every touched screen looks the same at 1024 and 1920px.</li>
-<li>The new GritQL rule fails on a <code>!</code> override on a primitive and has a row in "Enforced by tooling".</li>
+<li>The new GritQL rule fails on the listed overrides on Heading, Card.Body and FileTabs.Panel, passes everything left in the app, and has a row in "Enforced by tooling".</li>
 </ol>
 </section>
 
@@ -346,6 +346,7 @@ code {
 <ul>
 <li><strong>The biggest visual risk:</strong> Card.Body's default. Changing it for every page card at once is attractive but touches screens not listed here; prefer a prop unless the plan shows every caller.</li>
 <li><strong>Don't force it:</strong> SpeciesView's header and SpaceGroups' icon heading stay apart from SectionCard; the one-line empty texts stay plain text, not EmptyState.</li>
+<li><strong>Overrides out of scope,</strong> each needing a prop of its own later: <code>search/SearchButton.tsx:17</code> (<code>!px-3.5 !font-semibold !text-ink-soft</code> on Action), <code>journal/DayGroup.tsx:25</code> (<code>!text-[13px]</code> on Heading) and <code>me/EditProfileDialog.tsx:172</code> (<code>!text-3xl</code> on Medallion). The rule does not cover them.</li>
 <li><strong>The inset panel class</strong> in <code>plants/DeletePlantDialog.tsx:81</code> and <code>me/DeleteAccountDialog.tsx:77</code> waits for a third copy before becoming a utility.</li>
 <li>Gate tier: <strong>standard</strong>.</li>
 </ul>

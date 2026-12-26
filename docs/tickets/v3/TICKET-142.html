@@ -275,13 +275,13 @@ code {
 <section><h2>What you're building</h2>
 <div class="artifact-list">
 <div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/ActionIcon.tsx</span>
-<div class="role">Gains a slot for a small badge over the icon (the bell's unread dot), an <code>lg</code> size (40px) and an overlay scheme whose hover turns coral for delete. Then the bell, a tile's remove button and the photo viewer's controls use it.</div></div>
+<div class="role">Gains a slot for a small badge over the icon (the bell's unread dot), tooltip text separate from its accessible name (the bell is named "Notifications (N unread)" but its tooltip says "Notifications"; a tile's button is named "Remove Kitchen" with the tooltip "Remove"), an <code>lg</code> size (40px) and an overlay scheme whose hover turns coral for delete. Then the bell, a tile's remove button and the photo viewer's controls use it.</div></div>
 <div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Action.tsx</span>
-<div class="role">Gains <code>variant="link"</code>, plain and dotted-underline forms, in emerald or coral, for inline text links. Gains a prop that gives an unstyled dark-filled button the existing paper-behind-a-band focus ring (<code>FOCUS_ON_DARK</code>, <code>Action.tsx:39</code>) instead of each caller writing it.</div></div>
+<div class="role">Gains <code>variant="link"</code>, plain and dotted-underline forms, in emerald, coral or a neutral that keeps the surrounding text colour (Terms and Privacy, "Clear all"), for inline text links. Gains a prop that gives an unstyled dark-filled button the existing paper-behind-a-band focus ring (<code>FOCUS_ON_DARK</code>, <code>Action.tsx:39</code>) instead of each caller writing it.</div></div>
 <div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/ui/ToggleChip.tsx</span>
 <div class="role">A pressed or unpressed filter chip with <code>aria-pressed</code>, an optional icon, and the dark-fill focus ring. Replaces the two copies of <code>CHIP_BASE</code>/<code>CHIP_SELECTED</code>/<code>CHIP_IDLE</code> in the Journal's and Find a plant's filter fields.</div></div>
 <div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/action-icon.grit</span>
-<div class="role">Catches an unstyled Action whose only child is a FontAwesome glyph whatever its class string, so moving the classes into a constant (as <code>form/Tile.tsx:44</code> and <code>journal/PhotoLightbox.tsx:15</code> do) no longer slips past.</div></div>
+<div class="role">Catches an unstyled Action whose only child is a FontAwesome glyph whatever its class string, so moving the classes into a constant (as <code>form/Tile.tsx:44</code> and <code>journal/PhotoLightbox.tsx:15</code> do) no longer slips past. Home's milestone medals (<code>home/Milestones.tsx:72</code>) match the pattern but are toggle medals with no tooltip; they take a <code>biome-ignore</code> with that reason.</div></div>
 </div>
 </section>
 
@@ -291,7 +291,7 @@ code {
 <li>These text links use <code>Action variant="link"</code>: <code>auth/body/AuthSwitch.tsx:24</code>, <code>pages/auth/Login.tsx:59</code>, <code>journal/Entry.tsx:180</code>, <code>plants/EditPlantDialog.tsx:150</code> (coral), <code>auth/AuthBody.tsx:43</code> and <code>:47</code>, and the dotted ones at <code>NotificationsDrawer.tsx:289</code>, <code>ui/DialogCard.tsx:159</code> and <code>ui/FilterChips.tsx:37</code>.</li>
 <li>No caller writes <code>focus-visible:!ring-paper</code> with a ring offset by hand; the Action prop gives it.</li>
 <li>Both filter fields use <code>ToggleChip</code>, and the chip constants exist nowhere else.</li>
-<li>The tightened <code>action-icon</code> rule fails on an icon-only unstyled Action with its classes in a constant, and passes the real exceptions (the search field's clear button, which already carries a <code>biome-ignore</code> with its reason).</li>
+<li>The tightened <code>action-icon</code> rule fails on an icon-only unstyled Action with its classes in a constant, and passes the real exceptions, each with a <code>biome-ignore</code> and its reason: the search field's clear button and Home's milestone medals.</li>
 <li>Left as they are, with the reason in the PR: the Journal toolbar's "Today" pill and rail toggle (one caller each, no variant fits) and the calendar's day cells (a roving-focus grid).</li>
 </ol>
 </section>

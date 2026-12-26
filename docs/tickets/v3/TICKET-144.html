@@ -256,8 +256,8 @@ code {
 <div class="header"><div class="id">TICKET-144</div><h1>A quick sweep of small re-rolls</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Low</span></div></div>
 
 <section><h2>Summary</h2>
-<p>Small, unrelated places that hand-roll something a primitive or helper already does: a spinner, an eyebrow label, a card frame, three plurals, a focus trap, two skip links styled differently, and two primitive variants nothing uses. Each is a line or two; together they make one tidy PR.</p>
-<p>In one sentence: <strong>seven small re-rolls go back to the helpers and primitives that already exist, and two dead variants go.</strong></p>
+<p>Small, unrelated places that hand-roll something a primitive or helper already does: a spinner, a card frame, three plurals, a focus trap, two skip links styled differently, and one primitive variant nothing uses. Each is a line or two; together they make one tidy PR.</p>
+<p>In one sentence: <strong>six small re-rolls go back to the helpers and primitives that already exist, and one dead variant goes.</strong></p>
 </section>
 
 <section><h2>Where this fits</h2>
@@ -276,35 +276,32 @@ code {
 <div class="artifact-list">
 <div class="artifact"><span class="kind tidy">tidy</span><span class="name">client/src/components/ProtectedRoute.tsx:20</span>
 <div class="role">The hand-rolled spinner becomes <code>&lt;Spinner /&gt;</code>, which is the same size and colour.</div></div>
-<div class="artifact"><span class="kind tidy">tidy</span><span class="name">client/src/components/notifications/NotificationItem.tsx:99</span>
-<div class="role">The hand-rolled eyebrow (10px, 800, uppercase, 0.12em) uses <code>eyebrow-label</code>; <code>eyebrow-label.grit</code> widens to catch 0.12 to 0.16em tracking, which is how this one slipped past.</div></div>
 <div class="artifact"><span class="kind tidy">tidy</span><span class="name">client/src/components/spaces/ArchivedSpaces.tsx:32</span>
 <div class="role">The row frame becomes <code>Card variant="paper-warm"</code>.</div></div>
 <div class="artifact"><span class="kind tidy">tidy</span><span class="name">three plurals</span>
 <div class="role"><code>NotificationsDrawer.tsx:275</code>, <code>onboarding/Step3Plants.tsx:106</code> and <code>onboarding/Step4Environment.tsx:44</code> use <code>pluralize</code>. The three that only need the noun or a verb (<code>journal/StatsRail.tsx:78</code>, <code>home/Room.tsx:37</code>, <code>onboarding/Step7Done.tsx:28</code>) stay.</div></div>
 <div class="artifact"><span class="kind tidy">tidy</span><span class="name">client/src/components/AchievementSplash.tsx:38</span>
-<div class="role">Its hand-written Tab trap uses <code>hooks/useFocusTrap</code>, keeping its focus restore.</div></div>
+<div class="role">Its hand-written Tab trap uses <code>hooks/useFocusTrap</code>. Closing it with Continue still moves focus to <code>#main-content</code> (<code>:48</code>), as today; it gains no Escape.</div></div>
 <div class="artifact"><span class="kind style">style</span><span class="name">a skip-link @utility in globals.css</span>
 <div class="role">One look for the app's "Skip to main content" (<code>layouts/AppLayout.tsx:235</code>) and the house's "Skip the drawing" (<code>components/House.tsx</code>, on the house stack).</div></div>
-<div class="artifact"><span class="kind remove">remove</span><span class="name">Action <code>cta-card</code>, Card <code>glass</code></span>
-<div class="role">Two variants no caller uses (<code>ui/Action.tsx:17</code>, <code>ui/Card.tsx:14</code>), removed with their styles.</div></div>
+<div class="artifact"><span class="kind remove">remove</span><span class="name">Action <code>cta-card</code></span>
+<div class="role">A variant no caller uses (<code>ui/Action.tsx:17</code>, its focus ring at <code>:44</code>), removed with its styles. Card <code>glass</code> stays: <code>ui/Drawer.tsx:31</code> uses it, as do Badge, Popover and FilterControl in their own glass looks.</div></div>
 </div>
 </section>
 
 <section><h2>Requirements</h2>
 <ol>
-<li>Each of the seven sites uses its primitive or helper and looks and behaves as before.</li>
-<li>The focus trap in the achievement splash still keeps Tab inside and returns focus where it was.</li>
+<li>Each of the six sites uses its primitive or helper and looks and behaves as before.</li>
+<li>The focus trap in the achievement splash still keeps Tab inside, and Continue still moves focus to the page's main content.</li>
 <li>Both skip links share one utility and still show only on keyboard focus.</li>
-<li><code>eyebrow-label.grit</code> fails on a hand-rolled eyebrow at 0.12em tracking.</li>
-<li>No code refers to <code>cta-card</code> or <code>glass</code>, and Knip reports nothing new.</li>
+<li>No code refers to Action's <code>cta-card</code>, and Knip reports nothing new.</li>
 </ol>
 </section>
 
 <section><h2>Acceptance criteria</h2>
-<div class="criterion"><div class="box"></div><span>The guard's spinner, a notification's eyebrow and an archived room's row look the same. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The guard's spinner and an archived room's row look the same. <em>(UI)</em></span></div>
 <div class="criterion"><div class="box"></div><span>"1 unread notification" and "2 unread notifications" read correctly; so do the onboarding counts. <em>(test)</em></span></div>
-<div class="criterion"><div class="box"></div><span>In the achievement splash, Tab stays inside and Escape or closing returns focus. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In the achievement splash, Tab stays inside and Continue moves focus to the main content. <em>(test)</em></span></div>
 <div class="criterion"><div class="box"></div><span>Both skip links appear on Tab and take you where they did. <em>(UI)</em></span></div>
 <div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
 </section>
@@ -329,11 +326,10 @@ code {
 
 <section><h2>Related files</h2>
 <ul class="file-list">
-<li>ProtectedRoute.tsx, notifications/NotificationItem.tsx, spaces/ArchivedSpaces.tsx, NotificationsDrawer.tsx, onboarding/Step3Plants.tsx, onboarding/Step4Environment.tsx, AchievementSplash.tsx <span class="action">minor tidy</span></li>
+<li>ProtectedRoute.tsx, spaces/ArchivedSpaces.tsx, NotificationsDrawer.tsx, onboarding/Step3Plants.tsx, onboarding/Step4Environment.tsx, AchievementSplash.tsx <span class="action">minor tidy</span></li>
 <li>client/src/globals.css (skip-link), layouts/AppLayout.tsx <span class="action">extend</span></li>
 <li>ui/Action.tsx, ui/Card.tsx <span class="action">minor tidy</span></li>
-<li>client/biome-plugins/eyebrow-label.grit and its test <span class="action">extend</span></li>
-<li>CLAUDE.md ("CSS" eyebrow note, "Enforced by tooling" eyebrow row) <span class="action">sync</span></li>
+<li>CLAUDE.md (the focus-ring bullet in "Colour contrast" that names <code>cta-card</code>) <span class="action">sync</span></li>
 </ul>
 <p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
 </section>
@@ -341,7 +337,7 @@ code {
 <section><h2>Notes &amp; gotchas</h2>
 <ul>
 <li><strong>The house's skip link exists only on the house stack</strong> (TICKET-134). Build this after that merges, or do the app's skip link here and the house's when it lands.</li>
-<li><strong>The eyebrows at other trackings</strong> (<code>AchievementSplash.tsx:74</code>, <code>plants/StepDetails.tsx:110</code>, <code>auth/AuthMarketing.tsx:34</code>) are a different size; leave them unless Rob wants a second eyebrow size.</li>
+<li><strong>Eyebrows left as they are:</strong> the notification item's 0.12em label (<code>notifications/NotificationItem.tsx:99</code>) is a documented exception in <code>CLAUDE.md</code> "CSS", and the larger taglines (<code>AchievementSplash.tsx:74</code>, <code>plants/StepDetails.tsx:110</code>, <code>auth/AuthMarketing.tsx:34</code>) are a different size.</li>
 <li>Gate tier: <strong>light</strong>.</li>
 </ul>
 <p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the guard, notifications, Home's archived rooms, onboarding steps 3 and 4, the achievement splash and both skip links), docs and enforcement in the same branch (<code>CLAUDE.md</code> rules and the "Enforced by tooling" table, the README's GritQL count), and <code>./scripts/lint.sh</code> last. Screenshots: one before/after per touched screen, showing no change. Commit on a branch off <code>main</code>, run <code>/code-review medium</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
