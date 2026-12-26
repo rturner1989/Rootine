@@ -21,7 +21,9 @@ function renderHouse(onFailed = vi.fn()) {
 
 function giveWebGL2(hasIt: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
-    kind === 'webgl2' && hasIt ? ({} as WebGL2RenderingContext) : null) as HTMLCanvasElement['getContext'])
+    kind === 'webgl2' && hasIt
+      ? ({ getExtension: () => null } as unknown as WebGL2RenderingContext)
+      : null) as HTMLCanvasElement['getContext'])
 }
 
 afterEach(() => {

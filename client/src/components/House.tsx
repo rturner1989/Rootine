@@ -13,9 +13,12 @@ export type HouseProps = {
 // The React Compiler can't compile import() inside a component, so it lives here.
 const loadStage = () => import('../scene/stage')
 
-// Checked on a throwaway canvas, so a browser without 3D never loads the 3D code.
+// Checked on a throwaway canvas whose context is let go at once, so a browser
+// without 3D never loads the 3D code and checks never pile up contexts.
 function hasWebGL2(): boolean {
-  return Boolean(document.createElement('canvas').getContext('webgl2'))
+  const context = document.createElement('canvas').getContext('webgl2')
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+  return Boolean(context)
 }
 
 // Starts the 3D code downloading beside Home's data, rather than after it. The

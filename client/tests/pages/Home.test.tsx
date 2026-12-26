@@ -35,7 +35,9 @@ vi.mock('../../src/scene/stage', () => ({ createStage }))
 
 function giveWebGL2(hasIt: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
-    kind === 'webgl2' && hasIt ? ({} as WebGL2RenderingContext) : null) as HTMLCanvasElement['getContext'])
+    kind === 'webgl2' && hasIt
+      ? ({ getExtension: () => null } as unknown as WebGL2RenderingContext)
+      : null) as HTMLCanvasElement['getContext'])
 }
 
 const kitchen = spaceRecord({ id: 1, name: 'Kitchen', light_level: 'bright' })

@@ -29,7 +29,7 @@ export function roomKind(space: Space): RoomKind {
 
 // In the order things were added, so watering, renaming or a refresh never
 // moves one. Compared as moments, not as text; equal moments fall back to id.
-function byAdded<Record extends { id: number; created_at: string }>(first: Record, second: Record): number {
+function byAdded<Added extends { id: number; created_at: string }>(first: Added, second: Added): number {
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
 

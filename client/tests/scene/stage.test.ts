@@ -126,15 +126,16 @@ describe('createStage', () => {
     stage.destroy()
   })
 
-  it('draws one frame after a resize', () => {
+  it('draws again straight after a resize, so the cleared canvas is never shown', () => {
     const { renderer, stage } = makeStage()
     stage.show(ROOMS)
     resizeTo(800, 600)
     flushFrames()
     resizeTo(1000, 600)
-    flushFrames()
 
     expect(renderer.setSize).toHaveBeenLastCalledWith(1000, 600, false)
+    expect(renderer.render).toHaveBeenCalledTimes(2)
+    flushFrames()
     expect(renderer.render).toHaveBeenCalledTimes(2)
     stage.destroy()
   })
@@ -158,6 +159,23 @@ describe('createStage', () => {
     flushFrames()
     expect(canvas.style.opacity).toBe('1')
     expect(renderer.render).toHaveBeenCalledTimes(3)
+    stage.destroy()
+  })
+
+  it('ends on the newest rooms when a change is undone during the fade', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { canvas, stage } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+
+    stage.show([...ROOMS, { id: 2, kind: 'kitchen', outdoor: false, plants: [] }])
+    stage.show(ROOMS)
+    vi.runAllTimers()
+    expect(canvas.style.opacity).toBe('1')
+
+    stage.show(ROOMS)
+    expect(canvas.style.opacity).toBe('1')
+    expect(vi.getTimerCount()).toBe(0)
     stage.destroy()
   })
 

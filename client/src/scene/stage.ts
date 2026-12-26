@@ -49,7 +49,6 @@ function renderOn(canvas: HTMLCanvasElement): WebGLRenderer {
 
 export function createStage(canvas: HTMLCanvasElement, options: StageOptions): Stage {
   const renderer = (options.createRenderer ?? renderOn)(canvas)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOST_PIXELS))
   renderer.setClearColor(0x000000, 0)
   renderer.toneMapping = NoToneMapping
   renderer.shadowMap.enabled = true
@@ -75,12 +74,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let leftClear = 0
   let frame: number | null = null
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingRooms: HouseRoom[] | null = null
   let hasDrawn = false
   let isLost = false
   const size = new Vector2()
 
   canvas.style.opacity = '0'
-  canvas.style.transition = `opacity ${DURATION.large}s`
+  canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
 
   function requestFrame() {
     if (frame !== null || isLost) return
@@ -161,17 +161,26 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     requestFrame()
   }
 
+  // Rooms that arrive while the house fades out are kept, and the newest is the
+  // plan built, so a change undone within the fade still ends on the right house.
   function replan(rooms: HouseRoom[]) {
-    if (fadeTimer) clearTimeout(fadeTimer)
+    pendingRooms = rooms
     canvas.style.opacity = '0'
     fadeTimer = setTimeout(() => {
       fadeTimer = null
-      setModel(rooms)
+      const latest = pendingRooms ?? rooms
+      pendingRooms = null
+      setModel(latest)
       canvas.style.opacity = '1'
     }, DURATION.large * 1000)
   }
 
   function show(rooms: HouseRoom[]) {
+    if (pendingRooms) {
+      pendingRooms = rooms
+      return
+    }
+
     if (!model) {
       setModel(rooms)
       return
@@ -185,18 +194,37 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     requestFrame()
   }
 
+  // setSize clears the canvas, so the house is drawn again at once rather than
+  // on the next frame, which would paint the cleared canvas first.
   function resize(width: number, height: number) {
     size.set(width, height)
     if (width === 0 || height === 0) return
 
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOST_PIXELS))
     renderer.setSize(width, height, false)
     frameHouse()
-    requestFrame()
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
+    draw()
+  }
+
+  // A sharper screen, or zoom, changes the pixel ratio without always changing
+  // the canvas's size, so the ratio is watched on its own.
+  let pixelRatioQuery: MediaQueryList | null = null
+  function watchPixelRatio() {
+    pixelRatioQuery?.removeEventListener('change', onPixelRatio)
+    pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+    pixelRatioQuery.addEventListener('change', onPixelRatio)
+  }
+  function onPixelRatio() {
+    resize(size.x, size.y)
+    watchPixelRatio()
   }
 
   const observer = new ResizeObserver(([entry]) => resize(entry.contentRect.width, entry.contentRect.height))
   observer.observe(canvas)
   resize(canvas.clientWidth, canvas.clientHeight)
+  watchPixelRatio()
 
   function onVisibility() {
     if (!document.hidden) requestFrame()
@@ -222,6 +250,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       if (frame !== null) cancelAnimationFrame(frame)
       if (fadeTimer) clearTimeout(fadeTimer)
       observer.disconnect()
+      pixelRatioQuery?.removeEventListener('change', onPixelRatio)
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.removeEventListener('webglcontextlost', onLost)
       model?.dispose()

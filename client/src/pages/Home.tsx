@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import House, { preloadStage } from '../components/House'
@@ -38,7 +39,12 @@ export default function Home() {
   // Until the house becomes Home only the address asks for it, and
   // any failure to draw it shows the Simple view instead, with no notice yet.
   const rooms = plants && spaces && isReady ? homeRooms(spaces, plants) : null
-  const wantsHouse = searchParams.get('view') === 'house'
+  // A Home sliding out still reads the next page's address, which has no view,
+  // so it keeps the view it had rather than swapping to the list mid-exit.
+  const isPresent = useIsPresent()
+  const [wantsHouse, setWantsHouse] = useState(searchParams.get('view') === 'house')
+  const asksForHouse = searchParams.get('view') === 'house'
+  if (isPresent && asksForHouse !== wantsHouse) setWantsHouse(asksForHouse)
   const isHouse = wantsHouse && !hasHouseFailed && Boolean(rooms?.length)
 
   useLayoutEffect(() => {
