@@ -410,8 +410,10 @@ export type PlantModel = {
   dispose: () => void
 }
 
-// `height` is how tall the leaves stand above the pot. `hang` is how far below
-// the pot's base a trailing plant may hang: nothing on the floor, more on a shelf.
+// `height` is how tall the leaves stand above the pot. `hang` lengthens a
+// trailing plant's vines: more on a shelf than on the floor. Even at 0 the vines
+// reach a little below the pot's base, so a plant on the floor needs its hang
+// clamped when the house places one there.
 export function createPlant(
   shape: PlantShape,
   materials: PlantMaterials,
