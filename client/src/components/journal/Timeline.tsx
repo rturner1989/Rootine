@@ -1,7 +1,7 @@
 import { useInfiniteScrollSentinel } from '../../hooks/useInfiniteScrollSentinel'
 import { useJournal } from '../../hooks/useJournal'
 import type { RainJournalEntry } from '../../types/journal'
-import { groupEntriesByDay } from '../../utils/journalGrouping'
+import { groupEntriesByDay } from '../../utils/journal/grouping'
 import Action from '../ui/Action'
 import EmptyState from '../ui/EmptyState'
 import ErrorState from '../ui/errors/ErrorState'

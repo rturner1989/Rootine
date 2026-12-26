@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import { useRef, useState } from 'react'
-import { type CalendarCell, type CareDotVariant, weekdayLabels } from '../../../utils/calendarGrid'
-import { DOT_LABEL, dotClass } from '../../../utils/careDots'
+import { DOT_LABEL, dotClass } from '../../../utils/care/dots'
+import { type CalendarCell, type CareDotVariant, weekdayLabels } from '../../../utils/journal/calendarGrid'
 
 const WEEKDAY_SHORT = weekdayLabels()
 const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }

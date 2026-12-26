@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOT_EDGE, DOT_FILL, DOT_LABEL, DOT_RING, dotClass } from '../../src/utils/careDots'
+import { DOT_EDGE, DOT_FILL, DOT_LABEL, DOT_RING, dotClass } from '../../../src/utils/care/dots'
 
 describe('careDots', () => {
   it('maps water + feed to the canonical fill colours', () => {

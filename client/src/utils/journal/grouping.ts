@@ -1,6 +1,6 @@
-import type { JournalEntry } from '../types/journal'
+import type { JournalEntry } from '../../types/journal'
+import { isoDateKey } from '../date/key'
 import { addDays } from './calendarGrid'
-import { isoDateKey } from './dateKey'
 
 type DayLabels = { relativeLabel: string; dateLabel: string }
 

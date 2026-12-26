@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CalendarEvent, ScheduledCareItem } from '../../src/types/journal'
-import type { CalendarCell } from '../../src/utils/calendarGrid'
+import type { CalendarEvent, ScheduledCareItem } from '../../../src/types/journal'
+import type { CalendarCell } from '../../../src/utils/journal/calendarGrid'
 import {
   addDays,
   addMonths,
@@ -11,7 +11,7 @@ import {
   startOfWeek,
   weekdayLabels,
   weekRange,
-} from '../../src/utils/calendarGrid'
+} from '../../../src/utils/journal/calendarGrid'
 
 const flat = (weeks: CalendarCell[][]) => weeks.flat()
 const cellAt = (weeks: CalendarCell[][], key: string) => flat(weeks).find((cell) => cell.key === key)
@@ -23,7 +23,7 @@ function cell(weeks: CalendarCell[][], key: string): CalendarCell {
 }
 
 // Tests only ever set date/kind/state/overdue_since — plant_id and
-// plant_nickname are unused by calendarGrid.ts but required by the
+// plant_nickname are unused by utils/journal/calendarGrid.ts but required by the
 // schema-derived type, so fixture defaults fill them in.
 function scheduledItem(
   overrides: Pick<ScheduledCareItem, 'date' | 'kind' | 'state'> & Partial<ScheduledCareItem>,

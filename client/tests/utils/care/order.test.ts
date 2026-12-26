@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { byCareNeeded } from '../../src/utils/careOrder'
-import { plantRecord } from '../helpers/records'
+import { byCareNeeded } from '../../../src/utils/care/order'
+import { plantRecord } from '../../helpers/records'
 
 describe('byCareNeeded', () => {
   it('puts the latest care first, then due today, then the rest by name', () => {

@@ -1,5 +1,5 @@
-import type { Plant } from '../types/plant'
-import { daysUntil } from './careStatus'
+import type { Plant } from '../../types/plant'
+import { daysUntil } from './status'
 
 // Days past the date care was due: 0 is due today, null is nothing due. Reads
 // care_due rather than the days alone, so a watering held for rain counts as

@@ -9,7 +9,7 @@ import {
   KIND_LABEL,
   readJournalFilters,
 } from '../../../../src/components/journal/filter/config'
-import { DOT_FILL } from '../../../../src/utils/careDots'
+import { DOT_FILL } from '../../../../src/utils/care/dots'
 import type { FilterDraft } from '../../../../src/utils/filterSchema'
 
 // Characterisation tests: these pin the behaviour of the journal filter

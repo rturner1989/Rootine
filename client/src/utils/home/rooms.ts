@@ -1,6 +1,6 @@
-import type { Plant } from '../types/plant'
-import type { Space } from '../types/space'
-import { byCareNeeded } from './careOrder'
+import type { Plant } from '../../types/plant'
+import type { Space } from '../../types/space'
+import { byCareNeeded } from '../care/order'
 
 export type HomeRoom = { space: Space; plants: Plant[]; waiting: Plant[] }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Plant } from '../../src/types/plant'
-import { headlineWords } from '../../src/utils/headline'
-import { homeRooms } from '../../src/utils/homeRooms'
-import { plantRecord, spaceRecord } from '../helpers/records'
+import type { Plant } from '../../../src/types/plant'
+import { headlineWords } from '../../../src/utils/home/headline'
+import { homeRooms } from '../../../src/utils/home/rooms'
+import { plantRecord, spaceRecord } from '../../helpers/records'
 
 function wordsFor(plants: Partial<Plant>[], streak = 0): string[] {
   const records = plants.map((plant, index) => plantRecord({ id: index + 1, ...plant }))

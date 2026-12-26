@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { currentHour, msUntilMidnight, todayISO } from '../utils/dateInput'
+import { currentHour, msUntilMidnight, todayISO } from '../utils/date/input'
 import { useAuth } from './useAuth'
 
 type LocalClock = { today: string; hour: number }

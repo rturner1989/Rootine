@@ -1,9 +1,9 @@
-import type { Plant } from '../types/plant'
-import { isLate } from './careOrder'
-import { upcomingCare } from './careStatus'
-import type { HomeRoom } from './homeRooms'
-import { numberWord } from './numberWord'
-import { pluralize } from './pluralize'
+import type { Plant } from '../../types/plant'
+import { isLate } from '../care/order'
+import { upcomingCare } from '../care/status'
+import { numberWord } from '../numberWord'
+import { pluralize } from '../pluralize'
+import type { HomeRoom } from './rooms'
 
 const STREAK_WORTH_SAYING = 3
 

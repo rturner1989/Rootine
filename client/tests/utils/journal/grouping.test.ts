@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { JournalEntry } from '../../src/types/journal'
-import { groupEntriesByDay } from '../../src/utils/journalGrouping'
-import { waterEntry } from '../helpers/journal'
+import type { JournalEntry } from '../../../src/types/journal'
+import { groupEntriesByDay } from '../../../src/utils/journal/grouping'
+import { waterEntry } from '../../helpers/journal'
 
 function isoAt(daysAgo: number, hours = 12, minutes = 0): string {
   const date = new Date()

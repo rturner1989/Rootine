@@ -1,7 +1,7 @@
-import type { ScheduledCareKind } from '../types/journal'
-import type { Plant } from '../types/plant'
-import { CARE_KINDS, daysUntil } from './careStatus'
-import { parseLocalDate } from './dateInput'
+import type { ScheduledCareKind } from '../../types/journal'
+import type { Plant } from '../../types/plant'
+import { CARE_KINDS, daysUntil } from '../care/status'
+import { parseLocalDate } from '../date/input'
 
 export type RowKey = 'overdue' | number
 

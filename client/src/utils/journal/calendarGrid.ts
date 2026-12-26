@@ -1,6 +1,6 @@
-import type { CalendarEvent, JournalKind, ScheduledCareItem } from '../types/journal'
-import { CARE_KINDS } from './careStatus'
-import { isoDateKey } from './dateKey'
+import type { CalendarEvent, JournalKind, ScheduledCareItem } from '../../types/journal'
+import { CARE_KINDS } from '../care/status'
+import { isoDateKey } from '../date/key'
 
 // Monday-start week, matching the mockup's Mon→Sun column order.
 export const WEEK_STARTS_ON = 1

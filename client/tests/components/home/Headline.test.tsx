@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Headline from '../../../src/components/home/Headline'
-import { homeRooms } from '../../../src/utils/homeRooms'
+import { homeRooms } from '../../../src/utils/home/rooms'
 import { plantRecord, spaceRecord } from '../../helpers/records'
 
 vi.mock('../../../src/hooks/useAuth', () => ({

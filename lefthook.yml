@@ -11,12 +11,12 @@ pre-commit:
     - name: test-layout
       root: client/
       glob: 'client/{src,tests}/**/*'
-      run: node scripts/check-test-layout.mjs --errors-only
+      run: node scripts/check/test-layout.mjs --errors-only
 
     - name: comments
       root: client/
       glob: 'client/{src,tests,scripts}/**/*.{ts,tsx,js,jsx,mjs}'
-      run: node scripts/check-comments.mjs
+      run: node scripts/check/comments.mjs
 
     # RuboCop lives in the api container, where the gems are.
     - name: rubocop

@@ -4,7 +4,7 @@
 // straight from here.
 
 import type { SetURLSearchParams } from 'react-router-dom'
-import { DOT_FILL } from '../../../utils/careDots'
+import { DOT_FILL } from '../../../utils/care/dots'
 import { emptyDraft, type FilterDraft, type FilterSchema, readFilters, writeFilters } from '../../../utils/filterSchema'
 
 // The kinds a person can filter by and see counted: fewer than a row can have

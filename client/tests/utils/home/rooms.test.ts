@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { homeRooms } from '../../src/utils/homeRooms'
-import { plantRecord, spaceRecord } from '../helpers/records'
+import { homeRooms } from '../../../src/utils/home/rooms'
+import { plantRecord, spaceRecord } from '../../helpers/records'
 
 const spaces = [
   spaceRecord({ id: 1, name: 'Bathroom' }),

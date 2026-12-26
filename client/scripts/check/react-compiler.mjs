@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { transformSync } from '@babel/core'
 import reactCompiler from 'babel-plugin-react-compiler'
 
-const clientRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const clientRoot = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SOURCE_FILE = /\.(ts|tsx|js|jsx)$/
 
 // Files the compiler may skip, each with the reason it can't be compiled.

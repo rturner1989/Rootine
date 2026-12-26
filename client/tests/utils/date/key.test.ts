@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoDateKey } from '../../src/utils/dateKey'
+import { isoDateKey } from '../../../src/utils/date/key'
 
 describe('isoDateKey', () => {
   it('keys by the local calendar day, padded', () => {
