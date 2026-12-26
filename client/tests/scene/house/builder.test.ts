@@ -223,6 +223,28 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('lets a newcomer take a spot once the plant that left it has been drawn again elsewhere', () => {
+    const rooms = fullHouse()
+      .slice(0, 2)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 7) }))
+    const model = buildHouse(rooms)
+    const [moved] = rooms[0].plants
+    const away = structuredClone(rooms)
+    away[0].plants = [...away[0].plants.slice(1), housePlant(810)]
+    away[1].plants.push(moved)
+    model.update(away)
+    const back = structuredClone(away)
+    back[1].plants = back[1].plants.filter((plant) => plant.id !== moved.id)
+    back[0].plants.push(moved)
+    model.update(back)
+    const swapped = structuredClone(back)
+    swapped[0].plants = [...swapped[0].plants.filter((plant) => plant.id !== 810), housePlant(811)]
+    model.update(swapped)
+
+    expect(model.plants.has(811)).toBe(true)
+    model.dispose()
+  })
+
   it('moves a plant between rooms and swaps a reshaped one in its own spot, without a new plan', () => {
     const rooms = fullHouse()
       .slice(0, 2)

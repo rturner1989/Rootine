@@ -254,14 +254,14 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
       for (const plant of room.plants) {
         const drawn = drawnPlants.get(plant.id)
         if (!drawn) {
-          // A spot is held by a drawn plant, or by a shrinking one whose plant is
-          // coming back to this room and has not been drawn again yet.
+          // A spot is held by a drawn plant, or by the newest shrinking copy of a
+          // plant coming back to this room and not drawn again yet.
+          const newestLeaving = new Map(leavingPlants.map((one) => [one.model.object.userData.plantId, one]))
           const holders = [
             ...drawnPlants.values(),
-            ...leavingPlants.filter((one) => {
-              const leavingId = one.model.object.userData.plantId
-              return wanted.get(leavingId) === room.id && !drawnPlants.has(leavingId)
-            }),
+            ...[...newestLeaving]
+              .filter(([leavingId]) => wanted.get(leavingId) === room.id && !drawnPlants.has(leavingId))
+              .map(([, one]) => one),
           ].filter((one) => one.roomId === room.id)
           const taken = new Set(holders.map((one) => one.spot))
           const reshaped = [...leavingPlants]
