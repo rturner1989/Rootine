@@ -238,6 +238,10 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     if (planKey(next) !== drawnKey) return 'replan'
 
     let changed = false
+    // A change mid-ease carries on from where each plant is now.
+    for (const drawn of drawnPlants.values()) {
+      if (drawn.easing) drawn.easing = { from: drawn.posture, to: drawn.easing.to }
+    }
     const wanted = new Map(next.flatMap((room) => room.plants.map((plant) => [plant.id, room.id] as const)))
     const shapes = new Map(next.flatMap((room) => room.plants.map((plant) => [plant.id, plant.look.shape] as const)))
     for (const [plantId, drawn] of drawnPlants) {
@@ -254,7 +258,12 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
         const drawn = drawnPlants.get(plant.id)
         if (!drawn) {
           const taken = new Set(
-            [...drawnPlants.values()].filter((one) => one.roomId === room.id).map((one) => one.spot),
+            [
+              ...drawnPlants.values(),
+              ...leavingPlants.filter((one) => wanted.get(one.model.object.userData.plantId) === room.id),
+            ]
+              .filter((one) => one.roomId === room.id)
+              .map((one) => one.spot),
           )
           const reshaped = leavingPlants.find(
             (one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id,

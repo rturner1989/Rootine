@@ -5,7 +5,7 @@ import { FADE } from '../../utils/motion'
 import ActionIcon from '../ui/ActionIcon'
 
 // A button at its limit stays focusable and says so, and looks it too.
-const AT_LIMIT = 'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+const AT_LIMIT = 'aria-disabled:[&>svg]:opacity-50 aria-disabled:cursor-not-allowed'
 
 type TurnButtonsProps = {
   turned: boolean

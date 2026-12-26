@@ -95,13 +95,21 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
   const choosePlant = useEffectEvent((plantId: number) => openPlant(plantId))
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
 
+  // Focus moving between labels changes where a focused one is kept, even
+  // within one room, so the stage places them again.
+  function refreshLabels() {
+    if (stageRef.current) placeLabels(stageRef.current, labelsRef.current)
+  }
+
   // Focusing or pointing at a plant's button lights its room, as pointing at
   // the plant in the drawing does.
   function lightRoomOf(plantId: number) {
     lightRoom(roomOfPlant.get(plantId) ?? null)
+    refreshLabels()
   }
 
   function leaveLabels(event: React.FocusEvent) {
+    refreshLabels()
     if (labelsRef.current?.contains(event.relatedTarget as Node | null)) return
 
     lightRoom(null)

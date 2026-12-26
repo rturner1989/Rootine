@@ -151,6 +151,42 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('never puts two plants in one spot when a reshape and a newcomer arrive together', () => {
+    const rooms = fullHouse()
+      .slice(0, 1)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 2) }))
+    const model = buildHouse(rooms)
+    const next = structuredClone(rooms)
+    const reshaped = next[0].plants[1]
+    reshaped.look.shape = reshaped.look.shape === 'cactus' ? 'fern' : 'cactus'
+    next[0].plants.unshift(housePlant(700))
+
+    model.update(next)
+    const spots = next[0].plants.map((plant) => model.plants.get(plant.id)?.base.toArray().join(','))
+    expect(new Set(spots).size).toBe(spots.length)
+    model.dispose()
+  })
+
+  it('carries an ease on from where the plant is when another change arrives', () => {
+    const rooms = fullHouse('struggling')
+      .slice(0, 1)
+      .map((room) => ({ ...room, plants: room.plants.slice(0, 2) }))
+    const model = buildHouse(rooms)
+    const watered = structuredClone(rooms)
+    watered[0].plants[0].look.healthState = 'thriving'
+    model.update(watered)
+    model.pose(0.5)
+    const halfway = model.plants.get(watered[0].plants[0].id)?.object.clone()
+
+    const second = structuredClone(watered)
+    second[0].plants[1].look.healthState = 'thriving'
+    model.update(second)
+    model.pose(0)
+    expect(model.plants.get(watered[0].plants[0].id)?.object.children.length).toBe(halfway?.children.length)
+    model.pose(1)
+    model.dispose()
+  })
+
   it('moves a plant between rooms and swaps a reshaped one in its own spot, without a new plan', () => {
     const rooms = fullHouse()
       .slice(0, 2)

@@ -164,6 +164,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // The turn and pose the shadow map was last drawn for: a snap (a drag, reduced
   // motion) changes them without a tween, so the map is compared, not timed.
   let drawnShadows = ''
+  // What the pointer itself last picked, so a turning view re-reports only a real
+  // change under it and never takes the light back from focus.
+  let lastPicked: PointedAt = UNKNOWN
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -200,7 +203,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     glow.draw(renderer, scene, camera, glowStrength.value)
     placeLabelsNow()
 
-    if (isTurning && lastPointer && !press) point(pick(lastPointer.x, lastPointer.y))
+    if (isTurning && lastPointer && !press) {
+      const underPointer = pick(lastPointer.x, lastPointer.y)
+      if (underPointer.roomId !== lastPicked.roomId || underPointer.plantId !== lastPicked.plantId) {
+        lastPicked = underPointer
+        point(underPointer)
+      }
+    }
     if (isTurning || isLighting || isPosing) requestFrame()
     if (hasDrawn) return
 
@@ -311,9 +320,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     return { x: ((projected.x + 1) / 2) * size.x, y: ((1 - projected.y) / 2) * size.y }
   }
 
-  // `from` is the plant's own point when the label is stacked above it: whether
-  // the plant is in view decides, not where its stacked label landed.
-  function write(element: HTMLElement, x: number, y: number, from = y) {
+  // `plant` is the plant's own point: whether the plant is in view decides, not
+  // where its stacked or slid label landed. A focused label is always in view.
+  function write(element: HTMLElement, x: number, y: number, plant = { x, y }) {
     const transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
     if (written.get(element) !== transform) {
       element.style.transform = transform
@@ -322,7 +331,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element.dataset.placed = ''
     element.toggleAttribute(
       'data-off-canvas',
-      isOffCanvas(x, from, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
+      isOffCanvas(plant.x, plant.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
     )
   }
 
@@ -341,14 +350,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     y: number,
     plant: { x: number; top: number; base: number; ringWidth: number } | undefined,
   ) {
+    const isFocused = element.matches(':focus-within')
+    const shownY = isFocused ? Math.min(size.y, Math.max(FOCUSED_TOP, y)) : y
     if (plant) {
       element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
-      element.style.setProperty('--lift', `${Math.round(plant.top - y)}px`)
-      element.style.setProperty('--to-base', `${Math.round(plant.base - y)}px`)
+      element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
+      element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
     }
     element.style.setProperty('--to-plant', `${Math.round((plant?.x ?? x) - x)}px`)
-    const isFocused = element.matches(':focus-within')
-    write(element, x, isFocused ? Math.max(FOCUSED_TOP, y) : y, plant?.top)
+    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant?.x ?? x, y: plant?.top ?? y })
   }
 
   // A callout slides sideways to stay inside the drawing; its stem and ring stay
@@ -383,7 +393,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         'data-dimmed',
         litNow.roomId !== null && dim.target === 1 && plant.roomId !== litNow.roomId,
       )
-      callouts.push({ id: plantId, x: clampAcross(element, at.x), y: at.y, width: labelWidths.get(element) ?? 0 })
+      const inView = !isOffCanvas(at.x, at.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y })
+      const across = inView || element.matches(':focus-within') ? clampAcross(element, at.x) : at.x
+      callouts.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
     }
     const stacked = stackCallouts(callouts, CALLOUT_RISE)
     for (const callout of callouts) {
@@ -493,7 +505,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
     }
     lastPointer = { x: event.clientX, y: event.clientY }
-    point(pick(event.clientX, event.clientY))
+    lastPicked = pick(event.clientX, event.clientY)
+    point(lastPicked)
   }
 
   function onPointerUp(event: PointerEvent) {
@@ -581,6 +594,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     // only what was in the lit room when it was set.
     greying.apply(model.object)
     glow.setGlowing(null)
+    renderer.shadowMap.needsUpdate = true
     pose.snap(0)
     if (isReduced) pose.snap(1)
     else pose.to(1, DURATION.expressive)

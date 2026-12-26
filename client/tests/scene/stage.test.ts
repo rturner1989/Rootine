@@ -362,4 +362,19 @@ describe('createStage', () => {
     expect(options.onPoint).toHaveBeenCalledTimes(2)
     stage.destroy()
   })
+
+  it('redraws shadows when plants change under reduced motion, where nothing tweens', () => {
+    const { renderer, stage } = makeStage()
+    stage.setReducedMotion(true)
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    renderer.shadowMap.needsUpdate = false
+
+    const thirsty = structuredClone(ROOMS)
+    thirsty[0].plants[0].look.healthState = 'thirsty'
+    stage.show(thirsty)
+    expect(renderer.shadowMap.needsUpdate).toBe(true)
+    stage.destroy()
+  })
 })
