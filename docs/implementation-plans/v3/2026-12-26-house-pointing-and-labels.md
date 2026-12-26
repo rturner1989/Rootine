@@ -192,3 +192,17 @@ stackCallouts(points: { id: number; x: number; y: number; width: number }[], gap
 - **The glow's passes cost frames** while a room is lit. If the full house misses 60 through a crossfade, the glow's targets drop to a smaller size first, and that comes to Rob.
 - **Label placing writes up to 120 styles a frame** during a turn. Writes skip a wrapper whose position didn't change; if it still costs frames, labels are placed every other frame through a drag.
 - **Screen-reader findings may ask for more** (announcing the lit room, for example). Anything beyond fixing what is broken comes back to Rob first.
+
+## Changed during the build
+
+Decided with Rob while tuning, each now in the house doc:
+
+- **The 3D test is the reference.** The first build worked from this plan and the doc and missed the signed-off paper look's switches. Brought back in line: the dark grey for unlit rooms (not a pale wash), dimming slower than lighting (`expressive` against `large`), the glow moving at once between rooms and fading only when nothing is lit, each room's lamps easing, the hand cursor over any room, no leaving pause.
+- **Fit it all in, no slide.** The plan's big house drawn at four-room size and sliding was the test's other switch. Every house is fitted whole from the home angle. Re-fitting while turning and tilting was tried and turned down.
+- **Tilt, from the test.** Vertical drag tilts within the test's limits (0.6 to 1.1 radians); two tilt buttons join the turn buttons in a group named "Move the house". TICKET-140 keeps the full turn, panning and zoom.
+- **Header button.** The house view's headline leaves out Add a space (`hasAddSpace`); TICKET-136's empty plot replaces it. The house's top lines up with the cards; labels may stand up to 48px above the canvas.
+- **Pointing.** A plant counts as pointed at within 18px of the line from its pot to its top; a room is picked by its walls and furniture before the floor. Moving onto a label keeps its room lit.
+- **The ring** is the prototype's soft coral ellipse, sized to each pot as drawn; a stacked callout's stem stretches down to its plant.
+- **Screen-reader pass** skipped on Rob's word: the names and groups were read from the page instead, and the keyboard order is covered by `house.spec.ts`.
+- **Frame rates** on the full house: 120 through a turn step and a crossfade, 114 for the first room lighting.
+- **Only plants that need care are drawn** (Rob): the house reads as today's jobs; Next few days shows what is coming and the room list every plant. Every drawn plant has a callout, so name tags and the sky "left to the rain" callout are gone from the house; the room label and its screen-reader group count the plants drawn ("Living Room, 2 plants need care"), and a room with none shows its name alone. A plant coming due grows into a free place and a watered one shrinks out of its own, without redrawing the house. The ticket's "· 11" criterion is replaced by this.
