@@ -2,6 +2,6 @@ language js
 
 JsxElement() as $element where {
   $filename <: not r".*/src/components/ui/ActionIcon\.tsx",
-  $element <: r"(?s)<Action\s(?:[^<]|<[\s\d=]|<[\w\s|,.\[\]'\"]+>)*variant=\"unstyled\"(?:[^<]|<[\s\d=]|<[\w\s|,.\[\]'\"]+>)*>\s*<FontAwesomeIcon\b[^<]*/>\s*(?:<Tooltip\b[^<]*</Tooltip>\s*)?</Action>",
+  $element <: r"(?s)<Action\s(?:[^<]|<[\s\d=]|<[\w\s|,.\[\]'\"-]+>)*variant=\"unstyled\"(?:[^<]|<[\s\d=]|<[\w\s|,.\[\]'\"-]+>)*>\s*<FontAwesomeIcon\b[^<]*/>\s*(?:<Tooltip\b[^<]*</Tooltip>\s*)?</Action>",
   register_diagnostic(span=$element, message="Icon-only button: use ui/ActionIcon", severity="error")
 }
