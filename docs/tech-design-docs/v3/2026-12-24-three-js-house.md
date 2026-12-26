@@ -285,8 +285,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 | # | Question | Who or what answers it | Blocks |
 | --- | --- | --- | --- |
-| 1 | Does CI's headless Chromium give 3D? The same browser does on a Mac, drawing in software. | The first ticket that draws, run in CI | Nothing. If not, the house's browser tests run on a developer's machine only |
-| 2 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
+| 1 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
 
 ## 9. Technical highlights and justifications
 
@@ -363,6 +362,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
   - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
+  - **CI draws the house.** Its headless Chromium gives WebGL2 and draws in software: `house.spec.ts` ran there on TICKET-134's pull request with none of its tests skipped, so the house's browser tests run in CI, not only on a developer's machine.
   - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
   - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
 - **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
