@@ -66,4 +66,55 @@ describe('ActionIcon', () => {
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'Silent' }))
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
+
+  it('applies the lg size — the 40px wrapper', () => {
+    render(<ActionIcon icon={faXmark} label="Next" size="lg" />)
+    expect(screen.getByRole('button', { name: 'Next' }).className).toMatch(/w-10\b.*h-10/)
+  })
+
+  it('draws the glyph at another size when glyph is given', () => {
+    render(<ActionIcon icon={faXmark} label="Remove" glyph="xs" />)
+    const button = screen.getByRole('button', { name: 'Remove' })
+    expect(button.className).toMatch(/w-7\b.*h-7/)
+    expect(button.querySelector('svg')?.getAttribute('class')).toMatch(/w-2\.5 h-2\.5/)
+  })
+
+  it('shows a tooltip text apart from the accessible name', () => {
+    render(<ActionIcon icon={faXmark} label="Remove Kitchen" tooltip="Remove" />)
+    const button = screen.getByRole('button', { name: 'Remove Kitchen' })
+    fireEvent.mouseEnter(button)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/^Remove$/)
+  })
+
+  it('renders a badge over the glyph', () => {
+    render(
+      <ActionIcon
+        icon={faXmark}
+        label="Notifications (3 unread)"
+        badge={
+          <span aria-hidden="true" data-testid="badge">
+            3
+          </span>
+        }
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Notifications (3 unread)' })
+    expect(button).toContainElement(screen.getByTestId('badge'))
+  })
+
+  it('applies the clear scheme: no fill until hovered', () => {
+    render(<ActionIcon icon={faXmark} label="Clear" scheme="clear" />)
+    const button = screen.getByRole('button', { name: 'Clear' })
+    expect(button.className).toMatch(/hover:bg-ink\/10/)
+    expect(button.className).not.toMatch(/(^| )bg-/)
+  })
+
+  it('applies the floating scheme in ink, not ink-soft', () => {
+    render(<ActionIcon icon={faXmark} label="Close photo" scheme="floating" />)
+    const button = screen.getByRole('button', { name: 'Close photo' })
+    expect(button.className).toMatch(/bg-paper\/90/)
+    expect(button.className).toMatch(/ring-1 ring-ink\/10/)
+    expect(button.className).toMatch(/(^| )text-ink( |$)/)
+    expect(button.className).not.toMatch(/text-ink-soft/)
+  })
 })
