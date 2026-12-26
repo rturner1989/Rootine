@@ -1,0 +1,50 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import PlantLabel from '../../../src/components/house/PlantLabel'
+import { plantRecord } from '../../helpers/records'
+
+function renderLabel(plant = plantRecord()) {
+  const handlers = { onChoose: vi.fn(), onFocus: vi.fn(), onPoint: vi.fn(), onBlur: vi.fn() }
+  const { container } = render(
+    <MemoryRouter>
+      <PlantLabel plant={plant} {...handlers} />
+    </MemoryRouter>,
+  )
+  return { container, ...handlers }
+}
+
+describe('PlantLabel', () => {
+  it('draws nothing for a plant with nothing due, which is never on the house', () => {
+    const { container } = renderLabel(plantRecord({ care_due: [] }))
+    expect(container.querySelector('[data-plant-label]')).toBeNull()
+  })
+
+  it('shows a coral callout and the ring for a plant past its day', () => {
+    const late = plantRecord({
+      id: 5,
+      nickname: 'Monty',
+      health_state: 'struggling',
+      care_due: ['water'],
+      days_until_water: -2,
+    })
+    const { container } = renderLabel(late)
+
+    const button = screen.getByRole('button', { name: 'Monty, struggling, 2 days overdue' })
+    expect(button).toHaveTextContent('Monty · 2 days overdue')
+    expect(button.className).toContain('bg-coral')
+    expect(container.querySelector('.care-ring')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('reports a press, focus and the pointer by its plant', () => {
+    const { onChoose, onFocus, onPoint } = renderLabel(plantRecord({ id: 8, care_due: ['water'], days_until_water: 0 }))
+    const button = screen.getByRole('button')
+    fireEvent.click(button)
+    fireEvent.focus(button)
+    fireEvent.pointerEnter(button)
+
+    expect(onChoose).toHaveBeenCalledWith(8)
+    expect(onFocus).toHaveBeenCalledWith(8)
+    expect(onPoint).toHaveBeenCalledWith(8)
+  })
+})
