@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createHouseMaterials } from '../../../src/scene/house/materials'
 import { furnish } from '../../../src/scene/house/rooms'
-import { PLACES_PER_ROOM, type RoomKind } from '../../../src/utils/house'
+import { PLACES_PER_ROOM, type RoomKind } from '../../../src/utils/house/rooms'
 
 const KINDS: RoomKind[] = ['living', 'bedroom', 'kitchen', 'bathroom', 'office', 'other', 'garden', 'balcony']
 // A doorway is cut 2.8m to 3.75m along each wall from its start.
