@@ -640,7 +640,7 @@ Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`,
 
 **Every dismiss reaches a 24px hit area** (WCAG 2.5.8). Below 24px drawn, a `before:absolute before:-inset-*` pseudo-element pads the target without growing the glyph or the chip: `xs` does it, and so do the hand-rolled clears in `Badge` (16 and 20px) and `SearchInput` (20px).
 
-Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. The two today carry a `biome-ignore` with the reason: `SearchInput`'s clear button and Home's milestone medals.
+Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge`, `Toast` and `SearchInput`, and Home's milestone medals.
 
 **Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `coral`, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
 
