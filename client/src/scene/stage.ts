@@ -200,7 +200,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     size.set(width, height)
     if (width === 0 || height === 0) return
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOST_PIXELS))
+    const pixelRatio = Math.min(window.devicePixelRatio, MOST_PIXELS)
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width, height, false)
     frameHouse()
     if (frame !== null) cancelAnimationFrame(frame)

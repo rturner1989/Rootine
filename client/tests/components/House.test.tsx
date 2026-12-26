@@ -63,6 +63,17 @@ describe('House', () => {
     await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1))
   })
 
+  it('lets go of the context it checked 3D with', () => {
+    const loseContext = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
+      kind === 'webgl2'
+        ? { getExtension: () => ({ loseContext }) }
+        : null) as unknown as HTMLCanvasElement['getContext'])
+    renderHouse()
+
+    expect(loseContext).toHaveBeenCalled()
+  })
+
   it('exposes the drawing as one image that takes no focus, after a skip link to the list', () => {
     giveWebGL2(false)
     renderHouse()

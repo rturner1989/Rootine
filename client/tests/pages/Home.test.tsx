@@ -28,6 +28,12 @@ vi.mock('../../src/hooks/useProfile', () => ({ useProfile: () => ({ data: undefi
 vi.mock('../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
 vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ open: openAddSpace }) }))
 
+const { isPresent } = vi.hoisted(() => ({ isPresent: { value: true } }))
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion/react')>()),
+  useIsPresent: () => isPresent.value,
+}))
+
 const { createStage } = vi.hoisted(() => ({
   createStage: vi.fn(() => ({ show: vi.fn(), clearLeft: vi.fn(), destroy: vi.fn() })),
 }))
@@ -936,6 +942,19 @@ describe('Home', () => {
   describe('the house view', () => {
     afterEach(() => {
       vi.restoreAllMocks()
+      isPresent.value = true
+    })
+
+    it('keeps the house while sliding out to a page whose address has no view', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+
+      isPresent.value = false
+      await act(() => router.navigate('/'))
+
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+      expect(screen.queryAllByRole('region')).toHaveLength(0)
     })
 
     it('stays the Simple view at / and loads no 3D code', async () => {

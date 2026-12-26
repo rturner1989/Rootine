@@ -34,6 +34,7 @@ let isHidden = false
 function standInRenderer() {
   return {
     setPixelRatio: vi.fn(),
+    getPixelRatio: vi.fn(() => 1),
     setClearColor: vi.fn(),
     setSize: vi.fn(),
     render: vi.fn(),
@@ -177,6 +178,30 @@ describe('createStage', () => {
     expect(canvas.style.opacity).toBe('1')
     expect(vi.getTimerCount()).toBe(0)
     stage.destroy()
+  })
+
+  it('sizes the canvas once per resize, and reads the pixel ratio again when the screen changes', () => {
+    const listeners = new Map<string, () => void>()
+    const query = {
+      addEventListener: vi.fn((_type: string, listener: () => void) => listeners.set('change', listener)),
+      removeEventListener: vi.fn(),
+    }
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => query),
+    )
+    vi.stubGlobal('devicePixelRatio', 1)
+    const { renderer, stage } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    expect(renderer.setPixelRatio).not.toHaveBeenCalled()
+
+    vi.stubGlobal('devicePixelRatio', 2)
+    listeners.get('change')?.()
+    expect(renderer.setPixelRatio).toHaveBeenCalledWith(2)
+
+    stage.destroy()
+    expect(query.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function))
   })
 
   it('reports a lost drawing once', () => {
