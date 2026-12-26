@@ -9,7 +9,7 @@ import { ResponseShapeError } from '../errors/ResponseShapeError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { type AuthResponse, authResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
-import { browserTimeZone } from '../utils/dateInput'
+import { browserTimeZone } from '../utils/date/input'
 import { useToast } from './ToastContext'
 
 type ProfileUpdate = Partial<

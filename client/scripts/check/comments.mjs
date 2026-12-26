@@ -21,7 +21,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from '@babel/parser'
 
-const clientRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const clientRoot = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SOURCE_FILE = /\.(ts|tsx|js|jsx|mjs)$/
 
 // Multi-line nodes whose entries a comment must not sit between.

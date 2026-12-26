@@ -9,7 +9,7 @@ import ErrorState from '../components/ui/errors/ErrorState'
 import { useAchievements } from '../hooks/useAchievements'
 import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
-import { homeRooms } from '../utils/homeRooms'
+import { homeRooms } from '../utils/home/rooms'
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()

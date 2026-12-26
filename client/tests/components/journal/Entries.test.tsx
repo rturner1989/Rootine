@@ -7,7 +7,7 @@ import { request } from '../../../src/api/client'
 import Entries from '../../../src/components/journal/Entries'
 import { ToastProvider } from '../../../src/context/ToastContext'
 import type { JournalCalendarResponse } from '../../../src/types/journal'
-import { gridRange } from '../../../src/utils/calendarGrid'
+import { gridRange } from '../../../src/utils/journal/calendarGrid'
 import { EMPTY_KIND_COUNTS, rainEntry } from '../../helpers/journal'
 
 const clock = vi.hoisted(() => ({ today: '2025-09-15' }))

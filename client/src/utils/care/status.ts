@@ -1,6 +1,6 @@
-import type { ScheduledCareKind } from '../types/journal'
-import type { Plant } from '../types/plant'
-import { pluralize } from './pluralize'
+import type { ScheduledCareKind } from '../../types/journal'
+import type { Plant } from '../../types/plant'
+import { pluralize } from '../pluralize'
 
 export type UpcomingCare = { kind: ScheduledCareKind; days: number }
 

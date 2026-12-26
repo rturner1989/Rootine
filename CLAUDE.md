@@ -215,7 +215,7 @@ export const userSchema = z.object({ … })
 
 Function and JSX bodies nested inside a construct are ordinary code and keep their own comments. Tool pragmas (`biome-ignore`, `@ts-expect-error`, `rubocop:disable`) stay where the tool needs them.
 
-**Enforced:** `client/scripts/check-comments.mjs` (in `npm run lint`, lefthook and CI) and the `Plantcare/CommentStandards` cop check placement, ticket/PR references, banners and unowned TODOs (`TODO(name)` is fine). Whether a comment carries a real *why* stays a review call: run `/comment-audit` over the diff.
+**Enforced:** `client/scripts/check/comments.mjs` (in `npm run lint`, lefthook and CI) and the `Plantcare/CommentStandards` cop check placement, ticket/PR references, banners and unowned TODOs (`TODO(name)` is fine). Whether a comment carries a real *why* stays a review call: run `/comment-audit` over the diff.
 
 Borderline cases bias toward deletion. Audit your diff's comments before substantive commits.
 
@@ -425,7 +425,7 @@ dependency. Decided 2026-12-17.
   the render.
 - **Splitting a context is design, not memoisation.** When part of a context changes on every
   keystroke, serve actions and state as two contexts so action-only consumers skip the changes.
-- **`npm run lint` fails when the compiler skips a file** (`client/scripts/check-react-compiler.mjs`,
+- **`npm run lint` fails when the compiler skips a file** (`client/scripts/check/react-compiler.mjs`,
   which runs the compiler itself; Biome has no such check). A file that must stay uncompiled goes
   in its `ALLOWED_SKIPS` with the reason. Today that's `useFirstRunReveal` only.
 - **The compiler can't yet compile a `try` block holding conditionals, `?.` or `??`, or a
@@ -448,7 +448,7 @@ Client never duplicates backend business logic. If server computes a value, it s
 - **Read, don't compute.** Use server-shipped fields like `plant.days_until_water`, `plant.water_status`, `plant.calculated_watering_days`.
 - **Need a preview before persistence?** Add a server endpoint (`POST /plants/preview` → `{ watering_days, feeding_days }`) that reuses the model's calculation method.
 - **Round-trip cost actually matters?** Expose constants via a small read-only endpoint. Default to round-trip — only do this if measured.
-- **Pure presentation transforms stay client-side.** Formatting `daysUntil` → "In 3 days" / "Due today" / "1 day overdue" lives in `client/src/utils/careStatus.ts`.
+- **Pure presentation transforms stay client-side.** Formatting `daysUntil` → "In 3 days" / "Due today" / "1 day overdue" lives in `client/src/utils/care/status.ts`.
 
 Pre-flight before adding to `client/src/utils/`: reads backend constants → move to backend; formats a server-computed value → ship; computes something server doesn't yet ship → add to model `as_json`, then read.
 
@@ -542,7 +542,7 @@ WCAG AA: 4.5:1 for text, 3:1 for a border, ring, dot or focus indicator that car
 | `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
 
 - **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring, outline Badge borders and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
-- **Care dots** (`utils/careDots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
+- **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
 - **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that sets its own dark fill adds the same (`focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-<fill>`), as the selected filter chips do. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
@@ -817,7 +817,7 @@ client/src/
 ├── pages/            # route-level pages
 ├── personality/      # personality copy pools (heroQuotes)
 ├── types/            # Zod schemas + inferred types, one file per domain noun
-├── utils/            # pure helpers: formatting, dates, route depth
+├── utils/            # pure helpers; care/, date/, home/, journal/, plant/ by subject
 ├── App.tsx           # route table + provider tree + QueryClient defaults
 ├── main.tsx          # ReactDOM entry
 └── globals.css       # Tailwind @theme + @utility
@@ -825,7 +825,9 @@ client/src/
 
 Rules: contexts in `context/` not `components/`; errors in `errors/` named after condition not HTTP code, no barrel export, catch with `instanceof`; hooks in `hooks/` even if just wrapping `useContext`; no colocation (no `Foo.test.tsx` next to `Foo.tsx`).
 
-**Helpers stay out of `components/`, and imports point one way.** A plain `.ts` file under `components/` is a helper in the wrong folder: put it in `utils/`, `hooks/` or `types/`. The only exceptions are a feature's own config (`ALLOWED_COMPONENT_CONFIG` in `check-test-layout.mjs`). `hooks/` and `utils/` never import from `components/`: move the shared part down, or pass it in. `context/` isn't covered, because `ToastContext` draws the toast itself.
+**Helpers stay out of `components/`, and imports point one way.** A plain `.ts` file under `components/` is a helper in the wrong folder: put it in `utils/`, `hooks/` or `types/`. The only exceptions are a feature's own config (`ALLOWED_COMPONENT_CONFIG` in `check/test-layout.mjs`). `hooks/` and `utils/` never import from `components/`: move the shared part down, or pass it in. `context/` isn't covered, because `ToastContext` draws the toast itself.
+
+**In `utils/` and `scripts/`, a subject with two or more files gets a folder,** and the file names drop the word, as sub-component files do under their parent: `utils/care/status.ts`, not `careStatus.ts`; `scripts/check/comments.mjs`, not `check-comments.mjs`. A general helper (`motion`, `pluralize`) or the only file on its subject (`spaceIcons`) stays at the root; the second file on a subject makes the folder and moves the first. Exported names keep the full word (`careLine`, `plantAgeLabel`), so a call site still reads by itself. The repo-root `scripts/*.sh` are commands and stay flat.
 
 ### TypeScript
 
@@ -860,7 +862,7 @@ the server, and the rules below govern those files specifically.
   Field names mirror `as_json` exactly, snake_case preserved — the server owns the shape
   and a rename layer is a second place to drift.
 - **Dates are `z.string()`.** They arrive as ISO strings and are never parsed. Formatting
-  stays in `utils/careStatus.ts`.
+  stays in `utils/care/status.ts`.
 - **`z.object`, not `z.looseObject`.** Unknown keys are stripped, so a field added to
   `as_json` but missed in the schema fails to *compile* at the call site, rather than
   existing at runtime while TypeScript denies it.
@@ -972,10 +974,10 @@ keeps coming back in review.
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
 | No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
 | `hooks/` and `utils/` import nothing from `components/` | Biome `noRestrictedImports` override |
-| No plain `.ts` files under `components/`, beyond the listed feature configs | `check-test-layout.mjs` |
-| Tests mirror `src/` under `client/tests/` | `check-test-layout.mjs` in `npm run lint` |
-| Every `src/` file with runtime exports has a test | `check-test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
-| No hand-written memoisation; every component compiles | React Compiler + `check-react-compiler.mjs` in `npm run lint` |
+| No plain `.ts` files under `components/`, beyond the listed feature configs | `check/test-layout.mjs` |
+| Tests mirror `src/` under `client/tests/` | `check/test-layout.mjs` in `npm run lint` |
+| Every `src/` file with runtime exports has a test | `check/test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
+| No hand-written memoisation; every component compiles | React Compiler + `check/react-compiler.mjs` in `npm run lint` |
 | PR body has `## Summary`, `## Screenshots`, `## Test plan`; no Claude attribution footer or trailer, and no Claude artifact links, in the body, the PR's commits or its added lines | `pr-hygiene.yml` in CI |
 
 GritQL plugins live in `client/biome-plugins/`. Allow-list a single site with a

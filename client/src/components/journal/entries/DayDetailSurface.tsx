@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import type { RainJournalEntry, ScheduledCareItem } from '../../../types/journal'
-import type { CalendarCell } from '../../../utils/calendarGrid'
+import type { CalendarCell } from '../../../utils/journal/calendarGrid'
 import Popover, { type PopoverPlacement } from '../../ui/Popover'
 import DayDetail from '../calendar/DayDetail'
 import type { CalendarFilters } from '../filter/config'

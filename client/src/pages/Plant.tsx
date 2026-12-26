@@ -39,7 +39,7 @@ import type { CareType } from '../types/careLog'
 // live in separate namespaces (type vs. value) but Biome's noRedeclare
 // still flags the shadow.
 import type { Plant as PlantRecord } from '../types/plant'
-import { plantAgeLabel } from '../utils/plantAge'
+import { plantAgeLabel } from '../utils/plant/age'
 
 type PlantDialog = 'edit' | 'log' | 'delete'
 

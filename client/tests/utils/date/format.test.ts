@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysAgoLabel, formatLongDate } from '../../src/utils/dates'
+import { daysAgoLabel, formatLongDate } from '../../../src/utils/date/format'
 
 describe('formatLongDate', () => {
   it('formats an ISO date in the reader locale', () => {

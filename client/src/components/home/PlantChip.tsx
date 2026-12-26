@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
-import type { CareChip } from '../../utils/nextFewDays'
+import type { CareChip } from '../../utils/home/nextFewDays'
 import { pluralize } from '../../utils/pluralize'
 
 const DONE_MS = 650

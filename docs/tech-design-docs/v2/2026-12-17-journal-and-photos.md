@@ -70,7 +70,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 - **Why:**
   - The calendar shows which kinds occurred, not counts.
   - The urgent state should surface.
-  - The mockup has no separate acquisition colour (`calendarGrid.ts:11`, `:49`, `:77`, `:123`).
+  - The mockup has no separate acquisition colour (`utils/journal/calendarGrid.ts:11`, `:49`, `:77`, `:123`).
   - Day details use exact local-day bounds, so they match the day the dots were bucketed into, whatever the server's timezone (`DayDetail.tsx:9`).
   - A bounded window must show every entry, like the calendar's dots (§5.3). One default page stopped at 30 and silently cut a busy week or day short. Showing loading until the last page lands stops a partial window reading as complete (`useJournalWindow.ts:4`, PR #126).
 
@@ -165,7 +165,7 @@ Upcoming and overdue care on the calendar comes from the scheduling doc
 **Other screens**
 
 - **Plant Detail** embeds the journal (plants doc §4.6).
-- **Today's week strip** uses the same dot vocabulary (`client/src/utils/careDots.ts`).
+- **Today's week strip** uses the same dot vocabulary (`client/src/utils/care/dots.ts`).
 - **Stats rail links:** they lead to plant pages.
 
 **Writers into the journal**
@@ -237,6 +237,6 @@ and day details, and TICKET-089 (#127) made acquisitions appear by capturing `ac
 - ~~**Stale cache after a new achievement.** The broadcast that announces it doesn't refresh the journal.~~ Fixed in #168.
 - **Comment and code drift:**
   - `Journal.tsx:24` says Plant Detail doesn't use `fill`, but it does;
-  - `calendarGrid.ts:140` describes features that now exist;
+  - `utils/journal/calendarGrid.ts:140` describes features that now exist;
   - two components keep their own copies of the kind emoji and dot maps.
 - **Not built yet:** weather on calendar days (TICKET-063, waiting on historical weather data); a Milestones tab; caption editing.

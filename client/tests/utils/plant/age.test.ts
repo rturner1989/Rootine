@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plantAgeLabel } from '../../src/utils/plantAge'
+import { plantAgeLabel } from '../../../src/utils/plant/age'
 
 const NOW = new Date('2026-12-17T12:00:00Z')
 

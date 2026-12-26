@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Plant } from '../../src/types/plant'
-import { homeRooms } from '../../src/utils/homeRooms'
-import { type DayRow, finishedChips, nextFewDays } from '../../src/utils/nextFewDays'
-import { plantRecord, spaceRecord } from '../helpers/records'
+import type { Plant } from '../../../src/types/plant'
+import { type DayRow, finishedChips, nextFewDays } from '../../../src/utils/home/nextFewDays'
+import { homeRooms } from '../../../src/utils/home/rooms'
+import { plantRecord, spaceRecord } from '../../helpers/records'
 
 const WEDNESDAY = '2026-12-23'
 

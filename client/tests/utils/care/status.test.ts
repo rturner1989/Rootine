@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Plant } from '../../src/types/plant'
-import { careLine } from '../../src/utils/careStatus'
-import { plantRecord } from '../helpers/records'
+import type { Plant } from '../../../src/types/plant'
+import { careLine } from '../../../src/utils/care/status'
+import { plantRecord } from '../../helpers/records'
 
 const both: Partial<Plant> = { care_due: ['water', 'feed'] }
 

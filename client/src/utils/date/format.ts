@@ -1,5 +1,5 @@
-import { dateInZone, parseLocalDate } from './dateInput'
-import { pluralize } from './pluralize'
+import { pluralize } from '../pluralize'
+import { dateInZone, parseLocalDate } from './input'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

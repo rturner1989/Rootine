@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { findCommentViolations } from '../../scripts/check-comments.mjs'
+import { findCommentViolations } from '../../../scripts/check/comments.mjs'
 
 function rulesFor(source: string) {
   return findCommentViolations(source, 'example.tsx').map((violation) => violation.rule)
 }
 
-describe('check-comments', () => {
+describe('check/comments', () => {
   it('flags a comment between the entries of a multi-line object', () => {
     expect(rulesFor("const tones = {\n  // mint is the default\n  mint: 'a',\n  coral: 'b',\n}\n")).toEqual([
       'inside-construct',

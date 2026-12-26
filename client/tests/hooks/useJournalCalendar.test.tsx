@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../src/hooks/useJournalCalendar'
 import type { JournalCalendarResponse, JournalCalendarSummary } from '../../src/types/journal'
-import { gridRange } from '../../src/utils/calendarGrid'
+import { gridRange } from '../../src/utils/journal/calendarGrid'
 import { EMPTY_KIND_COUNTS } from '../helpers/journal'
 
 // useJournalCalendar only reads `request` — the mock omits setAccessToken/getAccessToken.

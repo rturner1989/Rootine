@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { msUntilMidnight, parseLocalDate, todayISO } from '../../src/utils/dateInput'
+import { msUntilMidnight, parseLocalDate, todayISO } from '../../../src/utils/date/input'
 
 describe('dateInput', () => {
   afterEach(() => {

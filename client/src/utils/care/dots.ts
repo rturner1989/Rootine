@@ -2,7 +2,7 @@
 // Logged = filled (done), scheduled = hollow ring (planned), overdue =
 // coral + pulse (missed; its own colour, not the kind's). The single
 // source of care colours for the journal's month grid and toolbar legend.
-import type { CalendarDot, DotKind } from './calendarGrid'
+import type { CalendarDot, DotKind } from '../journal/calendarGrid'
 
 export const DOT_FILL: Record<DotKind, string> = {
   water: 'bg-water',

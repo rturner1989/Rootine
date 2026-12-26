@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { request } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import { journalCalendarResponseSchema } from '../types/journal'
-import { addMonths, gridRange } from '../utils/calendarGrid'
+import { addMonths, gridRange } from '../utils/journal/calendarGrid'
 import { sortedOrNull } from '../utils/sortedOrNull'
 
 type JournalCalendarFilters = {
