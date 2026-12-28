@@ -6,3 +6,7 @@ export function capitalise(text?: string | null): string {
 
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+export function unusedForCiCheck(): string {
+  return capitalise('x')
+}
