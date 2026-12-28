@@ -53,13 +53,14 @@
 
 ### Task 5: Drop Action's `cta-card`
 
-- [ ] Remove the variant (`ui/Action.tsx:17`) and its focus ring (`:44`).
+- [ ] Remove the variant (`ui/Action.tsx:17`) and its focus ring (`:44`). Its only gradient, `--gradient-forest` in `globals.css`, goes with it.
 - [ ] **Check:** typecheck, Knip, and `grep cta-card` finds only archived v2 plans.
 
 ### Task 6: Tests, docs, gate
 
 - [ ] Tests: the plurals (1 and many), the splash's Tab trap and Continue focus, ProtectedRoute's loading state, ArchivedSpaces' row, the skip link. Playwright: `overflow`, `notifications`, `achievements`, `app`.
 - [ ] `CLAUDE.md`: the "Colour contrast" focus bullet drops `cta-card`; "CSS" names the `skip-link` utility.
+- [ ] `docs/tech-design-docs/v3/carried-forward.md`: a row for the house's skip link moving onto the utility, so the house stack picks it up.
 - [ ] Gate: tests + typecheck → `/comment-audit` → `/accessibility`, `/react-best-practices` → reuse check → browser check → docs → lint last → commits → `/code-review high`.
 
 ## Risks
