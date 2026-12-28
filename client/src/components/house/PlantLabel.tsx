@@ -30,6 +30,7 @@ const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string }> = {
 //   --to-base     how far down the pot's foot is, where the ring sits
 //   --ring-width  the pot's width as drawn
 //   --to-plant    how far the plant is from the callout, slid to stay in view
+// The button comes last in the wrapper: the stage measures the last child's width.
 export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, onElement }: PlantLabelProps) {
   const callout = calloutOf(plant)
   if (!callout) return null

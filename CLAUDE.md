@@ -42,7 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
-- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge.
+- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
 - **No emoji in v3 screens.** The "Icon source" rules below describe v2 code.

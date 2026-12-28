@@ -294,7 +294,7 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     }
     if (!changed) return 'unchanged'
 
-    // The stage restarts the ease for this change, so holder already under way
+    // The stage restarts the ease for this change, so an ease already under way
     // carries on from where the plant is now.
     for (const drawn of easingBefore) {
       if (drawn.easing) drawn.easing = { from: drawn.posture, to: drawn.easing.to }

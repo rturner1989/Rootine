@@ -181,7 +181,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **Why callouts are the buttons:** boxes over plants standing side by side would overlap.
 - **Why one dot:** every plant earns a 30-day anniversary, so "any milestone, ever" dots every pot within a month, and so does "any of the twelve on the card" in a small home. One dot always says something, with no timer.
 
-### 6.7 Turning, and a big house
+### 6.7 Turning and tilting
 
 - **Design:** the 3D test. The prototype gains the turn buttons with this doc.
 - **What:** Dragging across turns the whole house, to about 33° either side of where it starts; dragging up and down tilts it, from a steep view over the house (0.6 radians from straight down) to a little lower than home (1.1). These are the 3D test's limits.
@@ -527,7 +527,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   | feed due today | "Basil · feed today" | the same |
 
 - **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which shows it inside the drawing; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
-- **A big house (§6.7):** "too big" counts the outdoor rows, the plot and the widest turn. Clamp the slide again when the window is resized.
+- **A big house (§6.7):** built as Fit it all in (Rob's switch in the 3D test): every house is fitted whole from the home angle and nothing slides. The plot, when TICKET-136 adds it, joins what is fitted.
 - **Picking:** the test casts a ray every frame even when the pointer is still. Cast when the pointer or the view moves.
 - **Labels (§9.4):** the test throws its labels away and rebuilds them after every care, which drops focus. Labels are keyed by plant and room and stay. The position the scene writes goes on a plain wrapper, with the bob and the fades inside it; a label is hidden until first placed.
 - **Layout check:** it fails when two controls overlap, when one runs past the page or is cut off, and waits for five still frames. It runs with reduced motion, so the ring and bob are already still. Decide whether the house joins its long-names test.
