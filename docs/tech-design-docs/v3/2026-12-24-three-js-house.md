@@ -1,7 +1,7 @@
 # The 3D house
 
 **Author:** Rob · **Date:** 2026-12-24 · **Status:** Draft
-**Ticket(s):** None yet
+**Ticket(s):** TICKET-133 to TICKET-139
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 9, 10 and 11.
@@ -145,13 +145,14 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
     | Nature | Droop | Its own touch |
     |---|---|---|
-    | dramatic | 1.35× | drops a leaf beside the pot when thirsty or struggling |
-    | needy | 1× | leans toward the viewer |
+    | dramatic | 1.35× | drops a piece of its own kind beside the pot when thirsty or struggling: a leaf, a blade (rosette, strappy), a leaf ball (tree) or its dry tip (cactus) |
+    | needy | 1× | leans 0.3 radians toward the front-left: half toward the viewer and half across, so it shows as a tilt rather than being foreshortened away |
     | chill | 0.7× | none |
     | prickly | 0.3× | none |
     | stoic | 0.15× | one leaf yellows at thirsty, a state early |
 
   - Thriving looks the same for every nature. Nature is new work on the models; the numbers are a starting point, tuned by eye.
+  - **Tuned by eye with Rob, 26 December 2026:** recovering droops 0.1, not 0.25, so it reads as on the mend rather than as watchful. A droop is drawn on a curve (droop to the power 0.6), so watchful's 0.2 shows at tile size and the full collapse stays where it was; tree, fern, trailing and bushy collapse further than in the test, and trailing is drawn a third larger.
 - **Limits:** places are worked out, not stored, so deleting a plant or moving one into a room can shift the plants added after it. A plant left to the rain is drawn by its health state, which ignores the rain, so it can droop under a "left to the rain" callout.
 - **Why a fixed order:** the prototype drew the first four plants plus any that needed care, so plants appeared and vanished as they were watered.
 
@@ -284,8 +285,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 | # | Question | Who or what answers it | Blocks |
 | --- | --- | --- | --- |
-| 1 | Does CI's headless Chromium give 3D? The same browser does on a Mac, drawing in software. | The first ticket that draws, run in CI | Nothing. If not, the house's browser tests run on a developer's machine only |
-| 2 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
+| 1 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
 
 ## 9. Technical highlights and justifications
 
@@ -323,6 +323,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Draw only when something changed.** A still house costs nothing. The coral ring and the callouts' bob are page elements, outside the canvas.
   - **Fewer pieces.** A room's still parts merge into a few, and a plant is one or two. A test caps the count.
+  - **As built in step 2:** a room is four pieces (its still parts as one mesh with a group per material, their cut edges, its walls, their cut edges) and a plant two (pot, leaves with any dropped piece). The full house is 276 meshes and line objects, under a cap of 400, and 705 draws a frame with the shadow pass, against the 3D test's 2,018. On the measuring laptop it held 120 frames a second redrawing every frame, shadows included, with a real lamp in every room; the 3D code downloads as 148 kB compressed.
   - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
   - **Target:** 60 frames a second while something moves on that house.
   - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
@@ -341,12 +342,14 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:** A script opens a page that exists only in development, renders each picture with the plant models and the light the house uses, and writes the files to `client/public/plants/`.
   - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit.
   - A picture is found from shape, state and nature alone; a test fails if any combination has no file. Every plant is framed the same way, so a droop shows as a droop.
+  - **As built:** WebP at 360 by 420 (a tile draws 90 by 105), about 940 kB for the 168 plant pictures. Every address carries a fingerprint of the files (`?v=`), which the script writes to `client/src/utils/plant/pictureVersion.ts`, so a re-rendered picture gets past the browser's cache. The script is `npm run pictures` (`client/scripts/plant/render-pictures.mjs`); the page it draws is `client/pictures.html`, which also shows the states alone at `?view=states`. It stops without writing if a picture touches its frame.
   - It is run when a model changes, in a headless browser that draws in software.
 - **Why by hand, and committed:** pictures change only when a model changes, and a changed picture in a pull request can be looked at.
 
 ### 9.8 Scene colours mirror the app's tokens
 
 - **What:** Every scene colour is a named value in one file. Where the app has a token, the scene uses its value. The paper-only colours, about twenty (terracotta, soil, the woods, grass, the pale cut edge, each room's accent wall), become tokens too. A test reads the stylesheet and fails if the two drift.
+  - **As built in step 1:** the plants' and the light's eleven, as `--scene-*` in one block of `globals.css`; the leaves use the app's `leaf`, `leaf-deep` and `lime`. The walls', furniture's, rooms' and cut edge's colours arrive with step 2, their first user.
 - **Why:** three.js cannot read a stylesheet where the tests and the picture script run. The motion tokens are kept in two places the same way.
 
 ### 9.9 A milestone says which plant it is about
@@ -359,6 +362,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
   - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
+  - **CI draws the house.** Its headless Chromium gives WebGL2 and draws in software: `house.spec.ts` ran there on TICKET-134's pull request with none of its tests skipped, so the house's browser tests run in CI, not only on a developer's machine.
   - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
   - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
 - **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
@@ -484,6 +488,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Tiles (§6.13):** nickname truncation and the 176px column are unchanged. The tile, the dashed tile (`client/src/components/home/SimpleView.tsx:205`) and the skeleton (`client/src/components/home/HomeSkeleton.tsx:28`) move off 150px together.
 - **Test fixtures:** `tests/helpers/records.ts` and, under `tests/fixtures/api/`, `plants-index.json`, `species-search.json`, `species-browse.json` and `species-grouped.json` have no `shape`. Eleven unit test files also build a species by hand.
 - **Colours (§9.8):** `client/src/globals.css` declares most colours twice already, in its theme block and in a mirror below it (five have no mirror). Scene-only colours are plain custom properties in one named block, so they make no Tailwind classes; one becomes a theme colour the day a page element needs it.
+- **Built, 26 December 2026:** the wall is `client/biome-plugins/scene-wall.grit`, proved on a plain, sub-path, type-only, side-effect and re-exported import, an inline `import()` type and a dynamic `import()` in quotes and backticks. Pictures are framed at 0.9m either side (the test's 0.74 cut off a drooping leafy and every fern) and drawn at 180 by 210, doubled. Tiles, the dashed tile and the skeleton are 248px: the prototype's 236 did not hold the picture, the three lines and the action row with the same padding top and bottom; the tile itself is a minimum, so enlarged text can grow it. The picture sits above the tile's link, beside the ⋮, so the link never runs under the menu button.
 - **Nature in posture (§6.4):** the test's droop runs from 0 to 1 by state: thriving 0, watchful 0.2, thirsty 0.55, struggling 0.95, recovering 0.25. It has no nature. With the starting multipliers, dramatic and struggling passes 1 and is capped there; prickly and thirsty comes to 0.17, under plain watchful, which is the character but must still read as thirsty by eye. The prototype's multipliers were written for other base numbers.
 - **Pinned to three's inner workings:** the greying replaces a named piece of three.js's own shader. Pin the version.
 

@@ -20,6 +20,7 @@ export function speciesRecord(overrides: Partial<Species> = {}): Species {
     difficulty: null,
     growth_rate: null,
     personality: 'dramatic',
+    shape: 'leafy',
     popular: true,
     description: null,
     care_tips: null,

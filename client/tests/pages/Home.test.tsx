@@ -28,6 +28,24 @@ vi.mock('../../src/hooks/useProfile', () => ({ useProfile: () => ({ data: undefi
 vi.mock('../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
 vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ open: openAddSpace }) }))
 
+const { isPresent } = vi.hoisted(() => ({ isPresent: { value: true } }))
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion/react')>()),
+  useIsPresent: () => isPresent.value,
+}))
+
+const { createStage } = vi.hoisted(() => ({
+  createStage: vi.fn(() => ({ show: vi.fn(), clearLeft: vi.fn(), destroy: vi.fn() })),
+}))
+vi.mock('../../src/scene/stage', () => ({ createStage }))
+
+function giveWebGL2(hasIt: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
+    kind === 'webgl2' && hasIt
+      ? ({ getExtension: () => null } as unknown as WebGL2RenderingContext)
+      : null) as HTMLCanvasElement['getContext'])
+}
+
 const kitchen = spaceRecord({ id: 1, name: 'Kitchen', light_level: 'bright' })
 const balcony = spaceRecord({ id: 2, name: 'Balcony', category: 'outdoor' })
 const thirstyMonty = plantRecord({
@@ -918,6 +936,74 @@ describe('Home', () => {
 
       expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('the house view', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      isPresent.value = true
+    })
+
+    it('keeps the house while sliding out to a page whose address has no view', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+
+      isPresent.value = false
+      await act(() => router.navigate('/'))
+
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+      expect(screen.queryAllByRole('region')).toHaveLength(0)
+    })
+
+    it('stays the Simple view at / and loads no 3D code', async () => {
+      giveWebGL2(true)
+      renderHome('/')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
+      expect(screen.getAllByRole('region')).toHaveLength(2)
+      expect(screen.queryByRole('img', { name: 'Your house' })).not.toBeInTheDocument()
+      expect(createStage).not.toHaveBeenCalled()
+    })
+
+    it('draws the house at ?view=house, with the headline and cards and no room list', async () => {
+      giveWebGL2(true)
+      renderHome('/?view=house')
+
+      expect(await screen.findByRole('img', { name: 'Your house' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
+      expect(screen.getByRole('complementary', { name: 'This week and milestones' })).toBeInTheDocument()
+      expect(screen.queryAllByRole('region')).toHaveLength(0)
+      await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
+    })
+
+    it('shows the Simple view, with no notice, when the browser gives no 3D', async () => {
+      giveWebGL2(false)
+      renderHome('/?view=house')
+
+      await waitFor(() => expect(screen.getAllByRole('region')).toHaveLength(2))
+      expect(screen.queryByRole('img', { name: 'Your house' })).not.toBeInTheDocument()
+    })
+
+    it('keeps the empty state when there are no rooms', async () => {
+      giveWebGL2(true)
+      serve({ plants: [], spaces: [] })
+      renderHome('/?view=house')
+
+      expect(await screen.findByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: 'Your house' })).not.toBeInTheDocument()
+    })
+
+    it('puts focus on the heading after the skip link', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+
+      await userEvent.click(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }))
+      await waitFor(() => expect(router.state.location.search).toBe(''))
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('id', 'home-heading'))
+      expect(screen.getAllByRole('region')).toHaveLength(2)
     })
   })
 })

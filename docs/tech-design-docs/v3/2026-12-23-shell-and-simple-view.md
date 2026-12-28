@@ -143,6 +143,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Design:** the prototype's Home in the Simple view, with its loading and error states.
 - **What:** Home lives at `/`: the headline, the view, and a column of two cards.
   - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. Until the house is built it cannot, so everyone gets the Simple view, with no notice.
+  - **Since the house's second step:** `/?view=house` draws the house for anyone with a room, whatever their saved view; without it Home is still the Simple view. The house doc's step 7 replaces the address with the rule above.
   - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again.
@@ -189,9 +190,9 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **What:** Every room that is not archived is a section: a line of facts (plant count, light and humidity, or "outdoors"), its name, a summary sentence, and its plants as equal tiles.
   - **Room order:** most plants needing you first, then the other rooms with plants, then empty rooms; ties keep the server's order. An empty room shows a flat drawing of an empty room (a deck and railing outdoors), "No plants in here yet" and a line from its own settings (TICKET-128).
   - **Tile order:** overdue first, most days late first; then due today; then the rest by name.
-  - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture comes later (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
+  - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture, above the name, came with the house's first step (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
-  - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The content starts below the ⋮ so a name keeps the tile's full width, which makes a tile 150px high (TICKET-132).
+  - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The picture sits beside the ⋮ and the name below it keeps the tile's full width; a tile is at least 248px high (house doc §6.13).
 - **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). Archived spaces sit in a closed section under the rooms, each with Restore.
   - They open the space and plant dialogs the app already had.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
@@ -213,6 +214,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **What:** Tiles ship without a picture. A tile is sized for what it shows, and the house step adds the picture and the room it needs.
   - What will fill it is settled: a picture rendered ahead of time from the 3D model of the species' shape, in the posture of the plant's health, so it shows without 3D in the browser (D43, D52).
 - **Why:** three.js enters the project once, with the house, where its place in the code is designed. Bringing the plant models in a step early, only to make pictures, would put 3D code in before that.
+- **Since:** the house's first step added the picture (house doc §6.13, §9.7).
 
 ### 6.12 Prefetch
 

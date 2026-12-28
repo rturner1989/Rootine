@@ -4,6 +4,11 @@ import { humidityLevelSchema, lightLevelSchema, spaceSchema, temperatureLevelSch
 export const personalitySchema = z.enum(['dramatic', 'prickly', 'chill', 'needy', 'stoic'])
 export type Personality = z.infer<typeof personalitySchema>
 
+// Species::SHAPES: the form a species' plants are drawn in. The server always
+// picks one, falling back to leafy.
+export const plantShapeSchema = z.enum(['leafy', 'trailing', 'rosette', 'strappy', 'tree', 'fern', 'cactus', 'bushy'])
+export type PlantShape = z.infer<typeof plantShapeSchema>
+
 // Species#community_stats — anonymous, cross-user aggregates. Present only
 // when Species#as_json is called with community: true, and even then can be
 // null (grower_count below Species::COMMUNITY_MIN_GROWERS).
@@ -46,6 +51,7 @@ export const speciesSchema = z.object({
   difficulty: z.string().nullable(),
   growth_rate: z.string().nullable(),
   personality: personalitySchema,
+  shape: plantShapeSchema,
   popular: z.boolean(),
   description: z.string().nullable(),
   care_tips: z.string().nullable(),
