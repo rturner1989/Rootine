@@ -1,0 +1,333 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-146: Make CI stop early and finish sooner</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-146</div><h1>Make CI stop early and finish sooner</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>CI's Client workflow takes about 13 minutes on a typical PR (median of 14 runs, 26 to 28 December 2026), and nearly all of it is the <code>test</code> job, which starts alongside lint and keeps running even when lint or the build has already failed. This ticket makes the slow checks wait for the quick ones, splits the unit tests from the browser tests, runs the browser tests in parallel, stops re-running the full suite on a push to <code>main</code>, and caps every job's time.</p>
+<p>In one sentence: <strong>a failing PR fails in a minute or three instead of thirteen, and a passing one finishes as fast as the chain of checks allows, about eight to ten minutes.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<p><strong>What came before:</strong> the workflows in <code>.github/workflows/</code>: <code>client.yml</code> (changes, lint, security, build, test, and the rollup <code>client-ci-passed</code>), <code>api.yml</code> (changes, lint, security, test, <code>api-ci-passed</code>) and <code>pr-hygiene.yml</code>. Both <code>test</code> jobs have <code>needs: changes</code> only (<code>client.yml:105</code>, <code>api.yml:94</code>). Playwright runs with one worker in CI (<code>client/playwright.config.ts:4</code>): 71 tests in about 10.3 minutes, after Vitest's 2.4 and about a minute of setup (run 52310225677).</p>
+<p><strong>What this unlocks:</strong> every later PR, and each update-from-main-and-merge round in a stack, which today waits about 15 minutes.</p>
+<p><strong>Standalone:</strong> its own PR off <code>main</code>. Rob asked for it on 28 December 2026 after a day of stacked merges spent mostly waiting on CI.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">.github/workflows/client.yml</span>
+<div class="role">The <code>test</code> job becomes two: a unit job (Vitest, no Postgres, Redis or Rails) that waits for <code>lint</code> and <code>build</code>, and a browser job (Playwright with the Rails stack) that waits for the unit job. Each job gets a <code>timeout-minutes</code>. The rollup <code>client-ci-passed</code> waits on all of them and keeps its name.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">.github/workflows/api.yml</span>
+<div class="role">Its <code>test</code> job waits for <code>lint</code> and <code>security</code>, and every job gets a <code>timeout-minutes</code>. The rollup <code>api-ci-passed</code> keeps its name.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/playwright.config.ts</span>
+<div class="role">More than one worker in CI (start at 2, more if the runner and the specs bear it), or the browser job split into shards if parallel workers clash. Retries stay at 2, and any test that passed only on a retry is listed in the run's summary so a flake is seen.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">the push-to-main runs</span>
+<div class="role">A push to <code>main</code> runs the quick checks (lint, build, security) but not the full test suite: the PR already tested the merge result, and <code>main</code> requires branches to be up to date before they merge.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>A PR whose lint, typecheck or build fails never starts the browser tests; one whose unit tests fail never starts them either.</li>
+<li>Unit test failures are reported without waiting for the Rails stack to boot.</li>
+<li>The browser tests run in parallel and pass reliably; the specs that share the test database (users made by <code>registerUser</code>, the global teardown) do not interfere with each other. If two workers cannot be made safe, shards that each own their database are used instead.</li>
+<li>The three required checks keep their names and meaning (<code>client-ci-passed</code>, <code>api-ci-passed</code>, <code>pr-hygiene</code>), so branch protection needs no change: each still passes when the path filter skipped the work, and fails when any job it needs failed or was cancelled.</li>
+<li>A push to <code>main</code> skips the full test suites and still runs lint, build and security, and still saves the Playwright browser cache (about 290 MB) so PRs after a lockfile change find it; today only the test job writes it.</li>
+<li>Every job has a time limit suited to it, so a hung job is stopped rather than held for GitHub's six-hour default.</li>
+<li>A test that only passed on a retry shows in the run's summary.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A test PR with a lint error: lint fails, the unit and browser jobs are skipped, not run, and <code>client-ci-passed</code> is red. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A test PR with a failing unit test: the browser job is skipped, and the failure shows within about 4 minutes of the push. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A normal client PR's CI is faster than today's 12.9-minute median, measured over three runs (the chain of lint and build, then unit, then browser tests puts a floor of about eight minutes on it with three browser workers), with the browser job passing every time. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A docs-only PR still gets green <code>client-ci-passed</code> and <code>api-ci-passed</code> in seconds. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After a merge, the push-to-main run shows lint, build, security and the browser-cache job, and no test jobs. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Every job in the three workflows has <code>timeout-minutes</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><code>CLAUDE.md</code> "CI" (the rollup jobs and the checks to require on <code>main</code>) and "Merge origin/main into the branch and re-run the checks before every push: CI tests the merge".</li>
+<li>No visual change and no design source: CI only.</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>.github/workflows/client.yml, api.yml, pr-hygiene.yml (time limits) <span class="action">extend</span></li>
+<li>client/playwright.config.ts <span class="action">extend</span></li>
+<li>client/tests/helpers/ (only if parallel workers need each spec to own its data) <span class="action">extend</span></li>
+<li>CLAUDE.md ("CI" paragraph under "Enforced by tooling": the job order and what a push to main runs) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>No React work:</strong> the React concepts and Rails map sections do not apply.</li>
+<li><strong>Proving it needs real CI runs:</strong> the acceptance criteria are checked with throwaway PRs (a lint error, a failing unit test) that are closed unmerged, and with the branch's own runs for timing.</li>
+<li><strong>Parallel browser tests:</strong> local runs already go parallel (<code>workers</code> is unset outside CI), which suggests the specs are safe; watch the teardown, which deletes every <code>test-&lt;uuid&gt;@example.com</code> user, and any spec that relies on global data.</li>
+<li><strong>Skipped is not failed:</strong> a job that waits on another becomes "skipped" when its dependency fails; the rollup must treat a needed job's failure as failure, and a path-filter skip as success, as it does today.</li>
+<li><strong>The required checks</strong> are set in GitHub's branch protection by name; renaming a rollup would block every PR until the protection is edited. Don't.</li>
+<li>Gate tier: <strong>standard</strong> (tooling, no screen).</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/lint.sh</code> (the workflows themselves are proved by real runs), the throwaway-PR checks above, docs and enforcement in the same branch (the <code>CLAUDE.md</code> "CI" paragraph), and <code>./scripts/lint.sh</code> last. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> (none: CI only) and <code>## Test plan</code> (the run times before and after).</p>
+</section>
+</div></body></html>
