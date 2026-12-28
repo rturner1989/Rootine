@@ -284,13 +284,14 @@ jobs:
         if: always()
         run: kill "$(cat /tmp/rails.pid)" 2>/dev/null || true
 
-      # A timed-out job counts as cancelled, and a flaky pass keeps the trace
-      # its retry recorded; both are when the logs are wanted most.
+      # A job stopped by its time limit counts as cancelled, and a flaky pass
+      # keeps the trace its retry recorded. The attempt in the name lets a
+      # re-run upload again, since a name is used once per run.
       - name: Upload test artifacts
         if: failure() || cancelled() || steps.flaky.outputs.found == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ github.run_attempt }}
           path: |
             client/test-results/
             client/playwright-report/
