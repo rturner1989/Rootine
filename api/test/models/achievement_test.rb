@@ -191,4 +191,31 @@ class AchievementTest < ActiveSupport::TestCase
     ids = Achievement.unseen_splash.where(user: @user).pluck(:id)
     assert_equal [splash.id], ids
   end
+
+  test 'plant_id names the plant for the kinds earned for a plant' do
+    milestones = { 'plant_anniversary' => 30 }
+    %w[plant_anniversary first_measurement first_new_leaf].each do |kind|
+      achievement = Achievement.new(user: @user, kind: kind, source: @plant, milestone: milestones[kind], earned_at: Time.current)
+
+      assert_equal @plant.id, achievement.plant_id, kind
+      assert_equal @plant.id, achievement.as_json[:plant_id], kind
+    end
+  end
+
+  test 'plant_id is null for a milestone about no plant, or about something else' do
+    assert_nil Achievement.new(user: @user, kind: 'first_plant').plant_id
+    assert_nil Achievement.new(user: @user, kind: 'care_streak_7').as_json[:plant_id]
+    assert_nil Achievement.new(user: @user, kind: 'first_plant', source: @user.spaces.first).plant_id
+  end
+
+  test 'the broadcast carries plant_id' do
+    Achievement.where(user: @user).destroy_all
+    stream = AchievementsChannel.broadcasting_for(@user)
+
+    Achievement.unlock!(user: @user, kind: 'first_plant')
+
+    payload = broadcasts(stream).map { |message| ActiveSupport::JSON.decode(message) }.last
+    assert payload.key?('plant_id')
+    assert_nil payload['plant_id']
+  end
 end

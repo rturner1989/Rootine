@@ -19,7 +19,7 @@ class Api::V1::AchievementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     achievements = response.parsed_body['achievements']
     assert_equal [second_of_pair, first_of_pair, oldest].map(&:id), achievements.pluck('id')
-    assert_equal %w[earned_at emoji id kind label metadata seen_at], achievements.first.keys.sort
+    assert_equal %w[earned_at emoji id kind label metadata plant_id seen_at], achievements.first.keys.sort
   end
 
   test 'index never lists another persons milestones, and is empty with none' do
@@ -37,6 +37,19 @@ class Api::V1::AchievementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test 'index sends the plant a milestone was earned for, and null for the rest' do
+    plant = @user.plants.first
+    anniversary = Achievement.create!(user: @user, kind: 'plant_anniversary', source: plant, milestone: 30,
+                                      earned_at: 1.hour.ago, metadata: { plant_nickname: plant.nickname, day_count: 30 })
+    streak = Achievement.create!(user: @user, kind: 'care_streak_7', earned_at: 2.hours.ago)
+
+    get api_v1_achievements_path, headers: auth_headers(@user), as: :json
+
+    by_id = response.parsed_body['achievements'].index_by { |achievement| achievement['id'] }
+    assert_equal plant.id, by_id[anniversary.id]['plant_id']
+    assert_nil by_id[streak.id]['plant_id']
+  end
+
   test 'update marks the achievement as seen' do
     achievement = Achievement.create!(user: @user, kind: 'login_streak_7', earned_at: 1.minute.ago)
 
@@ -44,6 +57,7 @@ class Api::V1::AchievementsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_not_nil achievement.reload.seen_at
+    assert response.parsed_body['achievement'].key?('plant_id')
   end
 
   test 'update is idempotent — re-marking a seen achievement leaves seen_at unchanged' do

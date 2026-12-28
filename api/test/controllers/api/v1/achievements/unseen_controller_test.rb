@@ -17,6 +17,7 @@ class Api::V1::Achievements::UnseenControllerTest < ActionDispatch::IntegrationT
     assert_response :ok
     kinds = response.parsed_body['achievements'].pluck('kind')
     assert_equal ['login_streak_7'], kinds
+    assert_nil response.parsed_body['achievements'].first.fetch('plant_id')
   end
 
   test 'show excludes already-seen splash achievements' do
