@@ -97,12 +97,14 @@ function MoreDue({
   standsAlone?: boolean
 }) {
   return (
-    <span
+    <Badge
+      scheme="coral"
+      variant="solid"
       aria-hidden="true"
       data-stands-alone={standsAlone || undefined}
-      className={`rounded-full bg-coral px-[9px] py-[3px] text-[10px] font-extrabold tracking-[0.04em] whitespace-nowrap text-on-coral shadow-warm-sm ${className}`}
+      className={`whitespace-nowrap shadow-warm-sm ${className}`}
     >
       {`+${count} more`}
-    </span>
+    </Badge>
   )
 }

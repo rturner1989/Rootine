@@ -83,8 +83,8 @@ export default function House({
   const addPlantButtons = useRef(new Map<number, HTMLElement>())
   const plotButtonRef = useRef<HTMLButtonElement>(null)
   const plotElementRef = useRef<HTMLElement | null>(null)
-  // A room added through the plot while its dialog is still open (it shows
-  // "added" before closing) waits here until the dialog gives focus back.
+  // A room added through the plot arrives while the Add a space dialog still
+  // shows "added"; it waits here and takes focus once the dialog has closed.
   const roomFromPlotRef = useRef<number | null>(null)
   const isAddingFromPlotRef = useRef(false)
   // The room whose menu is open stays lit: its panel is drawn outside the
@@ -102,7 +102,7 @@ export default function House({
   const isReducedMotion = useReducedMotionConfig() ?? false
   const navigate = useNavigate()
   const location = useLocation()
-  const { open: openAddSpace } = useAddSpace()
+  const { open: openAddSpace, isOpen: isAddSpaceOpen } = useAddSpace()
   const roomOfPlant = new Map(rooms.flatMap((room) => room.plants.map((plant) => [plant.id, room.id] as const)))
 
   // Pointer moves and focus moves both land here, so whichever moved last
@@ -144,15 +144,26 @@ export default function House({
 
   // The dialog puts focus back on the plot as it closes; the new room takes it
   // from there, a frame later so the dialog's own focus return has finished.
-  function focusPlot() {
-    lightRoom(null)
+  // A frame after closing, once the dialog has handed focus back (to the plot,
+  // or to <main> when the plot was clicked in the drawing). Focus that has gone
+  // somewhere else, such as the Add a plant dialog it offers next, stays.
+  const finishAddingFromPlot = useEffectEvent(() => {
+    if (!isAddingFromPlotRef.current) return
+
+    isAddingFromPlotRef.current = false
     const roomId = roomFromPlotRef.current
+    roomFromPlotRef.current = null
     if (roomId === null) return
 
-    roomFromPlotRef.current = null
-    isAddingFromPlotRef.current = false
-    requestAnimationFrame(() => goToRoom(roomId))
-  }
+    requestAnimationFrame(() => {
+      const isWaiting = isFocusLostOrIn(plotButtonRef.current) || document.activeElement?.tagName === 'MAIN'
+      if (isWaiting) goToRoom(roomId)
+    })
+  })
+
+  useEffect(() => {
+    if (!isAddSpaceOpen) finishAddingFromPlot()
+  }, [isAddSpaceOpen])
 
   const fail = useEffectEvent(() => onFailed())
   const showLatest = useEffectEvent((stage: Stage) => {
@@ -240,15 +251,21 @@ export default function House({
   useRoomChanges(
     rooms.map((room) => room.id),
     ({ added, removed }) => {
+      // An unmounting menu never says it closed, so a room that went with its
+      // menu open would otherwise hold the light for good.
+      if (menuRoomRef.current !== null && removed.includes(menuRoomRef.current)) {
+        menuRoomRef.current = null
+        setMenuRoomId(null)
+      }
       if (removed.length > 0 && isFocusLostOrIn()) document.getElementById(PAGE_HEADING_ID)?.focus()
       const [newest] = added.slice(-1)
       if (newest === undefined) return
 
-      if (isFocusLostOrIn(plotButtonRef.current)) {
-        goToRoom(newest)
+      if (isAddingFromPlotRef.current && isAddSpaceOpen) {
+        roomFromPlotRef.current = newest
         return
       }
-      if (isAddingFromPlotRef.current) roomFromPlotRef.current = newest
+      if (isFocusLostOrIn(plotButtonRef.current)) goToRoom(newest)
     },
   )
 
@@ -364,7 +381,7 @@ export default function House({
             stageRef.current?.placePlot(element)
           }}
           onHover={(isHovered) => stageRef.current?.hoverPlot(isHovered)}
-          onFocus={focusPlot}
+          onFocus={() => lightRoom(null)}
           onChoose={addSpaceFromPlot}
         />
       </div>

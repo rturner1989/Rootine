@@ -18,12 +18,12 @@ describe('useRoomChanges', () => {
   it('reports rooms added and removed', () => {
     const { rerender, onChange } = renderChanges([1, 2])
     rerender({ ids: [2, 3] })
-    expect(onChange).toHaveBeenLastCalledWith({ added: [3], removed: [1], hadNone: false })
+    expect(onChange).toHaveBeenLastCalledWith({ added: [3], removed: [1] })
   })
 
-  it('says when the first room arrives', () => {
+  it('reports the first room arriving', () => {
     const { rerender, onChange } = renderChanges([])
     rerender({ ids: [5] })
-    expect(onChange).toHaveBeenLastCalledWith({ added: [5], removed: [], hadNone: true })
+    expect(onChange).toHaveBeenLastCalledWith({ added: [5], removed: [] })
   })
 })

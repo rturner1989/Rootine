@@ -957,6 +957,24 @@ describe('Home', () => {
       isPresent.value = true
     })
 
+    it('archives a room from its label with no link away, and focus reaches the heading when it was the last', async () => {
+      giveWebGL2(true)
+      serve({ spaces: [kitchen] })
+      renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      server['POST /api/v1/spaces/1/archive'] = () => {
+        serve({ spaces: [], plants: [], archived: [kitchen] })
+        return kitchen
+      }
+      await chooseFromMenu('Kitchen', 'Archive space')
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('Kitchen archived', { meta: 'Its history is kept.' }),
+      )
+      const heading = await screen.findByRole('heading', { level: 1, name: /Nobody's moved in/ })
+      await waitFor(() => expect(heading).toHaveFocus())
+    })
+
     it('keeps the house while sliding out to a page whose address has no view', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')

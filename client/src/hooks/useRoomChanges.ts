@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 
-export type RoomChange = { added: number[]; removed: number[]; hadNone: boolean }
+export type RoomChange = { added: number[]; removed: number[] }
 
 // Which rooms came or went since the last render, for dialogs that report
 // nothing back (Add a space) and removals that took the focused control with
@@ -21,6 +21,6 @@ export function useRoomChanges(roomIds: number[], onChange: (change: RoomChange)
     const now = new Set(roomIds)
     const added = roomIds.filter((id) => !before.has(id))
     const removed = previous.filter((id) => !now.has(id))
-    if (added.length > 0 || removed.length > 0) report({ added, removed, hadNone: previous.length === 0 })
+    if (added.length > 0 || removed.length > 0) report({ added, removed })
   }, [idsKey])
 }

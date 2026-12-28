@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import House from '../../src/components/House'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
 import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
+import { useAddSpace } from '../../src/hooks/useAddSpace'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import { housePlant, houseRoom } from '../helpers/house'
 import { plantRecord } from '../helpers/records'
@@ -40,6 +42,41 @@ const PLANTED: HouseRoom[] = [
   houseRoom({ id: 3, name: 'Study', kind: 'office' }),
 ]
 
+// Stands in for the Add a space dialog, which the layout mounts: it shows the
+// dialog's state and closes it as the dialog's Done would.
+function AddSpaceStandIn() {
+  const { isOpen, close } = useAddSpace()
+  return isOpen ? (
+    <button type="button" onClick={close}>
+      Done adding
+    </button>
+  ) : null
+}
+
+// Lets a test hand the house a new room list, as a refetch would.
+let setShownRooms: (rooms: HouseRoom[]) => void = () => {}
+
+function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onFailed: () => void }) {
+  const [rooms, setRooms] = useState(initialRooms)
+  setShownRooms = setRooms
+  return (
+    <House
+      rooms={rooms}
+      dotPlantId={null}
+      dotPulse={0}
+      clearLeft={360}
+      onFailed={onFailed}
+      onEditSpace={vi.fn()}
+      onArchiveSpace={vi.fn()}
+      onDeleteSpace={vi.fn()}
+    />
+  )
+}
+
+function rerenderWith(rooms: HouseRoom[]) {
+  act(() => setShownRooms(rooms))
+}
+
 function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
   const router = createMemoryRouter(
     [
@@ -47,17 +84,9 @@ function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
         path: '/',
         element: (
           <AddSpaceProvider>
+            <AddSpaceStandIn />
             <AddPlantProvider>
-              <House
-                rooms={rooms}
-                dotPlantId={null}
-                dotPulse={0}
-                clearLeft={360}
-                onFailed={onFailed}
-                onEditSpace={vi.fn()}
-                onArchiveSpace={vi.fn()}
-                onDeleteSpace={vi.fn()}
-              />
+              <ShownHouse initialRooms={rooms} onFailed={onFailed} />
             </AddPlantProvider>
           </AddSpaceProvider>
         ),
@@ -210,6 +239,47 @@ describe('House', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
     act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
     expect(stage.light).toHaveBeenLastCalledWith(1)
+  })
+
+  it('lets a room light again after the room whose menu was open has gone', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+
+    rerenderWith(PLANTED.filter((room) => room.id !== 2))
+    act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
+    expect(stage.light).toHaveBeenLastCalledWith(1)
+  })
+
+  it('gives a room added from the plot focus once the dialog has closed, and not before', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    act(() => stageOptions().onChoosePlot())
+    const done = screen.getByRole('button', { name: 'Done adding' })
+    done.focus()
+    rerenderWith([...PLANTED, houseRoom({ id: 4, name: 'Hall' })])
+    expect(screen.getByRole('button', { name: 'Add a plant to Hall' })).not.toHaveFocus()
+
+    fireEvent.click(done)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add a plant to Hall' })).toHaveFocus())
+  })
+
+  it('forgets a plot opening that was cancelled, so a later room takes no focus from elsewhere', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    act(() => stageOptions().onChoosePlot())
+    fireEvent.click(screen.getByRole('button', { name: 'Done adding' }))
+    const kitchenAdd = screen.getByRole('button', { name: 'Add a plant to Kitchen' })
+    kitchenAdd.focus()
+    rerenderWith([...PLANTED, houseRoom({ id: 4, name: 'Hall' })])
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(kitchenAdd).toHaveFocus()
   })
 
   it('lights the room the pointer is over, and lets the keyboard take the light from a resting pointer', async () => {

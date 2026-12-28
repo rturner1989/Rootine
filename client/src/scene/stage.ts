@@ -227,6 +227,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         lastPicked = underPointer
         point(underPointer)
       }
+      showPlotHover({ drawing: underPointer.roomId === null && isOnPlot(lastPointer.x, lastPointer.y) })
     }
     if (isTurning || isLighting || isPosing) requestFrame()
     if (hasDrawn) return
@@ -578,6 +579,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       lastPointer = { x: event.clientX, y: event.clientY }
       lastPicked = pick(event.clientX, event.clientY)
       point(lastPicked)
+      showPlotHover({ drawing: lastPicked.roomId === null && isOnPlot(event.clientX, event.clientY) })
     }
     if (!wasClick) return
 
@@ -607,6 +609,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (isOntoLabel) {
       canvas.style.cursor = ''
       pointed = { ...pointed, plantId: null }
+      showPlotHover({ drawing: false })
       requestFrame()
       return
     }
