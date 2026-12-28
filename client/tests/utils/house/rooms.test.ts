@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Space } from '../../src/types/space'
-import { houseRooms, PLACES_PER_ROOM, roomKind } from '../../src/utils/house'
-import { plantRecord, spaceRecord, speciesRecord } from '../helpers/records'
+import type { Plant } from '../../../src/types/plant'
+import type { Space } from '../../../src/types/space'
+import { houseRooms, PLACES_PER_ROOM, roomKind } from '../../../src/utils/house/rooms'
+import { plantRecord, spaceRecord, speciesRecord } from '../../helpers/records'
 
 function space(overrides: Partial<Space>): Space {
   return spaceRecord(overrides)
@@ -61,6 +62,7 @@ describe('houseRooms', () => {
       plantRecord({
         id: 100 + index,
         space_id: 3,
+        care_due: ['water'],
         created_at: `2026-01-${String(index + 10).padStart(2, '0')}T00:00:00Z`,
       }),
     )
@@ -78,8 +80,13 @@ describe('houseRooms', () => {
 
   it('draws a plant with no species leafy and chill, and a species by its shape and nature', () => {
     const plants = [
-      plantRecord({ id: 1, space_id: 3, species: null, health_state: 'thirsty' }),
-      plantRecord({ id: 2, space_id: 3, species: speciesRecord({ shape: 'cactus', personality: 'stoic' }) }),
+      plantRecord({ id: 1, space_id: 3, species: null, health_state: 'thirsty', care_due: ['water'] }),
+      plantRecord({
+        id: 2,
+        space_id: 3,
+        care_due: ['feed'],
+        species: speciesRecord({ shape: 'cactus', personality: 'stoic' }),
+      }),
     ]
 
     expect(houseRooms([lounge], plants)[0].plants.map((plant) => plant.look)).toEqual([
@@ -89,6 +96,18 @@ describe('houseRooms', () => {
   })
 
   it('keeps an empty room', () => {
-    expect(houseRooms([lounge], [])).toEqual([{ id: 3, kind: 'living', outdoor: false, plants: [] }])
+    expect(houseRooms([lounge], [])).toEqual([{ id: 3, name: 'Lounge', kind: 'living', outdoor: false, plants: [] }])
+  })
+
+  it('names a room as displayed and draws only its plants with care due', () => {
+    const plants = Array.from({ length: 11 }, (_, index) => {
+      const careDue: Plant['care_due'] = index < 3 ? ['water'] : []
+      return plantRecord({ id: 200 + index, space_id: 3, care_due: careDue })
+    })
+    const [room] = houseRooms([{ ...lounge, name: 'living ROOM' }], plants)
+
+    expect(room.name).toBe('Living Room')
+    expect(room.plants.map((plant) => plant.id)).toEqual([200, 201, 202])
+    expect(room.plants[0].plant.id).toBe(200)
   })
 })

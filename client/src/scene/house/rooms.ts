@@ -1,5 +1,5 @@
 import { Group, type Object3D } from 'three'
-import type { RoomKind } from '../../utils/house'
+import type { RoomKind } from '../../utils/house/rooms'
 import {
   armchair,
   basinUnit,

@@ -17,9 +17,10 @@ function greetingAt(hour: number): string {
   return 'Good evening'
 }
 
-export type HeadlineProps = { rooms: HomeRoom[] }
+// hasAddSpace: the house view leaves it out, its empty plot takes that job.
+export type HeadlineProps = { rooms: HomeRoom[]; hasAddSpace?: boolean }
 
-export default function Headline({ rooms }: HeadlineProps) {
+export default function Headline({ rooms, hasAddSpace = true }: HeadlineProps) {
   const { user } = useAuth()
   const { open: openAddSpace } = useAddSpace()
   // useAuth only watches the cached profile. This keeps it fetched, so the
@@ -38,10 +39,12 @@ export default function Headline({ rooms }: HeadlineProps) {
       headingId={PAGE_HEADING_ID}
       meta={<span className="text-sm">{detail}</span>}
       actions={
-        <Action variant="flat" onClick={openAddSpace}>
-          <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-emerald" aria-hidden="true" />
-          Add a space
-        </Action>
+        hasAddSpace && (
+          <Action variant="flat" onClick={openAddSpace}>
+            <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-emerald" aria-hidden="true" />
+            Add a space
+          </Action>
+        )
       }
     >
       <span className="inline-block max-w-full truncate align-bottom pb-1.5 -mb-1.5 pr-1">{lead}</span>{' '}

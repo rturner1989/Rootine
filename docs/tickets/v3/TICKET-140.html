@@ -1,0 +1,369 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-140: Move the house like a 3D model</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-140</div><h1>Move the house like a 3D model</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Today the house turns about 33° either side and tilts within the paper copy's limits (TICKET-135). This ticket lets a person move it the way 3D modelling software does: turn it all the way round, pan it, and zoom in and out. Every one of those has a keyboard path, and Reset view puts it all back.</p>
+<p>In one sentence: <strong>the camera becomes free to move round the house, within limits that keep it readable, and every move has a mouse, a trackpad and a keyboard way in.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">done</span>Server, shell, Simple view</div>
+<div class="plan-step"><span class="num">133-135</span>Pictures, house, pointing</div>
+<div class="plan-step"><span class="num">136-139</span>Room actions to Home</div>
+<div class="plan-step current"><span class="num">140</span>3D movement</div>
+<div class="plan-step"><span class="num">later</span>Room level</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-135 built the stage's view (turn limits, steps, reset, a big house's slide), one motion file on the app's tokens, picking under the pointer, and labels the scene places on any camera. TICKET-134 built the house with a fixed cutaway: back walls full height, front and inner walls as stubs, chosen for one viewing side.</p>
+<p><strong>What this unlocks:</strong> nothing depends on it. It comes after the house stack (TICKET-139), so the house ships first as the doc and prototype describe it, and this changes how it moves without holding that up.</p>
+<p><strong>Why it is its own ticket:</strong> Rob asked for it on 26 December 2026, outside the prototype, and it reverses two earlier decisions (see Notes). Each needs the house doc and the prototype changed before anything is built.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind">doc</span><span class="name">docs/tech-design-docs/v3/2026-12-24-three-js-house.md (§6.7, §6.8, §9.x)</span>
+<div class="role">Rewritten first, before any code. It says how far the camera turns, pans and zooms, which input does what, the keyboard path for each, how the cutaway follows the camera, and how a big house's slide fits with panning. Reviewed with Rob before the build.</div></div>
+<div class="artifact"><span class="kind">design</span><span class="name">the private prototype, Home in the house view</span>
+<div class="role">Gains the new controls: the zoom buttons beside the turn and tilt buttons, and a house turned past a corner showing walls that follow. Rob sees before and after before the build starts.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/view.ts, stage.ts</span>
+<div class="role">The camera's state grows from a limited turn and tilt to a full turn, a pan and a zoom, each with its limits and its tween on the tokens. Drag, right-drag, Shift-drag, pinch and ⌘-wheel drive them. The plain wheel is left alone.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/house/plan.ts, builder.ts</span>
+<div class="role">The cutaway follows the camera: whichever outer walls face it drop to stubs and the far ones stand full height, changing as the house turns past each corner. Swapped smoothly, not popped.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/TurnButtons.tsx</span>
+<div class="role">Gains zoom in and zoom out beside turn, tilt and reset, each an <code>ActionIcon</code>, each <code>aria-disabled</code> at its limit and still focusable.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc, once rewritten:</strong> §6.7 the moves and their limits; §6.8 the keyboard path for each; §9.4 labels on any camera (already true); §9.13 the motion tokens for every timed move.</p>
+<p><strong>Only here, until the doc carries them:</strong></p>
+<ol>
+<li>Horizontal drag turns the house all the way round. Vertical drag keeps the tilt TICKET-135 built, within the paper copy's limits.</li>
+<li>Right-drag or Shift-drag pans. A pan never loses the house: some of it always stays on the canvas.</li>
+<li>Pinch on a trackpad, ⌘ or Ctrl with the wheel, and the zoom buttons zoom in and out, between the whole house and about one room filling the canvas. The plain wheel does nothing on the house; it stays for stepping levels later.</li>
+<li>The walls facing the camera are stubs and the far walls are full height, from every side, and they change smoothly as the house turns past a corner.</li>
+<li>Every move has a keyboard path through the view controls. Reset view brings turn, tilt, pan and zoom back to the home view together.</li>
+<li>A big house's slide and panning do not fight: the doc settles which one owns the view when both apply.</li>
+<li>Pointing, labels, the glow and callout stacking keep working from every angle and zoom, and a still house still draws nothing.</li>
+<li>Reduced motion: moves from buttons and reset snap; a drag follows the hand as before.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>The house doc and the prototype are updated, and Rob has approved both, before any code. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Dragging sideways turns the house a full circle; from every side you can see into every room. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Right-drag and Shift-drag pan; the house never leaves the canvas completely. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pinch, ⌘-wheel and the zoom buttons zoom within their limits; a plain wheel over the house does nothing and does not scroll the page. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Turning past a corner swaps which walls are stubs, with no pop. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Every view control is reachable by Tab, works with Enter and Space, and is <code>aria-disabled</code> at its limit. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Reset view returns turn, tilt, pan and zoom to the home view. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Limits clamp: no turn, tilt, pan or zoom value past its limit, after any input or a window resize. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Labels stay on their plants and stacked apart at a tilt and a zoom; pointing still lights the right room. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Frames a second on the full house stay at the display's rate through a turn, a tilt and a zoom. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The house doc: §6.7 (turning and a big house), §6.8 (keyboard), §9.4 (labels), §9.13 (motion). All rewritten by this ticket first.</li>
+<li>The private prototype, Home in the house view (link held locally): the turn buttons this extends.</li>
+<li>Spike 2, outside the repo: all-round turning with walls swapping sits behind an off switch.</li>
+<li>Implementation plan: written once this ticket is approved and the doc change is agreed.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Pointer capture and gesture events.</strong> A drag that leaves the canvas should keep turning; <code>setPointerCapture</code> does that, and the stage already uses it. Pinch on a Mac trackpad arrives as a wheel event with <code>ctrlKey</code> set, which is why ⌘ or Ctrl with the wheel and a pinch can share one path, and the plain wheel can stay free.</div>
+<div class="learn"><strong>Passive listeners.</strong> To stop ⌘-wheel zooming the page, the wheel listener must be registered with <code>passive: false</code> and call <code>preventDefault</code>, only for that case. A plain wheel must pass through untouched.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>a model's validations clamping values</td><td><code>view.ts</code> clamps turn, tilt, pan and zoom</td><td>Sums with no renderer, tested alone</td></tr>
+<tr><td>a shared partial</td><td>the view controls in <code>components/house/</code></td><td>One group of <code>ActionIcon</code>s</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md (§6.7, §6.8, §9.x) <span class="action">sync, first</span></li>
+<li>client/src/scene/view.ts, stage.ts, motion.ts (TICKET-135) <span class="action">extend</span></li>
+<li>client/src/scene/house/plan.ts, builder.ts (cutaway) <span class="action">extend</span></li>
+<li>client/src/components/house/TurnButtons.tsx, components/House.tsx <span class="action">extend</span></li>
+<li>tests/scene/view.test.ts, stage.test.ts, house/plan.test.ts, tests/pages/house.spec.ts <span class="action">extend</span></li>
+<li>CLAUDE.md (v3 rules: "The mouse moves the 3D model; the wheel steps house → rooms → plants") <span class="action">sync if the wording changes</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Two earlier decisions this reverses, each to be rewritten in the doc with Rob's yes:</strong>
+  <ul>
+  <li>Spike 2: "drag turns the house a quarter turn only", and all-round turning with walls swapping was rejected then ("he preferred the earlier rendition"). Rob asked for full movement on 26 December 2026; the doc says why the call changed.</li>
+  <li>The wheel: CLAUDE.md and the doc keep it for stepping house → rooms → plants. Zoom uses pinch, ⌘-wheel and buttons instead, so the plain wheel stays free.</li>
+  </ul></li>
+<li><strong>Low front walls were chosen for one side.</strong> The static cutaway in <code>plan.ts</code> builds the back walls full and the front as stubs. Following the camera means the plan builds both forms, or builds walls the stage can raise and lower; pick the cheaper one in the plan, and keep the piece count under the cap (§9.5).</li>
+<li><strong>Shadows</strong> redraw through every move, as a turn does now.</li>
+<li><strong>Framing stays at the home angle,</strong> as the paper copy does: a turned, tilted, panned or zoomed house may reach the canvas's edge. Re-fitting the house while it moves was tried in TICKET-135 and Rob turned it down; panning and zoom are how an edge comes back into view.</li>
+<li><strong>Not here:</strong> the room level and plant level (their own tickets), touch gestures (desktop only).</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the <strong>standard</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (every move by mouse, trackpad and keyboard, the walls from every side, labels at a tilt and zoom, reduced motion), docs and enforcement in the same branch (<code>/sync-tech-design-doc</code>, CLAUDE.md if the wheel wording changes), and <code>./scripts/lint.sh</code> last. Screenshots: the house before, and after turned round, tilted and zoomed. Commit on a feature branch, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

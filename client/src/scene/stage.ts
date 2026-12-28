@@ -1,24 +1,44 @@
 import {
-  type Box3,
+  Box3,
   Mesh,
   NoToneMapping,
+  type Object3D,
   OrthographicCamera,
   PCFShadowMap,
+  Plane,
   PlaneGeometry,
+  Raycaster,
   Scene,
   ShadowMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three'
-import type { HouseRoom } from '../utils/house'
+import type { HouseRoom } from '../utils/house/rooms'
 import { DURATION } from '../utils/motion'
+import { createGlow } from './glow'
 import { buildHouse, type HouseModel } from './house/builder'
+import { createGreying } from './house/greying'
+import { CELL } from './house/plan'
+import { isOffCanvas, stackCallouts } from './labels'
 import { createSunnyLight, SUN_DIRECTION, VIEW_DIRECTION } from './light'
+import { createTween, HAND, type Tween } from './motion'
+import {
+  clampTilt,
+  clampTurn,
+  type Extent,
+  HOME_TILT,
+  isAtLimit,
+  isAtTiltLimit,
+  TILT_STEP,
+  TURN_STEP,
+  type View,
+  viewFor,
+} from './view'
 
 // Everything that needs a canvas: the renderer, the frames, the size and the
-// listeners. Created on a canvas, given rooms, destroyed. It draws only when
-// something changed, so a still house costs nothing.
+// listeners. Created on a canvas, given rooms, told what to show, destroyed. It
+// draws only when something changed or is moving, so a still house costs nothing.
 
 // With no perspective the distance changes nothing on screen; it only has to
 // keep the house in front of the camera.
@@ -30,16 +50,53 @@ const SHADOW_MAP = 2048
 const BIG_SHADOW_MAP = 4096
 // Past this reach (half the house's diagonal, in metres) the shadow map doubles.
 const BIG_HOUSE = 8
+// A press that moves less than this many pixels is a click, not a drag.
+const CLICK_SLOP = 5
+const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
+// A room's label sits near its front corner; callouts that would overlap stack
+// this many pixels apart.
+const ROOM_LABEL_AT = new Vector3(3, 0.05, 3)
+const CALLOUT_RISE = 27
+// How near, in pixels, a pointer must come to a plant to point at it.
+const PLANT_REACH = 18
+// How far above the canvas a label may stand, in the gap under the page's heading.
+const LABEL_HEADROOM_PX = 48
+// The highest a focused callout's point may sit: low enough that the callout,
+// drawn above its point, stays inside the drawing.
+const FOCUSED_TOP = 40
+// A pot's top radius in metres (shapes.ts), how much wider than it its ring is,
+// and the smallest ring worth drawing.
+const POT_RADIUS = 0.2
+const RING_SPREAD = 1.7
+const MIN_RING_PX = 16
+const SHADE_LIT = 0.95
+const SHADE_DIM = 0.08
+
+export type PointedAt = { roomId: number | null; plantId: number | null }
+// Not yet asked: differs from every real answer, empty space included, so the
+// next pointer move is always reported.
+const UNKNOWN: PointedAt = { roomId: -1, plantId: -1 }
+export type ViewState = { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }
+export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> }
 
 export type StageOptions = {
   onFirstFrame: () => void
   onLost: () => void
+  onPoint: (pointed: PointedAt) => void
+  onChoosePlant: (plantId: number) => void
+  onView: (view: ViewState) => void
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
 }
 
 export type Stage = {
   show: (rooms: HouseRoom[]) => void
   clearLeft: (pixels: number) => void
+  light: (roomId: number | null) => void
+  turnBy: (direction: -1 | 1) => void
+  tiltBy: (direction: -1 | 1) => void
+  resetView: () => void
+  setReducedMotion: (isReduced: boolean) => void
+  placeLabels: (labels: Labels) => void
   destroy: () => void
 }
 
@@ -69,15 +126,47 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   ground.position.y = -0.2
   ground.receiveShadow = true
   scene.add(ground)
+  const greying = createGreying()
+  const glow = createGlow()
+  const raycaster = new Raycaster()
 
   let model: HouseModel | null = null
+  let drawnBoxes: Box3[] = []
   let leftClear = 0
   let frame: number | null = null
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
   let pendingRooms: HouseRoom[] | null = null
   let hasDrawn = false
   let isLost = false
+  let isReduced = false
+  let view: View = { centreX: 0, centreY: 0, halfHeight: 1 }
   const size = new Vector2()
+
+  const turn = createTween(0)
+  const tilt = createTween(HOME_TILT)
+  const dim = createTween(0)
+  const litNow = { roomId: null as number | null, share: createTween(0) }
+  const glowStrength = createTween(0)
+  // Each room's own light, so its lamps ease out and back in.
+  const roomLight = new Map<number, Tween>()
+  const litBefore = { roomId: null as number | null, share: createTween(0) }
+  const pose = createTween(1)
+
+  let labels: Labels = { rooms: new Map(), plants: new Map() }
+  const labelWidths = new Map<HTMLElement, number>()
+  const written = new Map<HTMLElement, string>()
+  let pointed: PointedAt = { roomId: null, plantId: null }
+  let reportedView = ''
+  let press: { x: number; y: number; turn: number; tilt: number; isDrag: boolean } | null = null
+  // Where the pointer last was over the canvas, so a view that moves under a
+  // still pointer can ask again what it is over.
+  let lastPointer: { x: number; y: number } | null = null
+  // The turn and pose the shadow map was last drawn for: a snap (a drag, reduced
+  // motion) changes them without a tween, so the map is compared, not timed.
+  let drawnShadows = ''
+  // What the pointer itself last picked, so a turning view re-reports only a real
+  // change under it and never takes the light back from focus.
+  let lastPicked: PointedAt = UNKNOWN
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -92,7 +181,36 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     frame = null
     if (document.hidden || !model || size.x === 0 || size.y === 0) return
 
+    const now = performance.now()
+    const isTurning = [turn.step(now), tilt.step(now)].some(Boolean)
+    const roomsEasing = [...roomLight.values()].map((tween) => tween.step(now))
+    const isLighting = [
+      dim.step(now),
+      litNow.share.step(now),
+      litBefore.share.step(now),
+      glowStrength.step(now),
+      ...roomsEasing,
+    ].some(Boolean)
+    const isPosing = pose.step(now)
+    if (isPosing || pose.value === 1) model.pose(pose.value)
+    const shadowKey = `${turn.value}:${pose.value}:${model.plants.size}`
+    if (shadowKey !== drawnShadows) renderer.shadowMap.needsUpdate = true
+    drawnShadows = shadowKey
+
+    aimCamera()
+    lightRooms()
     renderer.render(scene, camera)
+    glow.draw(renderer, scene, camera, glowStrength.value)
+    placeLabelsNow()
+
+    if (isTurning && lastPointer && !press) {
+      const underPointer = pick(lastPointer.x, lastPointer.y)
+      if (underPointer.roomId !== lastPicked.roomId || underPointer.plantId !== lastPicked.plantId) {
+        lastPicked = underPointer
+        point(underPointer)
+      }
+    }
+    if (isTurning || isLighting || isPosing) requestFrame()
     if (hasDrawn) return
 
     hasDrawn = true
@@ -100,37 +218,56 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     options.onFirstFrame()
   }
 
-  // Fits the house's bounds, as the camera sees them, into the canvas less the
-  // strip on its left that the cards cover.
+  function cameraAt(by: number, tiltedTo: number): Vector3 {
+    const homeAzimuth = Math.atan2(VIEW_DIRECTION.x, VIEW_DIRECTION.z)
+    return new Vector3().setFromSphericalCoords(CAMERA_DISTANCE, tiltedTo, homeAzimuth + by)
+  }
+
+  // The middle of what is drawn: rooms and outdoor areas, not the plan's empty cells.
+  function houseCentre(): Vector3 {
+    return unionBox(drawnBoxes).getCenter(new Vector3()).setY(0.7)
+  }
+
+  // Labels may stand above the canvas (LABEL_HEADROOM_PX), so the house itself
+  // fills it and its top lines up with the cards beside it.
   function frameHouse() {
     if (!model || size.x === 0 || size.y === 0) return
 
-    const centre = model.bounds.getCenter(new Vector3()).setY(0.7)
-    camera.position.copy(centre).add(VIEW_DIRECTION.clone().setLength(CAMERA_DISTANCE))
+    const centre = houseCentre()
+    camera.position.copy(centre).add(cameraAt(0, HOME_TILT))
     camera.lookAt(centre)
     camera.updateMatrixWorld()
-    const { low, high } = seenFrom(model.bounds, camera)
-    const halfWidth = ((high.x - low.x) / 2) * FRAME_MARGIN
-    const halfHeight = ((high.y - low.y) / 2) * FRAME_MARGIN
-    const usableWidth = Math.max(1, size.x - leftClear)
-    const viewHalfHeight = Math.max(halfHeight, halfWidth / (usableWidth / size.y))
-    const metresPerPixel = (viewHalfHeight * 2) / size.y
-    const middleX = (low.x + high.x) / 2 - (leftClear / 2) * metresPerPixel
-    const middleY = (low.y + high.y) / 2
-    const viewHalfWidth = viewHalfHeight * (size.x / size.y)
-    camera.left = middleX - viewHalfWidth
-    camera.right = middleX + viewHalfWidth
-    camera.top = middleY + viewHalfHeight
-    camera.bottom = middleY - viewHalfHeight
-    camera.updateProjectionMatrix()
-    aimSun(model.bounds)
+    const seen = margined(unionOf(drawnBoxes.map((box) => seenBy(box, camera))))
+    view = viewFor(seen, { width: size.x, height: size.y, leftClear })
+    aimCamera()
+    aimSun()
   }
 
-  // The sun stands over the viewer's shoulder, and its shadow box grows with the house.
-  function aimSun(bounds: Box3) {
-    const centre = bounds.getCenter(new Vector3())
-    const reach = bounds.getSize(new Vector3()).setY(0).length() / 2 + 3
-    sun.position.copy(centre).add(new Vector3(...SUN_DIRECTION).setLength(reach * 1.6))
+  // Framed from the home angle, as the paper copy is, so a turned or tilted
+  // house may reach the canvas's edge.
+  function aimCamera() {
+    const centre = houseCentre()
+    camera.position.copy(centre).add(cameraAt(turn.value, tilt.value))
+    camera.lookAt(centre)
+    camera.updateMatrixWorld()
+    const halfWidth = view.halfHeight * (size.x / Math.max(1, size.y))
+    camera.left = view.centreX - halfWidth
+    camera.right = view.centreX + halfWidth
+    camera.top = view.centreY + view.halfHeight
+    camera.bottom = view.centreY - view.halfHeight
+    camera.updateProjectionMatrix()
+    aimSun()
+  }
+
+  // The sun stands over the viewer's shoulder and turns with the view; its
+  // shadow box grows with the house.
+  function aimSun() {
+    if (!model) return
+
+    const centre = model.bounds.getCenter(new Vector3())
+    const reach = model.bounds.getSize(new Vector3()).setY(0).length() / 2 + 3
+    const towardSun = new Vector3(...SUN_DIRECTION).applyAxisAngle(new Vector3(0, 1, 0), turn.value)
+    sun.position.copy(centre).add(towardSun.setLength(reach * 1.6))
     sun.target.position.copy(centre)
     sun.target.updateMatrixWorld()
     const shadow = sun.shadow.camera
@@ -146,8 +283,268 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       sun.shadow.mapSize.set(mapSize, mapSize)
       sun.shadow.map?.dispose()
       sun.shadow.map = null
+      renderer.shadowMap.needsUpdate = true
     }
-    renderer.shadowMap.needsUpdate = true
+  }
+
+  // Unlit rooms go grey and dark, their lamps out. Two rooms can be part-lit at
+  // once: the one coming on and the one going off.
+  function lightRooms() {
+    if (!model) return
+
+    greying.dim.value = dim.value
+    for (const [slot, lit] of [litNow, litBefore].entries()) {
+      const room = lit.roomId === null ? null : model.rooms.get(lit.roomId)
+      greying.litShares.value[slot] = room ? lit.share.value : 0
+      if (room)
+        greying.litRooms.value[slot].set(
+          room.corner.x - 0.05,
+          room.corner.z - 0.05,
+          room.corner.x + CELL + 0.05,
+          room.corner.z + CELL + 0.05,
+        )
+    }
+    for (const [roomId, room] of model.rooms) {
+      const lit = roomLight.get(roomId)?.value ?? 1
+      for (const lamp of room.lamps) lamp.light.intensity = lamp.full * lit
+      room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
+    }
+    // The glow jumps to a newly lit room at once and fades only when no room is lit.
+    const glowing = litNow.roomId === null ? null : model.rooms.get(litNow.roomId)
+    if (glowing) glow.setGlowing(glowing.group)
+    if (glowStrength.value < 0.01 && !glowing) glow.setGlowing(null)
+  }
+
+  function onScreen(point: Vector3): { x: number; y: number } {
+    const projected = point.clone().project(camera)
+    return { x: ((projected.x + 1) / 2) * size.x, y: ((1 - projected.y) / 2) * size.y }
+  }
+
+  // `plant` is the plant's own point: whether the plant is in view decides, not
+  // where its stacked or slid label landed. A focused label is always in view.
+  function write(element: HTMLElement, x: number, y: number, plant = { x, y }) {
+    const transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+    if (written.get(element) !== transform) {
+      element.style.transform = transform
+      written.set(element, transform)
+    }
+    element.dataset.placed = ''
+    element.toggleAttribute(
+      'data-off-canvas',
+      isOffCanvas(plant.x, plant.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
+    )
+  }
+
+  // The ring round a pot that needs care is a little wider than the pot as drawn.
+  function ringWidthFor(scale: number): number {
+    const metresPerPixel = (view.halfHeight * 2) / Math.max(1, size.y)
+    return Math.max(MIN_RING_PX, Math.round((POT_RADIUS * 2 * RING_SPREAD * scale) / metresPerPixel))
+  }
+
+  // A stacked callout sits above its plant: --lift stretches its stem down to
+  // the leaves, and --to-base puts the ring at the pot's foot, both measured
+  // from where the label ends up.
+  function placePlantLabel(
+    element: HTMLElement,
+    x: number,
+    y: number,
+    plant: { x: number; top: number; base: number; ringWidth: number },
+  ) {
+    const isFocused = element.matches(':focus-within')
+    const shownY = isFocused ? Math.min(size.y, Math.max(FOCUSED_TOP, y)) : y
+    element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
+    element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
+    element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
+    element.style.setProperty('--to-plant', `${Math.round(plant.x - x)}px`)
+    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant.x, y: plant.top })
+  }
+
+  // A callout slides sideways to stay inside the drawing; its stem and ring stay
+  // on the plant (--to-plant). A focused one also stays below the top, so
+  // keyboard focus is never on something out of sight.
+  function clampAcross(element: HTMLElement, x: number): number {
+    const half = (labelWidths.get(element) ?? 0) / 2
+    return Math.min(size.x - half, Math.max(leftClear + half, x))
+  }
+
+  // Writes where every label belongs, as the frame is drawn. React never hears.
+  function placeLabelsNow() {
+    if (!model) return
+
+    for (const [roomId, element] of labels.rooms) {
+      const room = model.rooms.get(roomId)
+      if (!room) continue
+
+      const at = onScreen(room.corner.clone().add(ROOM_LABEL_AT))
+      write(element, at.x, at.y)
+      element.toggleAttribute('data-lit', roomId === litNow.roomId && dim.target === 1)
+    }
+    const callouts = []
+    const tops = new Map<number, { x: number; top: number; base: number; ringWidth: number }>()
+    for (const [plantId, element] of labels.plants) {
+      const plant = model.plants.get(plantId)
+      if (!plant) continue
+
+      const at = onScreen(plant.top)
+      tops.set(plantId, { x: at.x, top: at.y, base: onScreen(plant.base).y, ringWidth: ringWidthFor(plant.scale) })
+      element.toggleAttribute(
+        'data-dimmed',
+        litNow.roomId !== null && dim.target === 1 && plant.roomId !== litNow.roomId,
+      )
+      const inView = !isOffCanvas(at.x, at.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y })
+      const across = inView || element.matches(':focus-within') ? clampAcross(element, at.x) : at.x
+      callouts.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
+    }
+    const stacked = stackCallouts(callouts, CALLOUT_RISE)
+    for (const callout of callouts) {
+      const element = labels.plants.get(callout.id)
+      const plant = tops.get(callout.id)
+      if (!element || !plant) continue
+
+      placePlantLabel(element, callout.x, stacked.get(callout.id) ?? callout.y, plant)
+    }
+  }
+
+  function pick(clientX: number, clientY: number): PointedAt {
+    if (!model) return { roomId: null, plantId: null }
+
+    const bounds = canvas.getBoundingClientRect()
+    const pointer = new Vector2(
+      ((clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((clientY - bounds.top) / bounds.height) * 2 + 1,
+    )
+    raycaster.setFromCamera(pointer, camera)
+    const plantObjects = [...model.plants.values()].map((plant) => plant.object)
+    const hit = raycaster.intersectObjects(plantObjects, true)[0]
+    const plantId = hit ? idOf(hit.object, 'plantId') : nearestPlant(clientX - bounds.left, clientY - bounds.top)
+    if (plantId !== null) return { roomId: model.plants.get(plantId)?.roomId ?? null, plantId }
+
+    const roomGroups = [...model.rooms.values()].map((room) => room.group)
+    const roomHit = raycaster.intersectObjects(roomGroups, true)[0]
+    const hitRoomId = roomHit ? idOf(roomHit.object, 'roomId') : null
+    if (hitRoomId !== null) return { roomId: hitRoomId, plantId: null }
+
+    const floorPoint = raycaster.ray.intersectPlane(FLOOR, new Vector3())
+    if (!floorPoint) return { roomId: null, plantId: null }
+
+    for (const [roomId, room] of model.rooms) {
+      const isInside =
+        floorPoint.x >= room.corner.x &&
+        floorPoint.x < room.corner.x + CELL &&
+        floorPoint.z >= room.corner.z &&
+        floorPoint.z < room.corner.z + CELL
+      if (isInside) return { roomId, plantId: null }
+    }
+    return { roomId: null, plantId: null }
+  }
+
+  // Plants are small on screen, so a pointer that misses the leaves still finds
+  // the nearest plant within reach of the line from its pot to its top.
+  function nearestPlant(x: number, y: number): number | null {
+    if (!model) return null
+
+    let nearest: number | null = null
+    let nearestGap = PLANT_REACH
+    for (const [plantId, plant] of model.plants) {
+      const top = onScreen(plant.top)
+      const base = onScreen(plant.base)
+      const along = Math.min(1, Math.max(0, (y - top.y) / Math.max(1, base.y - top.y)))
+      const gap = Math.hypot(x - (top.x + (base.x - top.x) * along), y - (top.y + (base.y - top.y) * along))
+      if (gap < nearestGap) {
+        nearestGap = gap
+        nearest = plantId
+      }
+    }
+    return nearest
+  }
+
+  function point(next: PointedAt) {
+    if (next.roomId === pointed.roomId && next.plantId === pointed.plantId) return
+
+    pointed = next
+    canvas.style.cursor = next.roomId === null ? '' : 'pointer'
+    options.onPoint(next)
+    requestFrame()
+  }
+
+  function reportView() {
+    const limits = isAtLimit(turn.target)
+    const tiltLimits = isAtTiltLimit(tilt.target)
+    const isMoved = Math.abs(turn.target) > 0.01 || Math.abs(tilt.target - HOME_TILT) > 0.01
+    const next = {
+      turned: isMoved,
+      atLeft: limits.left,
+      atRight: limits.right,
+      atAbove: tiltLimits.above,
+      atLevel: tiltLimits.level,
+    }
+    const key = JSON.stringify(next)
+    if (key === reportedView) return
+
+    reportedView = key
+    options.onView(next)
+  }
+
+  function onPointerDown(event: PointerEvent) {
+    if (event.button !== 0) return
+
+    press = { x: event.clientX, y: event.clientY, turn: turn.value, tilt: tilt.value, isDrag: false }
+    canvas.setPointerCapture?.(event.pointerId)
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (press && event.buttons === 0) press = null
+    if (press) {
+      const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y)
+      if (moved >= CLICK_SLOP) press.isDrag = true
+      if (press.isDrag) {
+        turn.snap(clampTurn(press.turn - (event.clientX - press.x) * HAND.turnRadiansPerPixel))
+        tilt.snap(clampTilt(press.tilt - (event.clientY - press.y) * HAND.tiltRadiansPerPixel))
+        reportView()
+        requestFrame()
+        return
+      }
+    }
+    lastPointer = { x: event.clientX, y: event.clientY }
+    lastPicked = pick(event.clientX, event.clientY)
+    point(lastPicked)
+  }
+
+  function onPointerUp(event: PointerEvent) {
+    const wasClick = press && !press.isDrag
+    press = null
+    canvas.releasePointerCapture?.(event.pointerId)
+    if (!wasClick) return
+
+    const chosen = pick(event.clientX, event.clientY)
+    if (chosen.plantId !== null) options.onChoosePlant(chosen.plantId)
+  }
+
+  function onPressLost() {
+    press = null
+  }
+
+  // Whatever was pointed at before the pointer left (for a label, say) is
+  // forgotten, so its first move back over the drawing is always reported.
+  function onPointerEnter() {
+    pointed = UNKNOWN
+  }
+
+  // Onto a label is still over the house: the room stays lit, and only the
+  // plant under the pointer is let go. Off the house's area clears both.
+  function onPointerLeave(event: PointerEvent) {
+    lastPointer = null
+    if (press) return
+
+    const isOntoLabel =
+      event.relatedTarget instanceof Node && Boolean(canvas.parentElement?.contains(event.relatedTarget))
+    if (isOntoLabel) {
+      canvas.style.cursor = ''
+      pointed = { ...pointed, plantId: null }
+      requestFrame()
+      return
+    }
+    point({ roomId: null, plantId: null })
   }
 
   function setModel(rooms: HouseRoom[]) {
@@ -156,8 +553,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       model.dispose()
     }
     model = buildHouse(rooms)
+    model.object.updateMatrixWorld(true)
+    drawnBoxes = [...model.rooms.values()].map((room) => new Box3().setFromObject(room.group))
+    greying.apply(model.object)
     scene.add(model.object)
     frameHouse()
+    renderer.shadowMap.needsUpdate = true
     requestFrame()
   }
 
@@ -190,7 +591,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (change === 'replan') replan(rooms)
     if (change !== 'postures') return
 
+    // New plants may bring materials no plant used before, and the glow marks
+    // only what was in the lit room when it was set.
+    greying.apply(model.object)
+    glow.setGlowing(null)
     renderer.shadowMap.needsUpdate = true
+    pose.snap(0)
+    if (isReduced) pose.snap(1)
+    else pose.to(1, DURATION.expressive)
     requestFrame()
   }
 
@@ -203,6 +611,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const pixelRatio = Math.min(window.devicePixelRatio, MOST_PIXELS)
     if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width, height, false)
+    glow.resize(renderer)
     frameHouse()
     if (frame !== null) cancelAnimationFrame(frame)
     frame = null
@@ -239,12 +648,72 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
   document.addEventListener('visibilitychange', onVisibility)
   canvas.addEventListener('webglcontextlost', onLost)
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointerleave', onPointerLeave)
+  canvas.addEventListener('pointerenter', onPointerEnter)
+  canvas.addEventListener('pointercancel', onPressLost)
+  canvas.addEventListener('lostpointercapture', onPressLost)
+
+  function moveTo(tween: Tween, target: number) {
+    if (isReduced) tween.snap(target)
+    else tween.to(target, DURATION.expressive)
+    reportView()
+    requestFrame()
+  }
 
   return {
     show,
     clearLeft: (pixels) => {
       leftClear = pixels
       frameHouse()
+      requestFrame()
+    },
+    light: (roomId) => {
+      if (roomId !== pointed.roomId) pointed = UNKNOWN
+      if (roomId === litNow.roomId && dim.target === (roomId === null ? 0 : 1)) return
+
+      // Leaving the house only brings the dim down; the room that was lit stays
+      // lit underneath, so it never flashes darker on the way out.
+      if (roomId !== litNow.roomId && roomId !== null) {
+        if (litNow.share.value >= litBefore.share.value) {
+          litBefore.roomId = litNow.roomId
+          litBefore.share.snap(litNow.share.value)
+        }
+        litBefore.share.to(0, DURATION.large)
+        litNow.roomId = roomId
+        litNow.share.snap(0)
+        litNow.share.to(1, DURATION.large)
+      }
+      // As in the paper copy, the house dims more slowly than a room lights, so
+      // crossing it reads calm.
+      dim.to(roomId === null ? 0 : 1, DURATION.expressive)
+      glowStrength.to(roomId === null ? 0 : 1, DURATION.large)
+      for (const id of model?.rooms.keys() ?? []) {
+        const tween = roomLight.get(id) ?? createTween(1)
+        roomLight.set(id, tween)
+        tween.to(roomId === null || id === roomId ? 1 : 0, DURATION.large)
+      }
+      requestFrame()
+    },
+    turnBy: (direction) => moveTo(turn, clampTurn(turn.target + direction * TURN_STEP)),
+    tiltBy: (direction) => moveTo(tilt, clampTilt(tilt.target + direction * TILT_STEP)),
+    resetView: () => {
+      moveTo(turn, 0)
+      moveTo(tilt, HOME_TILT)
+    },
+    setReducedMotion: (next) => {
+      isReduced = next
+    },
+    placeLabels: (next) => {
+      labels = next
+      labelWidths.clear()
+      for (const element of next.plants.values())
+        labelWidths.set(
+          element,
+          element.lastElementChild instanceof HTMLElement ? element.lastElementChild.offsetWidth : 0,
+        )
       requestFrame()
     },
     destroy: () => {
@@ -254,8 +723,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       pixelRatioQuery?.removeEventListener('change', onPixelRatio)
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.removeEventListener('webglcontextlost', onLost)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('pointerleave', onPointerLeave)
+      canvas.removeEventListener('pointerenter', onPointerEnter)
+      canvas.removeEventListener('pointercancel', onPressLost)
+      canvas.removeEventListener('lostpointercapture', onPressLost)
       model?.dispose()
       model = null
+      glow.dispose()
       ground.geometry.dispose()
       groundMaterial.dispose()
       sun.shadow.map?.dispose()
@@ -264,17 +741,45 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 }
 
-function seenFrom(bounds: Box3, camera: OrthographicCamera): { low: Vector2; high: Vector2 } {
-  const low = new Vector2(Infinity, Infinity)
-  const high = new Vector2(-Infinity, -Infinity)
+function idOf(object: Object3D, key: 'plantId' | 'roomId'): number | null {
+  for (let node: Object3D | null = object; node; node = node.parent) {
+    if (typeof node.userData[key] === 'number') return node.userData[key]
+  }
+  return null
+}
+
+// A box's corners in the camera's own units: where they fall across and up the view.
+function seenBy(bounds: Box3, camera: OrthographicCamera): Extent {
+  const extent = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
   for (const cornerX of [bounds.min.x, bounds.max.x]) {
     for (const cornerY of [bounds.min.y, bounds.max.y]) {
       for (const cornerZ of [bounds.min.z, bounds.max.z]) {
         const corner = new Vector3(cornerX, cornerY, cornerZ).applyMatrix4(camera.matrixWorldInverse)
-        low.min(new Vector2(corner.x, corner.y))
-        high.max(new Vector2(corner.x, corner.y))
+        extent.minX = Math.min(extent.minX, corner.x)
+        extent.maxX = Math.max(extent.maxX, corner.x)
+        extent.minY = Math.min(extent.minY, corner.y)
+        extent.maxY = Math.max(extent.maxY, corner.y)
       }
     }
   }
-  return { low, high }
+  return extent
+}
+
+function unionBox(boxes: Box3[]): Box3 {
+  return boxes.reduce((all, box) => all.union(box), new Box3())
+}
+
+function unionOf(extents: Extent[]): Extent {
+  return {
+    minX: Math.min(...extents.map((extent) => extent.minX)),
+    maxX: Math.max(...extents.map((extent) => extent.maxX)),
+    minY: Math.min(...extents.map((extent) => extent.minY)),
+    maxY: Math.max(...extents.map((extent) => extent.maxY)),
+  }
+}
+
+function margined(extent: Extent): Extent {
+  const growX = ((extent.maxX - extent.minX) * (FRAME_MARGIN - 1)) / 2
+  const growY = ((extent.maxY - extent.minY) * (FRAME_MARGIN - 1)) / 2
+  return { minX: extent.minX - growX, maxX: extent.maxX + growX, minY: extent.minY - growY, maxY: extent.maxY + growY }
 }

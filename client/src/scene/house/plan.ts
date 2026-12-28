@@ -9,7 +9,7 @@ import {
   Shape,
   ShapeGeometry,
 } from 'three'
-import type { HouseRoom, RoomKind } from '../../utils/house'
+import type { HouseRoom, RoomKind } from '../../utils/house/rooms'
 import { fence, glassRail, place, withEdges } from './furniture'
 import type { HouseMaterials } from './materials'
 import { furnish, type Place, type RoomSet } from './rooms'
