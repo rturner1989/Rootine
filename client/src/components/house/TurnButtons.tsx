@@ -4,7 +4,6 @@ import { useRef } from 'react'
 import { FADE } from '../../utils/motion'
 import ActionIcon from '../ui/ActionIcon'
 
-// A button at its limit stays focusable and says so, and looks it too.
 const AT_LIMIT = 'aria-disabled:[&>svg]:opacity-50 aria-disabled:cursor-not-allowed'
 
 type TurnButtonsProps = {
@@ -18,8 +17,8 @@ type TurnButtonsProps = {
   onReset: () => void
 }
 
-// Turning and tilting by keyboard and by click. At a limit a button stays focusable and
-// says it is disabled, so focus never drops out from under the person.
+// Turning and tilting by keyboard and by click. At a limit a button stays focusable,
+// says it is disabled and looks it, so focus never drops out from under the person.
 export default function TurnButtons({
   turned,
   atLeft,

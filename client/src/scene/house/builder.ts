@@ -258,22 +258,24 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
           // room of a plant coming back to it and not drawn again yet.
           const newestLeaving = new Map(
             leavingPlants
-              .filter((one) => one.roomId === room.id)
-              .map((one) => [one.model.object.userData.plantId, one]),
+              .filter((holder) => holder.roomId === room.id)
+              .map((holder) => [holder.model.object.userData.plantId, holder]),
           )
           const holders = [
             ...drawnPlants.values(),
             ...[...newestLeaving]
               .filter(([leavingId]) => wanted.get(leavingId) === room.id && !drawnPlants.has(leavingId))
-              .map(([, one]) => one),
-          ].filter((one) => one.roomId === room.id)
-          const taken = new Set(holders.map((one) => one.spot))
+              .map(([, holder]) => holder),
+          ].filter((holder) => holder.roomId === room.id)
+          const taken = new Set(holders.map((holder) => holder.spot))
           const reshaped = [...leavingPlants]
             .reverse()
-            .find((one) => one.roomId === room.id && one.model.object.userData.plantId === plant.id)
+            .find((holder) => holder.roomId === room.id && holder.model.object.userData.plantId === plant.id)
           const isOwnSpotFree =
             reshaped &&
-            !holders.some((one) => one.spot === reshaped.spot && one.model.object.userData.plantId !== plant.id)
+            !holders.some(
+              (holder) => holder.spot === reshaped.spot && holder.model.object.userData.plantId !== plant.id,
+            )
           const free = isOwnSpotFree
             ? reshaped.spot
             : (placesOf.get(room.id) ?? []).findIndex((_, spot) => !taken.has(spot))
@@ -292,7 +294,7 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     }
     if (!changed) return 'unchanged'
 
-    // The stage restarts the ease for this change, so one already under way
+    // The stage restarts the ease for this change, so holder already under way
     // carries on from where the plant is now.
     for (const drawn of easingBefore) {
       if (drawn.easing) drawn.easing = { from: drawn.posture, to: drawn.easing.to }

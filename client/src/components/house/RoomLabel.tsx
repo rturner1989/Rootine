@@ -5,8 +5,9 @@ type RoomLabelProps = {
   onElement: (roomId: number, element: HTMLElement | null) => void
 }
 
-// A lit room's name and, when any do, how many of its plants need care (the ones drawn), over its front corner. The
-// stage places it and shows it only while its room is lit.
+// A lit room's name and, when any do, how many of its plants need care (the ones
+// drawn), over its front corner. The stage places it and shows it only while its
+// room is lit.
 export default function RoomLabel({ room, onElement }: RoomLabelProps) {
   return (
     <div

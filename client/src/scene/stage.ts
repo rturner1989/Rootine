@@ -148,7 +148,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const litNow = { roomId: null as number | null, share: createTween(0) }
   const glowStrength = createTween(0)
   // Each room's own light, so its lamps ease out and back in.
-  const roomLight = new Map<number, ReturnType<typeof createTween>>()
+  const roomLight = new Map<number, Tween>()
   const litBefore = { roomId: null as number | null, share: createTween(0) }
   const pose = createTween(1)
 
@@ -348,17 +348,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element: HTMLElement,
     x: number,
     y: number,
-    plant: { x: number; top: number; base: number; ringWidth: number } | undefined,
+    plant: { x: number; top: number; base: number; ringWidth: number },
   ) {
     const isFocused = element.matches(':focus-within')
     const shownY = isFocused ? Math.min(size.y, Math.max(FOCUSED_TOP, y)) : y
-    if (plant) {
-      element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
-      element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
-      element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
-    }
-    element.style.setProperty('--to-plant', `${Math.round((plant?.x ?? x) - x)}px`)
-    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant?.x ?? x, y: plant?.top ?? y })
+    element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
+    element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
+    element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
+    element.style.setProperty('--to-plant', `${Math.round(plant.x - x)}px`)
+    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant.x, y: plant.top })
   }
 
   // A callout slides sideways to stay inside the drawing; its stem and ring stay
@@ -400,7 +398,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const stacked = stackCallouts(callouts, CALLOUT_RISE)
     for (const callout of callouts) {
       const element = labels.plants.get(callout.id)
-      if (element) placePlantLabel(element, callout.x, stacked.get(callout.id) ?? callout.y, tops.get(callout.id))
+      const plant = tops.get(callout.id)
+      if (!element || !plant) continue
+
+      placePlantLabel(element, callout.x, stacked.get(callout.id) ?? callout.y, plant)
     }
   }
 
@@ -709,7 +710,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       labels = next
       labelWidths.clear()
       for (const element of next.plants.values())
-        labelWidths.set(element, element.querySelector('button')?.offsetWidth ?? 0)
+        labelWidths.set(
+          element,
+          element.lastElementChild instanceof HTMLElement ? element.lastElementChild.offsetWidth : 0,
+        )
       requestFrame()
     },
     destroy: () => {

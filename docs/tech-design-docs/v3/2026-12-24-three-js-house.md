@@ -185,13 +185,13 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the 3D test. The prototype gains the turn buttons with this doc.
 - **What:** Dragging across turns the whole house, to about 33° either side of where it starts; dragging up and down tilts it, from a steep view over the house (0.6 radians from straight down) to a little lower than home (1.1). These are the 3D test's limits.
-  - Icon buttons at the bottom right, in a group named "Move the house": reset view once the house has been moved, turn left, turn right, tilt to look from above, tilt to look from the side. A button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.
+  - Icon buttons at the bottom right, in a group named "Move the house": turn left, turn right, tilt to look from above, tilt to look from the side, and reset view once the house has been moved, last as in the prototype. A button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.
   - **Every house is fitted whole,** however many rooms ("Fit it all in", Rob's switch in the 3D test), framed from the home angle. A turned or tilted house may reach the canvas's edge; it is not re-fitted as it moves (tried in TICKET-135 and turned down). Nothing slides.
 - **Why:** past 33° the low front walls would have to swap sides. Tilt has a keyboard path through its buttons. Panning, zoom and a full turn are TICKET-140.
 
 ### 6.8 Keyboard and screen readers
 
-- **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the turn buttons.
+- **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the move buttons.
   - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them and lights their room; a focused label is kept inside the drawing.
   - Enter or Space on a plant opens the quick look; Escape closes it.
 - **Why always in the tab order:** an empty room has nothing else to focus, and Tab must be able to leave a lit room.
@@ -389,6 +389,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, where t
 - **Schemas say what arrives.** `shape` is a closed list mirroring the server's eight, required on a saved species only. `photo` and `plant_id` are nullable, not optional.
 - **Reuse before building.** Room actions, dialogs, headline, cards, and a tile's state words and care line are the Simple view's; a second user moves each to where both reach it.
 - **v3 screen rules:** no emoji; no control moves on hover; views arrive in place; one back chip, top left; nothing appears or leaves without a transition.
+- **A callout keeps its shadow at rest,** an exception to "buttons are flat at rest": it is a label standing over the drawing, drawn as the prototype draws it (`shadow-warm-md`), not a button in the page.
 - **Colour contrast:** coral text is `coral-deep`. The ring under a pot is a soft coral wash with no edge, as the prototype draws it: decoration beside a callout that carries the words. Buttons over the drawing take the two-band focus ring, since the room behind can be dark grey.
 - **Render reads only props, state and context.** The scene lives in a ref touched only in effects and handlers. What is remembered across pages (§9.6) is state, never a module variable.
 - **Docs in the same branch:** this doc, the shell doc and the as-built achievements doc at each ticket; `carried-forward.md`; `CLAUDE.md`; the README.
