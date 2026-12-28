@@ -257,11 +257,11 @@ code {
 
 <section><h2>Summary</h2>
 <p>CI's Client workflow takes about 13 minutes on a typical PR (median of 14 runs, 26 to 28 December 2026), and nearly all of it is the <code>test</code> job, which starts alongside lint and keeps running even when lint or the build has already failed. This ticket makes the slow checks wait for the quick ones, splits the unit tests from the browser tests, runs the browser tests in parallel, stops re-running the full suite on a push to <code>main</code>, and caps every job's time.</p>
-<p>In one sentence: <strong>a failing PR fails in a minute or three instead of thirteen, and a passing one finishes in about five or six.</strong></p>
+<p>In one sentence: <strong>a failing PR fails in a minute or three instead of thirteen, and a passing one finishes as fast as the chain of checks allows, about eight to ten minutes.</strong></p>
 </section>
 
 <section><h2>Where this fits</h2>
-<p><strong>What came before:</strong> the workflows in <code>.github/workflows/</code>: <code>client.yml</code> (changes, lint, security, build, test, and the rollup <code>client-ci-passed</code>), <code>api.yml</code> (changes, lint, security, test, <code>api-ci-passed</code>) and <code>pr-hygiene.yml</code>. Both <code>test</code> jobs have <code>needs: changes</code> only (<code>client.yml:105</code>, <code>api.yml:94</code>). Playwright runs with one worker in CI (<code>client/playwright.config.ts:4</code>), 69 specs in about 9.5 minutes, after Vitest's 3.</p>
+<p><strong>What came before:</strong> the workflows in <code>.github/workflows/</code>: <code>client.yml</code> (changes, lint, security, build, test, and the rollup <code>client-ci-passed</code>), <code>api.yml</code> (changes, lint, security, test, <code>api-ci-passed</code>) and <code>pr-hygiene.yml</code>. Both <code>test</code> jobs have <code>needs: changes</code> only (<code>client.yml:105</code>, <code>api.yml:94</code>). Playwright runs with one worker in CI (<code>client/playwright.config.ts:4</code>): 71 tests in about 10.3 minutes, after Vitest's 2.4 and about a minute of setup (run 52310225677).</p>
 <p><strong>What this unlocks:</strong> every later PR, and each update-from-main-and-merge round in a stack, which today waits about 15 minutes.</p>
 <p><strong>Standalone:</strong> its own PR off <code>main</code>. Rob asked for it on 28 December 2026 after a day of stacked merges spent mostly waiting on CI.</p>
 </section>
@@ -285,18 +285,18 @@ code {
 <li>Unit test failures are reported without waiting for the Rails stack to boot.</li>
 <li>The browser tests run in parallel and pass reliably; the specs that share the test database (users made by <code>registerUser</code>, the global teardown) do not interfere with each other. If two workers cannot be made safe, shards that each own their database are used instead.</li>
 <li>The three required checks keep their names and meaning (<code>client-ci-passed</code>, <code>api-ci-passed</code>, <code>pr-hygiene</code>), so branch protection needs no change: each still passes when the path filter skipped the work, and fails when any job it needs failed or was cancelled.</li>
-<li>A push to <code>main</code> skips the full test suites and still runs lint, build and security.</li>
+<li>A push to <code>main</code> skips the full test suites and still runs lint, build and security, and still saves the Playwright browser cache (about 290 MB) so PRs after a lockfile change find it; today only the test job writes it.</li>
 <li>Every job has a time limit suited to it, so a hung job is stopped rather than held for GitHub's six-hour default.</li>
 <li>A test that only passed on a retry shows in the run's summary.</li>
 </ol>
 </section>
 
 <section><h2>Acceptance criteria</h2>
-<div class="criterion"><div class="box"></div><span>A test PR with a lint error: lint fails, and the unit and browser jobs are skipped, not run. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A test PR with a lint error: lint fails, the unit and browser jobs are skipped, not run, and <code>client-ci-passed</code> is red. <em>(test)</em></span></div>
 <div class="criterion"><div class="box"></div><span>A test PR with a failing unit test: the browser job is skipped, and the failure shows within about 4 minutes of the push. <em>(test)</em></span></div>
-<div class="criterion"><div class="box"></div><span>A normal client PR's CI finishes in about 6 minutes or less, measured over three runs, with the browser job passing every time. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A normal client PR's CI is faster than today's 12.9-minute median, measured over three runs (the chain of lint and build, then unit, then browser tests puts a floor of about eight minutes on it with three browser workers), with the browser job passing every time. <em>(data)</em></span></div>
 <div class="criterion"><div class="box"></div><span>A docs-only PR still gets green <code>client-ci-passed</code> and <code>api-ci-passed</code> in seconds. <em>(test)</em></span></div>
-<div class="criterion"><div class="box"></div><span>After a merge, the push-to-main run shows lint, build and security, and no test jobs. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After a merge, the push-to-main run shows lint, build, security and the browser-cache job, and no test jobs. <em>(data)</em></span></div>
 <div class="criterion"><div class="box"></div><span>Every job in the three workflows has <code>timeout-minutes</code>. <em>(test)</em></span></div>
 <div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
 </section>
