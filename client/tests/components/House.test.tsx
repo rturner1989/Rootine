@@ -128,7 +128,12 @@ describe('House', () => {
     expect(screen.getByRole('group', { name: 'Living Room, 1 plant needs care' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Monty, struggling, 2 days overdue' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: /Study/ })).not.toBeInTheDocument()
-    expect(stage.placeLabels).toHaveBeenCalled()
+    const [labels] = stage.placeLabels.mock.lastCall as unknown as [
+      { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> },
+    ]
+    expect([...labels.plants.keys()].sort()).toEqual([11, 21])
+    expect(labels.plants.get(21)?.querySelector('button')).toHaveAccessibleName(/Monty/)
+    expect([...labels.rooms.keys()].sort()).toEqual([1, 2, 3])
   })
 
   it('lights the room the pointer is over, and lets the keyboard take the light from a resting pointer', async () => {

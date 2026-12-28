@@ -1,7 +1,7 @@
 import { useReducedMotionConfig } from 'motion/react'
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { PointedAt, Stage, ViewState } from '../scene/stage'
+import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import type { HouseRoom } from '../utils/house/rooms'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
@@ -15,16 +15,12 @@ export type HouseProps = {
   onFailed: () => void
 }
 
-// Hands the stage every label element, by room or plant id, whenever React's
-// set of labels may have changed; from then on the stage alone moves them.
-function placeLabels(stage: Stage, container: HTMLElement | null) {
-  if (!container) return
-
-  const byId = (selector: string, key: string) =>
-    new Map(
-      [...container.querySelectorAll<HTMLElement>(selector)].map((element) => [Number(element.dataset[key]), element]),
-    )
-  stage.placeLabels({ rooms: byId('[data-room-label]', 'roomLabel'), plants: byId('[data-plant-label]', 'plantLabel') })
+// Each label hands its element over through its ref as it mounts and takes it
+// back as it unmounts, so the maps the stage reads always hold exactly the
+// labels on the page.
+function keep(elements: Map<number, HTMLElement>, id: number, element: HTMLElement | null) {
+  if (element) elements.set(id, element)
+  else elements.delete(id)
 }
 
 function needCareLabel(count: number): string {
@@ -56,6 +52,7 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
+  const labelElements = useRef<Labels>({ rooms: new Map(), plants: new Map() })
   const litRoomRef = useRef<number | null>(null)
   const [hasDrawn, setHasDrawn] = useState(false)
   const [view, setView] = useState<ViewState>({
@@ -90,15 +87,23 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
     stage.setReducedMotion(isReducedMotion)
     stage.clearLeft(clearLeft)
     stage.show(rooms)
-    placeLabels(stage, labelsRef.current)
+    stage.placeLabels(labelElements.current)
   })
   const choosePlant = useEffectEvent((plantId: number) => openPlant(plantId))
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
 
+  function keepRoomLabel(roomId: number, element: HTMLElement | null) {
+    keep(labelElements.current.rooms, roomId, element)
+  }
+
+  function keepPlantLabel(plantId: number, element: HTMLElement | null) {
+    keep(labelElements.current.plants, plantId, element)
+  }
+
   // Focus moving between labels changes where a focused one is kept, even
   // within one room, so the stage places them again.
   function refreshLabels() {
-    if (stageRef.current) placeLabels(stageRef.current, labelsRef.current)
+    stageRef.current?.placeLabels(labelElements.current)
   }
 
   // Focusing or pointing at a plant's button lights its room, as pointing at
@@ -160,7 +165,7 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
     if (!stage) return
 
     stage.show(rooms)
-    placeLabels(stage, labelsRef.current)
+    stage.placeLabels(labelElements.current)
   }, [rooms])
 
   useEffect(() => {
@@ -191,7 +196,7 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
       <div ref={labelsRef} className="absolute inset-0 pointer-events-none [clip-path:inset(-48px_0_0_0)]">
         {rooms.map((room) => (
           <Fragment key={room.id}>
-            <RoomLabel room={room} />
+            <RoomLabel room={room} onElement={keepRoomLabel} />
             {room.plants.length > 0 && (
               // biome-ignore lint/a11y/useSemanticElements: a room's plant buttons, not form controls; a fieldset is for a form
               <div role="group" aria-label={`${room.name}, ${needCareLabel(room.plants.length)}`}>
@@ -203,6 +208,7 @@ export default function House({ rooms, clearLeft, onFailed }: HouseProps) {
                     onFocus={focusPlant}
                     onPoint={lightRoomOf}
                     onBlur={leaveLabels}
+                    onElement={keepPlantLabel}
                   />
                 ))}
               </div>

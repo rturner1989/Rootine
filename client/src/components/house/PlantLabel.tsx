@@ -8,6 +8,7 @@ type PlantLabelProps = {
   onFocus: (plantId: number) => void
   onPoint: (plantId: number) => void
   onBlur: (event: React.FocusEvent) => void
+  onElement: (plantId: number, element: HTMLElement | null) => void
 }
 
 // A coral fill would hide Action's emerald ring, so it takes the paper ring
@@ -29,13 +30,20 @@ const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string }> = {
 //   --to-base     how far down the pot's foot is, where the ring sits
 //   --ring-width  the pot's width as drawn
 //   --to-plant    how far the plant is from the callout, slid to stay in view
-export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur }: PlantLabelProps) {
+export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, onElement }: PlantLabelProps) {
   const callout = calloutOf(plant)
   if (!callout) return null
 
   const look = CALLOUT_LOOK[callout.look]
   return (
-    <div data-plant-label={plant.id} className="house-label z-20">
+    <div
+      ref={(element) => {
+        onElement(plant.id, element)
+        return () => onElement(plant.id, null)
+      }}
+      data-plant-label={plant.id}
+      className="house-label z-20"
+    >
       <span
         aria-hidden="true"
         className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"

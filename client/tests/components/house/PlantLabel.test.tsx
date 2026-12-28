@@ -5,13 +5,13 @@ import PlantLabel from '../../../src/components/house/PlantLabel'
 import { plantRecord } from '../../helpers/records'
 
 function renderLabel(plant = plantRecord()) {
-  const handlers = { onChoose: vi.fn(), onFocus: vi.fn(), onPoint: vi.fn(), onBlur: vi.fn() }
-  const { container } = render(
+  const handlers = { onChoose: vi.fn(), onFocus: vi.fn(), onPoint: vi.fn(), onBlur: vi.fn(), onElement: vi.fn() }
+  const { container, unmount } = render(
     <MemoryRouter>
       <PlantLabel plant={plant} {...handlers} />
     </MemoryRouter>,
   )
-  return { container, ...handlers }
+  return { container, unmount, ...handlers }
 }
 
 describe('PlantLabel', () => {
@@ -55,5 +55,15 @@ describe('PlantLabel', () => {
     expect(onChoose).toHaveBeenCalledWith(8)
     expect(onFocus).toHaveBeenCalledWith(8)
     expect(onPoint).toHaveBeenCalledWith(8)
+  })
+
+  it('hands its element to the house on mount and takes it back on unmount', () => {
+    const { container, unmount, onElement } = renderLabel(
+      plantRecord({ id: 9, care_due: ['water'], days_until_water: 0 }),
+    )
+    expect(onElement).toHaveBeenCalledWith(9, container.querySelector('[data-plant-label]'))
+
+    unmount()
+    expect(onElement).toHaveBeenLastCalledWith(9, null)
   })
 })
