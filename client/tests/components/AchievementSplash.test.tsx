@@ -84,7 +84,7 @@ describe('<AchievementSplash />', () => {
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(dialog).toHaveAttribute('aria-labelledby', 'achievement-splash-title')
+    expect(dialog).toHaveAccessibleName('7-day visit streak')
   })
 
   it('calls markSeen with the front entry id on Continue', async () => {

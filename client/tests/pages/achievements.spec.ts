@@ -63,6 +63,34 @@ test.describe('Login streak achievement splash', () => {
     await expect(page.getByRole('dialog', { name: '7-day visit streak' })).toBeHidden()
   })
 
+  // The first splash stays mounted while it animates out, then detaches after
+  // the second has attached; the trap must still hold the second.
+  test('keeps Tab inside a second queued splash once the first has gone', async ({ page }) => {
+    const { email } = await registerUser(page, 'Queue User')
+    await completeOnboarding(page)
+
+    runRails(`
+user = User.find_by(email: '${email}')
+user.achievements.create!(kind: 'login_streak_7', earned_at: 1.minute.ago)
+user.achievements.create!(kind: 'login_streak_30', earned_at: 2.minutes.ago)
+`)
+    await page.reload()
+
+    const first = page.getByRole('dialog', { name: '7-day visit streak' })
+    const second = page.getByRole('dialog', { name: '30-day visit streak' })
+    await expect(first).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(second).toBeVisible()
+    await expect(first).toHaveCount(0)
+
+    const continueButton = second.getByRole('button', { name: 'Continue' })
+    await expect(continueButton).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(continueButton).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(continueButton).toBeFocused()
+  })
+
   test('does not show splash when streak is below the threshold', async ({ page }) => {
     const { email } = await registerUser(page, 'Below User')
     await completeOnboarding(page)

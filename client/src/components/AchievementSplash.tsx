@@ -54,7 +54,7 @@ export default function AchievementSplash() {
           className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 backdrop-blur-sm p-6"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="achievement-splash-title"
+          aria-labelledby={`achievement-splash-title-${next.id}`}
         >
           <motion.div
             {...cardMotion}
@@ -64,7 +64,7 @@ export default function AchievementSplash() {
               {next.emoji}
             </div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-sunshine-deep">Achievement unlocked</p>
-            <Heading as="h2" id="achievement-splash-title" variant="panel" className="text-ink">
+            <Heading as="h2" id={`achievement-splash-title-${next.id}`} variant="panel" className="text-ink">
               {next.label}
             </Heading>
             <Action ref={continueRef} variant="unstyled" onClick={() => markSeen(next.id)} className="mt-2 w-full">
