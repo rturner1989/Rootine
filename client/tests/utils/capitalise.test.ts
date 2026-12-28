@@ -3,7 +3,7 @@ import { capitalise } from '../../src/utils/capitalise'
 
 describe('capitalise', () => {
   it('upper-cases the first character', () => {
-    expect(capitalise('beginner')).toBe('Beginner')
+    expect(capitalise('beginner')).toBe('Beginnerx')
     expect(capitalise('bright')).toBe('Bright')
   })
 
