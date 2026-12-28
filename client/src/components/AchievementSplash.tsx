@@ -28,6 +28,12 @@ export default function AchievementSplash() {
 
   useFocusTrap(dialogRef, Boolean(next))
 
+  // The leaving splash detaches after the next one has attached (it stays for
+  // its exit animation), so its null must not clear the trap's container.
+  function keepDialog(node: HTMLDivElement | null) {
+    if (node) dialogRef.current = node
+  }
+
   useEffect(() => {
     if (!next) return
 
@@ -40,7 +46,7 @@ export default function AchievementSplash() {
       {next ? (
         <motion.div
           key={next.id}
-          ref={dialogRef}
+          ref={keepDialog}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: TRANSITION.largeExit }}
