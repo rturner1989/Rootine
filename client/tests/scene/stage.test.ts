@@ -1,4 +1,11 @@
-import type { WebGLRenderer } from 'three'
+import {
+  type Material,
+  Mesh,
+  type Object3D,
+  PointLight,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
+} from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStage, type StageOptions } from '../../src/scene/stage'
 import type { HouseRoom } from '../../src/utils/house/rooms'
@@ -87,6 +94,39 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
+
+// The glow draws scenes of its own after the house, so tests look back to the
+// last drawing of the house's scene: the one with more than a single child.
+function houseSceneOf(renderer: ReturnType<typeof standInRenderer>): Object3D {
+  const calls = [...renderer.render.mock.calls].reverse() as [Object3D][]
+  return calls.find(([scene]) => scene.children.length > 1)?.[0] as Object3D
+}
+
+// The scene's greying values, read through a material the stage taught to grey.
+function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
+  let dim = Number.NaN
+  houseSceneOf(renderer).traverse((child) => {
+    const material = [(child as Object3D & { material?: Material | Material[] }).material ?? []].flat()[0]
+    if (!material?.userData.greys || !Number.isNaN(dim)) return
+
+    const shader = {
+      uniforms: {},
+      vertexShader: '',
+      fragmentShader: '',
+    } as unknown as WebGLProgramParametersWithUniforms
+    material.onBeforeCompile(shader, undefined as never)
+    dim = (shader.uniforms.houseDim as { value: number }).value
+  })
+  return dim
+}
+
+function lampsOn(renderer: ReturnType<typeof standInRenderer>): number {
+  let count = 0
+  houseSceneOf(renderer).traverse((child) => {
+    if (child instanceof PointLight && child.intensity > 0) count += 1
+  })
+  return count
+}
 
 describe('createStage', () => {
   it('draws once, reports its first frame, then draws nothing more while still', () => {
@@ -360,6 +400,126 @@ describe('createStage', () => {
     stage.light(99)
     canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 401, clientY: 300 }))
     expect(options.onPoint).toHaveBeenCalledTimes(2)
+    stage.destroy()
+  })
+
+  it('asks the pointer again after a turn that snaps, so a still pointer lights what is now under it', () => {
+    // A spot off the house from the home angle that a room covers once turned.
+    const overARoom = (isTurned: boolean) => {
+      const { canvas, stage } = makeStage()
+      vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+      stage.setReducedMotion(true)
+      stage.show(ROOMS)
+      resizeTo(800, 600)
+      if (isTurned) stage.turnBy(1)
+      flushFrames()
+      const spots = new Set<string>()
+      for (let x = 0; x <= 800; x += 20) {
+        for (let y = 0; y <= 600; y += 20) {
+          canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+          if (canvas.style.cursor === 'pointer') spots.add(`${x},${y}`)
+        }
+      }
+      stage.destroy()
+      return spots
+    }
+    const atHome = overARoom(false)
+    const spot = [...overARoom(true)].find((place) => !atHome.has(place))
+    expect(spot).toBeDefined()
+    const [x, y] = (spot ?? '').split(',').map(Number)
+
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.setReducedMotion(true)
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+    expect(options.onPoint).not.toHaveBeenCalled()
+
+    stage.turnBy(1)
+    flushFrames()
+    expect(options.onPoint).toHaveBeenCalledWith(expect.objectContaining({ roomId: 1 }))
+    stage.destroy()
+  })
+
+  it('lets go of a lit room that a new plan drops, so the house is not left grey', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { renderer, stage } = makeStage()
+    stage.setReducedMotion(true)
+    const two = [...ROOMS, houseRoom({ id: 2, kind: 'kitchen' })]
+    stage.show(two)
+    resizeTo(800, 600)
+    stage.light(2)
+    now += 2000
+    flushFrames()
+    flushFrames()
+    expect(houseDimOf(renderer)).toBe(1)
+
+    stage.show(ROOMS)
+    vi.runAllTimers()
+    now += 2000
+    flushFrames()
+    flushFrames()
+    expect(houseDimOf(renderer)).toBe(0)
+    stage.destroy()
+  })
+
+  it('keeps a room a new plan adds dark while another room is lit', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { renderer, stage } = makeStage()
+    stage.setReducedMotion(true)
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.light(1)
+    now += 2000
+    flushFrames()
+    flushFrames()
+    const litLamps = lampsOn(renderer)
+
+    stage.show([...ROOMS, houseRoom({ id: 2, kind: 'living' })])
+    vi.runAllTimers()
+    now += 2000
+    flushFrames()
+    flushFrames()
+    expect(lampsOn(renderer)).toBe(litLamps)
+    stage.destroy()
+  })
+
+  it('greys and outlines the parts a posture change brings in, in a lit room', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const { renderer, stage } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.light(1)
+    now += 2000
+    flushFrames()
+    flushFrames()
+    const unmarked = () => {
+      const missing = { grey: 0, glow: 0 }
+      houseSceneOf(renderer).traverse((child) => {
+        if (!(child instanceof Mesh)) return
+
+        for (const material of [child.material].flat()) if (!material.userData.greys) missing.grey += 1
+        if (!child.layers.isEnabled(1)) missing.glow += 1
+      })
+      return missing
+    }
+    const before = unmarked()
+
+    const struggling = structuredClone(ROOMS)
+    struggling[0].plants[0].look.healthState = 'struggling'
+    stage.show(struggling)
+    for (let frame = 0; frame < 20; frame += 1) {
+      now += 100
+      flushFrames()
+    }
+    expect(unmarked()).toEqual(before)
     stage.destroy()
   })
 

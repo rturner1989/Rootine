@@ -29,6 +29,15 @@ describe('createGreying', () => {
     expect(shader.vertexShader).toContain('vGreyWorld')
   })
 
+  it('teaches a list of materials to grey, for parts no plant has drawn yet', () => {
+    const material = new MeshStandardMaterial()
+    const greying = createGreying()
+    greying.applyToMaterials([material])
+    const shader = fakeShader()
+    material.onBeforeCompile.call(material, shader, undefined as never)
+    expect(shader.uniforms.houseDim).toBe(greying.dim)
+  })
+
   it('keeps each scene its own values, so two stages never share a lit room', () => {
     expect(createGreying().dim).not.toBe(createGreying().dim)
   })

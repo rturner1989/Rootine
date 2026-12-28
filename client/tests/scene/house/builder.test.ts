@@ -285,6 +285,23 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('lists every material a part can be drawn with, those no plant used yet included', () => {
+    const rooms = [houseRoom({ id: 1, kind: 'living', plants: [housePlant(1, { healthState: 'thriving' })] })]
+    const model = buildHouse(rooms)
+    const next = structuredClone(rooms)
+    next[0].plants[0].look.healthState = 'struggling'
+    model.update(next)
+    model.pose(1)
+
+    const drawn = new Set<Material>()
+    model.object.traverse((child) => {
+      const material = (child as Mesh).material as Material | Material[] | undefined
+      if (material) for (const one of [material].flat()) drawn.add(one)
+    })
+    expect([...drawn].filter((material) => !model.materials.includes(material))).toEqual([])
+    model.dispose()
+  })
+
   it('frees every geometry and material it made', () => {
     const model = buildHouse(fullHouse().slice(0, 2))
     const geometries = new Set<BufferGeometry>()

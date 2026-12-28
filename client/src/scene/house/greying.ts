@@ -22,6 +22,7 @@ export type Greying = {
   litRooms: { value: [Vector4, Vector4] }
   litShares: { value: [number, number] }
   apply: (root: Object3D) => void
+  applyToMaterials: (materials: Material[]) => void
 }
 
 export function createGreying(): Greying {
@@ -64,20 +65,22 @@ export function createGreying(): Greying {
   }
 
   // Every material under `root` learns to grey, once.
+  function applyToMaterials(materials: Material[]) {
+    for (const material of materials) {
+      if (material.userData.greys) continue
+
+      material.userData.greys = true
+      material.onBeforeCompile = addGreying
+      material.needsUpdate = true
+    }
+  }
+
   function apply(root: Object3D) {
     root.traverse((child) => {
       const material = (child as Object3D & { material?: Material | Material[] }).material
-      if (!material) return
-
-      for (const one of [material].flat()) {
-        if (one.userData.greys) continue
-
-        one.userData.greys = true
-        one.onBeforeCompile = addGreying
-        one.needsUpdate = true
-      }
+      if (material) applyToMaterials([material].flat())
     })
   }
 
-  return { dim, litRooms, litShares, apply }
+  return { dim, litRooms, litShares, apply, applyToMaterials }
 }
