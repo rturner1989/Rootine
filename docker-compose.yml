@@ -41,7 +41,7 @@ services:
     command: bundle exec sidekiq            
     volumes:
       - ./api:/plant-care-api
-      - /plant-care-api/tmp
+      - sidekiq_tmp:/plant-care-api/tmp
       - ./api/tmp/letter_opener:/plant-care-api/tmp/letter_opener
     depends_on:
       - redis
@@ -53,10 +53,10 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
-    command: npm run dev -- --host
+    command: ./scripts/dev.sh
     volumes:
       - ./client:/plant-care-client
-      - /plant-care-client/node_modules
+      - client_node_modules:/plant-care-client/node_modules
     ports:
       - "5173:5173"
     depends_on:
@@ -67,3 +67,5 @@ services:
 volumes:                                                          
   pg_data:                                                                              
   redis:
+  client_node_modules:
+  sidekiq_tmp:
