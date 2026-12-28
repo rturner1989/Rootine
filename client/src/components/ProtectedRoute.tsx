@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { pathForStep, resumeStep } from './onboarding/intentConfig'
+import Spinner from './ui/Spinner'
 
 export type ProtectedRouteProps = {
   children: ReactNode
@@ -17,7 +18,7 @@ export default function ProtectedRoute({ children, requireOnboarded = true }: Pr
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-dvh">
-        <div className="w-8 h-8 border-3 border-leaf border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <Spinner />
       </div>
     )
   }

@@ -522,10 +522,11 @@ Reusable / decorative CSS goes in a Tailwind v4 `@utility` block in `client/src/
 
 Naming: kebab-case, scoped prefix where it helps. `@utility` owns the visual treatment only — size and position stay as Tailwind utilities at the call site.
 
-**Typography utilities to reuse, not re-roll:**
+**Utilities to reuse, not re-roll:**
 
 - **`eyebrow-label`** — small uppercase preheading / form-label / section-tag pattern: `font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em`. Colour stays at the consumer (`text-ink-soft` for form labels, `text-ink-softer` for muted, dynamic for theme-coloured). 9+ callsites today (FormField, SegmentedControl, Breadcrumb, SpeciesView, SpaceFormDialog, StakeRing, etc.). New eyebrow / form-label markup should reach for this instead of hand-rolling the same 4 classes.
 - **`text-gradient-display`** — brand emerald→leaf gradient text-clip. Use on `<em>` inside titles + medallions.
+- **`skip-link`** — a skip link's show-on-keyboard-focus: transparent and unclickable until `:focus-visible`. Colours, position and any fade stay at the call site (`AppLayout`'s "Skip to main content").
 
 Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) — NotificationItem nav-row labels, Preheading auth/marketing dot-eyebrows — stay inline. The utility owns the canonical 0.14em tracking only.
 
@@ -547,7 +548,7 @@ The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour
 - **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 

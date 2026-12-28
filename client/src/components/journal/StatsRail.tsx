@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { JournalCalendarSummary } from '../../types/journal'
+import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
 import Heading from '../ui/Heading'
 import Skeleton from '../ui/Skeleton'
@@ -97,7 +98,7 @@ function SummaryBlocks({ summary }: { summary: JournalCalendarSummary }) {
                 <Action
                   to={`/plants/${plant.id}`}
                   variant="unstyled"
-                  aria-label={`${plant.nickname}, ${plant.count} ${plant.count === 1 ? 'entry' : 'entries'}`}
+                  aria-label={`${plant.nickname}, ${pluralize(plant.count, 'entry', 'entries')}`}
                   className="flex items-center gap-2 px-2 py-1.5 rounded-full bg-paper shadow-warm-sm text-[11px] font-bold text-ink transition-colors hover:bg-mint"
                 >
                   <PlantThumb src={plant.image_url} />

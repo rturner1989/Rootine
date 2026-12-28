@@ -227,14 +227,13 @@
   /* Gradients */
   --gradient-mint: linear-gradient(180deg, #f6fbf4 0%, #eff7e6 55%, #e4efd5 100%);
   --gradient-paper: linear-gradient(180deg, #fbf8f1 0%, #f6f0e0 100%);
-  --gradient-forest: linear-gradient(135deg, var(--forest), var(--forest-2));
   --gradient-brand: linear-gradient(135deg, var(--leaf-deep), var(--emerald));
   /* Display-text gradient — Fraunces italic emphasis fragments inside
    * a heading get this fill via background-clip: text. Forest → emerald
    * → leaf, sweeping the green axis from deep to bright. */
   --gradient-display: linear-gradient(130deg, var(--forest) 0%, var(--emerald) 60%, var(--leaf) 100%);
-  /* Forest marketing — three-stop gradient with a slight hue lift compared
-   * to --gradient-forest. Reads warmer in the auth-page marketing column
+  /* Forest marketing — three-stop gradient with a slight hue lift over
+   * plain forest. Reads warmer in the auth-page marketing column
    * where it pairs with sunshine + lime radial halos. */
   --gradient-forest-marketing: linear-gradient(160deg, #1a5e2a 0%, var(--forest) 50%, var(--forest-2) 100%);
   /* Sunshine — cream → sunshine, used on Fraunces italic emphasis inside
@@ -768,6 +767,19 @@ input[type="search"]::-webkit-search-cancel-button {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
+}
+
+/* A skip link stays invisible and unclickable until keyboard focus lands on it,
+ * then shows where it sits. It is transparent rather than clipped so the call
+ * site can position it at rest; colours, position and any fade stay there. */
+@utility skip-link {
+  opacity: 0;
+  pointer-events: none;
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* Apply the brand emerald→leaf gradient to text via background-clip.

@@ -25,3 +25,19 @@ test('two quick reloads keep the user signed in', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
   await expect(page).toHaveURL('/')
 })
+
+test('the skip link stays hidden until keyboard focus, then takes you to the page', async ({ page }) => {
+  await registerUser(page, 'Skip User')
+  await completeOnboarding(page)
+
+  const skipLink = page.getByRole('link', { name: 'Skip to main content' })
+  await expect(skipLink).toHaveCSS('opacity', '0')
+
+  await page.locator('body').focus()
+  await page.keyboard.press('Tab')
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toHaveCSS('opacity', '1')
+
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main-content')).toBeFocused()
+})
