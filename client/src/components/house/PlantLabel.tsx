@@ -11,10 +11,10 @@ type PlantLabelProps = {
   onElement: (plantId: number, element: HTMLElement | null) => void
 }
 
-// A coral fill would hide Action's emerald ring, so an overdue callout asks for
-// the paper ring behind a coral band (darkFill), as other dark fills do
-// (CLAUDE.md "Colour contrast"). The stem down to the plant takes the callout's
-// text colour, as the prototype's does.
+// A coral fill would hide Action's emerald ring, so an overdue callout names
+// its fill (darkFill) for a ring that reads on it (CLAUDE.md "Colour
+// contrast"). The stem down to the plant takes the callout's text colour, as
+// the prototype's does.
 const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string; darkFill?: 'coral' }> = {
   overdue: { callout: 'bg-coral text-on-coral', stem: 'text-coral-deep', darkFill: 'coral' },
   due: { callout: 'bg-paper text-sunshine-deep', stem: 'text-sunshine-deep' },
