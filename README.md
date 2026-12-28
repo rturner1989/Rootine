@@ -71,11 +71,13 @@ docker compose up
 
 Web client at `http://localhost:5173`, API at `http://localhost:3000`.
 
-After pulling changes that touch `client/package.json` or its lockfile, reinstall the client's dependencies into the container volume:
+After pulling changes that touch `client/package-lock.json`, restart the client. It reinstalls its dependencies when the lockfile or Node version no longer matches its `client_node_modules` volume:
 
 ```bash
-./scripts/npm_install.sh
+docker compose restart client
 ```
+
+If that install fails (offline, or `package.json` and the lockfile out of step), the client container exits; fix the lockfile and run `docker compose run --rm --no-deps client npm install`, then `docker compose up -d client`.
 
 A `Gemfile.lock` change needs a rebuild instead, because gems are baked into the image: `docker compose build api sidekiq && docker compose up -d api sidekiq`.
 
@@ -93,7 +95,7 @@ The pre-commit hook (lefthook) runs Biome, the test-layout and comment checks, a
 | `./scripts/bash.sh` | Shell into API container |
 | `./scripts/migrate.sh` | Run pending migrations |
 | `./scripts/rollback.sh` | Roll the last migration back |
-| `./scripts/npm_install.sh` | Install client deps (run after `package.json` changes) |
+| `./scripts/npm_install.sh [args]` | Run npm in the client container, e.g. `install <pkg>` (default `install`) |
 
 ## Repo layout
 
