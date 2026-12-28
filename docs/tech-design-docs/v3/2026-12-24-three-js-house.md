@@ -108,7 +108,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   | House | the address has `view=simple` | Simple view, with "Back to the house" |
   | House | otherwise | The house |
 
-  - **The list, when asked for,** lives in the address, so browser Back returns to the house. The skip link and every "+n more" go there.
+  - **The list, when asked for,** lives in the address, so browser Back returns to the house. The skip link goes there; nothing else on the house does (Rob, 28 December 2026: the Simple view is the other way of seeing Home, not where the house sends someone for more).
   - **A failure** is remembered until a reload, signing out, or "Try the house again" working, so Home does not retry on every visit.
   - **The notice** is one line above the rooms: what happened, that the home view is still House, and the button. Its wording and the finer rules are in §11.
 - **Menu:** the view entry reads and saves as today. While a failure stands, "Try the house again" is added under it, so a browser that never has 3D can still save the Simple view.
@@ -139,7 +139,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the 3D test's plants in the paper look.
 - **What:** The house draws only the plants that need care now (care in `care_due`), so it reads as what to do today; Next few days lists what is coming, and the room list shows every plant (Rob, 26 December 2026). A room has eight places (tuned by eye), on its furniture first and then along its front edge. A plant that comes due grows into the first free place; one that is watered, moved or deleted shrinks out of its own, and the others keep theirs, so a watering never redraws the house.
-  - **More than eight due:** the ones due later are not drawn. The room label counts the plants drawn and adds "+3 more", which opens the Simple view at that room, in coral since every one of them needs care. They still count in the headline and Next few days.
+  - **More than eight due:** the ones due later are not drawn. The room label counts the plants drawn and adds "+3 more", in coral since every one of them needs care. It is a count that stands by itself when the room is not pointed at, and the room's screen-reader group says it in words ("…, and 3 more not shown"). From step 5 it opens a card in the quick look's column listing those plants; it never leaves the house. They still count in the headline and Next few days.
   - **Shape** is the species' `shape`. A plant with no species is drawn `leafy` and `chill`.
   - **Posture** comes from health state: upright when thriving, leaning when watchful, drooping when thirsty, collapsed with dry leaves when struggling, a new shoot when recovering. Nature scales the droop, up to the model's full collapse and no further, and adds its own touch. Dry leaves and the new shoot always show in full, so a stoic plant that is struggling never looks thriving:
 
@@ -221,7 +221,8 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the prototype's room label, changed here: its bin becomes a ⋮ menu.
 - **What:** A room's label carries "Add a plant" and a ⋮ menu: Edit space, Archive space, Delete space. They are the Simple view's (`client/src/components/home/Room.tsx:85`) and open the same dialogs.
-  - **Archiving** says where the room went: its toast carries "View archived", which shows the Simple view for this visit.
+  - **Archiving** from the house ends in "{Name} archived. Its history is kept.", with no link: Restore stays on the Simple view until the room level brings archived spaces to the house.
+  - **As built (step 4):** the space dialogs and archiving belong to Home, which both views share; each view keeps its own rule for where focus lands. The ⋮ is the same small paper disc as Add a plant, the room's name a paper tag badge, cut short past 220px. The plot's dashed outline is drawn in the scene and stays pale while a room is lit, as the prototype's does; its button is placed like a label, and the plot itself answers the pointer by the floor cell it covers. A room added from the plot takes focus once the Add a space dialog closes, and `space_id` waits for the first frame. The gold dot is a mark inside the picked plant's label, beside its ring; in a room that is not lit it dims to 35% and greys rather than fading out.
   - **The empty plot** is a dashed outline labelled "Add a space". It stands in the grid's free cell when there is one, and otherwise beside the back row, outside the grid. It marks the action, not where the next room will land.
 - **Why the menu:** the prototype offered only add and delete, by mouse only, so the most destructive action was the easiest to reach.
 
@@ -267,7 +268,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 **Other screens in this app**
 
 - **Simple view:** tiles are taller by their picture. Its edit-space and delete-space dialogs move up to Home so both views open them (`client/src/components/home/SimpleView.tsx:225`). It gains the notice and the shut-house pictures.
-- **Next few days:** its "+n more" is plain text today; on the house it becomes a link to the Simple view, where every plant is listed.
+- **Next few days:** each row shows up to eight plants, as many as a room on the house has places, so the card and the drawing count alike (Rob, 28 December 2026; it was six for today and four for the rest). Its "+n more" stays plain text on both views; from step 5 it opens the same card as a room's "+n more", for that day's plants.
 - **Search everything:** choosing a room goes to `/?space_id=…`, as today, which in the house view lights and focuses that room.
 - **Photos:** adding or deleting a plant's photo now refreshes the plant lists, since the quick look draws `photo`. Today it refreshes photos and the journal (`client/src/hooks/usePhotos.ts:70`).
 
@@ -546,10 +547,12 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
 - **`plant_id`:** the source is stored by type and id; send the id only when the type is a plant, from a method on the model (a choice written inside the hash trips a lint rule). The channel sends the same shape (`api/app/models/achievement.rb:147`). It changes the server test that pins the key list, `tests/fixtures/api/achievements-unseen.json`, and every test that builds a milestone by hand.
 - **Checking it by eye:** development data has no milestone that belongs to a plant.
-- **Archive toast (§6.11):** a house that still has rooms shows no standing link to archived spaces. the prototype's toasts carry no link, so its words stand in for "View archived". Today's toast says "under the rooms" (`client/src/components/home/SimpleView.tsx:163`), which stays right for the Simple view.
-- **"+n more":** the room label's is a stop in the tab order whenever it exists, and in coral it also says in words that a plant there needs care. Next few days' is plain text today (`client/src/components/home/NextFewDays.tsx:84`).
+- **Archive toast (§6.11):** on the house, "{Name} archived. Its history is kept." with no link; the Simple view keeps "under the rooms" (`client/src/pages/Home.tsx`, `archive`).
+- **"+n more":** a count, not a stop in the tab order; the number is in the room's group name. Settled by Rob on 28 December 2026, replacing the link to the Simple view this note first described.
 
 ### Step 5: quick look
+
+- **The plant list card (Rob, 28 December 2026):** a room's "+n more" and Next few days' "+n more" open a card in the quick look's column listing the plants not drawn, each opening its quick look. Drawn in the prototype before this step's plan (TICKET-137).
 
 - **Address:**
 

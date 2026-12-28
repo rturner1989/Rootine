@@ -174,13 +174,14 @@ Both remaining endpoints are scoped through `current_user`. Another user's id re
 - **`PATCH /api/v1/achievements/:id`:** has no body and always marks the achievement seen (idempotent). Returns `{ achievement }`. It writes with `update_columns` so the save doesn't re-run validations (`achievement.rb:119`).
 - **`GET /api/v1/achievements/unseen`:** splash-surface kinds with nil `seen_at`, newest first. Returns `{ achievements: [...] }`.
 - **Cable:** `AchievementsChannel` `stream_for current_user`. The payload is the same `Achievement#as_json`.
+- **`plant_id`:** every milestone carries it: the plant it was earned for (plant anniversaries, first measurement, first new leaf, which store the plant as their source), null for the rest (`Achievement#plant_id`). The house's gold dot reads it (house doc §9.9).
 
 <details><summary>Achievement shape</summary>
 
 ```json
 { "id": 334, "kind": "plant_anniversary", "label": "100 days with Wilty", "emoji": "🏆",
   "earned_at": "2026-12-17T07:00:04.112Z", "seen_at": null,
-  "metadata": { "day_count": 100, "plant_nickname": "Wilty" } }
+  "metadata": { "day_count": 100, "plant_nickname": "Wilty" }, "plant_id": 41 }
 ```
 
 </details>
