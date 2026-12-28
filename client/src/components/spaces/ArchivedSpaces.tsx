@@ -7,6 +7,7 @@ import { attempt } from '../../utils/attempt'
 import { COLLAPSE } from '../../utils/motion'
 import { formatSpaceName } from '../../utils/spaceIcons'
 import Action from '../ui/Action'
+import Card from '../ui/Card'
 
 type ArchivedRowProps = { space: Space; onRestored?: (space: Space) => void }
 
@@ -29,12 +30,12 @@ function ArchivedRow({ space, onRestored }: ArchivedRowProps) {
   }
 
   return (
-    <div className="mt-2 flex items-center gap-3 px-3 py-2 rounded-md bg-paper shadow-warm-sm">
+    <Card variant="paper-warm" className="mt-2 flex-row items-center gap-3 px-3 py-2">
       <span className="flex-1 min-w-0 truncate text-sm font-bold text-ink">{displayName}</span>
       <Action variant="quiet" onClick={restore} aria-disabled={isPending} aria-label={`Restore ${displayName}`}>
         Restore
       </Action>
-    </div>
+    </Card>
   )
 }
 
