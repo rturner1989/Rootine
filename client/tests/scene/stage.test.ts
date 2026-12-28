@@ -136,6 +136,35 @@ function lampsOn(renderer: ReturnType<typeof standInRenderer>): number {
   return count
 }
 
+// Where the pointer sees a room, on a grid over an 800 by 600 canvas.
+function spotsOverARoom(moveView: (stage: ReturnType<typeof makeStage>['stage']) => void): Set<string> {
+  const { canvas, stage } = makeStage()
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+  stage.setReducedMotion(true)
+  stage.show(ROOMS)
+  resizeTo(800, 600)
+  moveView(stage)
+  flushFrames()
+  const spots = new Set<string>()
+  for (let x = 0; x <= 800; x += 20) {
+    for (let y = 0; y <= 600; y += 20) {
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+      if (canvas.style.cursor === 'pointer') spots.add(`${x},${y}`)
+    }
+  }
+  stage.destroy()
+  return spots
+}
+
+// A spot off the house from where it starts that a room covers once the view moves.
+function spotARoomMovesUnder(moveView: (stage: ReturnType<typeof makeStage>['stage']) => void): [number, number] {
+  const atHome = spotsOverARoom(() => {})
+  const spot = [...spotsOverARoom(moveView)].find((place) => !atHome.has(place))
+  expect(spot).toBeDefined()
+  const [x, y] = (spot ?? '').split(',').map(Number)
+  return [x, y]
+}
+
 describe('createStage', () => {
   it('draws once, reports its first frame, then draws nothing more while still', () => {
     const { renderer, stage, options } = makeStage()
@@ -396,6 +425,22 @@ describe('createStage', () => {
     stage.destroy()
   })
 
+  it('asks the pointer again when the house is reframed under it', () => {
+    const [x, y] = spotARoomMovesUnder((stage) => stage.clearLeft(300))
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+    expect(options.onPoint).not.toHaveBeenCalled()
+
+    stage.clearLeft(300)
+    flushFrames()
+    expect(options.onPoint).toHaveBeenCalledWith(expect.objectContaining({ roomId: 1 }))
+    stage.destroy()
+  })
+
   it('asks the pointer what it is over when a drag lets go, since a drag picks nothing', () => {
     const { canvas, stage, options } = makeStage()
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
@@ -428,29 +473,7 @@ describe('createStage', () => {
   })
 
   it('asks the pointer again after a turn that snaps, so a still pointer lights what is now under it', () => {
-    // A spot off the house from the home angle that a room covers once turned.
-    const overARoom = (isTurned: boolean) => {
-      const { canvas, stage } = makeStage()
-      vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
-      stage.setReducedMotion(true)
-      stage.show(ROOMS)
-      resizeTo(800, 600)
-      if (isTurned) stage.turnBy(1)
-      flushFrames()
-      const spots = new Set<string>()
-      for (let x = 0; x <= 800; x += 20) {
-        for (let y = 0; y <= 600; y += 20) {
-          canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
-          if (canvas.style.cursor === 'pointer') spots.add(`${x},${y}`)
-        }
-      }
-      stage.destroy()
-      return spots
-    }
-    const atHome = overARoom(false)
-    const spot = [...overARoom(true)].find((place) => !atHome.has(place))
-    expect(spot).toBeDefined()
-    const [x, y] = (spot ?? '').split(',').map(Number)
+    const [x, y] = spotARoomMovesUnder((stage) => stage.turnBy(1))
 
     const { canvas, stage, options } = makeStage()
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))

@@ -63,7 +63,7 @@ export function createGreying(): Greying {
       )
   }
 
-  // Every material under `root` learns to grey, once.
+  // Each material learns to grey, once.
   function applyToMaterials(materials: Material[]) {
     for (const material of materials) {
       if (material.userData.greys) continue

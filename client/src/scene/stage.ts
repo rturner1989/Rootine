@@ -530,6 +530,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const wasDrag = press?.isDrag
     press = null
     canvas.releasePointerCapture?.(event.pointerId)
+    // A drag picks nothing while it turns the house, so its release asks what
+    // is under the pointer. The house is framed inside the canvas, so a release
+    // off it picks nothing.
     if (wasDrag) {
       lastPointer = { x: event.clientX, y: event.clientY }
       lastPicked = pick(event.clientX, event.clientY)

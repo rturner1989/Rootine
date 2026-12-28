@@ -96,7 +96,7 @@ function compose({ variant, scheme, underline, darkFill, elementReset, className
 // Field notes:
 //   scheme / underline  only read by variant="link"
 //   darkFill            the fill an unstyled button paints itself, so its
-//                       focus ring becomes paper set in behind a band of it
+//                       focus ring is one that reads on it (FOCUS_ON_DARK_FILL)
 type ActionBaseProps = {
   variant?: ActionVariant
   scheme?: ActionLinkScheme
