@@ -3,8 +3,7 @@ import type { Species } from '../../types/species'
 import { capitalise } from '../../utils/capitalise'
 import Card from '../ui/Card'
 import Heading from '../ui/Heading'
-
-type Stat = { label: string; value: string }
+import StatGrid, { type Stat } from '../ui/StatGrid'
 
 // media renders at the top of the card: the Encyclopedia species page fills it
 // with the plant photo so picture and reference text read as one card; Plant
@@ -33,7 +32,7 @@ export default function SpeciesView({ species, media = null }: SpeciesViewProps)
       {media}
       <Card.Header divider={false} className="flex items-baseline justify-between gap-3 flex-wrap">
         <div>
-          <Heading as="h2" variant="panel" className="text-ink !text-[18px]">
+          <Heading as="h2" variant="section" className="text-ink">
             {species.common_name}
           </Heading>
           {species.scientific_name && (
@@ -44,7 +43,7 @@ export default function SpeciesView({ species, media = null }: SpeciesViewProps)
           <span className="text-[11px] font-semibold text-ink-soft">{capitalise(species.difficulty)} care</span>
         )}
       </Card.Header>
-      <Card.Body className="!flex-none !overflow-visible flex flex-col gap-4 text-sm">
+      <Card.Body scroll={false} className="flex flex-col gap-4 text-sm">
         {species.description && <p className="text-ink leading-relaxed">{species.description}</p>}
         {species.care_tips && (
           <div className="flex flex-col gap-1.5">
@@ -52,16 +51,7 @@ export default function SpeciesView({ species, media = null }: SpeciesViewProps)
             <p className="text-ink-soft leading-relaxed">{species.care_tips}</p>
           </div>
         )}
-        {stats.length > 0 && (
-          <dl className="grid grid-cols-3 gap-2.5">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col gap-0.5 px-3 py-2 rounded-md bg-paper-deep/40">
-                <dt className="eyebrow-label text-ink-softer">{stat.label}</dt>
-                <dd className="text-sm font-bold text-ink">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {stats.length > 0 && <StatGrid stats={stats} columns={3} />}
       </Card.Body>
     </Card>
   )

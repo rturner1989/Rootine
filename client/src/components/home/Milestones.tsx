@@ -9,8 +9,9 @@ import { daysAgoLabel } from '../../utils/date/format'
 import { milestoneGlyph } from '../../utils/milestoneGlyphs'
 import { CELEBRATE_SPRING, COLLAPSE } from '../../utils/motion'
 import Action from '../ui/Action'
+import Card from '../ui/Card'
 import WidgetError from '../ui/errors/WidgetError'
-import SideCard from './SideCard'
+import SectionCard from '../ui/SectionCard'
 
 const SHOWN = 12
 
@@ -43,9 +44,9 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
     if (!isFetched) return null
 
     return (
-      <SideCard title="Milestones">
+      <SectionCard title="Milestones" size="sm">
         <WidgetError label="Couldn't load your milestones just now." onRetry={() => refetch()} />
-      </SideCard>
+      </SectionCard>
     )
   }
 
@@ -56,7 +57,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
     const picked = shown.find(({ id }) => id === pickedId) ?? shown[0]
 
     return (
-      <SideCard title="Milestones" meta={`${earned.length} earned`}>
+      <SectionCard title="Milestones" meta={<Card.Meta>{`${earned.length} earned`}</Card.Meta>} size="sm">
         <ul className="flex flex-wrap gap-2.5">
           <AnimatePresence>
             {shown.map((achievement) => {
@@ -89,7 +90,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
             {`${daysAgoLabel(picked.earned_at, today, user?.timezone)} · ${ownerOf(picked)}`}
           </span>
         </p>
-      </SideCard>
+      </SectionCard>
     )
   }
 

@@ -6,7 +6,7 @@ import type { User } from '../../types/user'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
 import Heading from '../ui/Heading'
-import SettingRow from './SettingRow'
+import ListRow from '../ui/ListRow'
 
 export type LocationCardProps = {
   profile?: User
@@ -47,10 +47,11 @@ export default function LocationCard({ profile }: LocationCardProps) {
       </p>
 
       <div>
-        <SettingRow
+        <ListRow
+          size="sm"
           icon={<FontAwesomeIcon icon={faLocationDot} className="w-3" />}
           title={profile?.location_label ?? ''}
-          meta={isDefault ? 'A stand-in until you share yours' : 'Saved from your browser'}
+          description={isDefault ? 'A stand-in until you share yours' : 'Saved from your browser'}
         />
       </div>
 
