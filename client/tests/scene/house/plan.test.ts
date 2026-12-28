@@ -1,21 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { gridCells } from '../../../src/scene/house/plan'
-import type { HouseRoom } from '../../../src/utils/house'
+import type { HouseRoom } from '../../../src/utils/house/rooms'
+import { houseRoom } from '../../helpers/house'
 
 function rooms(indoor: number, outdoor = 0): HouseRoom[] {
   return [
-    ...Array.from({ length: indoor }, (_, index) => ({
-      id: index + 1,
-      kind: 'other' as const,
-      outdoor: false,
-      plants: [],
-    })),
-    ...Array.from({ length: outdoor }, (_, index) => ({
-      id: 100 + index,
-      kind: 'garden' as const,
-      outdoor: true,
-      plants: [],
-    })),
+    ...Array.from({ length: indoor }, (_, index) => houseRoom({ id: index + 1 })),
+    ...Array.from({ length: outdoor }, (_, index) => houseRoom({ id: 100 + index, kind: 'garden', outdoor: true })),
   ]
 }
 

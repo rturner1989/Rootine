@@ -6,21 +6,14 @@ import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
 import { useTileCare } from '../../hooks/useTileCare'
 import type { CareType } from '../../types/careLog'
-import type { HealthState, Plant } from '../../types/plant'
+import type { Plant } from '../../types/plant'
 import { careLine } from '../../utils/care/status'
 import { TRANSITION } from '../../utils/motion'
+import { HEALTH_LOOK } from '../../utils/plant/health'
 import Action from '../ui/Action'
 import Menu from '../ui/Menu'
 import Spinner from '../ui/Spinner'
 import PlantPicture from './PlantPicture'
-
-const HEALTH_LOOK: Record<HealthState, { label: string; textClass: string }> = {
-  thriving: { label: 'Thriving', textClass: 'text-emerald' },
-  watchful: { label: 'Watchful', textClass: 'text-sunshine-deep' },
-  thirsty: { label: 'Thirsty', textClass: 'text-sunshine-deep' },
-  struggling: { label: 'Struggling', textClass: 'text-coral-deep' },
-  recovering: { label: 'Recovering', textClass: 'text-emerald' },
-}
 
 type TileAction = { careType: CareType; label: string; variant: 'flat-primary' | 'quiet' }
 

@@ -1,10 +1,19 @@
-import type { Plant } from '../types/plant'
-import type { Space } from '../types/space'
-import { type PlantLook, plantLook } from './plant/pictures'
+import type { Plant } from '../../types/plant'
+import type { Space } from '../../types/space'
+import { type PlantLook, plantLook } from '../plant/pictures'
+import { formatSpaceName } from '../spaceIcons'
 
 export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'office' | 'other' | 'garden' | 'balcony'
-export type HousePlant = { id: number; look: PlantLook }
-export type HouseRoom = { id: number; kind: RoomKind; outdoor: boolean; plants: HousePlant[] }
+// The house draws only plants with care due now, the first eight of them in a
+// room, and counts only those; the room list shows every plant.
+export type HousePlant = { id: number; look: PlantLook; plant: Plant }
+export type HouseRoom = {
+  id: number
+  name: string
+  kind: RoomKind
+  outdoor: boolean
+  plants: HousePlant[]
+}
 
 export const PLACES_PER_ROOM = 8
 
@@ -37,14 +46,17 @@ export function houseRooms(spaces: Space[], plants: Plant[]): HouseRoom[] {
   return spaces
     .filter((space) => !space.archived_at)
     .sort(byAdded)
-    .map((space) => ({
-      id: space.id,
-      kind: roomKind(space),
-      outdoor: space.category === 'outdoor',
-      plants: plants
-        .filter((plant) => plant.space_id === space.id)
-        .sort(byAdded)
-        .slice(0, PLACES_PER_ROOM)
-        .map((plant) => ({ id: plant.id, look: plantLook(plant) })),
-    }))
+    .map((space) => {
+      const inRoom = plants.filter((plant) => plant.space_id === space.id).sort(byAdded)
+      return {
+        id: space.id,
+        name: formatSpaceName(space.name),
+        kind: roomKind(space),
+        outdoor: space.category === 'outdoor',
+        plants: inRoom
+          .filter((plant) => plant.care_due.length > 0)
+          .slice(0, PLACES_PER_ROOM)
+          .map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+      }
+    })
 }
