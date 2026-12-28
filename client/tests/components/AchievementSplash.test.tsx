@@ -95,6 +95,41 @@ describe('<AchievementSplash />', () => {
     expect(markSeenMock).toHaveBeenCalledWith(7)
   })
 
+  it('keeps Tab on Continue while it is open', async () => {
+    queueMock = [achievementFixture()]
+    render(
+      <>
+        <button type="button">Behind the splash</button>
+        <AchievementSplash />
+      </>,
+    )
+    const continueButton = screen.getByRole('button', { name: /continue/i })
+    expect(continueButton).toHaveFocus()
+
+    await userEvent.tab()
+    expect(continueButton).toHaveFocus()
+
+    await userEvent.tab({ shift: true })
+    expect(continueButton).toHaveFocus()
+  })
+
+  it('moves focus to the main content when it closes', async () => {
+    queueMock = [achievementFixture()]
+    const page = () => (
+      <>
+        <main id="main-content" tabIndex={-1} />
+        <AchievementSplash />
+      </>
+    )
+    const { rerender } = render(page())
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    queueMock = []
+    rerender(page())
+
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
   it('renders only the front of the queue when multiple are pending', () => {
     queueMock = [
       achievementFixture(),

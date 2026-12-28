@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import useFocusTrap from '../hooks/useFocusTrap'
 import { useUnseenAchievements } from '../hooks/useUnseenAchievements'
 import { CELEBRATE_SPRING, TRANSITION } from '../utils/motion'
 import Action from './ui/Action'
@@ -10,12 +11,6 @@ import Heading from './ui/Heading'
 // "Continue" action marks it seen and the next entry (if any) takes
 // its place. Visual is intentionally minimal — placeholder pending a
 // proper trophy-room design pass.
-//
-// Focus management: Continue receives initial focus when a splash
-// becomes visible. While open, Tab + Shift-Tab loop within the dialog
-// (only Continue is focusable, so the trap collapses to a no-op
-// guard against escape into the page below). On unmount focus is
-// returned to <main>.
 const CARD_MOTION = {
   initial: { scale: 0.85, y: 12 },
   animate: { scale: 1, y: 0 },
@@ -28,26 +23,16 @@ export default function AchievementSplash() {
   const cardMotion = useReducedMotionConfig() ? null : CARD_MOTION
   const { achievements, markSeen } = useUnseenAchievements()
   const next = achievements[0]
+  const dialogRef = useRef<HTMLDivElement>(null)
   const continueRef = useRef<HTMLButtonElement>(null)
+
+  useFocusTrap(dialogRef, Boolean(next))
 
   useEffect(() => {
     if (!next) return
+
     continueRef.current?.focus()
-
-    function trap(event: KeyboardEvent | ReactKeyboardEvent) {
-      if (event.key !== 'Tab') return
-      if (document.activeElement === continueRef.current) {
-        event.preventDefault()
-        continueRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('keydown', trap)
-    return () => {
-      document.removeEventListener('keydown', trap)
-      const main = document.getElementById('main-content')
-      main?.focus()
-    }
+    return () => document.getElementById('main-content')?.focus()
   }, [next])
 
   return (
@@ -55,6 +40,7 @@ export default function AchievementSplash() {
       {next ? (
         <motion.div
           key={next.id}
+          ref={dialogRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: TRANSITION.largeExit }}

@@ -56,11 +56,11 @@ shows once as a toast or a full-screen splash, lands in the notifications bell, 
 
 ### 4.2 Splash for login unlocks
 
-- **What:** `AchievementSplash` shows the newest unseen splash achievement as a modal overlay. Continue marks it seen, and the next entry takes its place. Focus moves to Continue, Tab is trapped, and focus goes back to `<main>` on close. The unseen query has `staleTime: 0`.
+- **What:** `AchievementSplash` shows the newest unseen splash achievement as a modal overlay. Continue marks it seen, and the next entry takes its place. Focus moves to Continue, Tab is trapped (`hooks/useFocusTrap`), and focus goes back to `<main>` on close. The unseen query has `staleTime: 0`.
 - **Why:**
   - Login unlocks can't toast (§5.8).
   - The focus trap came from the TICKET-038 accessibility review (memory: project_ticket_038_review_outcomes).
-  - The visual is a placeholder pending a trophy-room design (`AchievementSplash.tsx:8`).
+  - The visual is a placeholder pending a trophy-room design (`AchievementSplash.tsx:9`).
 
 ### 4.3 Milestones on Home
 
