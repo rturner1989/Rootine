@@ -6,6 +6,7 @@ import TextInput from '../form/TextInput'
 import Tile from '../form/Tile'
 import EmptyState from '../ui/EmptyState'
 import Skeleton from '../ui/Skeleton'
+import SpeciesName from './SpeciesName'
 
 const EMPTY_RESULTS: SpeciesIndexResult[] = []
 const TILE_PLACEHOLDERS = [1, 2, 3, 4]
@@ -66,12 +67,7 @@ export default function SpeciesPicker({ onPick, actionLabel = 'pick', autoFocus 
         <div className="grid grid-cols-2 gap-2">
           {visibleResults.map((species) => (
             <Tile key={speciesKey(species)} size="card" onClick={() => onPick(species)}>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-ink truncate">{species.common_name}</div>
-                {species.scientific_name && (
-                  <div className="font-display italic text-xs text-ink-soft truncate">{species.scientific_name}</div>
-                )}
-              </div>
+              <SpeciesName species={species} />
             </Tile>
           ))}
         </div>

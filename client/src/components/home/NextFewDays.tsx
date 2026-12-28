@@ -5,8 +5,9 @@ import type { Plant } from '../../types/plant'
 import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } from '../../utils/home/nextFewDays'
 import { COLLAPSE, FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
+import Card from '../ui/Card'
+import SectionCard from '../ui/SectionCard'
 import PlantChip, { DonePlantChip } from './PlantChip'
-import SideCard from './SideCard'
 
 const TODAY_CAP = 6
 const ROW_CAP = 4
@@ -53,8 +54,10 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
     })
     .filter(({ shown }) => shown.length > 0)
 
+  const careDaysMeta = daysWithCare > 0 && <Card.Meta>{`${pluralize(daysWithCare, 'day')} with care`}</Card.Meta>
+
   return (
-    <SideCard title="Next few days" meta={daysWithCare > 0 ? `${pluralize(daysWithCare, 'day')} with care` : undefined}>
+    <SectionCard title="Next few days" meta={careDaysMeta} size="sm">
       <div>
         {rows.length === 0 && <p className="text-[13px] italic text-ink-soft">Nothing due this week.</p>}
         <ul className="ml-[5px] border-l-[1.5px] border-paper-edge">
@@ -92,6 +95,6 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
           </AnimatePresence>
         </ul>
       </div>
-    </SideCard>
+    </SectionCard>
   )
 }

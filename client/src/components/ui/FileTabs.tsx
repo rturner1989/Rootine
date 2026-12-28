@@ -106,18 +106,19 @@ function FileTabs({ tabs = [], activeId, onChange, label, className = '', childr
 }
 
 export type FileTabsPanelProps = {
+  bare?: boolean
   className?: string
   children?: ReactNode
 }
 
-function Panel({ className = '', children }: FileTabsPanelProps) {
+function Panel({ bare = false, className = '', children }: FileTabsPanelProps) {
   const { panelId, activeTab, tabIdFor } = useFileTabsContext()
   return (
     <div
       id={panelId}
       role="tabpanel"
       aria-labelledby={activeTab ? tabIdFor(activeTab.id) : undefined}
-      className={`relative bg-paper border border-paper-edge rounded-tr-md rounded-b-md p-6 shadow-warm-md ${className}`}
+      className={`relative bg-paper border border-paper-edge rounded-tr-md rounded-b-md ${bare ? '' : 'p-6 shadow-warm-md'} ${className}`}
     >
       {children}
     </div>
