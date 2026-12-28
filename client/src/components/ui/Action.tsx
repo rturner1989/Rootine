@@ -13,8 +13,6 @@ const VARIANT_CLASSES = {
   secondary: `${BASE_BUTTON} ${SIZE_MD} bg-mint text-emerald`,
   danger: `${BASE_BUTTON} ${SIZE_MD} text-white bg-coral-deep shadow-[var(--shadow-cta-danger)]`,
   'ghost-danger': `${BASE_BUTTON} ${SIZE_MD} bg-coral/10 text-coral-deep hover:bg-coral/15`,
-  'cta-card':
-    'block w-full p-4 rounded-lg text-white text-left bg-[image:var(--gradient-forest)] transition-transform active:scale-[0.99]',
   flat: 'inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-extrabold text-ink action-flat transition-shadow',
   'flat-primary':
     'inline-flex items-center justify-center h-9 px-4 rounded-full text-sm font-extrabold text-white bg-[image:var(--gradient-brand)] hover:shadow-[var(--shadow-cta)] transition-shadow',
@@ -71,7 +69,6 @@ const FOCUS_BY_VARIANT: Partial<Record<ActionVariant, string>> = {
   primary: FOCUS_ON_DARK_FILL.emerald,
   'flat-primary': FOCUS_ON_DARK_FILL.emerald,
   danger: FOCUS_ON_DARK_FILL['coral-deep'],
-  'cta-card': FOCUS_ON_DARK_FILL.forest,
 }
 
 const BUTTON_RESET = 'cursor-pointer'

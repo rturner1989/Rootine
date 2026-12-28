@@ -230,7 +230,7 @@ export default function AppLayout() {
           so keyboard users can jump past the top bar. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-forest focus:text-card focus:rounded-md focus:shadow-lg focus:no-underline"
+        className="skip-link fixed top-2 left-2 z-[100] px-4 py-2 bg-forest text-card rounded-md shadow-lg no-underline"
       >
         Skip to main content
       </a>
