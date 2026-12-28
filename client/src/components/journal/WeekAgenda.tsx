@@ -3,6 +3,7 @@ import type { JournalEntry, RainJournalEntry, ScheduledCareItem } from '../../ty
 import { isoDateKey } from '../../utils/date/key'
 import { addDays } from '../../utils/journal/calendarGrid'
 import Action from '../ui/Action'
+import Badge from '../ui/Badge'
 import Skeleton from '../ui/Skeleton'
 import ScheduledRow from './calendar/ScheduledRow'
 import Entry from './Entry'
@@ -107,9 +108,9 @@ export default function WeekAgenda({
                 {day.date.toLocaleDateString(undefined, DAY_MONTH)}
               </span>
               {overdue && (
-                <span className="ml-auto rounded-full bg-coral-deep px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-paper">
+                <Badge scheme="coral-deep" variant="solid" size="xs" className="ml-auto">
                   Overdue
-                </span>
+                </Badge>
               )}
             </header>
             {isEmpty ? (

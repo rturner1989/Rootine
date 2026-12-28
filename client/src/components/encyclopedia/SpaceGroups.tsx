@@ -16,7 +16,7 @@ export default function SpaceGroups({ groups }: SpaceGroupsProps) {
     <div className="flex flex-col gap-8">
       {groups.map((group) => (
         <section key={group.space.id} className="flex flex-col gap-3">
-          <Heading as="h2" variant="panel" className="text-ink flex items-center gap-2 !text-[18px]">
+          <Heading as="h2" variant="section" className="text-ink flex items-center gap-2">
             <span aria-hidden="true">{getSpaceEmoji(group.space.icon)}</span>
             Great for your {group.space.name}
           </Heading>

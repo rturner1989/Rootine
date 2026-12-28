@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useFormSubmit } from '../../hooks/useFormSubmit'
 import { usePlants } from '../../hooks/usePlants'
 import { useSpaces, useUpdateSpace } from '../../hooks/useSpaces'
+import { pluralize } from '../../utils/pluralize'
 import { getSpaceEmoji } from '../../utils/spaceIcons'
 import SpaceEnvFields, { initEnv, type SpaceEnv } from '../spaces/SpaceEnvFields'
 import Card from '../ui/Card'
@@ -41,7 +42,7 @@ export default function Step4Environment({ onBack, onContinue }: Step4Environmen
       .map((plant) => plant.nickname)
       .join(', ')
     const more = inSpace.length > 3 ? ` · +${inSpace.length - 3} more` : ''
-    return `${inSpace.length} ${inSpace.length === 1 ? 'plant' : 'plants'} · ${names}${more}`
+    return `${pluralize(inSpace.length, 'plant')} · ${names}${more}`
   }
 
   const { submitting, handleSubmit } = useFormSubmit({

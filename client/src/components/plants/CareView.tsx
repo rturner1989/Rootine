@@ -8,53 +8,16 @@ import type { Plant } from '../../types/plant'
 import { capitalise } from '../../utils/capitalise'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
-import Card from '../ui/Card'
+import Badge from '../ui/Badge'
 import EmptyState from '../ui/EmptyState'
-import Heading from '../ui/Heading'
+import ListRow from '../ui/ListRow'
+import SectionCard from '../ui/SectionCard'
 import Skeleton from '../ui/Skeleton'
 
 const RELATIVE_TIME = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
-type PanelHeaderProps = {
-  title: ReactNode
-  hint?: ReactNode
-}
-
-function PanelHeader({ title, hint }: PanelHeaderProps) {
-  return (
-    <Card.Header divider={false} className="flex items-baseline justify-between gap-3 flex-wrap">
-      <Heading as="h2" variant="panel" className="text-ink !text-[18px]">
-        {title}
-      </Heading>
-      {hint && <span className="text-[11px] font-semibold text-ink-soft">{hint}</span>}
-    </Card.Header>
-  )
-}
-
-type PanelRowProps = {
-  icon?: ReactNode
-  label: ReactNode
-  sub?: ReactNode
-  action?: ReactNode
-  faIcon?: IconProp
-}
-
-function PanelRow({ icon, label, sub, action, faIcon }: PanelRowProps) {
-  return (
-    <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0 border-b border-mint last:border-b-0">
-      <span
-        aria-hidden="true"
-        className="w-10 h-10 rounded-full bg-paper-deep flex items-center justify-center text-base text-ink-soft shrink-0"
-      >
-        {faIcon ? <FontAwesomeIcon icon={faIcon} className="w-4 h-4" /> : icon}
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-ink leading-tight">{label}</p>
-        {sub && <p className="text-xs text-ink-soft leading-snug mt-0.5">{sub}</p>}
-      </div>
-      {action}
-    </div>
-  )
+function PanelHint({ children }: { children: ReactNode }) {
+  return <span className="text-[11px] font-semibold text-ink-soft">{children}</span>
 }
 
 export type CareViewProps = {
@@ -76,25 +39,24 @@ function SchedulePanel({ plant }: CareViewProps) {
   const spaceTuning = `Tuned to ${plant.space.name}`
 
   return (
-    <Card variant="paper-warm" className="p-5 gap-3">
-      <PanelHeader title="Schedule" hint="calculated from species + environment" />
-      <Card.Body className="!flex-none !overflow-visible flex flex-col">
+    <SectionCard title="Schedule" meta={<PanelHint>calculated from species + environment</PanelHint>}>
+      <div className="flex flex-col">
         {plant.calculated_watering_days && (
-          <PanelRow
+          <ListRow
             icon="💧"
-            label="Watering"
-            sub={`Every ${pluralize(plant.calculated_watering_days, 'day')} · ${spaceTuning}`}
+            title="Watering"
+            description={`Every ${pluralize(plant.calculated_watering_days, 'day')} · ${spaceTuning}`}
           />
         )}
         {speciesFeeds && (
-          <PanelRow
+          <ListRow
             icon="🌱"
-            label="Feeding"
-            sub={`Every ${pluralize(plant.calculated_feeding_days ?? 0, 'day')} · ${spaceTuning}`}
+            title="Feeding"
+            description={`Every ${pluralize(plant.calculated_feeding_days ?? 0, 'day')} · ${spaceTuning}`}
           />
         )}
-      </Card.Body>
-    </Card>
+      </div>
+    </SectionCard>
   )
 }
 
@@ -134,10 +96,9 @@ function RecentCarePanel({ plant }: CareViewProps) {
   }
 
   return (
-    <Card variant="paper-warm" className="p-5 gap-3">
-      <PanelHeader title="Recent care" hint={recent.length > 0 ? `${recent.length} latest` : null} />
-      <Card.Body className="!flex-none !overflow-visible flex flex-col">{renderRows()}</Card.Body>
-    </Card>
+    <SectionCard title="Recent care" meta={recent.length > 0 && <PanelHint>{`${recent.length} latest`}</PanelHint>}>
+      <div className="flex flex-col">{renderRows()}</div>
+    </SectionCard>
   )
 }
 
@@ -172,7 +133,7 @@ function CareLogRow({ log }: { log: CareLog }) {
     )
   }
 
-  return <PanelRow icon={icon} label={label} sub={renderSub()} />
+  return <ListRow icon={icon} title={label} description={renderSub()} />
 }
 
 type SuggestKey = 'suggested_light_level' | 'suggested_temperature_level' | 'suggested_humidity_level'
@@ -215,9 +176,8 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
   const species = plant.species
 
   return (
-    <Card variant="paper-warm" className="p-5 gap-3">
-      <PanelHeader title="Environment fit" hint={`vs ${space.name}`} />
-      <Card.Body className="!flex-none !overflow-visible flex flex-col">
+    <SectionCard title="Environment fit" meta={<PanelHint>{`vs ${space.name}`}</PanelHint>}>
+      <div className="flex flex-col">
         {ENV_AXES.map((axis) => {
           const ideal = species?.[axis.suggestKey]
           const current = space[axis.currentKey]
@@ -229,15 +189,19 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
             </>
           )
           const action = ideal && (
-            <span
-              className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                matched ? 'bg-mint text-emerald' : 'bg-coral/15 text-coral-deep'
-              }`}
-            >
+            <Badge scheme={matched ? 'emerald' : 'coral'} variant="tag" className="shrink-0">
               {matched ? '✓ Match' : '⚠ Off'}
-            </span>
+            </Badge>
           )
-          return <PanelRow key={axis.key} faIcon={axis.icon} label={axis.label} sub={sub} action={action} />
+          return (
+            <ListRow
+              key={axis.key}
+              icon={<FontAwesomeIcon icon={axis.icon} className="w-4 h-4" />}
+              title={axis.label}
+              description={sub}
+              trailing={action}
+            />
+          )
         })}
         <Action
           to={`/?space_id=${space.id}`}
@@ -246,7 +210,7 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
         >
           Edit in {space.name} →
         </Action>
-      </Card.Body>
-    </Card>
+      </div>
+    </SectionCard>
   )
 }

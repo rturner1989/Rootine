@@ -13,8 +13,6 @@ const VARIANT_CLASSES = {
   secondary: `${BASE_BUTTON} ${SIZE_MD} bg-mint text-emerald`,
   danger: `${BASE_BUTTON} ${SIZE_MD} text-white bg-coral-deep shadow-[var(--shadow-cta-danger)]`,
   'ghost-danger': `${BASE_BUTTON} ${SIZE_MD} bg-coral/10 text-coral-deep hover:bg-coral/15`,
-  'cta-card':
-    'block w-full p-4 rounded-lg text-white text-left bg-[image:var(--gradient-forest)] transition-transform active:scale-[0.99]',
   flat: 'inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-extrabold text-ink action-flat transition-shadow',
   'flat-primary':
     'inline-flex items-center justify-center h-9 px-4 rounded-full text-sm font-extrabold text-white bg-[image:var(--gradient-brand)] hover:shadow-[var(--shadow-cta)] transition-shadow',
@@ -54,11 +52,13 @@ export type ActionLinkUnderline = keyof typeof LINK_UNDERLINES
 //   paper    on the dark fills (4.4:1 or better), set 2px in behind a band of
 //            the fill colour: a paper ring at the very edge would merge with
 //            the paper page and just make the button look smaller.
+//   on-coral on coral (7.6:1), at the edge: paper on coral is only 2.7:1.
 const FOCUS_VISIBLE = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset'
 const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
 const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
 const FOCUS_ON_DARK_FILL = {
   emerald: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  coral: 'focus-visible:ring-on-coral',
   'coral-deep': `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
   forest: `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
 } as const
@@ -69,7 +69,6 @@ const FOCUS_BY_VARIANT: Partial<Record<ActionVariant, string>> = {
   primary: FOCUS_ON_DARK_FILL.emerald,
   'flat-primary': FOCUS_ON_DARK_FILL.emerald,
   danger: FOCUS_ON_DARK_FILL['coral-deep'],
-  'cta-card': FOCUS_ON_DARK_FILL.forest,
 }
 
 const BUTTON_RESET = 'cursor-pointer'
@@ -94,7 +93,7 @@ function compose({ variant, scheme, underline, darkFill, elementReset, className
 // Field notes:
 //   scheme / underline  only read by variant="link"
 //   darkFill            the fill an unstyled button paints itself, so its
-//                       focus ring becomes paper set in behind a band of it
+//                       focus ring is one that reads on it (FOCUS_ON_DARK_FILL)
 type ActionBaseProps = {
   variant?: ActionVariant
   scheme?: ActionLinkScheme

@@ -3,6 +3,7 @@ import type { HTMLAttributes, ReactNode } from 'react'
 const SIZES = {
   sm: 'w-[30px] h-[30px] text-sm',
   md: 'w-[38px] h-[38px] text-[17px]',
+  lg: 'w-10 h-10 text-base',
 } as const
 
 export type IconDiscSize = keyof typeof SIZES

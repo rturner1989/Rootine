@@ -25,6 +25,16 @@ describe('CommunityStats', () => {
     expect(screen.queryByText(/every/)).not.toBeInTheDocument()
   })
 
+  it('shows a dash when no grower has a schedule to keep', () => {
+    render(
+      <CommunityStats
+        community={{ grower_count: 38, median_watering_days: 9, typical_light: 'medium', kept_on_schedule_pct: null }}
+      />,
+    )
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument()
+  })
+
   it('shows a below-the-floor note when there is no community data', () => {
     render(<CommunityStats community={null} />)
     expect(screen.getByText(/not enough growers yet/i)).toBeInTheDocument()

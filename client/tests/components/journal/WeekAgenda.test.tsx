@@ -3,7 +3,12 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
 import WeekAgenda from '../../../src/components/journal/WeekAgenda'
-import type { JournalCalendarSummary, JournalEntry, JournalIndexResponse } from '../../../src/types/journal'
+import type {
+  JournalCalendarSummary,
+  JournalEntry,
+  JournalIndexResponse,
+  ScheduledCareItem,
+} from '../../../src/types/journal'
 import { EMPTY_KIND_COUNTS } from '../../helpers/journal'
 
 vi.mock('../../../src/api/client', () => ({
@@ -46,7 +51,7 @@ function servePages(pages: JournalEntry[][]) {
   })
 }
 
-function renderWeek() {
+function renderWeek(scheduled: ScheduledCareItem[] = []) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
@@ -54,6 +59,7 @@ function renderWeek() {
         weekStart={WEEK_START}
         filters={{ plantIds: [], kinds: [] }}
         today={WEEK_START}
+        scheduled={scheduled}
         onUndoRain={vi.fn()}
       />
     </QueryClientProvider>,
@@ -89,5 +95,23 @@ describe('WeekAgenda', () => {
     await vi.waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('status')).toHaveTextContent('Loading this week…')
     expect(screen.queryByText('Watered Monty')).not.toBeInTheDocument()
+  })
+
+  it('marks a day with overdue care with the xs deep-coral pill', async () => {
+    servePages([[waterEntry('Monty', 0)]])
+    renderWeek([
+      {
+        date: '2026-12-14',
+        kind: 'water',
+        state: 'overdue',
+        overdue_since: '2026-12-12',
+        plant_id: 1,
+        plant_nickname: 'Monty',
+      },
+    ])
+
+    await screen.findByText('Watered Monty')
+    const pill = screen.getByText('Overdue')
+    expect(pill).toHaveClass('bg-coral-deep', 'text-paper', 'text-[9px]', 'leading-none')
   })
 })

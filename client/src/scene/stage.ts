@@ -167,6 +167,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // What the pointer itself last picked, so a turning view re-reports only a real
   // change under it and never takes the light back from focus.
   let lastPicked: PointedAt = UNKNOWN
+  // The turn and tilt the pointer was last checked at, and whether the last
+  // frame was still easing a posture.
+  let pickedAt = ''
+  let wasPosing = false
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -193,6 +197,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     ].some(Boolean)
     const isPosing = pose.step(now)
     if (isPosing || pose.value === 1) model.pose(pose.value)
+    // A posture change rebuilds a plant's leaves, on every frame of the ease
+    // and once more as it ends, and a rebuilt mesh is not on the glow's layer.
+    if (isPosing || wasPosing) glow.setGlowing(null)
+    wasPosing = isPosing
     const shadowKey = `${turn.value}:${pose.value}:${model.plants.size}`
     if (shadowKey !== drawnShadows) renderer.shadowMap.needsUpdate = true
     drawnShadows = shadowKey
@@ -203,7 +211,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     glow.draw(renderer, scene, camera, glowStrength.value)
     placeLabelsNow()
 
-    if (isTurning && lastPointer && !press) {
+    // Asked whenever the camera moved since the last frame, snaps included, so a
+    // still pointer always lights what it is over.
+    const angles = `${turn.value}:${tilt.value}`
+    const hasViewMoved = angles !== pickedAt
+    pickedAt = angles
+    if (hasViewMoved && lastPointer && !press) {
       const underPointer = pick(lastPointer.x, lastPointer.y)
       if (underPointer.roomId !== lastPicked.roomId || underPointer.plantId !== lastPicked.plantId) {
         lastPicked = underPointer
@@ -232,6 +245,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // fills it and its top lines up with the cards beside it.
   function frameHouse() {
     if (!model || size.x === 0 || size.y === 0) return
+
+    pickedAt = ''
 
     const centre = houseCentre()
     camera.position.copy(centre).add(cameraAt(0, HOME_TILT))
@@ -512,8 +527,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   function onPointerUp(event: PointerEvent) {
     const wasClick = press && !press.isDrag
+    const wasDrag = press?.isDrag
     press = null
     canvas.releasePointerCapture?.(event.pointerId)
+    // A drag picks nothing while it turns the house, so its release asks what
+    // is under the pointer.
+    if (wasDrag) {
+      lastPointer = { x: event.clientX, y: event.clientY }
+      lastPicked = pick(event.clientX, event.clientY)
+      point(lastPicked)
+    }
     if (!wasClick) return
 
     const chosen = pick(event.clientX, event.clientY)
@@ -555,11 +578,35 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     model = buildHouse(rooms)
     model.object.updateMatrixWorld(true)
     drawnBoxes = [...model.rooms.values()].map((room) => new Box3().setFromObject(room.group))
-    greying.apply(model.object)
+    greying.applyToMaterials(model.materials)
+    forgetGoneRooms(model)
     scene.add(model.object)
     frameHouse()
     renderer.shadowMap.needsUpdate = true
     requestFrame()
+  }
+
+  // A new plan can drop the lit room or add rooms: the light follows what is
+  // there, and a new room's lamps match the rest of the house.
+  function forgetGoneRooms(built: HouseModel) {
+    for (const lit of [litNow, litBefore]) {
+      if (lit.roomId === null || built.rooms.has(lit.roomId)) continue
+
+      lit.roomId = null
+      lit.share.snap(0)
+    }
+    if (litNow.roomId === null) {
+      dim.snap(0)
+      glowStrength.snap(0)
+      for (const tween of roomLight.values()) tween.snap(1)
+    }
+    for (const id of roomLight.keys()) if (!built.rooms.has(id)) roomLight.delete(id)
+    for (const id of built.rooms.keys()) {
+      if (roomLight.has(id)) continue
+
+      const isDark = litNow.roomId !== null && dim.target === 1 && id !== litNow.roomId
+      roomLight.set(id, createTween(isDark ? 0 : 1))
+    }
   }
 
   // Rooms that arrive while the house fades out are kept, and the newest is the
@@ -591,9 +638,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (change === 'replan') replan(rooms)
     if (change !== 'postures') return
 
-    // New plants may bring materials no plant used before, and the glow marks
-    // only what was in the lit room when it was set.
-    greying.apply(model.object)
+    // The glow marks only what was in the lit room when it was set.
     glow.setGlowing(null)
     renderer.shadowMap.needsUpdate = true
     pose.snap(0)

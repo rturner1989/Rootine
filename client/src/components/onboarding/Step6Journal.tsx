@@ -95,7 +95,7 @@ export default function Step6Journal({ onBack, onContinue }: Step6JournalProps) 
           </figcaption>
           <div inert className="flex flex-col min-h-0">
             <FileTabs tabs={TABS} activeId="entries" label="Journal preview">
-              <FileTabs.Panel className="!shadow-none !p-0 flex flex-col overflow-hidden">
+              <FileTabs.Panel bare className="flex flex-col overflow-hidden">
                 {dayGroups.map((group, index) => (
                   <DayGroup
                     key={group.dayKey}
