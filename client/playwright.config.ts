@@ -1,8 +1,11 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, type ReporterDescription } from '@playwright/test'
 
 const retries = process.env.CI ? 2 : 0
-const workers = process.env.CI ? 1 : undefined
-const reporter = process.env.CI ? 'github' : 'list'
+const workers = process.env.CI ? 3 : undefined
+// The JSON report is what CI reads to name the tests that passed only on a retry.
+const reporter: ReporterDescription[] = process.env.CI
+  ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
+  : [['list']]
 
 export default defineConfig({
   testDir: './tests',

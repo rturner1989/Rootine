@@ -27,6 +27,7 @@ defaults:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     outputs:
       client: ${{ steps.filter.outputs.client }}
     steps:
@@ -44,6 +45,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -68,6 +70,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -84,6 +87,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -101,10 +105,35 @@ jobs:
       - name: Build
         run: npm run build
 
-  test:
-    needs: changes
-    if: needs.changes.outputs.client == 'true'
+  # A push to main skips the tests: the PR ran them on the merge result,
+  # and main requires a branch to be up to date before it merges.
+  unit:
+    needs: [changes, lint, security, build]
+    if: needs.changes.outputs.client == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+  e2e:
+    needs: [changes, unit]
+    if: needs.changes.outputs.client == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     # E2E tests hit a real Rails backend — the onboarding flow's value is
     # in the server round-trips (register, room CRUD, species search,
@@ -222,9 +251,30 @@ jobs:
           exit 1
 
       - name: Run Playwright tests
-        run: npm test
+        run: npm run test:e2e
         env:
           CI: true
+
+      - name: List tests that passed only on a retry
+        id: flaky
+        if: always()
+        run: |
+          node -e '
+            const { existsSync, readFileSync, appendFileSync } = require("node:fs")
+            const report = "test-results/results.json"
+            if (!existsSync(report)) process.exit(0)
+            const flaky = []
+            function visit(suite) {
+              for (const spec of suite.specs ?? []) {
+                if (spec.tests.some((test) => test.status === "flaky")) flaky.push(`- ${spec.file}:${spec.line} ${spec.title}`)
+              }
+              for (const child of suite.suites ?? []) visit(child)
+            }
+            for (const suite of JSON.parse(readFileSync(report, "utf8")).suites) visit(suite)
+            if (!flaky.length) process.exit(0)
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Passed only on a retry\n\n${flaky.join("\n")}\n`)
+            appendFileSync(process.env.GITHUB_OUTPUT, "found=true\n")
+          '
 
       - name: Stop Sidekiq
         if: always()
@@ -234,11 +284,14 @@ jobs:
         if: always()
         run: kill "$(cat /tmp/rails.pid)" 2>/dev/null || true
 
+      # A job stopped by its time limit counts as cancelled, and a flaky pass
+      # keeps the trace its retry recorded. The attempt in the name lets a
+      # re-run upload again, since a name is used once per run.
       - name: Upload test artifacts
-        if: failure()
+        if: failure() || cancelled() || steps.flaky.outputs.found == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ github.run_attempt }}
           path: |
             client/test-results/
             client/playwright-report/
@@ -246,10 +299,42 @@ jobs:
             /tmp/sidekiq.log
           retention-days: 7
 
+  # A cache saved by a pull request is visible to that pull request alone,
+  # and only main's is shared. With no tests on main, this keeps it saved.
+  browser-cache:
+    needs: changes
+    if: needs.changes.outputs.client == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('client/package-lock.json') }}
+
+      - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx playwright install chromium
+
   client-ci-passed:
     if: always()
-    needs: [changes, lint, security, build, test]
+    needs: [changes, lint, security, build, unit, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Fail if any client job failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
