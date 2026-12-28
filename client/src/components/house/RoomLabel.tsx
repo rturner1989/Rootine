@@ -1,12 +1,12 @@
 import type { HouseRoom } from '../../utils/house/rooms'
 
-// A lit room's name and, when any do, how many of its plants need care (the ones drawn), over its front corner. The
-// stage places it and shows it only while its room is lit.
 type RoomLabelProps = {
   room: HouseRoom
   onElement: (roomId: number, element: HTMLElement | null) => void
 }
 
+// A lit room's name and, when any do, how many of its plants need care (the ones drawn), over its front corner. The
+// stage places it and shows it only while its room is lit.
 export default function RoomLabel({ room, onElement }: RoomLabelProps) {
   return (
     <div
@@ -14,7 +14,6 @@ export default function RoomLabel({ room, onElement }: RoomLabelProps) {
         onElement(room.id, element)
         return () => onElement(room.id, null)
       }}
-      data-room-label={room.id}
       aria-hidden="true"
       className="house-label house-room-label z-10"
     >

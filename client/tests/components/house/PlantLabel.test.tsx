@@ -17,7 +17,7 @@ function renderLabel(plant = plantRecord()) {
 describe('PlantLabel', () => {
   it('draws nothing for a plant with nothing due, which is never on the house', () => {
     const { container } = renderLabel(plantRecord({ care_due: [] }))
-    expect(container.querySelector('[data-plant-label]')).toBeNull()
+    expect(container.querySelector('.house-label')).toBeNull()
   })
 
   it('shows a coral callout and the ring for a plant past its day', () => {
@@ -61,7 +61,7 @@ describe('PlantLabel', () => {
     const { container, unmount, onElement } = renderLabel(
       plantRecord({ id: 9, care_due: ['water'], days_until_water: 0 }),
     )
-    expect(onElement).toHaveBeenCalledWith(9, container.querySelector('[data-plant-label]'))
+    expect(onElement).toHaveBeenCalledWith(9, container.querySelector('.house-label'))
 
     unmount()
     expect(onElement).toHaveBeenLastCalledWith(9, null)

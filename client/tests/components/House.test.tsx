@@ -210,9 +210,9 @@ describe('House', () => {
     const needCare = rooms.flatMap((room) => room.plants).filter(({ plant }) => plant.care_due.length > 0)
 
     expect(container.querySelectorAll('.care-ring')).toHaveLength(needCare.length)
-    const careCallouts = [...container.querySelectorAll('[data-plant-label] button')].filter(
-      (button) => !button.className.includes('bg-sky'),
-    )
+    const careCallouts = [
+      ...container.querySelectorAll('[role=group]:not([aria-label="Move the house"]) button'),
+    ].filter((button) => !button.className.includes('bg-sky'))
     expect(careCallouts).toHaveLength(needCare.length)
   })
 

@@ -71,7 +71,7 @@ test.describe('The house', () => {
     await page.keyboard.press('Tab')
     await expect(firstRoom.getByRole('button').first()).toBeFocused()
 
-    const plantButtons = page.locator('[role=group] [data-plant-label] button')
+    const plantButtons = page.locator('[role=group]:not([aria-label="Move the house"]) button')
     const count = await plantButtons.count()
     for (let index = 1; index < count; index++) await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')

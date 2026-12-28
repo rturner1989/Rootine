@@ -41,7 +41,6 @@ export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, 
         onElement(plant.id, element)
         return () => onElement(plant.id, null)
       }}
-      data-plant-label={plant.id}
       className="house-label z-20"
     >
       <span

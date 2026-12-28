@@ -10,7 +10,6 @@ describe('RoomLabel', () => {
 
     expect(screen.getByText('Living Room · 2')).toBeInTheDocument()
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
-    expect(container.firstElementChild).toHaveAttribute('data-room-label', '4')
   })
 
   it('shows only the name of a room with nothing due', () => {
