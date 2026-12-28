@@ -1,13 +1,24 @@
 #!/bin/bash
 
-# Run npm install inside the running client container so that new deps
-# land in the anonymous node_modules volume. Use this after pulling or
-# editing client/package.json.
+# Run npm inside the running client container, so new deps land in the
+# client_node_modules volume (e.g. `./scripts/npm_install.sh install <pkg>`).
+# Pulling a changed lockfile needs only `docker compose restart client`:
+# client/scripts/dev.sh reinstalls when the lockfile or Node version changes.
+# `ci` fails here while Vite holds node_modules/.vite open; restart instead.
 
-args="$*"
-: "${args:=install}"
+[ $# -eq 0 ] && set -- install
 
-echo "Running 'npm $args' in client container..."
+echo "Running 'npm $*' in client container..."
 echo "================="
 
-docker compose exec client npm $args
+# A command that changes packages leaves the volume out of step with the
+# stamp dev.sh wrote. Clear it first, so even an interrupted install makes
+# the next start reinstall from whatever lockfile is checked out then.
+# Only known read-only commands keep it: npm has too many installing
+# aliases and flags to list, and a needless reinstall beats stale packages.
+case "$1" in
+  ls|list|outdated|view|info|explain|why|run|test|help) ;;
+  *) docker compose exec client rm -f node_modules/.install-stamp ;;
+esac
+
+docker compose exec client npm "$@"
