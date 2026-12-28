@@ -1,0 +1,42 @@
+// Every colour the scene draws with. A key is its stylesheet name in camelCase:
+// an app token (`--color-leaf`) where there is one, otherwise one of the
+// scene's own (`--scene-dry-leaf`). colours.test.ts holds the two together.
+export const COLOURS = {
+  leaf: '#32c456',
+  leafDeep: '#188633',
+  lime: '#86db65',
+  terracotta: '#e98b66',
+  soil: '#6f5a45',
+  trunk: '#a98a63',
+  dryLeaf: '#e6c765',
+  succulent: '#7fcf9b',
+  succulentDeep: '#4ba673',
+  cactus: '#4fae6d',
+  olive: '#9cc48a',
+  lightSun: '#fff8ee',
+  lightSky: '#ffffff',
+  lightGround: '#d9f2dc',
+  paper: '#fbf8f1',
+  paperDeep: '#f3eee2',
+  paperEdge: '#e8ddc6',
+  mint: '#dff2e2',
+  sky: '#c7e3f5',
+  controlEdge: '#778d7e',
+  oak: '#f0e5cc',
+  tile: '#f6f1e4',
+  bathWater: '#bfe0ea',
+  grass: '#c4e6b4',
+  stone: '#dedad0',
+  wood: '#e3cfa6',
+  woodDeep: '#c9ae7d',
+  mustard: '#ffc766',
+  slab: '#b9c6b8',
+  sink: '#9aa1a6',
+  cutEdge: '#cdbf9f',
+  lampGlow: '#ffdf9e',
+  accentLiving: '#ffe3ae',
+  accentKitchen: '#ffd3c0',
+  accentBathroom: '#c5e8ee',
+} as const
+
+export type SceneColour = keyof typeof COLOURS

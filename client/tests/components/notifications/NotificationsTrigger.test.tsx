@@ -1,6 +1,6 @@
 import type { Consumer } from '@rails/actioncable'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as CableModule from '../../../src/api/cable'
 import type * as ApiClientModule from '../../../src/api/client'
@@ -55,6 +55,21 @@ describe('NotificationsTrigger', () => {
 
     renderTrigger()
     expect(await screen.findByRole('button', { name: 'Notifications (3 unread)' })).toBeInTheDocument()
+  })
+
+  it('shows the unread count over the bell and keeps the tooltip short', async () => {
+    vi.mocked(request).mockResolvedValue({
+      unread_count: 12,
+      week_count: 0,
+      kind_counts: {},
+      notifications: [],
+    } satisfies NotificationsResponse)
+
+    renderTrigger()
+    const bell = await screen.findByRole('button', { name: 'Notifications (12 unread)' })
+    expect(bell).toHaveTextContent('9+')
+    fireEvent.mouseEnter(bell)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/^Notifications$/)
   })
 
   it('labels the bell as unavailable instead of implying zero unread when the request fails', async () => {

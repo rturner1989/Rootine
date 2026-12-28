@@ -40,11 +40,11 @@ export default function AuthBody({
 
       <p className="mt-auto text-[11px] text-ink-softer text-center pt-8">
         By signing in you agree to our{' '}
-        <Action to="#" variant="unstyled" className="underline hover:text-emerald">
+        <Action to="#" variant="link" scheme="inherit" underline="always">
           Terms
         </Action>{' '}
         &amp;{' '}
-        <Action to="#" variant="unstyled" className="underline hover:text-emerald">
+        <Action to="#" variant="link" scheme="inherit" underline="always">
           Privacy
         </Action>
         .

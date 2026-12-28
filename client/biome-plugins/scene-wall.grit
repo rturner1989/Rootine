@@ -1,0 +1,46 @@
+language js
+
+// three.js and scene/ are reached only through the doors in CLAUDE.md "Client
+// directory layout". Type imports count too, so the wall has no gaps to audit.
+// The house component is the one door in the app: it may load scene/ with a
+// dynamic import() and name its types, which the build erases, but a plain
+// import there would still put the 3D code in everyone's download.
+or {
+  JsModuleSource() as $import where {
+    $import <: r"['\"](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"]",
+    $filename <: not or {
+      r".*/src/scene/.*",
+      r".*/tests/scene/.*",
+      r".*/src/components/House\.tsx"
+    }
+  },
+  JsImportCallExpression() as $import where {
+    $import <: r"(?s)import\(\s*['\"`](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"`].*\)",
+    $filename <: not or {
+      r".*/src/scene/.*",
+      r".*/tests/scene/.*",
+      r".*/src/components/House\.tsx"
+    }
+  },
+  TsImportType() as $import where {
+    $import <: r"(?s)(?:typeof\s+)?import\(\s*['\"](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"].*",
+    $filename <: not or {
+      r".*/src/scene/.*",
+      r".*/tests/scene/.*",
+      r".*/src/components/House\.tsx"
+    }
+  },
+  JsImport() as $import where {
+    $filename <: r".*/src/components/House\.tsx",
+    $import <: or {
+      r"(?s)import\s+['\"](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"].*",
+      r"(?s)import\s+(?:[^t'\"]|t[^y]|ty[^p]|typ[^e]|type[^\s{]).*from\s+['\"](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"].*"
+    }
+  },
+  JsExport() as $import where {
+    $filename <: r".*/src/components/House\.tsx",
+    $import <: r"(?s)export\s.*from\s+['\"](?:three(?:/.*)?|(?:.*/)?scene/.*)['\"].*"
+  }
+} where {
+  register_diagnostic(span=$import, message="three.js and scene/ stay behind their wall: one import elsewhere puts about 160 kB of 3D code in everyone's download (CLAUDE.md Client directory layout)", severity="error")
+}

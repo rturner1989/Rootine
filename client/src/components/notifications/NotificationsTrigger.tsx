@@ -1,9 +1,8 @@
 import { faBell } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useNotifications } from '../../hooks/useNotifications'
 import { useNotificationsContext } from '../../hooks/useNotificationsContext'
-import Action from '../ui/Action'
-import Tooltip, { type TooltipPlacement } from '../ui/Tooltip'
+import ActionIcon from '../ui/ActionIcon'
+import type { TooltipPlacement } from '../ui/Tooltip'
 
 export type NotificationsTriggerProps = {
   tooltipPlacement?: TooltipPlacement
@@ -26,23 +25,26 @@ export default function NotificationsTrigger({ tooltipPlacement = 'bottom' }: No
   const { data, isError } = useNotifications()
   const unread = data?.unread_count ?? 0
 
-  return (
-    <Action
-      variant="unstyled"
-      onClick={openDrawer}
-      aria-label={notificationsLabel(isError, unread)}
-      className="w-9 h-9 relative group rounded-full bg-paper-deep text-ink-soft hover:text-ink hover:bg-mint/60 transition-colors flex items-center justify-center shrink-0"
+  const badge = !isError && unread > 0 && (
+    <span
+      aria-hidden="true"
+      className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-coral text-on-coral text-[9px] font-extrabold flex items-center justify-center leading-none ring-2 ring-paper"
     >
-      <FontAwesomeIcon icon={faBell} className="w-4 h-4" />
-      {!isError && unread > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-coral text-on-coral text-[9px] font-extrabold flex items-center justify-center leading-none ring-2 ring-paper"
-        >
-          {unread > 9 ? '9+' : unread}
-        </span>
-      )}
-      <Tooltip placement={tooltipPlacement}>{isError ? 'Notifications unavailable' : 'Notifications'}</Tooltip>
-    </Action>
+      {unread > 9 ? '9+' : unread}
+    </span>
+  )
+
+  return (
+    <ActionIcon
+      icon={faBell}
+      label={notificationsLabel(isError, unread)}
+      onClick={openDrawer}
+      scheme="paper"
+      size="md"
+      tooltip={isError ? 'Notifications unavailable' : 'Notifications'}
+      tooltipPlacement={tooltipPlacement}
+      badge={badge}
+      className="shrink-0"
+    />
   )
 }

@@ -270,6 +270,41 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* The 3D scene's own colours: paper the app has no token for. Plain custom
+ * properties, so they make no Tailwind classes; one moves into @theme the
+ * day a page element needs it. src/scene/colours.ts holds the same values
+ * for three.js, which can't read a stylesheet, and colours.test.ts fails if
+ * the two drift. The light colours tint the sun, the sky and the ground's
+ * bounce, and the lamp glow a room's lamps, not a surface. */
+:root {
+  --scene-terracotta: #e98b66;
+  --scene-soil: #6f5a45;
+  --scene-trunk: #a98a63;
+  --scene-dry-leaf: #e6c765;
+  --scene-succulent: #7fcf9b;
+  --scene-succulent-deep: #4ba673;
+  --scene-cactus: #4fae6d;
+  --scene-olive: #9cc48a;
+  --scene-light-sun: #fff8ee;
+  --scene-light-sky: #ffffff;
+  --scene-light-ground: #d9f2dc;
+  --scene-oak: #f0e5cc;
+  --scene-tile: #f6f1e4;
+  --scene-bath-water: #bfe0ea;
+  --scene-grass: #c4e6b4;
+  --scene-stone: #dedad0;
+  --scene-wood: #e3cfa6;
+  --scene-wood-deep: #c9ae7d;
+  --scene-mustard: #ffc766;
+  --scene-slab: #b9c6b8;
+  --scene-sink: #9aa1a6;
+  --scene-cut-edge: #cdbf9f;
+  --scene-lamp-glow: #ffdf9e;
+  --scene-accent-living: #ffe3ae;
+  --scene-accent-kitchen: #ffd3c0;
+  --scene-accent-bathroom: #c5e8ee;
+}
+
 html {
   background: var(--gradient-mint);
   /* No rubber-band past the gradient's end into white browser chrome. */
@@ -951,4 +986,91 @@ input[type="search"]::-webkit-search-cancel-button {
   display: grid;
   grid-template-columns: repeat(auto-fill, 176px);
   gap: 12px;
+}
+
+/* A label over the 3D house. The stage writes where it sits as it draws, and
+   marks it: data-placed once it has a place, data-off-canvas when its plant is
+   out of sight (still focusable: focus shows it, kept inside the drawing), data-dimmed while
+   another room is lit. */
+@utility house-label {
+  /* No width of its own: the point it stands on is all it is, and the label
+     inside centres on it. */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  opacity: 0;
+  transition: opacity var(--transition-duration-quick) var(--ease-enter);
+
+  &[data-placed] {
+    opacity: 1;
+  }
+
+  &[data-off-canvas],
+  &[data-dimmed] {
+    opacity: 0;
+  }
+
+  /* Keyboard focus always shows its label, even one off the canvas. */
+  &[data-placed]:focus-within {
+    opacity: 1;
+  }
+
+  /* Only a label that shows takes the pointer; a hidden one would swallow the
+     drawing's pointer moves and flip the cursor. */
+  &[data-placed]:not([data-off-canvas]):not([data-dimmed]) button {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+}
+
+/* A room's label shows only while its room is lit. */
+@utility house-room-label {
+  &[data-placed]:not([data-lit]) {
+    opacity: 0;
+  }
+}
+
+/* Ambient loops on the house, outside the motion tokens by design: a callout
+   bobs and the ring under a pot that needs care pulses. Both stop under
+   reduced motion. */
+@keyframes callout-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes care-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-coral) 50%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-coral) 0%, transparent);
+  }
+}
+
+@utility callout-bob {
+  animation: callout-bob 3s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* An ellipse lying on the floor round the pot, as the prototype draws it: a
+   soft coral wash that pulses outward. Still under reduced motion, it keeps a
+   faint halo so it doesn't vanish. */
+@utility care-ring {
+  /* --ring-width comes from the stage: the pot's width as drawn. The floor is
+     seen at about 40 degrees, so a circle on it reads 0.6 as tall as wide. */
+  width: var(--ring-width, 24px);
+  height: calc(var(--ring-width, 24px) * 0.6);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-coral) 30%, transparent);
+  animation: care-ring 2.2s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-coral) 30%, transparent);
+  }
 }

@@ -1,0 +1,69 @@
+import type { Plant } from '../../types/plant'
+import { type CalloutLook, calloutOf, plantButtonName } from '../../utils/house/callout'
+import Action from '../ui/Action'
+
+type PlantLabelProps = {
+  plant: Plant
+  onChoose: (plantId: number) => void
+  onFocus: (plantId: number) => void
+  onPoint: (plantId: number) => void
+  onBlur: (event: React.FocusEvent) => void
+  onElement: (plantId: number, element: HTMLElement | null) => void
+}
+
+// A coral fill would hide Action's emerald ring, so it takes the paper ring
+// behind a coral band, as other dark fills do (CLAUDE.md "Colour contrast").
+// The stem down to the plant takes the callout's text colour, as the prototype's does.
+const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string }> = {
+  overdue: {
+    callout:
+      'bg-coral text-on-coral focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-coral',
+    stem: 'text-coral-deep',
+  },
+  due: { callout: 'bg-paper text-sunshine-deep', stem: 'text-sunshine-deep' },
+}
+
+// A plant on the house is one with care due: its callout is its button, with a
+// pulsing ring under its pot. The stage places the wrapper above the leaves and
+// sizes the rest:
+//   --lift        how far down the leaves are, which the stem reaches
+//   --to-base     how far down the pot's foot is, where the ring sits
+//   --ring-width  the pot's width as drawn
+//   --to-plant    how far the plant is from the callout, slid to stay in view
+// The button comes last in the wrapper: the stage measures the last child's width.
+export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, onElement }: PlantLabelProps) {
+  const callout = calloutOf(plant)
+  if (!callout) return null
+
+  const look = CALLOUT_LOOK[callout.look]
+  return (
+    <div
+      ref={(element) => {
+        onElement(plant.id, element)
+        return () => onElement(plant.id, null)
+      }}
+      className="house-label z-20"
+    >
+      <span
+        aria-hidden="true"
+        className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute -top-3 left-[var(--to-plant,0px)] h-[calc(12px+var(--lift,0px))] w-[1.5px] bg-current opacity-50 ${look.stem}`}
+      />
+      <Action
+        variant="unstyled"
+        aria-label={plantButtonName(plant)}
+        onClick={() => onChoose(plant.id)}
+        onFocus={() => onFocus(plant.id)}
+        onPointerEnter={() => onPoint(plant.id)}
+        onBlur={onBlur}
+        className={`callout-bob flex w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+12px)] rounded-full px-2.5 py-[5px] text-[11px] font-extrabold whitespace-nowrap shadow-warm-md ${look.callout}`}
+      >
+        <span className="min-w-0 truncate">{plant.nickname}</span>
+        <span className="shrink-0">&nbsp;· {callout.words}</span>
+      </Action>
+    </div>
+  )
+}
