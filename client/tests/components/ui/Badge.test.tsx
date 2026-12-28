@@ -28,6 +28,14 @@ function contrast(foreground: string, background: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
+function blend(foreground: string, background: string, opacity: number): string {
+  const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16)
+  const mixed = [1, 3, 5].map((offset) =>
+    Math.round(channel(foreground, offset) * opacity + channel(background, offset) * (1 - opacity)),
+  )
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
+}
+
 function colourToken(element: HTMLElement, prefix: 'bg' | 'text'): string {
   const token = [...element.classList].find(
     (className) => className.startsWith(`${prefix}-`) && !className.startsWith('text-['),
@@ -268,6 +276,18 @@ describe('Badge', () => {
       const badge = screen.getByText('Label')
       const ratio = contrast(tokenHex(colourToken(badge, 'text')), tokenHex(colourToken(badge, 'bg')))
       expect(ratio).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it.each(['emerald', 'coral'] as const)('keeps tag %s text at 4.5:1 or better on its tint over paper', (scheme) => {
+      render(
+        <Badge scheme={scheme} variant="tag">
+          Label
+        </Badge>,
+      )
+      const badge = screen.getByText('Label')
+      const [fillName, opacity] = colourToken(badge, 'bg').split('/')
+      const fill = opacity ? blend(tokenHex(fillName), tokenHex('paper'), Number(opacity) / 100) : tokenHex(fillName)
+      expect(contrast(tokenHex(colourToken(badge, 'text')), fill)).toBeGreaterThanOrEqual(4.5)
     })
   })
 })
