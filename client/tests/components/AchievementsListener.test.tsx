@@ -50,6 +50,7 @@ function achievementFixture(overrides: Partial<Achievement> = {}): Achievement {
     earned_at: '2026-05-03T15:00:00Z',
     seen_at: null,
     metadata: {},
+    plant_id: null,
     ...overrides,
   }
 }
