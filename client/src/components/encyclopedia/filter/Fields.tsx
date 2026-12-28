@@ -1,13 +1,6 @@
-import Action from '../../ui/Action'
 import Heading from '../../ui/Heading'
+import ToggleChip from '../../ui/ToggleChip'
 import { DIFFICULTY_OPTIONS, type EncyclopediaFilterState, LIGHT_OPTIONS } from './config'
-
-const CHIP_BASE = 'rounded-full text-[11px] font-bold transition-colors inline-flex items-center gap-1 px-2.5 py-1'
-// Action's default emerald focus ring would vanish on the emerald fill, so a
-// selected chip takes the dark-fill ring: paper, set in behind an emerald band.
-const CHIP_SELECTED =
-  'bg-emerald text-paper focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-emerald'
-const CHIP_IDLE = 'bg-paper-deep text-ink-soft hover:bg-paper-edge'
 
 export type FieldsProps = {
   draft: EncyclopediaFilterState
@@ -26,17 +19,14 @@ function Fields({ draft, toggleValue, setValue }: FieldsProps) {
       <Heading as="h5" variant="eyebrow" className="text-ink-softer mb-2">
         Pet safety
       </Heading>
-      <Action
-        variant="unstyled"
-        type="button"
+      <ToggleChip
         role="switch"
-        aria-checked={draft.petSafe === true}
+        pressed={draft.petSafe === true}
         onClick={() => setValue('petSafe', draft.petSafe === true ? null : true)}
-        className={`${CHIP_BASE} ${draft.petSafe === true ? CHIP_SELECTED : CHIP_IDLE}`}
+        icon="🐾"
       >
-        <span aria-hidden="true">🐾</span>
         Pet-safe only
-      </Action>
+      </ToggleChip>
 
       <Heading as="h5" variant="eyebrow" className="text-ink-softer mb-2 mt-4">
         Difficulty
@@ -63,17 +53,14 @@ function renderChip(
 ) {
   const selected = activeValues.includes(option.value)
   return (
-    <Action
+    <ToggleChip
       key={option.value}
-      variant="unstyled"
-      type="button"
+      pressed={selected}
       onClick={() => toggleValue(axisId, option.value)}
-      aria-pressed={selected}
-      className={`${CHIP_BASE} ${selected ? CHIP_SELECTED : CHIP_IDLE}`}
+      icon={option.emoji}
     >
-      <span aria-hidden="true">{option.emoji}</span>
       {option.label}
-    </Action>
+    </ToggleChip>
   )
 }
 

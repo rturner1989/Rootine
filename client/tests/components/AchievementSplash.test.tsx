@@ -84,7 +84,7 @@ describe('<AchievementSplash />', () => {
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(dialog).toHaveAttribute('aria-labelledby', 'achievement-splash-title')
+    expect(dialog).toHaveAccessibleName('7-day visit streak')
   })
 
   it('calls markSeen with the front entry id on Continue', async () => {
@@ -93,6 +93,59 @@ describe('<AchievementSplash />', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /continue/i }))
     expect(markSeenMock).toHaveBeenCalledWith(7)
+  })
+
+  it('keeps Tab on Continue while it is open', async () => {
+    queueMock = [achievementFixture()]
+    render(
+      <>
+        <button type="button">Behind the splash</button>
+        <AchievementSplash />
+      </>,
+    )
+    const continueButton = screen.getByRole('button', { name: /continue/i })
+    expect(continueButton).toHaveFocus()
+
+    await userEvent.tab()
+    expect(continueButton).toHaveFocus()
+
+    await userEvent.tab({ shift: true })
+    expect(continueButton).toHaveFocus()
+  })
+
+  it('moves focus to the main content when it closes', async () => {
+    queueMock = [achievementFixture()]
+    const page = () => (
+      <>
+        <main id="main-content" tabIndex={-1} />
+        <AchievementSplash />
+      </>
+    )
+    const { rerender } = render(page())
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    queueMock = []
+    rerender(page())
+
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
+  it('keeps focus off the page when a refetch returns the same splash', () => {
+    queueMock = [achievementFixture()]
+    const page = () => (
+      <>
+        <main id="main-content" tabIndex={-1} />
+        <AchievementSplash />
+      </>
+    )
+    const { rerender } = render(page())
+    const mainFocused = vi.fn()
+    screen.getByRole('main').addEventListener('focus', mainFocused)
+
+    queueMock = [achievementFixture()]
+    rerender(page())
+
+    expect(mainFocused).not.toHaveBeenCalled()
   })
 
   it('renders only the front of the queue when multiple are pending', () => {

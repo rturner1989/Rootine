@@ -522,10 +522,11 @@ Reusable / decorative CSS goes in a Tailwind v4 `@utility` block in `client/src/
 
 Naming: kebab-case, scoped prefix where it helps. `@utility` owns the visual treatment only — size and position stay as Tailwind utilities at the call site.
 
-**Typography utilities to reuse, not re-roll:**
+**Utilities to reuse, not re-roll:**
 
 - **`eyebrow-label`** — small uppercase preheading / form-label / section-tag pattern: `font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em`. Colour stays at the consumer (`text-ink-soft` for form labels, `text-ink-softer` for muted, dynamic for theme-coloured). 9+ callsites today (FormField, SegmentedControl, Breadcrumb, SpeciesView, SpaceFormDialog, StakeRing, etc.). New eyebrow / form-label markup should reach for this instead of hand-rolling the same 4 classes.
 - **`text-gradient-display`** — brand emerald→leaf gradient text-clip. Use on `<em>` inside titles + medallions.
+- **`skip-link`** — a skip link's show-on-keyboard-focus: transparent and unclickable until `:focus-visible`. Colours, position and any fade stay at the call site (`AppLayout`'s "Skip to main content").
 
 Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) — NotificationItem nav-row labels, Preheading auth/marketing dot-eyebrows — stay inline. The utility owns the canonical 0.14em tracking only.
 
@@ -538,15 +539,16 @@ The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour
 | Fill | Text and icons | Border, ring, dot edge |
 |---|---|---|
 | `coral` (2.7:1) | `coral-deep` (5.6:1), `on-coral` on a coral fill | `coral-edge` #d95b34 (3.6:1; 3.3:1 on paper-deep and mint) |
+| `coral-deep` (Badge's `coral-deep` scheme, the overdue pills) | `paper` (5.6:1) | — |
 | `sunshine` (1.6:1) | `sunshine-deep` #865810 (5.8:1; 4.7:1 on sunshine/30 over paper-deep) | `sunshine-deep` |
 | `water` (2.2:1) | — | `water-edge` #3a8ba6 (3.7:1; 3.3:1 on mint) |
 | `leaf` (2.2:1) | `leaf-deep` under white text (4.7:1) | `leaf-deep` (4.4:1) |
 | `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
 
-- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring, outline Badge borders and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
+- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that sets its own dark fill adds the same (`focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-<fill>`), as the selected filter chips do. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 
@@ -621,7 +623,7 @@ Two exceptions. A section that may not exist at all (Home's archived spaces, its
 
 ### Icon-only buttons — `ActionIcon` is the primitive
 
-Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover:bg-…">` + `<FontAwesomeIcon>`. Use `components/ui/ActionIcon.tsx`.
+Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`, whatever its classes. Use `components/ui/ActionIcon.tsx`.
 
 ```jsx
 <ActionIcon
@@ -636,13 +638,19 @@ Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover
 
 `ref` and `...kwargs` forward to underlying `<Action>` so popover anchors and arbitrary aria attrs work.
 
-**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `warning` (edit-style sunshine hover), `danger` (delete-style coral hover), `ghost` (transparent → paper-deep hover), `ghost-danger` (transparent + coral hover, logout-flavour).
+**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome, the bell), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `clear` (no fill until hovered, a control inside another control: a tile's remove button), `floating` (a raised near-opaque disc over a dimmed backdrop: the photo viewer). Each scheme names its own glyph colour, since two text colours in one class string resolve by stylesheet order. Add a scheme when a second control needs a look; the unused `warning`, `danger`, `ghost` and `ghost-danger` were removed.
 
-**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome).
+**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome), `lg` (40/16px, the photo viewer's arrows). `glyph` draws the glyph at another size's scale (a tile's remove button: `sm` with an `xs` glyph).
+
+**Tooltip and badge.** `tooltip={false}` for none; a string when the tip should be shorter than the accessible name, which must still contain it ("Remove" for "Remove Kitchen", "Notifications" for "Notifications (3 unread)"). `badge` sits over the glyph (the bell's unread count): mark it `aria-hidden` and say the same in `label`. ActionIcon is `relative`, so to place one absolutely, wrap it in a positioned element.
 
 **Every dismiss reaches a 24px hit area** (WCAG 2.5.8). Below 24px drawn, a `before:absolute before:-inset-*` pseudo-element pads the target without growing the glyph or the chip: `xs` does it, and so do the hand-rolled clears in `Badge` (16 and 20px) and `SearchInput` (20px).
 
-Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), decorative non-interactive icon badge, button needs a child element ActionIcon doesn't support (e.g. unread-count badge over the bell).
+Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge`, `Toast` and `SearchInput`, and Home's milestone medals.
+
+**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `coral`, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
+
+**Filter chips are `ui/ToggleChip`:** `pressed`, an optional `icon` (emoji) or `avatar` (round picture), and `role="switch"` for a single on/off setting. It owns `aria-pressed` and the dark-fill focus ring.
 
 **Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for large add-tile glyphs. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; add-tile plus `w-5`. Genuine context tiers are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
 
@@ -973,7 +981,7 @@ keeps coming back in review.
 | No `sm:` / `md:` / `lg:` / `min:` (or their `max-` / `min-` forms) breakpoint prefixes in class strings; `desktop:`, `xl:` and `2xl:` are fine | GritQL `no-phone-breakpoints` |
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | No bare `border-coral` / `ring-coral` / `outline-coral` (2.7:1 on paper; a meaningful edge uses `coral-edge`; a tint like `ring-coral/20` passes) | GritQL `no-coral-edge-fill` |
-| Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
+| An `<Action variant="unstyled">` whose only child is a FontAwesome glyph (and maybe a `Tooltip`) → `ActionIcon`, whatever its class string, a constant included | GritQL `action-icon` |
 | No `!` override where the primitive has an option: `!text-[18px]` on a `Heading` (`variant="section"`), `!flex-none` / `!overflow-visible` on a `Card.Body` (`scroll={false}`), `!shadow-none` / `!p-0` on a `FileTabs.Panel` (`bare`). `components/ui/` is exempt; other overrides (`!text-[13px]` on DayGroup's Heading, Medallion, Action, Dialog) are not covered yet | GritQL `no-primitive-overrides` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |

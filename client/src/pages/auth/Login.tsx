@@ -56,7 +56,7 @@ export default function Login() {
         />
 
         <div className="text-right">
-          <Action to="/forgot-password" variant="unstyled" className="text-xs font-bold text-emerald hover:underline">
+          <Action to="/forgot-password" variant="link" className="text-xs font-bold">
             Forgot password?
           </Action>
         </div>

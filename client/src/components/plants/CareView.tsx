@@ -8,6 +8,7 @@ import type { Plant } from '../../types/plant'
 import { capitalise } from '../../utils/capitalise'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
+import Badge from '../ui/Badge'
 import EmptyState from '../ui/EmptyState'
 import ListRow from '../ui/ListRow'
 import SectionCard from '../ui/SectionCard'
@@ -188,13 +189,9 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
             </>
           )
           const action = ideal && (
-            <span
-              className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                matched ? 'bg-mint text-emerald' : 'bg-coral/15 text-coral-deep'
-              }`}
-            >
+            <Badge scheme={matched ? 'emerald' : 'coral'} variant="tag" className="shrink-0">
               {matched ? '✓ Match' : '⚠ Off'}
-            </span>
+            </Badge>
           )
           return (
             <ListRow

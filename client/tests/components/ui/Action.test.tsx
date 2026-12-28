@@ -234,4 +234,75 @@ describe('Action', () => {
       expect(button).toHaveAttribute('aria-label', 'Pressable')
     })
   })
+
+  describe('variant="link"', () => {
+    it('draws emerald text underlined on hover by default, and keeps the focus ring', () => {
+      renderWithRouter(
+        <Action to="/forgot-password" variant="link">
+          Forgot password?
+        </Action>,
+      )
+      const link = screen.getByRole('link', { name: 'Forgot password?' })
+      expect(link.className).toMatch(/\btext-emerald\b/)
+      expect(link.className).toMatch(/\bhover:underline\b/)
+      expect(link.className).toMatch(/focus-visible:ring-emerald/)
+    })
+
+    it('takes a colour scheme and an underline style', () => {
+      render(
+        <Action variant="link" scheme="muted" underline="dotted" onClick={() => {}}>
+          Clear all
+        </Action>,
+      )
+      const button = screen.getByRole('button', { name: 'Clear all' })
+      expect(button.className).toMatch(/\btext-ink-softer\b/)
+      expect(button.className).toMatch(/hover:text-coral-deep/)
+      expect(button.className).toMatch(/\bunderline decoration-dotted\b/)
+    })
+
+    it('can stay underlined in the surrounding text colour', () => {
+      renderWithRouter(
+        <Action to="#" variant="link" scheme="inherit" underline="always">
+          Terms
+        </Action>,
+      )
+      const link = screen.getByRole('link', { name: 'Terms' })
+      expect(link.className).toMatch(/(^| )underline( |$)/)
+      expect(link.className).toMatch(/hover:text-emerald/)
+      expect(link.className).not.toMatch(/(^| )text-emerald( |$)/)
+    })
+
+    it('does not dim when disabled, like unstyled', () => {
+      render(
+        <Action variant="link" disabled onClick={() => {}}>
+          Mark all as read
+        </Action>,
+      )
+      expect(screen.getByRole('button', { name: 'Mark all as read' }).className).not.toMatch(/disabled:opacity-60/)
+    })
+  })
+
+  describe('darkFill', () => {
+    it('swaps the emerald ring for paper set behind a band of the fill', () => {
+      render(
+        <Action variant="unstyled" darkFill="emerald" className="bg-emerald" onClick={() => {}}>
+          Selected
+        </Action>,
+      )
+      const button = screen.getByRole('button', { name: 'Selected' })
+      expect(button.className).toMatch(/focus-visible:ring-paper/)
+      expect(button.className).toMatch(/focus-visible:ring-offset-2/)
+      expect(button.className).toMatch(/focus-visible:ring-offset-emerald/)
+      expect(button.className).not.toMatch(/focus-visible:ring-emerald/)
+    })
+
+    it('does not reach the DOM as an attribute', () => {
+      render(
+        <Action variant="unstyled" darkFill="forest" onClick={() => {}}>
+          Dark
+        </Action>,
+      )
+      expect(screen.getByRole('button', { name: 'Dark' })).not.toHaveAttribute('darkFill')
+    })
+  })
 })

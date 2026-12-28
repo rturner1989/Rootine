@@ -285,6 +285,12 @@ describe('AppLayout skip link', () => {
     await userEvent.tab()
     expect(screen.getByRole('link', { name: 'Bar link' })).toHaveFocus()
   })
+
+  it('stays hidden until keyboard focus through the shared skip-link utility', () => {
+    renderAt('/')
+
+    expect(screen.getByRole('link', { name: /skip to/i })).toHaveClass('skip-link')
+  })
 })
 
 describe('AppLayout first run', () => {

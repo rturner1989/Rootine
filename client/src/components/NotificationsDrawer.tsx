@@ -6,6 +6,7 @@ import { useNotificationsContext } from '../hooks/useNotificationsContext'
 import type { AppNotification, NotificationsResponse } from '../types/notification'
 import { FADE, TRANSITION } from '../utils/motion'
 import { NOTIFICATION_FAMILIES } from '../utils/notificationFamilies'
+import { pluralize } from '../utils/pluralize'
 import NotificationItem from './notifications/NotificationItem'
 import Action from './ui/Action'
 import ActionIcon from './ui/ActionIcon'
@@ -272,7 +273,7 @@ export default function NotificationsDrawer() {
       </header>
 
       <p aria-live="polite" className="sr-only">
-        {data && `${unreadCount} unread ${unreadCount === 1 ? 'notification' : 'notifications'}`}
+        {data && pluralize(unreadCount, 'unread notification')}
       </p>
 
       <div className="flex items-center justify-between min-h-4 px-4 pb-2.5 text-[11px] font-semibold text-ink-softer shrink-0">
@@ -283,10 +284,11 @@ export default function NotificationsDrawer() {
         )}
         {unreadCount > 0 && (
           <Action
-            variant="unstyled"
+            variant="link"
+            underline="dotted"
             onClick={() => markAllRead.mutate()}
             disabled={markAllRead.isPending}
-            className="text-emerald font-bold underline decoration-dotted"
+            className="font-bold"
           >
             Mark all as read
           </Action>
