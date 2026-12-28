@@ -152,11 +152,12 @@ export default function DialogCard({
               className="overflow-hidden px-4 pb-3 pt-1"
             >
               <Action
-                variant="unstyled"
+                variant="link"
+                underline="dotted"
                 onClick={handleViewAllClick}
                 disabled={expanded || viewAllLeaving}
                 aria-expanded={expanded}
-                className="text-emerald text-xs font-bold underline decoration-dotted"
+                className="text-xs font-bold"
               >
                 View all ({viewAll.count})
               </Action>

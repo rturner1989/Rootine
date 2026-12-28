@@ -1,16 +1,9 @@
 import type { Plant } from '../../../types/plant'
 import DateInput from '../../form/DateInput'
-import Action from '../../ui/Action'
 import Heading from '../../ui/Heading'
+import ToggleChip from '../../ui/ToggleChip'
 import { DATE_PRESETS, FILTER_KINDS, type JournalFilters, KIND_EMOJI, KIND_LABEL, presetRange } from './config'
 import PlantThumb from './PlantThumb'
-
-const CHIP_BASE = 'rounded-full text-[11px] font-bold transition-colors'
-// Action's default emerald focus ring would vanish on the emerald fill, so a
-// selected chip takes the dark-fill ring: paper, set in behind an emerald band.
-const CHIP_SELECTED =
-  'bg-emerald text-paper focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-emerald'
-const CHIP_IDLE = 'bg-paper-deep text-ink-soft hover:bg-paper-edge'
 
 export type FieldsProps = {
   plants?: Plant[]
@@ -42,17 +35,14 @@ function Fields({ plants, draft, toggleValue, setValue, hidePlants = false, hide
             {(plants ?? []).map((plant) => {
               const selected = draft.plantIds.includes(plant.id)
               return (
-                <Action
+                <ToggleChip
                   key={plant.id}
-                  variant="unstyled"
-                  type="button"
+                  pressed={selected}
                   onClick={() => toggleValue('plantIds', plant.id)}
-                  aria-pressed={selected}
-                  className={`${CHIP_BASE} inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 ${selected ? CHIP_SELECTED : CHIP_IDLE}`}
+                  avatar={<PlantThumb src={plant.species?.image_url} />}
                 >
-                  <PlantThumb src={plant.species?.image_url} />
                   <span className="truncate max-w-[120px]">{plant.nickname}</span>
-                </Action>
+                </ToggleChip>
               )
             })}
             {plants?.length === 0 && <span className="text-xs text-ink-softer italic">No plants yet</span>}
@@ -69,17 +59,14 @@ function Fields({ plants, draft, toggleValue, setValue, hidePlants = false, hide
             {FILTER_KINDS.map((kind) => {
               const selected = draft.kinds.includes(kind)
               return (
-                <Action
+                <ToggleChip
                   key={kind}
-                  variant="unstyled"
-                  type="button"
+                  pressed={selected}
                   onClick={() => toggleValue('kinds', kind)}
-                  aria-pressed={selected}
-                  className={`${CHIP_BASE} inline-flex items-center gap-1 px-2.5 py-1 ${selected ? CHIP_SELECTED : CHIP_IDLE}`}
+                  icon={KIND_EMOJI[kind]}
                 >
-                  <span aria-hidden="true">{KIND_EMOJI[kind]}</span>
                   {KIND_LABEL[kind]}
-                </Action>
+                </ToggleChip>
               )
             })}
           </div>
@@ -94,16 +81,9 @@ function Fields({ plants, draft, toggleValue, setValue, hidePlants = false, hide
           const range = presetRange(preset)
           const selected = (draft.dateFrom ?? null) === range.dateFrom && (draft.dateTo ?? null) === range.dateTo
           return (
-            <Action
-              key={preset.id}
-              variant="unstyled"
-              type="button"
-              onClick={() => handlePreset(preset)}
-              aria-pressed={selected}
-              className={`${CHIP_BASE} inline-flex items-center px-2.5 py-1 ${selected ? CHIP_SELECTED : CHIP_IDLE}`}
-            >
+            <ToggleChip key={preset.id} pressed={selected} onClick={() => handlePreset(preset)}>
               {preset.label}
-            </Action>
+            </ToggleChip>
           )
         })}
       </div>

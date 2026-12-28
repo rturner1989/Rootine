@@ -30,12 +30,7 @@ export default function FilterChips({ chips, onClearAll }: FilterChipsProps) {
         </Badge>
       ))}
 
-      <Action
-        variant="unstyled"
-        type="button"
-        onClick={onClearAll}
-        className="text-[11px] font-bold text-ink-softer underline decoration-dotted hover:text-coral-deep transition-colors"
-      >
+      <Action variant="link" scheme="muted" underline="dotted" onClick={onClearAll} className="text-[11px] font-bold">
         Clear all
       </Action>
     </>

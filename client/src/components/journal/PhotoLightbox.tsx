@@ -1,5 +1,4 @@
 import { faChevronLeft, faChevronRight, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,11 +8,7 @@ import { formatLongDate } from '../../utils/date/format'
 import { isFocusableElement } from '../../utils/isFocusableElement'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
-
-// One pill for every lightbox control. Opaque (not translucent) so
-// close/delete read the same as the prev/next arrows on the light backdrop.
-const CONTROL =
-  'flex items-center justify-center rounded-full bg-paper/90 text-ink ring-1 ring-ink/10 shadow-warm-sm hover:bg-paper transition-colors'
+import ActionIcon from '../ui/ActionIcon'
 
 const OVERLAY_MOTION = {
   initial: { opacity: 0 },
@@ -117,49 +112,51 @@ export default function PhotoLightbox({
           >
             <div className="absolute -top-1 right-0 -translate-y-full flex items-center gap-2">
               {onDelete && (
-                <Action
-                  variant="unstyled"
-                  type="button"
-                  aria-label="Delete photo"
+                <ActionIcon
+                  icon={faTrashCan}
+                  label="Delete photo"
+                  scheme="floating"
+                  size="md"
+                  tooltip={false}
                   onClick={() => onDelete(photo)}
-                  className={`${CONTROL} w-9 h-9 hover:bg-coral/80`}
-                >
-                  <FontAwesomeIcon icon={faTrashCan} className="w-4 h-4" />
-                </Action>
+                />
               )}
-              <Action
+              <ActionIcon
                 ref={closeRef}
-                variant="unstyled"
-                type="button"
-                aria-label="Close photo"
+                icon={faXmark}
+                label="Close photo"
+                scheme="floating"
+                size="md"
+                tooltip={false}
                 onClick={onClose}
-                className={`${CONTROL} w-9 h-9`}
-              >
-                <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
-              </Action>
+              />
             </div>
 
+            {/* The arrows sit in positioned wrappers: ActionIcon is relative,
+                for its tooltip and badge, which would cancel an absolute. */}
             {hasPrev && (
-              <Action
-                variant="unstyled"
-                type="button"
-                aria-label="Previous photo"
-                onClick={onPrev}
-                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 left-0 -translate-x-[120%] w-10 h-10`}
-              >
-                <FontAwesomeIcon icon={faChevronLeft} className="w-4 h-4" />
-              </Action>
+              <div className="absolute top-1/2 -translate-y-1/2 left-0 -translate-x-[120%]">
+                <ActionIcon
+                  icon={faChevronLeft}
+                  label="Previous photo"
+                  scheme="floating"
+                  size="lg"
+                  tooltip={false}
+                  onClick={onPrev}
+                />
+              </div>
             )}
             {hasNext && (
-              <Action
-                variant="unstyled"
-                type="button"
-                aria-label="Next photo"
-                onClick={onNext}
-                className={`${CONTROL} absolute top-1/2 -translate-y-1/2 right-0 translate-x-[120%] w-10 h-10`}
-              >
-                <FontAwesomeIcon icon={faChevronRight} className="w-4 h-4" />
-              </Action>
+              <div className="absolute top-1/2 -translate-y-1/2 right-0 translate-x-[120%]">
+                <ActionIcon
+                  icon={faChevronRight}
+                  label="Next photo"
+                  scheme="floating"
+                  size="lg"
+                  tooltip={false}
+                  onClick={onNext}
+                />
+              </div>
             )}
 
             <motion.img

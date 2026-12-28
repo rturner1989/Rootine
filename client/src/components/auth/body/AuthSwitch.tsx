@@ -21,7 +21,7 @@ export default function AuthSwitch() {
   return (
     <p className="mt-5 text-sm text-ink-soft text-center">
       {target.prompt}{' '}
-      <Action to={target.to} variant="unstyled" className="text-emerald font-bold hover:underline">
+      <Action to={target.to} variant="link" className="font-bold">
         {target.linkText}
       </Action>
     </p>

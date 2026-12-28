@@ -69,6 +69,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
                   transition={CELEBRATE_SPRING}
                   className={isNew ? 'medal-earned' : undefined}
                 >
+                  {/* biome-ignore lint/plugin: a medal is a toggle in a set, drawn by the medal utility and named by the line beside it, so it has no tooltip and no ActionIcon look */}
                   <Action
                     variant="unstyled"
                     aria-label={achievement.label}

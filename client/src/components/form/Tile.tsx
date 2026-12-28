@@ -1,8 +1,7 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MouseEvent, ReactNode } from 'react'
 import Action, { type ActionProps } from '../ui/Action'
-import Tooltip from '../ui/Tooltip'
+import ActionIcon from '../ui/ActionIcon'
 
 const CONTAINER = 'flex items-center rounded-md border-[1.5px] transition-colors duration-standard'
 
@@ -40,9 +39,6 @@ const ICON_BY_SIZE = {
     unselected: '',
   },
 } as const
-
-const REMOVE_BUTTON =
-  'relative group shrink-0 w-7 h-7 mr-1.5 rounded-full flex items-center justify-center text-ink-soft hover:bg-ink/10 transition-colors cursor-pointer'
 
 const DASHED =
   'flex items-center gap-2 px-3 py-2.5 dashed-add rounded-md text-sm font-bold text-ink-soft hover:text-emerald justify-center cursor-pointer'
@@ -111,18 +107,18 @@ export default function Tile({
         <span className={`flex-1 min-w-0 text-left ${labelClass}`}>{children}</span>
       </Action>
       {onRemove && (
-        <Action
-          variant="unstyled"
+        <ActionIcon
+          icon={faXmark}
+          label={removeLabel ?? 'Remove'}
+          tooltip="Remove"
+          scheme="clear"
+          glyph="xs"
           onClick={(event: MouseEvent<HTMLButtonElement>) => {
             event.stopPropagation()
             onRemove()
           }}
-          aria-label={removeLabel ?? 'Remove'}
-          className={REMOVE_BUTTON}
-        >
-          <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
-          <Tooltip placement="top">Remove</Tooltip>
-        </Action>
+          className="shrink-0 mr-1.5"
+        />
       )}
     </div>
   )

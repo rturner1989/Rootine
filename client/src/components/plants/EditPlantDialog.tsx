@@ -143,12 +143,7 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest,
 
         <Card.Footer divider={false} className="flex items-center gap-2.5">
           {onDeleteRequest && (
-            <Action
-              type="button"
-              variant="unstyled"
-              onClick={onDeleteRequest}
-              className="text-sm font-bold text-coral-deep hover:underline"
-            >
+            <Action type="button" variant="link" scheme="coral" onClick={onDeleteRequest} className="text-sm font-bold">
               <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" className="w-3 h-3" /> Delete plant
             </Action>
           )}
