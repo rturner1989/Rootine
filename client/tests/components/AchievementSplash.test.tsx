@@ -130,6 +130,24 @@ describe('<AchievementSplash />', () => {
     expect(screen.getByRole('main')).toHaveFocus()
   })
 
+  it('keeps focus off the page when a refetch returns the same splash', () => {
+    queueMock = [achievementFixture()]
+    const page = () => (
+      <>
+        <main id="main-content" tabIndex={-1} />
+        <AchievementSplash />
+      </>
+    )
+    const { rerender } = render(page())
+    const mainFocused = vi.fn()
+    screen.getByRole('main').addEventListener('focus', mainFocused)
+
+    queueMock = [achievementFixture()]
+    rerender(page())
+
+    expect(mainFocused).not.toHaveBeenCalled()
+  })
+
   it('renders only the front of the queue when multiple are pending', () => {
     queueMock = [
       achievementFixture(),

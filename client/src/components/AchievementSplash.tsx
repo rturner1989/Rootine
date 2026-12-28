@@ -34,12 +34,15 @@ export default function AchievementSplash() {
     if (node) dialogRef.current = node
   }
 
+  // Keyed on the id, so a refetch that returns the same splash as a new object
+  // doesn't send focus to the page and back.
+  const nextId = next?.id
   useEffect(() => {
-    if (!next) return
+    if (nextId === undefined) return
 
     continueRef.current?.focus()
     return () => document.getElementById('main-content')?.focus()
-  }, [next])
+  }, [nextId])
 
   return (
     <AnimatePresence>
