@@ -109,4 +109,23 @@ describe('FileTabs', () => {
       errorSpy.mockRestore()
     })
   })
+
+  describe('Panel', () => {
+    it('carries its padding and shadow by default', () => {
+      render(<Harness />)
+      expect(screen.getByRole('tabpanel')).toHaveClass('p-6', 'shadow-warm-md')
+    })
+
+    it('drops them when bare, keeping its frame', () => {
+      render(
+        <FileTabs tabs={TABS} activeId="timeline" label="Journal sections">
+          <FileTabs.Panel bare>Entries</FileTabs.Panel>
+        </FileTabs>,
+      )
+      const panel = screen.getByRole('tabpanel')
+      expect(panel).not.toHaveClass('p-6')
+      expect(panel).not.toHaveClass('shadow-warm-md')
+      expect(panel).toHaveClass('border', 'border-paper-edge')
+    })
+  })
 })

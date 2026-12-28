@@ -167,7 +167,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
       </Card.Header>
 
       <form ref={formRef} onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
-        <Card.Body className="!flex-none flex flex-col gap-4">
+        <Card.Body scroll={false} className="flex flex-col gap-4">
           <div className="flex items-center gap-4">
             <Medallion className="!w-20 !h-20 !text-3xl shrink-0">
               {shownAvatar ? <img src={shownAvatar} alt="" className="w-full h-full object-cover" /> : initial}
