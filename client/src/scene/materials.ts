@@ -20,7 +20,7 @@ export type PlantMaterials = Record<PlantColour, MeshStandardMaterial>
 
 // Card: one flat colour a side, no shine, and both sides of a cut-out show.
 // The polygon offset keeps a face behind the cut-edge lines drawn on it.
-function paper(colour: SceneColour): MeshStandardMaterial {
+export function paper(colour: SceneColour): MeshStandardMaterial {
   return new MeshStandardMaterial({
     color: COLOURS[colour],
     roughness: 1,

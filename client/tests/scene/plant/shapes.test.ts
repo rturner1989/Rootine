@@ -20,14 +20,16 @@ function meshesOf(object: Group): Mesh[] {
 }
 
 describe('createPlant', () => {
-  it.each(plantShapeSchema.options)('builds a %s in every posture without a graphics card', (shape) => {
+  it.each(
+    plantShapeSchema.options,
+  )('builds a %s in every posture as a pot and its leaves, without a graphics card', (shape) => {
     const { materials, dispose } = createPlantMaterials()
     const plant = createPlant(shape, materials, SIZE)
 
     for (const posture of postures) {
       plant.setPosture(posture)
       const meshes = meshesOf(plant.object)
-      expect(meshes.length).toBeGreaterThan(2)
+      expect(meshes).toHaveLength(2)
       for (const mesh of meshes) expect(mesh.geometry.getAttribute('position').count).toBeGreaterThan(0)
     }
 
@@ -35,15 +37,17 @@ describe('createPlant', () => {
     dispose()
   })
 
-  it('draws a dropped piece only for a posture that has one', () => {
+  it('draws a dropped piece, in the leaves, only for a posture that has one', () => {
     const { materials } = createPlantMaterials()
     const plant = createPlant('cactus', materials, SIZE)
+    const leafMaterials = () => [meshesOf(plant.object)[1].material].flat()
 
     plant.setPosture(postureFor('thirsty', 'chill'))
-    const without = meshesOf(plant.object).length
+    expect(leafMaterials()).not.toContain(materials.dryLeaf)
     plant.setPosture(postureFor('thirsty', 'dramatic'))
 
-    expect(meshesOf(plant.object).length).toBe(without + 1)
+    expect(meshesOf(plant.object)).toHaveLength(2)
+    expect(leafMaterials()).toContain(materials.dryLeaf)
   })
 
   it('frees the old leaves on a redraw, and everything on dispose', () => {
@@ -55,11 +59,11 @@ describe('createPlant', () => {
     for (const geometry of before) vi.spyOn(geometry, 'dispose').mockImplementation(() => freed.add(geometry))
 
     plant.setPosture(postureFor('struggling', 'chill'))
-    const pot = before.slice(0, 2)
-    expect(before.slice(2).every((geometry) => freed.has(geometry))).toBe(true)
-    expect(pot.some((geometry) => freed.has(geometry))).toBe(false)
+    const [pot, leaves] = before
+    expect(freed.has(leaves)).toBe(true)
+    expect(freed.has(pot)).toBe(false)
 
     plant.dispose()
-    expect(pot.every((geometry) => freed.has(geometry))).toBe(true)
+    expect(freed.has(pot)).toBe(true)
   })
 })

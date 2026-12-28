@@ -275,7 +275,7 @@
  * day a page element needs it. src/scene/colours.ts holds the same values
  * for three.js, which can't read a stylesheet, and colours.test.ts fails if
  * the two drift. The light colours tint the sun, the sky and the ground's
- * bounce, not a surface. */
+ * bounce, and the lamp glow a room's lamps, not a surface. */
 :root {
   --scene-terracotta: #e98b66;
   --scene-soil: #6f5a45;
@@ -288,6 +288,21 @@
   --scene-light-sun: #fff8ee;
   --scene-light-sky: #ffffff;
   --scene-light-ground: #d9f2dc;
+  --scene-oak: #f0e5cc;
+  --scene-tile: #f6f1e4;
+  --scene-bath-water: #bfe0ea;
+  --scene-grass: #c4e6b4;
+  --scene-stone: #dedad0;
+  --scene-wood: #e3cfa6;
+  --scene-wood-deep: #c9ae7d;
+  --scene-mustard: #ffc766;
+  --scene-slab: #b9c6b8;
+  --scene-sink: #9aa1a6;
+  --scene-cut-edge: #cdbf9f;
+  --scene-lamp-glow: #ffdf9e;
+  --scene-accent-living: #ffe3ae;
+  --scene-accent-kitchen: #ffd3c0;
+  --scene-accent-bathroom: #c5e8ee;
 }
 
 html {

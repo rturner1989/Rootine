@@ -102,16 +102,27 @@ class Foliage {
     this.pieces.set(material, placed)
   }
 
-  build(): Group {
-    const group = new Group()
-    for (const [material, geometries] of this.pieces) {
-      const mesh = new Mesh(mergeGeometries(geometries), material)
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      group.add(mesh)
-      for (const geometry of geometries) geometry.dispose()
+  // Moves everything added so far, as when the crown is lifted onto the pot and leaned.
+  transform(placing: Matrix4) {
+    for (const geometries of this.pieces.values()) {
+      for (const geometry of geometries) geometry.applyMatrix4(placing)
     }
-    return group
+  }
+
+  // One mesh, each colour a group of its geometry, so a plant is one piece to draw.
+  build(): Mesh {
+    const materials = [...this.pieces.keys()]
+    const byColour = materials.map((material) => {
+      const geometries = this.pieces.get(material) ?? []
+      const merged = mergeGeometries(geometries)
+      for (const geometry of geometries) geometry.dispose()
+      return merged
+    })
+    const mesh = new Mesh(mergeGeometries(byColour, true), materials)
+    for (const geometry of byColour) geometry.dispose()
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    return mesh
   }
 }
 
@@ -421,48 +432,45 @@ export function createPlant(
 ): PlantModel {
   const pieces = createPieces()
   const object = new Group()
-  const potBody = new Mesh(new CylinderGeometry(0.2, 0.15, POT_HEIGHT, 8), materials.terracotta)
-  potBody.position.y = POT_HEIGHT / 2
-  potBody.castShadow = true
-  potBody.receiveShadow = true
-  const soil = new Mesh(new CylinderGeometry(0.18, 0.18, 0.02, 8), materials.soil)
-  soil.position.y = POT_HEIGHT
-  object.add(potBody, soil)
-  let leaves: Group | null = null
+  const pot = new Foliage()
+  pot.add(
+    new CylinderGeometry(0.2, 0.15, POT_HEIGHT, 8),
+    materials.terracotta,
+    frame(null, { move: [0, POT_HEIGHT / 2, 0] }),
+  )
+  pot.add(new CylinderGeometry(0.18, 0.18, 0.02, 8), materials.soil, frame(null, { move: [0, POT_HEIGHT, 0] }))
+  const potMesh = pot.build()
+  object.add(potMesh)
+  let leaves: Mesh | null = null
 
   function freeLeaves() {
     if (!leaves) return
 
     object.remove(leaves)
-    leaves.traverse((child) => {
-      if (child instanceof Mesh) child.geometry.dispose()
-    })
+    leaves.geometry.dispose()
     leaves = null
   }
 
+  // The crown and any dropped piece are one mesh: the crown is lifted onto the
+  // pot and leaned before the dropped piece joins it where it lies.
   function setPosture(posture: Posture) {
     freeLeaves()
-    const crownFoliage = new Foliage()
+    const foliage = new Foliage()
     const drawn = { ...posture, droop: posture.droop ** DROOP_CURVE }
-    SHAPES[shape]({ foliage: crownFoliage, pieces, materials, height, hang, posture: drawn })
-    const crown = crownFoliage.build()
-    crown.position.y = POT_HEIGHT
-    crown.quaternion.setFromAxisAngle(LEAN_AXIS, posture.lean)
-    leaves = new Group()
-    leaves.add(crown)
+    SHAPES[shape]({ foliage, pieces, materials, height, hang, posture: drawn })
+    const lean = new Quaternion().setFromAxisAngle(LEAN_AXIS, posture.lean)
+    foliage.transform(new Matrix4().compose(new Vector3(0, POT_HEIGHT, 0), lean, new Vector3(1, 1, 1)))
     if (posture.hasFallenLeaf) {
-      const groundFoliage = new Foliage()
       const { piece, placing } = FALLEN_PLACINGS[shape]
-      groundFoliage.add(pieces[piece], materials.dryLeaf, frame(null, placing))
-      leaves.add(groundFoliage.build())
+      foliage.add(pieces[piece], materials.dryLeaf, frame(null, placing))
     }
+    leaves = foliage.build()
     object.add(leaves)
   }
 
   function dispose() {
     freeLeaves()
-    potBody.geometry.dispose()
-    soil.geometry.dispose()
+    potMesh.geometry.dispose()
     for (const piece of Object.values(pieces)) piece.dispose()
   }
 
