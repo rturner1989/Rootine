@@ -7,8 +7,8 @@ or {
   $filename <: not r".*/src/components/ui/.*",
   or {
     $element <: r"(?s)<Heading\b.*!text-\[18px\].*",
-    $element <: r"(?s)<Card\.Body\b.*!(?:flex-none|overflow-visible)\b.*",
-    $element <: r"(?s)<FileTabs\.Panel\b.*!(?:shadow-none|p-0)\b.*"
+    $element <: r"(?s)<Card\.Body\b.*!(?:flex-none|overflow-visible)(?:[^\w.\-].*|$)",
+    $element <: r"(?s)<FileTabs\.Panel\b.*!(?:shadow-none|p-0)(?:[^\w.\-].*|$)"
   },
   register_diagnostic(span=$element, message="Use the primitive's option, not a ! override: Heading variant=\"section\", Card.Body scroll={false}, FileTabs.Panel bare (CLAUDE.md Enforced by tooling)", severity="error")
 }

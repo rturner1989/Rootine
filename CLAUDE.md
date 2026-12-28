@@ -735,7 +735,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
   <Card.Header divider={false}>
     <p className="text-lg font-extrabold text-ink">{title}</p>
   </Card.Header>
-  <Card.Body className="!flex-none flex flex-col gap-4">…</Card.Body>
+  <Card.Body scroll={false} className="flex flex-col gap-4">…</Card.Body>
   <Card.Footer divider={false} className="flex gap-2.5">…</Card.Footer>
 </Dialog>
 ```
