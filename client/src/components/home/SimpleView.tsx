@@ -202,7 +202,7 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
           <Action
             variant="unstyled"
             onClick={openAddSpace}
-            className="dashed-add flex flex-col items-center justify-center gap-2 h-[150px] rounded-md bg-paper/45 text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald"
+            className="dashed-add flex flex-col items-center justify-center gap-2 h-[248px] rounded-md bg-paper/45 text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald"
           >
             <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
             Add a space
