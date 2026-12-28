@@ -42,7 +42,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.1 Gate and entry
 
 - **What:** `ProtectedRoute` redirects anyone signed in but not onboarded to the step they reached (§4.2), from every app route. `/welcome` opts out of that check, and `Welcome` sends an already-onboarded user to `/`. Registration navigates straight to `/welcome`.
-- **Why:** The gate lives in routing, not in each login path, so every way in ends up in the same place (#15). `/welcome` has to opt out or the gate would bounce people away from the only page that can onboard them (`ProtectedRoute.tsx:11`).
+- **Why:** The gate lives in routing, not in each login path, so every way in ends up in the same place (#15). `/welcome` has to opt out or the gate would bounce people away from the only page that can onboard them (`ProtectedRoute.tsx:12`).
 
 ### 4.2 Moving between steps
 
@@ -94,7 +94,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 ### 4.7 Step 4: environment
 
 - **What:** One card for each active space, with Light, Temperature and Humidity segments seeded from the space's current values. Continue PATCHes every space, changed or not, which reschedules their plants (spaces doc §5.2).
-- **Why:** If spaces were still loading on the first render, the seed is empty. Submit falls back to the space's own values so it never sends an empty body (`Step4Environment.tsx:51`, #46). The axes are the shared `SpaceEnvFields` (#170).
+- **Why:** If spaces were still loading on the first render, the seed is empty. Submit falls back to the space's own values so it never sends an empty body (`Step4Environment.tsx:52`, #46). The axes are the shared `SpaceEnvFields` (#170).
 
 ### 4.8 Steps 5–7: stakes, journal, done
 

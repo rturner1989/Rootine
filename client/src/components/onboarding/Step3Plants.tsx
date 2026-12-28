@@ -103,7 +103,7 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
           {addedPlants.length > 0 && (
             <ul
               aria-live="polite"
-              aria-label={`${addedPlants.length} ${addedPlants.length === 1 ? 'plant' : 'plants'} added`}
+              aria-label={`${pluralize(addedPlants.length, 'plant')} added`}
               className="flex flex-wrap gap-2 p-2.5 bg-mint border-[1.5px] border-dashed border-leaf/25 rounded-md list-none"
             >
               {addedPlants.map((plant) => (
