@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
+import { MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
 import { describe, expect, it } from 'vitest'
 import { createGreying } from '../../../src/scene/house/greying'
 
@@ -11,14 +11,12 @@ function fakeShader(): WebGLProgramParametersWithUniforms {
 }
 
 describe('createGreying', () => {
-  it('teaches every material under a root to grey, once, sharing the scene-wide values', () => {
+  it('teaches each material to grey, once, sharing the scene-wide values', () => {
     const material = new MeshStandardMaterial()
-    const root = new Group()
-    root.add(new Mesh(new BoxGeometry(), material), new Mesh(new BoxGeometry(), material))
     const greying = createGreying()
-    greying.apply(root)
+    greying.applyToMaterials([material, material])
     const compile = material.onBeforeCompile
-    greying.apply(root)
+    greying.applyToMaterials([material])
 
     expect(material.onBeforeCompile).toBe(compile)
     const shader = fakeShader()

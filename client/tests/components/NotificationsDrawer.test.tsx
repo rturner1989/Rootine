@@ -112,6 +112,21 @@ describe('NotificationsDrawer', () => {
     expect(await screen.findByRole('button', { name: /view all.*31/i })).toBeInTheDocument()
   })
 
+  it('announces the unread count in the singular and the plural', async () => {
+    vi.mocked(request).mockResolvedValue(PAGE_OF_MANY)
+
+    const user = userEvent.setup()
+    const { unmount } = renderDrawer()
+    await user.click(screen.getByText('open'))
+    expect(await screen.findByText('31 unread notifications')).toBeInTheDocument()
+    unmount()
+
+    vi.mocked(request).mockResolvedValue({ ...PAGE_OF_MANY, unread_count: 1 })
+    renderDrawer()
+    await user.click(screen.getByText('open'))
+    expect(await screen.findByText('1 unread notification')).toBeInTheDocument()
+  })
+
   it('marks everything read with one request', async () => {
     vi.mocked(request).mockResolvedValue(PAGE_OF_MANY)
 

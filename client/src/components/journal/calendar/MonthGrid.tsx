@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { useRef, useState } from 'react'
 import { DOT_LABEL, dotClass } from '../../../utils/care/dots'
 import { type CalendarCell, type CareDotVariant, weekdayLabels } from '../../../utils/journal/calendarGrid'
+import Badge from '../../ui/Badge'
 
 const WEEKDAY_SHORT = weekdayLabels()
 const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
@@ -183,9 +184,9 @@ export default function MonthGrid({
           <span className="flex items-start justify-between gap-1">
             {renderDayNum(cell)}
             {showOverdueBadge && (
-              <span className="shrink-0 rounded-full bg-coral-deep px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-paper">
+              <Badge scheme="coral-deep" variant="solid" size="xs" className="shrink-0">
                 {overdueTodayCount} overdue
-              </span>
+              </Badge>
             )}
           </span>
           {renderDots(cell)}

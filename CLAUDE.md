@@ -522,10 +522,11 @@ Reusable / decorative CSS goes in a Tailwind v4 `@utility` block in `client/src/
 
 Naming: kebab-case, scoped prefix where it helps. `@utility` owns the visual treatment only — size and position stay as Tailwind utilities at the call site.
 
-**Typography utilities to reuse, not re-roll:**
+**Utilities to reuse, not re-roll:**
 
 - **`eyebrow-label`** — small uppercase preheading / form-label / section-tag pattern: `font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em`. Colour stays at the consumer (`text-ink-soft` for form labels, `text-ink-softer` for muted, dynamic for theme-coloured). 9+ callsites today (FormField, SegmentedControl, Breadcrumb, SpeciesView, SpaceFormDialog, StakeRing, etc.). New eyebrow / form-label markup should reach for this instead of hand-rolling the same 4 classes.
 - **`text-gradient-display`** — brand emerald→leaf gradient text-clip. Use on `<em>` inside titles + medallions.
+- **`skip-link`** — a skip link's show-on-keyboard-focus: transparent and unclickable until `:focus-visible`. Colours, position and any fade stay at the call site (`AppLayout`'s "Skip to main content").
 
 Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) — NotificationItem nav-row labels, Preheading auth/marketing dot-eyebrows — stay inline. The utility owns the canonical 0.14em tracking only.
 
@@ -538,15 +539,16 @@ The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour
 | Fill | Text and icons | Border, ring, dot edge |
 |---|---|---|
 | `coral` (2.7:1) | `coral-deep` (5.6:1), `on-coral` on a coral fill | `coral-edge` #d95b34 (3.6:1; 3.3:1 on paper-deep and mint) |
+| `coral-deep` (Badge's `coral-deep` scheme, the overdue pills) | `paper` (5.6:1) | — |
 | `sunshine` (1.6:1) | `sunshine-deep` #865810 (5.8:1; 4.7:1 on sunshine/30 over paper-deep) | `sunshine-deep` |
 | `water` (2.2:1) | — | `water-edge` #3a8ba6 (3.7:1; 3.3:1 on mint) |
 | `leaf` (2.2:1) | `leaf-deep` under white text (4.7:1) | `leaf-deep` (4.4:1) |
 | `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
 
-- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring, outline Badge borders and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
+- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`, `cta-card`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed. On a `coral` fill paper is only 2.7:1, so `darkFill="coral"` draws an `on-coral` ring at the edge instead (7.6:1), as the house's overdue callouts do; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 
@@ -594,7 +596,7 @@ Don't mix patterns for the same slot.
 
 **Sub-components live under their parent's folder.** When extracting bits owned by a parent, group in `components/parent/<role>/`. Path = ownership. One sub-piece used inside one parent only → keep inline as a function. Multiple, or earns its own file → extract to `parent/Sub.tsx`. Genuinely shared → bubble up to module root or `ui/`. **File names drop the redundant folder prefix — the folder namespaces them** (`journal/Timeline.tsx`, `journal/Entry.tsx`, `journal/FilterToolbar.tsx`, not `JournalTimeline.tsx`). Consumers read `import Timeline from '../journal/Timeline'`; the import path carries the context, the bare name reads clean at the call site. (The older `auth/` folder still uses the prefixed style — `AuthBody.tsx`, `AuthMarketing.tsx` — migrate opportunistically, don't add new prefixed names.)
 
-**Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper.
+**Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper. A body that should size to its content instead (a page section, a dialog whose height follows its content) takes `scroll={false}`, never `!flex-none` / `!overflow-visible`.
 
 ### Cards — which one, and the states every card handles
 
@@ -603,7 +605,8 @@ Pick the frame by job, not by look:
 | Need | Reach for | Notes |
 |---|---|---|
 | A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups. Owns header chrome, the warm lifted frame and the loading body. |
-| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView panels, the plant page's care cards, Home's Next few days and Milestones. Padding on the Card, gaps on the flex parent. |
+| A page section headed by a title, with an optional meta beside it | `ui/SectionCard` (`size="sm"` for Home's side column) | Home's Next few days and Milestones, the plant page's care panels, a species' community stats. Its heading is `Heading variant="section"`; children sit straight in the card. Rows inside use `ui/ListRow`, stat tiles `ui/StatGrid`. |
+| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView (media slot, subtitle). Padding on the Card, gaps on the flex parent. |
 | Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
 | A repeated domain tile (species, plant) | A domain component; it composes Card when it needs Card's slots | Ships with a sibling `*Skeleton` in the same folder (`SpeciesGridSkeleton`, `HomeSkeleton`). Home's `PlantTile` draws its own frame (`plant-tile`): the whole tile is a link with buttons above it. |
 
@@ -741,7 +744,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
   <Card.Header divider={false}>
     <p className="text-lg font-extrabold text-ink">{title}</p>
   </Card.Header>
-  <Card.Body className="!flex-none flex flex-col gap-4">…</Card.Body>
+  <Card.Body scroll={false} className="flex flex-col gap-4">…</Card.Body>
   <Card.Footer divider={false} className="flex gap-2.5">…</Card.Footer>
 </Dialog>
 ```
@@ -979,6 +982,7 @@ keeps coming back in review.
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | No bare `border-coral` / `ring-coral` / `outline-coral` (2.7:1 on paper; a meaningful edge uses `coral-edge`; a tint like `ring-coral/20` passes) | GritQL `no-coral-edge-fill` |
 | An `<Action variant="unstyled">` whose only child is a FontAwesome glyph (and maybe a `Tooltip`) → `ActionIcon`, whatever its class string, a constant included | GritQL `action-icon` |
+| No `!` override where the primitive has an option: `!text-[18px]` on a `Heading` (`variant="section"`), `!flex-none` / `!overflow-visible` on a `Card.Body` (`scroll={false}`), `!shadow-none` / `!p-0` on a `FileTabs.Panel` (`bare`). `components/ui/` is exempt; other overrides (`!text-[13px]` on DayGroup's Heading, Medallion, Action, Dialog) are not covered yet | GritQL `no-primitive-overrides` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |
 | Hand-rolled eyebrow (`text-[10px]` + `font-extrabold` + `uppercase` + `tracking-[0.14em]`) → `eyebrow-label` | GritQL `eyebrow-label` |

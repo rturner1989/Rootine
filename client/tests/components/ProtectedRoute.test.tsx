@@ -1,14 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ProtectedRoute from '../../src/components/ProtectedRoute'
 import type { useAuth } from '../../src/hooks/useAuth'
 import type { OnboardingIntent, User } from '../../src/types/user'
 
 let mockUser: Partial<User> | null = null
+let mockLoading = false
 
 vi.mock('../../src/hooks/useAuth', (): { useAuth: () => Pick<ReturnType<typeof useAuth>, 'user' | 'loading'> } => ({
-  useAuth: () => ({ user: mockUser as User | null, loading: false }),
+  useAuth: () => ({ user: mockUser as User | null, loading: mockLoading }),
 }))
 
 function renderToday() {
@@ -37,6 +38,19 @@ function unfinishedUser(stepReached: number, intent: OnboardingIntent | null = n
 }
 
 describe('ProtectedRoute', () => {
+  afterEach(() => {
+    mockLoading = false
+  })
+
+  it('shows a spinner while the session loads', () => {
+    mockUser = null
+    mockLoading = true
+    renderToday()
+
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByText('Login page')).not.toBeInTheDocument()
+  })
+
   it('sends a signed-out visitor to login', () => {
     mockUser = null
     renderToday()

@@ -40,6 +40,25 @@ describe('StatsRail', () => {
     expect(screen.getByText('Fern')).toBeInTheDocument()
   })
 
+  it('names each active plant with its entry count, singular and plural', () => {
+    render(
+      <MemoryRouter>
+        <StatsRail
+          summary={{
+            ...SUMMARY,
+            top_plants: [
+              { id: 1, nickname: 'Fern', count: 4, image_url: null },
+              { id: 2, nickname: 'Ivy', count: 1, image_url: null },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Fern, 4 entries' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ivy, 1 entry' })).toBeInTheDocument()
+  })
+
   it('counts new kinds in the total without listing them', () => {
     render(
       <MemoryRouter>

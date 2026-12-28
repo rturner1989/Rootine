@@ -101,7 +101,7 @@ export default function ConfirmDialog({
       </Card.Header>
 
       <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
-        <Card.Body className="!flex-none flex flex-col gap-4">
+        <Card.Body scroll={false} className="flex flex-col gap-4">
           {message && (
             <p id={messageId} className="text-sm text-ink-soft leading-snug">
               {message}

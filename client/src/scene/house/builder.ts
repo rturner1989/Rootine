@@ -69,6 +69,7 @@ export type HouseModel = {
   bounds: Box3
   rooms: Map<number, BuiltRoom>
   plants: Map<number, BuiltPlant>
+  materials: Material[]
   update: (rooms: HouseRoom[]) => 'unchanged' | 'postures' | 'replan'
   pose: (progress: number) => void
   dispose: () => void
@@ -340,5 +341,12 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     plantPaint.dispose()
   }
 
-  return { object, bounds, rooms: builtRooms, plants: builtPlants, update, pose, dispose }
+  // Every material a plant or room can be drawn with, including those no part
+  // uses yet (a dry leaf, a new shoot), so the stage can grey them all up front.
+  const materials: Material[] = [
+    ...Object.values(plantPaint.materials),
+    ...Object.values(house.materials),
+    ...[...builtRooms.values()].map((room) => room.shade),
+  ]
+  return { object, bounds, rooms: builtRooms, plants: builtPlants, materials, update, pose, dispose }
 }

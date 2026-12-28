@@ -47,7 +47,7 @@ export default function ChangePasswordDialog({ open, onClose }: ChangePasswordDi
       </Card.Header>
 
       <form ref={formRef} onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
-        <Card.Body className="!flex-none flex flex-col gap-4">
+        <Card.Body scroll={false} className="flex flex-col gap-4">
           <TextInput
             label="Current password"
             type="password"

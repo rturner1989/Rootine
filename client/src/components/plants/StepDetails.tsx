@@ -14,6 +14,7 @@ import Select from '../form/Select'
 import TextInput from '../form/TextInput'
 import Action from '../ui/Action'
 import Card from '../ui/Card'
+import SpeciesName from './SpeciesName'
 
 export type StepDetailsProps = {
   species: SpeciesIndexResult | null
@@ -98,12 +99,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
           <span className="text-3xl shrink-0" aria-hidden="true">
             🌿
           </span>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-ink truncate">{species?.common_name}</div>
-            {species?.scientific_name && (
-              <div className="font-display italic text-xs text-ink-soft truncate">{species.scientific_name}</div>
-            )}
-          </div>
+          {species && <SpeciesName species={species} />}
         </div>
 
         {lockedSpace && (

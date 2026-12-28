@@ -72,6 +72,14 @@ describe('Card.Body', () => {
     const { container } = render(<Card.Body className="space-y-4">Content</Card.Body>)
     expect(container.firstChild).toHaveClass('space-y-4')
   })
+
+  it('sizes to its content and stops scrolling with scroll={false}', () => {
+    const { container } = render(<Card.Body scroll={false}>Content</Card.Body>)
+    const body = container.firstChild as HTMLElement
+    expect(body).toHaveClass('flex-none', 'overflow-hidden')
+    expect(body).not.toHaveClass('flex-1')
+    expect(body).not.toHaveClass('overflow-y-auto')
+  })
 })
 
 describe('Card.Footer', () => {

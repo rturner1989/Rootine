@@ -40,3 +40,22 @@ it('names the rain for its waterings and leaves a person’s own as they were', 
   expect(screen.getByText('Watered')).toBeInTheDocument()
   expect(screen.getByText('💧')).toBeInTheDocument()
 })
+
+it('labels each room setting against the species’ ideal with a tag Badge', async () => {
+  vi.mocked(request).mockResolvedValue([])
+  const plant = plantSchema.parse(plantsFixture[0])
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <CareView plant={plant} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+  // The fixture's Aloe wants bright, average and dry; its room is medium, average and average.
+  const match = await screen.findByText('✓ Match')
+  expect(match).toHaveClass('uppercase', 'tracking-wider', 'bg-mint', 'text-emerald')
+  const offs = screen.getAllByText('⚠ Off')
+  expect(offs).toHaveLength(2)
+  for (const off of offs) expect(off).toHaveClass('bg-coral/15', 'text-coral-deep')
+})
