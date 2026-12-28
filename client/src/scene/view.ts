@@ -1,0 +1,51 @@
+// The view's sums, with no renderer. Extents are in the camera's own units, as
+// the house is seen from its home angle.
+
+// About 33 degrees either side of the house's home angle: the paper copy's quarter turn.
+export const TURN_LIMIT = 0.58
+export const TURN_STEP = 0.3
+const AT_LIMIT = 0.01
+
+export type Extent = { minX: number; maxX: number; minY: number; maxY: number }
+export type Canvas = { width: number; height: number; leftClear: number }
+export type View = { centreX: number; centreY: number; halfHeight: number }
+
+// Tilt is the camera's angle from straight down, as the paper copy limits it:
+// from a steep view over the house to a little lower than home. Home is where
+// VIEW_DIRECTION (14, 16.5, 14) points.
+export const TILT_MOST_ABOVE = 0.6
+export const TILT_MOST_LEVEL = 1.1
+export const HOME_TILT = Math.atan2(Math.hypot(14, 14), 16.5)
+export const TILT_STEP = 0.15
+
+export function clampTilt(tilt: number): number {
+  return Math.min(TILT_MOST_LEVEL, Math.max(TILT_MOST_ABOVE, tilt))
+}
+
+export function isAtTiltLimit(tilt: number): { above: boolean; level: boolean } {
+  return { above: tilt <= TILT_MOST_ABOVE + AT_LIMIT, level: tilt >= TILT_MOST_LEVEL - AT_LIMIT }
+}
+
+export function clampTurn(turn: number): number {
+  return Math.min(TURN_LIMIT, Math.max(-TURN_LIMIT, turn))
+}
+
+export function isAtLimit(turn: number): { left: boolean; right: boolean } {
+  return { left: turn <= -TURN_LIMIT + AT_LIMIT, right: turn >= TURN_LIMIT - AT_LIMIT }
+}
+
+// Fits the whole house into the canvas less the cards' strip, however many
+// rooms it has (the signed-off "Fit it all in").
+export function viewFor(content: Extent, canvas: Canvas): View {
+  const usableWidth = Math.max(1, canvas.width - canvas.leftClear)
+  const usableAspect = usableWidth / canvas.height
+  const contentHalfWidth = (content.maxX - content.minX) / 2
+  const contentHalfHeight = (content.maxY - content.minY) / 2
+  const halfHeight = Math.max(contentHalfHeight, contentHalfWidth / usableAspect)
+  const metresPerPixel = (halfHeight * 2) / canvas.height
+  return {
+    centreX: (content.minX + content.maxX) / 2 - (canvas.leftClear / 2) * metresPerPixel,
+    centreY: (content.minY + content.maxY) / 2,
+    halfHeight,
+  }
+}

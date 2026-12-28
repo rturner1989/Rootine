@@ -1,0 +1,336 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-141: Furniture of their own for five more kinds of room</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-141</div><h1>Furniture of their own for five more kinds of room</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-low">Low</span></div></div>
+
+<section><h2>Summary</h2>
+<p>The Add a space dialog offers twelve icons; the house draws eight kinds of room. Hallway and Conservatory are drawn as the plain room, Study shares the office, Patio the balcony and Greenhouse the garden. This ticket gives those five their own furnished sets, in the same paper look, so the house shows the room a person chose.</p>
+<p>In one sentence: <strong>every icon in Add a space gets a room of its own in the house; an indoor space with no icon keeps the plain room, an outdoor one the garden.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step"><span class="num">133-139</span>The house stack</div>
+<div class="plan-step"><span class="num">140</span>3D movement</div>
+<div class="plan-step current"><span class="num">141</span>Five more rooms</div>
+<div class="plan-step"><span class="num">later</span>Room level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-134 built six indoor sets (living, kitchen, bedroom, bathroom, office, plain) and two outdoor ones (balcony, garden), each with eight plant places, and <code>roomKind</code> in <code>client/src/utils/house/rooms.ts:32</code> sends every other icon to the plain set for its side, as the house doc decided (§11, step 2). TICKET-135 draws only plants that need care in those places.</p>
+<p><strong>What this unlocks:</strong> nothing depends on it. It comes after the house stack, beside TICKET-140, and can be built in any order with it.</p>
+<p><strong>Why it is its own ticket:</strong> Rob asked on 26 December 2026 whether the house's rooms match the dialog's. Each new set is a look to design and sign off in the prototype before modelling.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind">design</span><span class="name">the private prototype, Home in the house view</span>
+<div class="role">Five new rooms drawn in its flat paper look first: a hallway (a runner, a console table, coat hooks), a conservatory (glass walls, a wicker chair, staging), a study (shelves and a reading chair, unlike the office's desk), a patio (paving, a table and chairs) and a greenhouse (glass, benches, pots). Rob signs off before any modelling.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/scene/house/rooms.ts, furniture.ts</span>
+<div class="role">Five new sets in <code>SETS</code>, each with its eight plant places on its furniture first and then the front edge, built from the existing pieces where they fit and new ones where they do not.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/utils/house/rooms.ts</span>
+<div class="role"><code>RoomKind</code> and <code>roomKind</code> grow by five, so each icon finds its own set within its side. No icon, or one added later, still falls back to the plain room indoors and the garden outdoors.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc:</strong> §6.3 the rooms and their furniture; §6.4 eight places per room; §9.5 the piece cap (a room is four pieces once merged); §9.13 the paper look's colours from the app's tokens.</p>
+<p><strong>Only here:</strong></p>
+<ol>
+<li>Hallway, Conservatory, Study, Patio and Greenhouse each draw their own furnished room. The space's category still decides the side first, as §6.3 and <code>roomKind</code> do; the icon picks a set only within that side, so an outdoor space with an indoor icon stays outdoor.</li>
+<li>An indoor space with no icon, or an icon with no indoor set, keeps the plain room; an outdoor one keeps the garden.</li>
+<li>Each new set has eight plant places that read well with plants on them, checked by eye at four rooms and with every place filled.</li>
+<li>The full house stays under the piece cap and holds its frame rate (§9.5).</li>
+<li>Any new colour joins the scene's colour list and its stylesheet token in the same change (<code>tests/scene/colours.test.ts</code>).</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>The five rooms are in the prototype, and Rob has signed them off, before any modelling. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each of the five icons maps to its own kind on its side; no icon maps to the plain room indoors and the garden outdoors. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each new set builds with eight places and its furniture, and frees everything it made. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The full house with every kind of room is under the piece cap. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>In the house view, each of the five rooms shows its furniture, lights and greys like the others, and plants that need care stand in its places. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The house doc: §6.3, §6.4, §9.5, §11 step 2 (the plain-set fallback this narrows).</li>
+<li>The private prototype, Home in the house view (link held locally).</li>
+<li>The 3D test outside the repo, for the paper look and how the existing sets were built.</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/scene/house/rooms.ts (SETS, places), furniture.ts <span class="action">extend</span></li>
+<li>client/src/utils/house/rooms.ts (RoomKind, roomKind) <span class="action">extend</span></li>
+<li>client/src/scene/colours.ts and the <code>--scene-*</code> block in globals.css, if a new colour is needed <span class="action">extend</span></li>
+<li>tests/scene/house/rooms.test.ts, builder.test.ts, tests/utils/house/rooms.test.ts <span class="action">extend</span></li>
+<li>docs/tech-design-docs/v3/2026-12-24-three-js-house.md (§6.3, §11 step 2) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>No React work:</strong> the change is all in <code>scene/</code> and one util, so the React concepts and Rails map sections do not apply.</li>
+<li><strong>Glass is see-through:</strong> the conservatory and greenhouse walls should read as glass without hiding the plants; the house's existing glass material is the start.</li>
+<li><strong>Plant pictures do not change:</strong> they show plants alone, not rooms.</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate at the <strong>standard</strong> tier: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/browser-check</code> (each new room lit and greyed, with plants in its places, at four and twelve rooms), docs in the same branch (<code>/sync-tech-design-doc</code>), and <code>./scripts/lint.sh</code> last. Screenshots: the house before, and after with the five rooms. Commit on a feature branch, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

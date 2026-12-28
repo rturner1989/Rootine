@@ -35,7 +35,17 @@ vi.mock('motion/react', async (importOriginal) => ({
 }))
 
 const { createStage } = vi.hoisted(() => ({
-  createStage: vi.fn(() => ({ show: vi.fn(), clearLeft: vi.fn(), destroy: vi.fn() })),
+  createStage: vi.fn(() => ({
+    show: vi.fn(),
+    clearLeft: vi.fn(),
+    destroy: vi.fn(),
+    light: vi.fn(),
+    turnBy: vi.fn(),
+    tiltBy: vi.fn(),
+    resetView: vi.fn(),
+    setReducedMotion: vi.fn(),
+    placeLabels: vi.fn(),
+  })),
 }))
 vi.mock('../../src/scene/stage', () => ({ createStage }))
 
@@ -975,6 +985,7 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('complementary', { name: 'This week and milestones' })).toBeInTheDocument()
       expect(screen.queryAllByRole('region')).toHaveLength(0)
+      expect(screen.queryByRole('button', { name: 'Add a space' })).not.toBeInTheDocument()
       await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
     })
 

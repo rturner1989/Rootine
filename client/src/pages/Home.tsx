@@ -14,7 +14,7 @@ import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
 import { homeRooms } from '../utils/home/rooms'
-import { houseRooms } from '../utils/house'
+import { houseRooms } from '../utils/house/rooms'
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
@@ -75,7 +75,7 @@ export default function Home() {
   }) {
     return (
       <>
-        <Headline rooms={ready.rooms} />
+        <Headline rooms={ready.rooms} hasAddSpace={false} />
         <div className="relative flex-1 min-h-0">
           <div className="absolute inset-y-0 left-0 z-10 flex">
             <aside ref={cardsRef} aria-label="This week and milestones" className="home-column !max-h-full !static">

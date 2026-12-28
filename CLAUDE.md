@@ -42,7 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
-- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge.
+- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
 - **No emoji in v3 screens.** The "Icon source" rules below describe v2 code.
@@ -565,7 +565,8 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
-- **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
+- **The 3D scene:** every timed move in `scene/` (the light, the glow, a turn or tilt step, a posture change) is a tween in `scene/motion.ts`, which works the curve out from `EASE` and takes its duration from `DURATION`, so a move has an end and the stage stops drawing. Motion that follows the hand (a drag) has named rates in `HAND` there. `motion-tokens` checks `duration`/`ease` keys and classes in `scene/` like the rest; a tween's seconds (`tween.to(value, DURATION.large)`) are review-only, since the rule can't tell a token from a literal there.
+- **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse, the house's callout bob and care ring) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
 
 ### Components
