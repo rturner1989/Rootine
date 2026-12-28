@@ -60,6 +60,7 @@ A row with no owner yet says "Unassigned". Those are reviewed whenever the build
 | Archived spaces on the house. A room can be archived from the house, and restored only from the Simple view. | House, 2026-12-24 | Room level | The room list brings its own Archived entry. |
 | Own furniture for hallway, conservatory, patio and greenhouse. They borrow the plain room, the balcony's deck and the garden. | House, 2026-12-24 | Unassigned: with the room level, or when a borrowed room looks wrong | Eight sets came from the 3D test; these four icons had none. |
 | Where a room or a plant stands is worked out from the date it was added, not stored. A 5th, 10th or 17th room reshuffles the house, and deleting or moving a plant can shift the ones after it. Storing positions would let a person arrange their house. | House, 2026-12-24 | Unassigned: if the reshuffle bothers people | Needs a column on spaces and plants and a way to arrange them. |
+| The house's "Skip the drawing" link (`components/House.tsx`) moves onto the `skip-link` utility, keeping its own colours, position and fade, so both skip links show on focus the same way. | Quick sweep (TICKET-144), 2026-12-28 | House (TICKET-134), or whichever of the two merges second | The link exists only on the house stack. |
 
 ## Patterns to promote on second use
 
