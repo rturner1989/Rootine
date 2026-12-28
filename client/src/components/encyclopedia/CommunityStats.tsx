@@ -25,11 +25,12 @@ export default function CommunityStats({ community }: CommunityStatsProps) {
 
   const medianDays = community.median_watering_days
   const wateringInterval = medianDays === null ? '—' : `every ${medianDays} days`
+  const keptOnSchedule = community.kept_on_schedule_pct === null ? '—' : `${community.kept_on_schedule_pct}%`
   const stats = [
     { label: 'Growers here', value: community.grower_count },
     { label: 'Typically watered', value: wateringInterval },
     { label: 'Usual light', value: community.typical_light ?? '—' },
-    { label: 'Kept on schedule', value: `${community.kept_on_schedule_pct}%` },
+    { label: 'Kept on schedule', value: keptOnSchedule },
   ]
 
   return (
