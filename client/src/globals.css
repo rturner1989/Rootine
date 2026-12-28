@@ -735,6 +735,19 @@ input[type="search"]::-webkit-search-cancel-button {
   letter-spacing: 0.14em;
 }
 
+/* A skip link stays invisible and unclickable until keyboard focus lands on it,
+ * then shows where it sits. It is transparent rather than clipped so the call
+ * site can position it at rest; colours, position and any fade stay there. */
+@utility skip-link {
+  opacity: 0;
+  pointer-events: none;
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 /* Apply the brand emerald→leaf gradient to text via background-clip.
  * Used on <em> tags inside EmptyState + ErrorState titles to highlight
  * the key word in the headline. */
