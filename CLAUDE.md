@@ -1012,8 +1012,8 @@ missing. It is a fast first pass, not the gate: `./scripts/lint.sh` still runs l
 Each workflow ends in a rollup job (`api-ci-passed`, `client-ci-passed`) that fails when any
 job it needs failed or was cancelled, and passes when the path filter skipped them;
 `pr-hygiene` is the third. Those three are the checks to require on `main`, so they are never
-renamed. Slow jobs wait for quick ones: in `client.yml`, `unit` (Vitest) waits for `lint` and
-`build`, and `e2e` (the Rails stack and Playwright, three workers) waits for `unit`; in `api.yml`,
+renamed. Slow jobs wait for quick ones: in `client.yml`, `unit` (Vitest) waits for `lint`,
+`security` and `build`, and `e2e` (the Rails stack and Playwright, three workers) waits for `unit`; in `api.yml`,
 `test` waits for `lint` and `security`. A failed check skips everything after it, and the rollup
 still goes red. Tests run on pull requests only: a push to `main` runs lint, build and security,
 plus `browser-cache`, which keeps the Playwright browser cache saved where every PR can read it.
