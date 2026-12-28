@@ -1,11 +1,19 @@
 import type { HousePlant, HouseRoom } from '../../src/utils/house/rooms'
 import type { PlantLook } from '../../src/utils/plant/pictures'
-import { plantRecord } from './records'
+import { plantRecord, spaceRecord } from './records'
 
 // A room as houseRooms() hands it to the scene.
 export function houseRoom(overrides: Partial<HouseRoom> & Pick<HouseRoom, 'id'>): HouseRoom {
   const plants = overrides.plants ?? []
-  return { name: 'Room', kind: 'other', outdoor: false, plants, ...overrides }
+  return {
+    space: spaceRecord({ id: overrides.id, name: overrides.name ?? 'Room' }),
+    name: 'Room',
+    kind: 'other',
+    outdoor: false,
+    plants,
+    moreDue: 0,
+    ...overrides,
+  }
 }
 
 // Only plants with care due are on the house, so a stand-in plant has water due today.

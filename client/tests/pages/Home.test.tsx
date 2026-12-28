@@ -45,6 +45,8 @@ const { createStage } = vi.hoisted(() => ({
     resetView: vi.fn(),
     setReducedMotion: vi.fn(),
     placeLabels: vi.fn(),
+    placePlot: vi.fn(),
+    hoverPlot: vi.fn(),
   })),
 }))
 vi.mock('../../src/scene/stage', () => ({ createStage }))
@@ -977,7 +979,7 @@ describe('Home', () => {
       expect(createStage).not.toHaveBeenCalled()
     })
 
-    it('draws the house at ?view=house, with the headline and cards and no room list', async () => {
+    it('draws the house at ?view=house, with the headline and cards and no room list, its plot the one Add a space', async () => {
       giveWebGL2(true)
       renderHome('/?view=house')
 
@@ -985,7 +987,9 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('complementary', { name: 'This week and milestones' })).toBeInTheDocument()
       expect(screen.queryAllByRole('region')).toHaveLength(0)
-      expect(screen.queryByRole('button', { name: 'Add a space' })).not.toBeInTheDocument()
+      const [addSpace, ...others] = screen.getAllByRole('button', { name: 'Add a space' })
+      expect(others).toHaveLength(0)
+      expect(addSpace.closest('header')).toBeNull()
       await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
     })
 

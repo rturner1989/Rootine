@@ -59,6 +59,7 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
     onLost: vi.fn(),
     onPoint: vi.fn(),
     onChoosePlant: vi.fn(),
+    onChoosePlot: vi.fn(),
     onView: vi.fn(),
     createRenderer: () => renderer as unknown as WebGLRenderer,
     ...overrides,
@@ -317,6 +318,7 @@ describe('createStage', () => {
       onLost: vi.fn(),
       onPoint: vi.fn(),
       onChoosePlant: vi.fn(),
+      onChoosePlot: vi.fn(),
       onView: vi.fn(),
       createRenderer: () => standInRenderer() as unknown as WebGLRenderer,
     })

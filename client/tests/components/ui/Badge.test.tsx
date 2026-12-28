@@ -50,6 +50,15 @@ const OPAQUE_SCHEMES: BadgeScheme[] = ['neutral', 'emerald', 'sunshine', 'coral'
 
 describe('Badge', () => {
   describe('rendering', () => {
+    it('has a paper scheme for a badge over a drawing: opaque paper with the warm shadow', () => {
+      render(
+        <Badge scheme="paper" variant="tag">
+          Living Room
+        </Badge>,
+      )
+      expect(screen.getByText('Living Room')).toHaveClass('bg-paper', 'shadow-warm-sm', 'text-ink-soft', 'uppercase')
+    })
+
     it('renders a <span> containing the given children', () => {
       render(<Badge>12</Badge>)
       const badge = screen.getByText('12')

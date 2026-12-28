@@ -22,6 +22,7 @@ export const COLOURS = {
   mint: '#dff2e2',
   sky: '#c7e3f5',
   controlEdge: '#778d7e',
+  emerald: '#117b28',
   oak: '#f0e5cc',
   tile: '#f6f1e4',
   bathWater: '#bfe0ea',

@@ -2,7 +2,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Dispatch, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject, SetStateAction } from 'react'
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import type { To } from 'react-router-dom'
 import Action from './Action'
 import ActionIcon, { type ActionIconScheme, type ActionIconSize } from './ActionIcon'
@@ -33,16 +33,29 @@ const ITEM_VARIANTS = {
 
 type MenuItemVariant = keyof typeof ITEM_VARIANTS
 
+// onOpenChange: told each time the menu opens or closes. The panel is drawn
+// outside the trigger's parent (a portal), so a parent can't tell from focus
+// or the pointer that its menu is open.
 export type MenuProps = {
   label: string
+  onOpenChange?: (isOpen: boolean) => void
   children?: ReactNode
 }
 
-function Menu({ label, children }: MenuProps) {
+function Menu({ label, onOpenChange, children }: MenuProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
+  const hasOpenedRef = useRef(false)
+  const reportOpen = useEffectEvent((isOpen: boolean) => onOpenChange?.(isOpen))
+
+  useEffect(() => {
+    if (!open && !hasOpenedRef.current) return
+
+    hasOpenedRef.current = true
+    reportOpen(open)
+  }, [open])
 
   const value = { open, setOpen, triggerRef, panelRef, panelId, label }
 

@@ -57,7 +57,9 @@ test.describe('The house', () => {
     await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
   })
 
-  test('Tab goes room by room through the plants to the move buttons, and Enter opens a plant', async ({ page }) => {
+  test("Tab goes room by room, each room's actions then its plants, then the plot and the move buttons", async ({
+    page,
+  }) => {
     const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
@@ -67,18 +69,25 @@ test.describe('The house', () => {
     await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
     await page.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }).focus()
 
+    const names: string[] = []
+    for (let stop = 0; stop < 20; stop++) {
+      await page.keyboard.press('Tab')
+      const name = await page.evaluate(
+        () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '',
+      )
+      names.push(name.trim())
+      if (name === 'Turn left') break
+    }
+    const roomOrder = names.filter((name) => name.startsWith('Add a plant to ')).map((name) => name.slice(15))
+    expect(roomOrder).toEqual(['Living Room', 'Study', 'Garden'])
+    for (const room of roomOrder) {
+      const at = names.indexOf(`Add a plant to ${room}`)
+      expect(names[at + 1]).toBe(`${room} actions`)
+      expect(names[at + 2]).toMatch(/^(Plant|Nameless|Add a plant to )/)
+    }
+    expect(names.slice(-2)).toEqual(['Add a space', 'Turn left'])
+
     const firstRoom = page.getByRole('group', { name: /^Living Room, \d+ plants? needs? care$/ })
-    await page.keyboard.press('Tab')
-    await expect(firstRoom.getByRole('button').first()).toBeFocused()
-
-    const plantButtons = page.locator('[role=group][aria-label$="care"] button')
-    const count = await plantButtons.count()
-    for (let index = 1; index < count; index++) await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
-    await expect(
-      page.getByRole('group', { name: 'Move the house' }).getByRole('button', { name: 'Turn left' }),
-    ).toBeFocused()
-
     await firstRoom.getByRole('button').first().focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/plants\/\d+$/)
@@ -105,5 +114,30 @@ test.describe('The house', () => {
     await move.getByRole('button', { name: 'Reset view' }).click()
     await expect(turnRight).not.toHaveAttribute('aria-disabled')
     await expect(move.getByRole('button', { name: 'Reset view' })).toHaveCount(0)
+  })
+
+  test("a room's menu works by keyboard: Cancel returns to it, and archiving an empty room sends focus to the heading", async ({
+    page,
+  }) => {
+    const { email } = await registerUser(page, 'Robin')
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    furnish(email)
+    runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Hall', icon: 'hallway')`)
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+
+    await page.goto('/?view=house')
+    await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
+    const hallMenu = page.getByRole('button', { name: 'Hall actions' })
+    await hallMenu.focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Edit space' }).press('Enter')
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    await expect(hallMenu).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Archive space' }).press('Enter')
+    await expect(page.getByText('Hall archived')).toBeVisible()
+    await expect(hallMenu).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   })
 })

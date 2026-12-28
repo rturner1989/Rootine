@@ -78,6 +78,16 @@ describe('houseRooms', () => {
     expect(houseRooms([lounge], [...watered].reverse())[0].plants.map((plant) => plant.id)).toEqual(drawn)
   })
 
+  it('counts the plants due beyond the eight places, and only those due', () => {
+    const due = Array.from({ length: 11 }, (_, index) =>
+      plantRecord({ id: 200 + index, space_id: 3, care_due: ['water'] }),
+    )
+    const resting = plantRecord({ id: 300, space_id: 3, care_due: [] })
+
+    expect(houseRooms([lounge], [...due, resting])[0].moreDue).toBe(3)
+    expect(houseRooms([lounge], due.slice(0, PLACES_PER_ROOM))[0].moreDue).toBe(0)
+  })
+
   it('draws a plant with no species leafy and chill, and a species by its shape and nature', () => {
     const plants = [
       plantRecord({ id: 1, space_id: 3, species: null, health_state: 'thirsty', care_due: ['water'] }),
@@ -96,7 +106,9 @@ describe('houseRooms', () => {
   })
 
   it('keeps an empty room', () => {
-    expect(houseRooms([lounge], [])).toEqual([{ id: 3, name: 'Lounge', kind: 'living', outdoor: false, plants: [] }])
+    expect(houseRooms([lounge], [])).toEqual([
+      { id: 3, space: lounge, name: 'Lounge', kind: 'living', outdoor: false, plants: [], moreDue: 0 },
+    ])
   })
 
   it('names a room as displayed and draws only its plants with care due', () => {

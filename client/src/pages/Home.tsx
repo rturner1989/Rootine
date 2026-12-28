@@ -7,14 +7,25 @@ import HomeSkeleton from '../components/home/HomeSkeleton'
 import Milestones from '../components/home/Milestones'
 import NextFewDays from '../components/home/NextFewDays'
 import SimpleView from '../components/home/SimpleView'
+import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
+import SpaceFormDialog from '../components/spaces/SpaceFormDialog'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
+import { useToast } from '../context/ToastContext'
+import { ValidationError } from '../errors/ValidationError'
 import { useAchievements } from '../hooks/useAchievements'
+import { useDialogTarget } from '../hooks/useDialogTarget'
 import { usePlants } from '../hooks/usePlants'
-import { useSpaces } from '../hooks/useSpaces'
+import { useArchiveSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
+import type { Space } from '../types/space'
+import { attempt } from '../utils/attempt'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
+import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
+import { formatSpaceName } from '../utils/spaceIcons'
+
+type SpaceDialog = { kind: 'edit-space' | 'delete-space'; space: Space }
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
@@ -25,6 +36,18 @@ export default function Home() {
   const [hasHouseFailed, setHasHouseFailed] = useState(false)
   const cardsRef = useRef<HTMLElement>(null)
   const [cardsWidth, setCardsWidth] = useState(0)
+  const toast = useToast()
+  const updateSpace = useUpdateSpace()
+  const archiveSpace = useArchiveSpace()
+  const spaceDialog = useDialogTarget<SpaceDialog>()
+  const dialogSpace = spaceDialog.dialog?.space ?? null
+  // The medal picked on the Milestones card, and how many times one was
+  // chosen: the house dots that medal's pot, and pulses the dot on a choice.
+  const [medalPick, setMedalPick] = useState<{ id: number | null; count: number }>({ id: null, count: 0 })
+  const milestoneProps = {
+    pickedId: medalPick.id,
+    onPick: (achievementId: number) => setMedalPick((previous) => ({ id: achievementId, count: previous.count + 1 })),
+  }
 
   // Only while the very first attempt is on its way. A failed one, its retry, or
   // one paused offline must not keep someone from their plants.
@@ -68,11 +91,45 @@ export default function Home() {
     if (state?.focusHeading) document.getElementById(PAGE_HEADING_ID)?.focus()
   }, [location.state])
 
+  // Awaited, not mutate's callbacks: those run only for the latest call, so
+  // archiving a second room would drop what the server said about the first.
+  // The house lists no archived spaces, so its toast doesn't point at them;
+  // Restore is on the Simple view until the room level brings them here.
+  async function archive(space: Space): Promise<void> {
+    const displayName = formatSpaceName(space.name)
+    const failure = await attempt(() => archiveSpace.mutateAsync(space.id))
+    if (failure) {
+      const refusal = failure.error instanceof ValidationError ? failure.error.message : null
+      toast.error(refusal ?? `Couldn't archive ${displayName}`)
+      return
+    }
+    if (isHouse) {
+      toast.success(`${displayName} archived`, { meta: 'Its history is kept.' })
+      return
+    }
+    toast.success(`${displayName} archived`, {
+      meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
+    })
+  }
+
+  const spaceActions = {
+    onEditSpace: (space: Space) => spaceDialog.open({ kind: 'edit-space', space }),
+    onArchiveSpace: archive,
+    onDeleteSpace: (space: Space) => spaceDialog.open({ kind: 'delete-space', space }),
+  }
+
   function renderHouse(ready: {
     rooms: NonNullable<typeof rooms>
     plants: NonNullable<typeof plants>
     spaces: NonNullable<typeof spaces>
   }) {
+    const shownRooms = houseRooms(ready.spaces, ready.plants)
+    const drawnPlants = new Map(
+      shownRooms.flatMap((room) => room.plants.map(({ id, plant }) => [id, plant.nickname] as const)),
+    )
+    const pickedPlantId = pickedMilestone(milestones.data ?? [], medalPick.id)?.plant_id ?? null
+    const dotPlantId = pickedPlantId !== null && drawnPlants.has(pickedPlantId) ? pickedPlantId : null
+
     return (
       <>
         <Headline rooms={ready.rooms} hasAddSpace={false} />
@@ -80,13 +137,16 @@ export default function Home() {
           <div className="absolute inset-y-0 left-0 z-10 flex">
             <aside ref={cardsRef} aria-label="This week and milestones" className="home-column !max-h-full !static">
               <NextFewDays plants={ready.plants} />
-              <Milestones hasPlants={ready.plants.length > 0} />
+              <Milestones hasPlants={ready.plants.length > 0} drawnPlants={drawnPlants} {...milestoneProps} />
             </aside>
           </div>
           <House
-            rooms={houseRooms(ready.spaces, ready.plants)}
+            rooms={shownRooms}
+            dotPlantId={dotPlantId}
+            dotPulse={medalPick.count}
             clearLeft={cardsWidth}
             onFailed={() => setHasHouseFailed(true)}
+            {...spaceActions}
           />
         </div>
       </>
@@ -103,11 +163,11 @@ export default function Home() {
           {rooms.length > 0 && <Headline rooms={rooms} />}
           <div className="flex items-start gap-7">
             <div className="flex-1 min-w-0">
-              <SimpleView rooms={rooms} />
+              <SimpleView rooms={rooms} {...spaceActions} />
             </div>
             <aside aria-label="This week and milestones" className="home-column">
               <NextFewDays plants={plants} />
-              <Milestones hasPlants={plants.length > 0} />
+              <Milestones hasPlants={plants.length > 0} {...milestoneProps} />
             </aside>
           </div>
         </>
@@ -141,5 +201,25 @@ export default function Home() {
     )
   }
 
-  return <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>{renderBody()}</div>
+  return (
+    <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>
+      {renderBody()}
+      <SpaceFormDialog
+        key={`edit-space-${spaceDialog.dialog?.key}`}
+        open={spaceDialog.dialog?.kind === 'edit-space' && spaceDialog.dialog.isOpen}
+        onClose={spaceDialog.close}
+        onEdit={async (id, payload) => {
+          await updateSpace.mutateAsync({ id, ...payload })
+        }}
+        space={dialogSpace}
+        existingNames={new Set(spaces?.map((space) => space.name))}
+      />
+      <DeleteSpaceDialog
+        key={`delete-space-${spaceDialog.dialog?.key}`}
+        space={dialogSpace}
+        open={spaceDialog.dialog?.kind === 'delete-space' && spaceDialog.dialog.isOpen}
+        onClose={spaceDialog.close}
+      />
+    </div>
+  )
 }

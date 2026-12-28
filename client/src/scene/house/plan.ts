@@ -81,6 +81,19 @@ export function gridCells(rooms: HouseRoom[]): { room: HouseRoom; column: number
   ]
 }
 
+// Where the empty plot stands (house doc §6.11): the first free cell of the
+// indoor grid; beside its back row when the grid is full; behind the outdoor
+// rows, where the house would be, when there is no indoor room.
+export function plotCell(rooms: HouseRoom[]): { column: number; row: number } {
+  const indoor = rooms.filter((room) => !room.outdoor).length
+  if (indoor === 0) return { column: 0, row: -1 }
+
+  const columns = Math.max(1, Math.ceil(Math.sqrt(indoor)))
+  if (indoor % columns === 0) return { column: columns, row: 0 }
+
+  return { column: indoor % columns, row: Math.floor(indoor / columns) }
+}
+
 function accentFor(kind: RoomKind, materials: HouseMaterials): Material | null {
   const accents: Partial<Record<RoomKind, Material>> = {
     living: materials.accentLiving,

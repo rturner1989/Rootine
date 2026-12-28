@@ -5,14 +5,17 @@ import { formatSpaceName } from '../spaceIcons'
 
 export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'office' | 'other' | 'garden' | 'balcony'
 // The house draws only plants with care due now, the first eight of them in a
-// room, and counts only those; the room list shows every plant.
+// room, and counts only those; the room list shows every plant. moreDue counts
+// the plants due beyond the eight places.
 export type HousePlant = { id: number; look: PlantLook; plant: Plant }
 export type HouseRoom = {
   id: number
+  space: Space
   name: string
   kind: RoomKind
   outdoor: boolean
   plants: HousePlant[]
+  moreDue: number
 }
 
 export const PLACES_PER_ROOM = 8
@@ -47,16 +50,15 @@ export function houseRooms(spaces: Space[], plants: Plant[]): HouseRoom[] {
     .filter((space) => !space.archived_at)
     .sort(byAdded)
     .map((space) => {
-      const inRoom = plants.filter((plant) => plant.space_id === space.id).sort(byAdded)
+      const due = plants.filter((plant) => plant.space_id === space.id && plant.care_due.length > 0).sort(byAdded)
       return {
         id: space.id,
+        space,
         name: formatSpaceName(space.name),
         kind: roomKind(space),
         outdoor: space.category === 'outdoor',
-        plants: inRoom
-          .filter((plant) => plant.care_due.length > 0)
-          .slice(0, PLACES_PER_ROOM)
-          .map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+        plants: due.slice(0, PLACES_PER_ROOM).map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+        moreDue: Math.max(0, due.length - PLACES_PER_ROOM),
       }
     })
 }

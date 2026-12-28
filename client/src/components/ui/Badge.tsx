@@ -49,8 +49,10 @@ type SchemeRecipe = {
 }
 
 // glass is translucent paper for badges over dark backdrops (the auth
-// marketing peek pills). tag falls back to a scheme's soft colours; emerald
-// and coral carry a firmer tint of their own for it.
+// marketing peek pills); paper is an opaque paper chip with the warm shadow,
+// for a badge standing over a drawing (the house's room labels). tag falls
+// back to a scheme's soft colours; emerald and coral carry a firmer tint of
+// their own for it.
 const SCHEMES = {
   neutral: {
     softBg: 'bg-mint',
@@ -103,6 +105,14 @@ const SCHEMES = {
     solidText: 'text-paper',
     iconBg: 'bg-paper',
     iconText: 'text-forest',
+  },
+  paper: {
+    softBg: 'bg-paper shadow-warm-sm',
+    solidBg: 'bg-paper shadow-warm-sm',
+    quietText: 'text-ink-soft',
+    solidText: 'text-ink',
+    iconBg: 'bg-paper-deep',
+    iconText: 'text-ink-soft',
   },
 } satisfies Record<string, SchemeRecipe>
 

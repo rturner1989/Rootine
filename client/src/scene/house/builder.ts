@@ -16,7 +16,8 @@ import { createPlantMaterials } from '../materials'
 import { type Posture, postureFor } from '../plant/posture'
 import { createPlant, type PlantModel } from '../plant/shapes'
 import { createHouseMaterials } from './materials'
-import { planHouse } from './plan'
+import { planHouse, plotCell } from './plan'
+import { createPlot, type Plot } from './plot'
 import type { Place } from './rooms'
 
 // Turns rooms into the model, with no renderer, so it runs in tests. Each room
@@ -69,6 +70,7 @@ export type HouseModel = {
   bounds: Box3
   rooms: Map<number, BuiltRoom>
   plants: Map<number, BuiltPlant>
+  plot: Plot
   materials: Material[]
   update: (rooms: HouseRoom[]) => 'unchanged' | 'postures' | 'replan'
   pose: (progress: number) => void
@@ -229,6 +231,10 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     object.add(group)
   }
 
+  const cell = plotCell(rooms)
+  const plot = createPlot(cell.column, cell.row)
+  object.add(plot.object)
+
   const drawnKey = planKey(rooms)
   const bounds = new Box3(new Vector3(0, BELOW_FLOOR, 0), new Vector3(plan.width, WALL_TOP, plan.depth))
 
@@ -337,16 +343,19 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
       if (child instanceof Mesh || child instanceof LineSegments) child.geometry.dispose()
     })
     for (const { shade } of builtRooms.values()) shade.dispose()
+    plot.dispose()
     house.dispose()
     plantPaint.dispose()
   }
 
   // Every material a plant or room can be drawn with, including those no part
   // uses yet (a dry leaf, a new shoot), so the stage can grey them all up front.
+  // The plot's are not among them: it stays pale while a room is lit, as the
+  // prototype's does.
   const materials: Material[] = [
     ...Object.values(plantPaint.materials),
     ...Object.values(house.materials),
     ...[...builtRooms.values()].map((room) => room.shade),
   ]
-  return { object, bounds, rooms: builtRooms, plants: builtPlants, materials, update, pose, dispose }
+  return { object, bounds, rooms: builtRooms, plants: builtPlants, plot, materials, update, pose, dispose }
 }

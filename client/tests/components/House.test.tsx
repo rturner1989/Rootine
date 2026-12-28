@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import House from '../../src/components/House'
+import { AddPlantProvider } from '../../src/context/AddPlantContext'
+import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import { housePlant, houseRoom } from '../helpers/house'
 import { plantRecord } from '../helpers/records'
@@ -17,6 +19,8 @@ const { createStage, stage } = vi.hoisted(() => {
     resetView: vi.fn(),
     setReducedMotion: vi.fn(),
     placeLabels: vi.fn(),
+    placePlot: vi.fn(),
+    hoverPlot: vi.fn(),
   }
   return { stage, createStage: vi.fn(() => stage) }
 })
@@ -36,17 +40,40 @@ const PLANTED: HouseRoom[] = [
   houseRoom({ id: 3, name: 'Study', kind: 'office' }),
 ]
 
-function renderHouse(onFailed = vi.fn(), rooms = ROOMS) {
-  const router = createMemoryRouter([
-    { path: '/', element: <House rooms={rooms} clearLeft={360} onFailed={onFailed} /> },
-    { path: '/plants/:id', element: <p>Plant page</p> },
-  ])
+function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <AddSpaceProvider>
+            <AddPlantProvider>
+              <House
+                rooms={rooms}
+                dotPlantId={null}
+                dotPulse={0}
+                clearLeft={360}
+                onFailed={onFailed}
+                onEditSpace={vi.fn()}
+                onArchiveSpace={vi.fn()}
+                onDeleteSpace={vi.fn()}
+              />
+            </AddPlantProvider>
+          </AddSpaceProvider>
+        ),
+      },
+      { path: '/plants/:id', element: <p>Plant page</p> },
+    ],
+    { initialEntries: [path] },
+  )
   return { ...render(<RouterProvider router={router} />), onFailed, router }
 }
 
 // The callbacks the house hands its stage; typed here because the test, like the
 // app, may not import from scene/ (the scene-wall rule).
 type StageOptions = {
+  onFirstFrame: () => void
+  onChoosePlot: () => void
   onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
   onChoosePlant: (plantId: number) => void
   onView: (view: { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }) => void
@@ -134,6 +161,55 @@ describe('House', () => {
     expect([...labels.plants.keys()].sort()).toEqual([11, 21])
     expect(labels.plants.get(21)?.querySelector('button')).toHaveAccessibleName(/Monty/)
     expect([...labels.rooms.keys()].sort()).toEqual([1, 2, 3])
+  })
+
+  it("names a room's group with the plants due that are not drawn", async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), [houseRoom({ id: 1, name: 'Living Room', plants: [housePlant(11)], moreDue: 3 })])
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    expect(
+      screen.getByRole('group', { name: 'Living Room, 1 plant needs care, and 3 more not shown' }),
+    ).toBeInTheDocument()
+  })
+
+  it('lights and focuses the room the address names, once the house has drawn', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED, '/?space_id=2')
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).not.toHaveFocus()
+
+    act(() => stageOptions().onFirstFrame())
+    expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).toHaveFocus()
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+  })
+
+  it('ignores an address naming no room on the house', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED, '/?space_id=99')
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    act(() => stageOptions().onFirstFrame())
+    expect(document.body).toHaveFocus()
+    expect(stage.light).not.toHaveBeenCalledWith(expect.any(Number))
+  })
+
+  it('keeps a room lit while its menu is open, whatever the pointer does', async () => {
+    giveWebGL2(true)
+    const { container } = renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+
+    fireEvent.pointerLeave(container.querySelector('.absolute.inset-0') as Element)
+    act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
+    expect(stage.light).toHaveBeenLastCalledWith(1)
   })
 
   it('lights the room the pointer is over, and lets the keyboard take the light from a resting pointer', async () => {

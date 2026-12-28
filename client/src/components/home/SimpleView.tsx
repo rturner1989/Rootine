@@ -3,32 +3,24 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useToast } from '../../context/ToastContext'
-import { ValidationError } from '../../errors/ValidationError'
 import { useAddSpace } from '../../hooks/useAddSpace'
-import { useArchiveSpace, useUpdateSpace } from '../../hooks/useSpaces'
+import { useDialogTarget } from '../../hooks/useDialogTarget'
+import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
-import { attempt } from '../../utils/attempt'
+import { isFocusLostOrIn } from '../../utils/focus'
 import { PAGE_HEADING_ID, roomHeadingId } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { COLLAPSE } from '../../utils/motion'
-import { formatSpaceName } from '../../utils/spaceIcons'
 import DeletePlantDialog from '../plants/DeletePlantDialog'
 import EditPlantDialog from '../plants/EditPlantDialog'
 import ArchivedSpaces from '../spaces/ArchivedSpaces'
-import DeleteSpaceDialog from '../spaces/DeleteSpaceDialog'
-import SpaceFormDialog from '../spaces/SpaceFormDialog'
 import Action from '../ui/Action'
 import Emphasis from '../ui/Emphasis'
 import Heading from '../ui/Heading'
 import Room from './Room'
 
-type DialogTarget =
-  | { kind: 'edit-space' | 'delete-space'; space: Space }
-  | { kind: 'edit-plant' | 'delete-plant'; plant: Plant }
-
-type HomeDialog = DialogTarget & { isOpen: boolean; key: number }
+type PlantDialog = { kind: 'edit-plant' | 'delete-plant'; plant: Plant }
 
 type MovedPlant = { plantId: number; fromSpaceId: number; toSpaceId: number }
 
@@ -47,39 +39,23 @@ function tileMenu(spaceId: number, plantId: number): HTMLElement | null {
   return room?.querySelector<HTMLElement>(`[data-plant-id="${plantId}"] [aria-haspopup="menu"]`) ?? null
 }
 
-// Focus is only moved for someone who hasn't moved on by themselves.
-function isFocusLostOrIn(...places: (Element | null)[]): boolean {
-  const focused = document.activeElement
-  return focused === document.body || places.some((place) => place?.contains(focused))
+// The space dialogs and archiving belong to Home, which the house shares; the
+// Simple view keeps its plant dialogs and its own rules for where focus lands.
+export type SimpleViewProps = {
+  rooms: HomeRoom[]
+  onEditSpace: (space: Space) => void
+  onArchiveSpace: (space: Space) => void
+  onDeleteSpace: (space: Space) => void
 }
 
-export type SimpleViewProps = { rooms: HomeRoom[] }
-
-export default function SimpleView({ rooms }: SimpleViewProps) {
+export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDeleteSpace }: SimpleViewProps) {
   const location = useLocation()
-  const toast = useToast()
   const { open: openAddSpace } = useAddSpace()
-  const updateSpace = useUpdateSpace()
-  const archiveSpace = useArchiveSpace()
-  // Kept through the closing animation; the key gives each opening a fresh form.
-  const [dialog, setDialog] = useState<HomeDialog | null>(null)
-  const lastClosedKeyRef = useRef(0)
+  const plantDialog = useDialogTarget<PlantDialog>()
   const restoredIdRef = useRef<number | null>(null)
-  const removedIdsRef = useRef(new Set<number>())
   const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
-  const dialogSpace = dialog && 'space' in dialog ? dialog.space : null
-  const dialogPlant = dialog && 'plant' in dialog ? dialog.plant : null
-
-  function openDialog(target: DialogTarget): void {
-    setDialog((previous) => ({ ...target, isOpen: true, key: (previous?.key ?? 0) + 1 }))
-  }
-
-  // Closes the dialog it was handed to and no other: one dismissed while saving
-  // still asks to close when its answer arrives, by when another may be open.
-  function closeDialog(): void {
-    if (dialog) lastClosedKeyRef.current = Math.max(lastClosedKeyRef.current, dialog.key)
-    setDialog((current) => (current && current.key === dialog?.key ? { ...current, isOpen: false } : current))
-  }
+  const dialog = plantDialog.dialog
+  const dialogPlant = dialog?.plant ?? null
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
   // address naming no room listed here does nothing.
@@ -93,21 +69,23 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
 
   // Restoring, archiving and deleting all remove the control that held focus.
   // It follows a restored room to its heading; for one that has gone it goes
-  // to the page's heading, unless it has moved on by itself.
+  // to the page's heading, unless it has moved on by itself. A room leaving is
+  // still fading out, so its section is still there to ask.
   useEffect(() => {
-    const isListed = (spaceId: number) => rooms.some((room) => room.space.id === spaceId)
+    const restoredId = restoredIdRef.current
+    if (!restoredId || !rooms.some((room) => room.space.id === restoredId)) return
 
-    if (restoredIdRef.current && isListed(restoredIdRef.current)) {
-      goToRoom(restoredIdRef.current)
-      restoredIdRef.current = null
-    }
-    for (const removedId of removedIdsRef.current) {
-      if (isListed(removedId)) continue
-
-      if (isFocusLostOrIn(roomSection(removedId))) document.getElementById(PAGE_HEADING_ID)?.focus()
-      removedIdsRef.current.delete(removedId)
-    }
+    goToRoom(restoredId)
+    restoredIdRef.current = null
   }, [rooms])
+
+  useRoomChanges(
+    rooms.map((room) => room.space.id),
+    ({ removed }) => {
+      if (removed.some((spaceId) => isFocusLostOrIn(roomSection(spaceId))))
+        document.getElementById(PAGE_HEADING_ID)?.focus()
+    },
+  )
 
   // Focus follows a plant to its menu in the room it moved to, once the list
   // shows it there. The old tile may still be fading out, so the menu is looked
@@ -149,22 +127,6 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
     }
   }, [movedPlant])
 
-  // Awaited, not mutate's callbacks: those run only for the latest call, so
-  // archiving a second room would drop what the server said about the first.
-  async function archive(space: Space): Promise<void> {
-    const displayName = formatSpaceName(space.name)
-    const failure = await attempt(() => archiveSpace.mutateAsync(space.id))
-    if (failure) {
-      const refusal = failure.error instanceof ValidationError ? failure.error.message : null
-      toast.error(refusal ?? `Couldn't archive ${displayName}`)
-      return
-    }
-    removedIdsRef.current.add(space.id)
-    toast.success(`${displayName} archived`, {
-      meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
-    })
-  }
-
   function renderEmpty() {
     return (
       <div className="flex flex-col items-start gap-2.5 max-w-[520px] pb-7">
@@ -189,11 +151,11 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
             <motion.div key={room.space.id} {...COLLAPSE}>
               <Room
                 room={room}
-                onEdit={(space) => openDialog({ kind: 'edit-space', space })}
-                onArchive={archive}
-                onDelete={(space) => openDialog({ kind: 'delete-space', space })}
-                onEditPlant={(plant) => openDialog({ kind: 'edit-plant', plant })}
-                onDeletePlant={(plant) => openDialog({ kind: 'delete-plant', plant })}
+                onEdit={onEditSpace}
+                onArchive={onArchiveSpace}
+                onDelete={onDeleteSpace}
+                onEditPlant={(plant) => plantDialog.open({ kind: 'edit-plant', plant })}
+                onDeletePlant={(plant) => plantDialog.open({ kind: 'delete-plant', plant })}
               />
             </motion.div>
           ))}
@@ -222,33 +184,13 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
         }}
       />
 
-      <SpaceFormDialog
-        key={`edit-space-${dialog?.key}`}
-        open={dialog?.kind === 'edit-space' && dialog.isOpen}
-        onClose={closeDialog}
-        onEdit={async (id, payload) => {
-          await updateSpace.mutateAsync({ id, ...payload })
-        }}
-        space={dialogSpace}
-        existingNames={new Set(rooms.map((room) => room.space.name))}
-      />
-      <DeleteSpaceDialog
-        key={`delete-space-${dialog?.key}`}
-        space={dialogSpace}
-        open={dialog?.kind === 'delete-space' && dialog.isOpen}
-        onClose={closeDialog}
-        onDeleted={(space) => {
-          removedIdsRef.current.add(space.id)
-        }}
-      />
       <EditPlantDialog
         key={`edit-plant-${dialog?.key}`}
         plant={dialogPlant}
         open={dialog?.kind === 'edit-plant' && dialog.isOpen}
-        onClose={closeDialog}
+        onClose={plantDialog.close}
         onSaved={(saved) => {
-          const wasDismissed = dialog !== null && lastClosedKeyRef.current >= dialog.key
-          if (!dialogPlant || wasDismissed || saved.space_id === dialogPlant.space_id) return
+          if (!dialogPlant || plantDialog.wasDismissed() || saved.space_id === dialogPlant.space_id) return
 
           setMovedPlant({ plantId: saved.id, fromSpaceId: dialogPlant.space_id, toSpaceId: saved.space_id })
         }}
@@ -257,7 +199,7 @@ export default function SimpleView({ rooms }: SimpleViewProps) {
         key={`delete-plant-${dialog?.key}`}
         plant={dialogPlant}
         open={dialog?.kind === 'delete-plant' && dialog.isOpen}
-        onClose={closeDialog}
+        onClose={plantDialog.close}
       />
     </div>
   )
