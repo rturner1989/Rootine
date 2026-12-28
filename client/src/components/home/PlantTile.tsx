@@ -12,6 +12,7 @@ import { TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 import Menu from '../ui/Menu'
 import Spinner from '../ui/Spinner'
+import PlantPicture from './PlantPicture'
 
 const HEALTH_LOOK: Record<HealthState, { label: string; textClass: string }> = {
   thriving: { label: 'Thriving', textClass: 'text-emerald' },
@@ -87,16 +88,17 @@ export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
     <li
       ref={tileRef}
       data-plant-id={plant.id}
-      className={`plant-tile relative flex flex-col items-center gap-2 min-w-0 rounded-md bg-paper px-3 pt-8 pb-2 text-center ${
+      className={`plant-tile relative flex flex-col items-center gap-2 min-h-[248px] min-w-0 rounded-md bg-paper p-3 text-center ${
         plant.care_due.length > 0 ? 'plant-tile-due' : ''
       }`}
     >
+      <PlantPicture plant={plant} />
       <Link
         ref={linkRef}
         to={`/plants/${plant.id}`}
         aria-label={`${plant.nickname}, ${health.label.toLowerCase()}, ${line}`}
         {...prefetchHandlers}
-        className="flex flex-1 flex-col items-center justify-center gap-1 w-full min-w-0 no-underline focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-emerald"
+        className="flex flex-1 flex-col items-center justify-start gap-1 w-full min-w-0 no-underline focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-emerald"
       >
         <span className="font-display italic text-[19px] leading-tight text-ink w-full truncate">{plant.nickname}</span>
         <span className={`eyebrow-label ${health.textClass}`}>{health.label}</span>
