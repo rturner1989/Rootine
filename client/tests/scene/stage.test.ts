@@ -120,6 +120,14 @@ function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
   return dim
 }
 
+function lampsInHouse(renderer: ReturnType<typeof standInRenderer>): number {
+  let count = 0
+  houseSceneOf(renderer).traverse((child) => {
+    if (child instanceof PointLight) count += 1
+  })
+  return count
+}
+
 function lampsOn(renderer: ReturnType<typeof standInRenderer>): number {
   let count = 0
   houseSceneOf(renderer).traverse((child) => {
@@ -388,6 +396,22 @@ describe('createStage', () => {
     stage.destroy()
   })
 
+  it('asks the pointer what it is over when a drag lets go, since a drag picks nothing', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 300 }))
+    expect(options.onPoint).toHaveBeenLastCalledWith(expect.objectContaining({ roomId: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 5, clientY: 5, button: 0, buttons: 0 }))
+    expect(options.onPoint).toHaveBeenLastCalledWith(expect.objectContaining({ roomId: null }))
+    stage.destroy()
+  })
+
   it('asks the pointer again after the light came from elsewhere, so the last mover wins', () => {
     const { canvas, stage, options } = makeStage()
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
@@ -464,6 +488,7 @@ describe('createStage', () => {
     flushFrames()
     flushFrames()
     expect(houseDimOf(renderer)).toBe(0)
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
     stage.destroy()
   })
 

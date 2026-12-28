@@ -246,6 +246,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   function frameHouse() {
     if (!model || size.x === 0 || size.y === 0) return
 
+    pickedAt = ''
+
     const centre = houseCentre()
     camera.position.copy(centre).add(cameraAt(0, HOME_TILT))
     camera.lookAt(centre)
@@ -525,8 +527,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   function onPointerUp(event: PointerEvent) {
     const wasClick = press && !press.isDrag
+    const wasDrag = press?.isDrag
     press = null
     canvas.releasePointerCapture?.(event.pointerId)
+    if (wasDrag) {
+      lastPointer = { x: event.clientX, y: event.clientY }
+      lastPicked = pick(event.clientX, event.clientY)
+      point(lastPicked)
+    }
     if (!wasClick) return
 
     const chosen = pick(event.clientX, event.clientY)
@@ -569,7 +577,6 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     model.object.updateMatrixWorld(true)
     drawnBoxes = [...model.rooms.values()].map((room) => new Box3().setFromObject(room.group))
     greying.applyToMaterials(model.materials)
-    greying.apply(model.object)
     forgetGoneRooms(model)
     scene.add(model.object)
     frameHouse()
@@ -589,6 +596,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (litNow.roomId === null) {
       dim.snap(0)
       glowStrength.snap(0)
+      for (const tween of roomLight.values()) tween.snap(1)
     }
     for (const id of roomLight.keys()) if (!built.rooms.has(id)) roomLight.delete(id)
     for (const id of built.rooms.keys()) {
