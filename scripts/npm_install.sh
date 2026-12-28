@@ -6,14 +6,18 @@
 # client/scripts/dev.sh reinstalls when the lockfile or Node version changes.
 # `ci` fails here while Vite holds node_modules/.vite open; restart instead.
 
-args="$*"
-: "${args:=install}"
+[ $# -eq 0 ] && set -- install
 
-echo "Running 'npm $args' in client container..."
+echo "Running 'npm $*' in client container..."
 echo "================="
 
-docker compose exec client npm $args
+# A command that changes packages leaves the volume out of step with the
+# stamp dev.sh wrote. Clear it first, so even an interrupted install makes
+# the next start reinstall from whatever lockfile is checked out then.
+case "$1" in
+  install|i|add|ci|uninstall|remove|rm|un|update|up|upgrade|dedupe|prune)
+    docker compose exec client rm -f node_modules/.install-stamp
+    ;;
+esac
 
-# The volume no longer matches the stamp dev.sh wrote, so the next start
-# reinstalls from whatever lockfile is checked out then.
-docker compose exec client rm -f node_modules/.install-stamp
+docker compose exec client npm "$@"

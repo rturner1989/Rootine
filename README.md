@@ -77,7 +77,7 @@ After pulling changes that touch `client/package-lock.json`, restart the client.
 docker compose restart client
 ```
 
-If that install fails (offline, or `package.json` and the lockfile out of step), the client container exits; fix the lockfile and run `docker compose run --rm --no-deps client npm install`, then `docker compose up -d client`.
+If that install fails, the client container exits. Offline: reconnect, then `docker compose up -d client`. `package.json` and the lockfile out of step: `docker compose run --rm --no-deps client npm install` to bring the lockfile back in line, then `docker compose up -d client`.
 
 A `Gemfile.lock` change needs a rebuild instead, because gems are baked into the image: `docker compose build api sidekiq && docker compose up -d api sidekiq`.
 
