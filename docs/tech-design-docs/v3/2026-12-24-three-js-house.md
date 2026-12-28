@@ -28,7 +28,7 @@
 | ------------ | ---- |
 | Scope source | Step 4 of the v3 build order, the rows of `carried-forward.md` that name the house, and the product decisions of 24 December 2026, recorded here |
 | Designs      | The private v3 prototype (link held locally), updated on 24 December 2026 for this doc: its flat house is repainted in the paper look, with pictures of the 3D plant models. Turning and light can only be seen in the 3D test |
-| Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant a button; rooms in the order added |
+| Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant on the house a button (only plants that need care are drawn, TICKET-135); rooms in the order added |
 | 3D test      | The second three.js trial, in its paper look: a throwaway copy outside the repository, which the house is converted from. Its switches as Rob signed them off: four rooms, balcony and garden, Fit it all in, stub inner walls, gap doorways, a lamp in every room, quarter turn, colour, shapes by category, sample plants, smoother and contact shading off, sunny, one wall per room. Where this doc and the test differ on how the house looks or moves, the test wins |
 | Earlier docs | [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
 
@@ -474,7 +474,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   - a plant comes forward and the house greys behind it; the house does not slide left and fade;
   - the paper look replaces pale oak floors and soft furniture;
   - a square-ish grid with outdoor spaces in front, not three fixed columns;
-  - every plant has a button, not only the ones that need care;
+  - only plants that need care are drawn, each with its callout as a button;
   - about 33° of turn each side, not a quarter turn;
   - every house is fitted whole, as the 3D test's "Fit it all in".
 
