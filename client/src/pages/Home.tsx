@@ -20,7 +20,7 @@ import { useRoomChanges } from '../hooks/useRoomChanges'
 import { useArchiveSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
 import type { Space } from '../types/space'
 import { attempt } from '../utils/attempt'
-import { isFocusLostOrIn } from '../utils/focus'
+import { isFocusWaitingIn } from '../utils/focus'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
 import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
@@ -92,8 +92,7 @@ export default function Home() {
   useRoomChanges(rooms?.map((room) => room.space.id) ?? [], ({ removed }) => {
     if (!wantsHouse || removed.length === 0 || rooms?.length !== 0) return
 
-    const isLost = isFocusLostOrIn() || document.activeElement?.tagName === 'MAIN'
-    if (isLost) document.getElementById(PAGE_HEADING_ID)?.focus()
+    if (isFocusWaitingIn()) document.getElementById(PAGE_HEADING_ID)?.focus()
   })
 
   // The skip link changes only the query string, which the layout's focus move

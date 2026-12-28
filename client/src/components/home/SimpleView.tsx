@@ -8,7 +8,7 @@ import { useDialogTarget } from '../../hooks/useDialogTarget'
 import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
-import { isFocusLostOrIn } from '../../utils/focus'
+import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
 import { PAGE_HEADING_ID, roomHeadingId } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { COLLAPSE } from '../../utils/motion'
@@ -101,8 +101,7 @@ export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDelet
     if (!newRoom?.plants.some((plant) => plant.id === plantId)) return
 
     const oldHeading = document.getElementById(roomHeadingId(fromSpaceId))
-    const isWaiting =
-      isFocusLostOrIn(tileMenu(fromSpaceId, plantId), oldHeading) || document.activeElement?.tagName === 'MAIN'
+    const isWaiting = isFocusWaitingIn(tileMenu(fromSpaceId, plantId), oldHeading)
     const menu = tileMenu(toSpaceId, plantId)
     if (isWaiting && menu) {
       menu.focus({ preventScroll: true })

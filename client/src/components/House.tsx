@@ -5,7 +5,7 @@ import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import type { Space } from '../types/space'
-import { isFocusLostOrIn } from '../utils/focus'
+import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
 import type { HouseRoom } from '../utils/house/rooms'
 import { pluralize } from '../utils/pluralize'
@@ -142,8 +142,6 @@ export default function House({
     openAddSpace()
   }
 
-  // The dialog puts focus back on the plot as it closes; the new room takes it
-  // from there, a frame later so the dialog's own focus return has finished.
   // A frame after closing, once the dialog has handed focus back (to the plot,
   // or to <main> when the plot was clicked in the drawing). Focus that has gone
   // somewhere else, such as the Add a plant dialog it offers next, stays.
@@ -156,8 +154,7 @@ export default function House({
     if (roomId === null) return
 
     requestAnimationFrame(() => {
-      const isWaiting = isFocusLostOrIn(plotButtonRef.current) || document.activeElement?.tagName === 'MAIN'
-      if (isWaiting) goToRoom(roomId)
+      if (isFocusWaitingIn(plotButtonRef.current)) goToRoom(roomId)
     })
   })
 

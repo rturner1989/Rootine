@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { isFocusLostOrIn } from '../../src/utils/focus'
+import { isFocusLostOrIn, isFocusWaitingIn } from '../../src/utils/focus'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -24,5 +24,14 @@ describe('isFocusLostOrIn', () => {
     document.body.innerHTML = '<main tabindex="-1"></main>'
     document.querySelector('main')?.focus()
     expect(isFocusLostOrIn()).toBe(false)
+  })
+
+  it('counts <main> as waiting only for a move the person is waiting on', () => {
+    document.body.innerHTML = '<main tabindex="-1"></main><button>Elsewhere</button>'
+    document.querySelector('main')?.focus()
+    expect(isFocusWaitingIn()).toBe(true)
+
+    document.querySelector('button')?.focus()
+    expect(isFocusWaitingIn()).toBe(false)
   })
 })
