@@ -5,10 +5,9 @@ import { Link, type LinkProps, type To } from 'react-router-dom'
 const BASE_BUTTON = 'inline-flex items-center justify-center rounded-md transition'
 const SIZE_MD = 'gap-2 px-6 py-3 text-sm font-extrabold active:scale-[0.98]'
 
-// ghost-danger is reversible-but-red (log out, not delete). It mirrors
-// ActionIcon's ghost-danger scheme so logging out reads the same as an icon
-// and as a button; solid `danger` stays reserved for irreversible
-// actions, so the two never compete on the same surface.
+// ghost-danger is reversible-but-red (log out, not delete); solid `danger`
+// stays reserved for irreversible actions, so the two never compete on the
+// same surface.
 const VARIANT_CLASSES = {
   primary: `${BASE_BUTTON} ${SIZE_MD} text-white bg-[image:var(--gradient-brand)] shadow-[var(--shadow-cta)]`,
   secondary: `${BASE_BUTTON} ${SIZE_MD} bg-mint text-emerald`,
@@ -20,10 +19,31 @@ const VARIANT_CLASSES = {
   quiet:
     'inline-flex items-center gap-1.5 px-3 py-[7px] rounded-full text-[13px] font-extrabold text-emerald hover:bg-mint transition-colors',
   ghost: 'inline-flex items-center gap-1 text-ink-soft font-semibold hover:text-ink transition-colors',
+  link: '',
   unstyled: '',
 } as const
 
 export type ActionVariant = keyof typeof VARIANT_CLASSES
+
+// A link's colour and underline are its own two choices; size and weight
+// come from the caller, since links sit inside text of every size. inherit
+// keeps the surrounding text's colour until hovered.
+const LINK_SCHEMES = {
+  emerald: 'text-emerald',
+  coral: 'text-coral-deep',
+  inherit: 'hover:text-emerald',
+  muted: 'text-ink-softer hover:text-coral-deep transition-colors',
+} as const
+
+export type ActionLinkScheme = keyof typeof LINK_SCHEMES
+
+const LINK_UNDERLINES = {
+  hover: 'hover:underline',
+  always: 'underline',
+  dotted: 'underline decoration-dotted',
+} as const
+
+export type ActionLinkUnderline = keyof typeof LINK_UNDERLINES
 
 // Keyboard focus is a solid 2px ring drawn inside the edge, so an
 // overflow-hidden parent can't clip it. WCAG 1.4.11 wants 3:1 against what
@@ -35,23 +55,48 @@ export type ActionVariant = keyof typeof VARIANT_CLASSES
 const FOCUS_VISIBLE = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset'
 const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
 const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
+const FOCUS_ON_DARK_FILL = {
+  emerald: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  'coral-deep': `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
+  forest: `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
+} as const
+
+export type ActionDarkFill = keyof typeof FOCUS_ON_DARK_FILL
+
 const FOCUS_BY_VARIANT: Partial<Record<ActionVariant, string>> = {
-  primary: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
-  'flat-primary': `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
-  danger: `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
+  primary: FOCUS_ON_DARK_FILL.emerald,
+  'flat-primary': FOCUS_ON_DARK_FILL.emerald,
+  danger: FOCUS_ON_DARK_FILL['coral-deep'],
 }
 
 const BUTTON_RESET = 'cursor-pointer'
 const LINK_RESET = 'no-underline'
 
-function compose(variant: ActionVariant, elementReset: string, userClassName: string): string {
-  const variantClasses = VARIANT_CLASSES[variant] ?? ''
-  const focusColour = FOCUS_BY_VARIANT[variant] ?? FOCUS_ON_LIGHT
-  return [variantClasses, elementReset, FOCUS_VISIBLE, focusColour, userClassName].filter(Boolean).join(' ')
+type ComposeOptions = {
+  variant: ActionVariant
+  scheme: ActionLinkScheme
+  underline: ActionLinkUnderline
+  darkFill?: ActionDarkFill
+  elementReset: string
+  className: string
 }
 
+function compose({ variant, scheme, underline, darkFill, elementReset, className }: ComposeOptions): string {
+  const variantClasses =
+    variant === 'link' ? `${LINK_SCHEMES[scheme]} ${LINK_UNDERLINES[underline]}` : VARIANT_CLASSES[variant]
+  const focusColour = darkFill ? FOCUS_ON_DARK_FILL[darkFill] : (FOCUS_BY_VARIANT[variant] ?? FOCUS_ON_LIGHT)
+  return [variantClasses, elementReset, FOCUS_VISIBLE, focusColour, className].filter(Boolean).join(' ')
+}
+
+// Field notes:
+//   scheme / underline  only read by variant="link"
+//   darkFill            the fill an unstyled button paints itself, so its
+//                       focus ring becomes paper set in behind a band of it
 type ActionBaseProps = {
   variant?: ActionVariant
+  scheme?: ActionLinkScheme
+  underline?: ActionLinkUnderline
+  darkFill?: ActionDarkFill
   disabled?: boolean
   className?: string
   children?: ReactNode
@@ -110,6 +155,9 @@ export default function Action(props: ActionProps) {
       ref,
       to,
       variant = 'primary',
+      scheme = 'emerald',
+      underline = 'hover',
+      darkFill,
       className = '',
       disabled = false,
       children,
@@ -119,7 +167,7 @@ export default function Action(props: ActionProps) {
       external: _external,
       ...kwargs
     } = props
-    const classes = compose(variant, LINK_RESET, className)
+    const classes = compose({ variant, scheme, underline, darkFill, elementReset: LINK_RESET, className })
     if (disabled) {
       // A bare <span role="link"> can't clear Biome's useSemanticElements
       // rule (it wants a real <a>) without an <a> that then needs a real
@@ -159,6 +207,9 @@ export default function Action(props: ActionProps) {
       href,
       external = false,
       variant = 'primary',
+      scheme = 'emerald',
+      underline = 'hover',
+      darkFill,
       className = '',
       disabled = false,
       children,
@@ -167,7 +218,7 @@ export default function Action(props: ActionProps) {
       type: _type,
       ...kwargs
     } = props
-    const classes = compose(variant, LINK_RESET, className)
+    const classes = compose({ variant, scheme, underline, darkFill, elementReset: LINK_RESET, className })
     const targetProps = external ? { target: '_blank', rel: 'noopener noreferrer' } : {}
     if (disabled) {
       // See the `to` branch above for why this is a real disabled <button>
@@ -205,6 +256,9 @@ export default function Action(props: ActionProps) {
     onClick,
     type,
     variant = 'primary',
+    scheme = 'emerald',
+    underline = 'hover',
+    darkFill,
     className = '',
     disabled = false,
     children,
@@ -213,11 +267,13 @@ export default function Action(props: ActionProps) {
     ...kwargs
   } = props
 
-  // Unstyled skips the default disabled dim — consumers style their own
-  // disabled state.
-  const baseButtonClasses = compose(variant, BUTTON_RESET, className)
+  // Unstyled and link skip the default disabled dim — consumers style their
+  // own disabled state.
+  const baseButtonClasses = compose({ variant, scheme, underline, darkFill, elementReset: BUTTON_RESET, className })
   const classes =
-    variant === 'unstyled' ? baseButtonClasses : `${baseButtonClasses} disabled:opacity-60 disabled:cursor-not-allowed`
+    variant === 'unstyled' || variant === 'link'
+      ? baseButtonClasses
+      : `${baseButtonClasses} disabled:opacity-60 disabled:cursor-not-allowed`
 
   return (
     <button

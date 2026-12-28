@@ -1,0 +1,230 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import House from '../../src/components/House'
+import type { HouseRoom } from '../../src/utils/house/rooms'
+import { housePlant, houseRoom } from '../helpers/house'
+import { plantRecord } from '../helpers/records'
+
+const { createStage, stage } = vi.hoisted(() => {
+  const stage = {
+    show: vi.fn(),
+    clearLeft: vi.fn(),
+    destroy: vi.fn(),
+    light: vi.fn(),
+    turnBy: vi.fn(),
+    tiltBy: vi.fn(),
+    resetView: vi.fn(),
+    setReducedMotion: vi.fn(),
+    placeLabels: vi.fn(),
+  }
+  return { stage, createStage: vi.fn(() => stage) }
+})
+vi.mock('../../src/scene/stage', () => ({ createStage }))
+
+const ROOMS: HouseRoom[] = [houseRoom({ id: 1, kind: 'living' })]
+const LATE = plantRecord({
+  id: 21,
+  nickname: 'Monty',
+  health_state: 'struggling',
+  care_due: ['water'],
+  days_until_water: -2,
+})
+const PLANTED: HouseRoom[] = [
+  houseRoom({ id: 1, name: 'Living Room', kind: 'living', plants: [housePlant(11)] }),
+  houseRoom({ id: 2, name: 'Kitchen', kind: 'kitchen', plants: [{ ...housePlant(21), plant: LATE }] }),
+  houseRoom({ id: 3, name: 'Study', kind: 'office' }),
+]
+
+function renderHouse(onFailed = vi.fn(), rooms = ROOMS) {
+  const router = createMemoryRouter([
+    { path: '/', element: <House rooms={rooms} clearLeft={360} onFailed={onFailed} /> },
+    { path: '/plants/:id', element: <p>Plant page</p> },
+  ])
+  return { ...render(<RouterProvider router={router} />), onFailed, router }
+}
+
+// The callbacks the house hands its stage; typed here because the test, like the
+// app, may not import from scene/ (the scene-wall rule).
+type StageOptions = {
+  onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
+  onChoosePlant: (plantId: number) => void
+  onView: (view: { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }) => void
+}
+
+function stageOptions(): StageOptions {
+  return (createStage.mock.calls[0] as unknown as [HTMLCanvasElement, StageOptions])[1]
+}
+
+function giveWebGL2(hasIt: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
+    kind === 'webgl2' && hasIt
+      ? ({ getExtension: () => null } as unknown as WebGL2RenderingContext)
+      : null) as HTMLCanvasElement['getContext'])
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  createStage.mockClear()
+  for (const method of Object.values(stage)) method.mockClear()
+})
+
+describe('House', () => {
+  it('without 3D, reports the failure and never loads the scene', () => {
+    giveWebGL2(false)
+    const { onFailed } = renderHouse()
+
+    expect(onFailed).toHaveBeenCalledTimes(1)
+    expect(createStage).not.toHaveBeenCalled()
+  })
+
+  it('creates the stage on its canvas, shows the rooms, and destroys it on leaving', async () => {
+    giveWebGL2(true)
+    const { unmount } = renderHouse()
+
+    await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
+    expect(stage.clearLeft).toHaveBeenCalledWith(360)
+    expect(stage.show).toHaveBeenCalledWith(ROOMS)
+    unmount()
+    expect(stage.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a renderer that will not start as a failure', async () => {
+    giveWebGL2(true)
+    createStage.mockImplementationOnce(() => {
+      throw new Error('no context')
+    })
+    const { onFailed } = renderHouse()
+
+    await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1))
+  })
+
+  it('lets go of the context it checked 3D with', async () => {
+    const loseContext = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
+      kind === 'webgl2'
+        ? { getExtension: () => ({ loseContext }) }
+        : null) as unknown as HTMLCanvasElement['getContext'])
+    renderHouse()
+
+    expect(loseContext).toHaveBeenCalled()
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+  })
+
+  it('exposes the drawing as one image that takes no focus, after a skip link to the list', () => {
+    giveWebGL2(false)
+    renderHouse()
+
+    const drawing = screen.getByRole('img', { name: 'Your house' })
+    expect(drawing.tabIndex).toBe(-1)
+    expect(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' })).toHaveAttribute('href', '/')
+  })
+
+  it('names each drawn plant and groups them by room, leaving an empty room out', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    expect(screen.getByRole('group', { name: 'Living Room, 1 plant needs care' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Monty, struggling, 2 days overdue' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Study/ })).not.toBeInTheDocument()
+    const [labels] = stage.placeLabels.mock.lastCall as unknown as [
+      { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> },
+    ]
+    expect([...labels.plants.keys()].sort()).toEqual([11, 21])
+    expect(labels.plants.get(21)?.querySelector('button')).toHaveAccessibleName(/Monty/)
+    expect([...labels.rooms.keys()].sort()).toEqual([1, 2, 3])
+  })
+
+  it('lights the room the pointer is over, and lets the keyboard take the light from a resting pointer', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
+    expect(stage.light).toHaveBeenLastCalledWith(1)
+
+    fireEvent.focus(screen.getByRole('button', { name: /Monty/ }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+
+    act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
+    expect(stage.light).toHaveBeenLastCalledWith(1)
+  })
+
+  it('opens a plant from its button and from a click in the drawing', async () => {
+    giveWebGL2(true)
+    const { router } = renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+
+    fireEvent.click(screen.getByRole('button', { name: /Monty/ }))
+    expect(router.state.location.pathname).toBe('/plants/21')
+
+    await act(() => router.navigate('/'))
+    await waitFor(() => expect(createStage).toHaveBeenCalledTimes(2))
+    act(() => (createStage.mock.calls[1] as unknown as [HTMLCanvasElement, StageOptions])[1].onChoosePlant(11))
+    expect(router.state.location.pathname).toBe('/plants/11')
+  })
+
+  it('turns, tilts and resets through the move buttons, marking a limit as unavailable', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    const group = screen.getByRole('group', { name: 'Move the house' })
+    expect(screen.queryByRole('button', { name: 'Reset view' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn right' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tilt to look from above' }))
+    expect(stage.turnBy).toHaveBeenCalledWith(1)
+    expect(stage.tiltBy).toHaveBeenCalledWith(-1)
+
+    act(() => stageOptions().onView({ turned: true, atLeft: true, atRight: false, atAbove: false, atLevel: false }))
+    const turnLeft = screen.getByRole('button', { name: 'Turn left' })
+    expect(turnLeft).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(turnLeft)
+    expect(stage.turnBy).not.toHaveBeenCalledWith(-1)
+
+    const reset = await screen.findByRole('button', { name: 'Reset view' })
+    reset.focus()
+    fireEvent.click(reset)
+    expect(stage.resetView).toHaveBeenCalled()
+    expect(group).toContainElement(document.activeElement as HTMLElement)
+    expect(document.activeElement).toBe(turnLeft)
+  })
+
+  it('rings and coral or paper callouts match the plants that need care, the number the headline counts', async () => {
+    giveWebGL2(true)
+    const due = plantRecord({ id: 31, care_due: ['feed'], days_until_feed: 0 })
+    const rain = plantRecord({ id: 32, left_to_rain: true })
+    const rooms = [
+      ...PLANTED,
+      houseRoom({
+        id: 4,
+        plants: [
+          { ...housePlant(31), plant: due },
+          { ...housePlant(32), plant: rain },
+        ],
+      }),
+    ]
+    const { container } = renderHouse(vi.fn(), rooms)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    const needCare = rooms.flatMap((room) => room.plants).filter(({ plant }) => plant.care_due.length > 0)
+
+    expect(container.querySelectorAll('.care-ring')).toHaveLength(needCare.length)
+    const careCallouts = container.querySelectorAll('[role=group][aria-label$="care"] button')
+    expect(careCallouts).toHaveLength(needCare.length)
+  })
+
+  it('lights a plant room on hovering its callout without placing the labels again', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    stage.placeLabels.mockClear()
+
+    fireEvent.pointerEnter(screen.getByRole('button', { name: /Monty/ }))
+    expect(stage.light).toHaveBeenLastCalledWith(2)
+    expect(stage.placeLabels).not.toHaveBeenCalled()
+
+    fireEvent.focus(screen.getByRole('button', { name: /Monty/ }))
+    expect(stage.placeLabels).toHaveBeenCalled()
+  })
+})

@@ -6,7 +6,17 @@ import Tooltip from './Tooltip'
 
 // The clear button draws at 16px (sm) or 20px (md); a ::before pads its hit
 // area out to 24px, the WCAG 2.5.8 minimum, without growing the chip.
+// xs is for text alone: nothing gives it an icon or a clear, so those
+// entries only keep the recipe's shape.
 const SIZES = {
+  xs: {
+    wrapper: 'text-[9px] px-1.5 py-0.5 gap-1 font-extrabold leading-none',
+    wrapperWithIcon: 'text-[9px] px-1.5 py-0.5 gap-1 font-extrabold leading-none',
+    wrapperWithClear: 'text-[9px] px-1.5 py-0.5 gap-1 font-extrabold leading-none',
+    icon: 'w-3 h-3 rounded-full inline-flex items-center justify-center flex-shrink-0',
+    clearButton: "w-3 h-3 before:absolute before:-inset-1.5 before:content-['']",
+    clearIcon: 'w-2.5 h-2.5',
+  },
   sm: {
     wrapper: 'text-[10px] px-2 py-0.5 gap-1 font-extrabold',
     wrapperWithIcon: 'text-[10px] pl-1 pr-2.5 py-0.5 gap-1.5 font-extrabold',
@@ -27,49 +37,42 @@ const SIZES = {
 
 export type BadgeSize = keyof typeof SIZES
 
+type SchemeRecipe = {
+  softBg: string
+  solidBg: string
+  quietText: string
+  solidText: string
+  iconBg: string
+  iconText: string
+  tagBg?: string
+  tagText?: string
+}
+
 // glass is translucent paper for badges over dark backdrops (the auth
-// marketing peek pills).
+// marketing peek pills). tag falls back to a scheme's soft colours; emerald
+// and coral carry a firmer tint of their own for it.
 const SCHEMES = {
   neutral: {
     softBg: 'bg-mint',
     solidBg: 'bg-mint',
-    outlineBorder: 'border-mint',
     quietText: 'text-ink',
     solidText: 'text-ink',
     iconBg: 'bg-mint',
     iconText: 'text-ink',
   },
-  forest: {
-    softBg: 'bg-forest/10',
-    solidBg: 'bg-forest',
-    outlineBorder: 'border-forest/30',
-    quietText: 'text-ink',
-    solidText: 'text-lime',
-    iconBg: 'bg-forest',
-    iconText: 'text-lime',
-  },
-  leaf: {
-    softBg: 'bg-leaf/10',
-    solidBg: 'bg-leaf-deep',
-    outlineBorder: 'border-leaf-deep',
-    quietText: 'text-forest',
-    solidText: 'text-white',
-    iconBg: 'bg-leaf-deep',
-    iconText: 'text-white',
-  },
   emerald: {
     softBg: 'bg-emerald/10',
     solidBg: 'bg-emerald',
-    outlineBorder: 'border-emerald',
     quietText: 'text-emerald-deep',
     solidText: 'text-card',
     iconBg: 'bg-emerald',
     iconText: 'text-card',
+    tagBg: 'bg-mint',
+    tagText: 'text-emerald',
   },
   sunshine: {
     softBg: 'bg-sunshine/15',
     solidBg: 'bg-sunshine',
-    outlineBorder: 'border-sunshine-deep',
     quietText: 'text-ink',
     solidText: 'text-ink',
     iconBg: 'bg-sunshine',
@@ -78,34 +81,42 @@ const SCHEMES = {
   coral: {
     softBg: 'bg-coral/10',
     solidBg: 'bg-coral',
-    outlineBorder: 'border-coral-edge',
     quietText: 'text-coral-deep',
     solidText: 'text-on-coral',
     iconBg: 'bg-coral',
     iconText: 'text-on-coral',
+    tagBg: 'bg-coral/15',
+    tagText: 'text-coral-deep',
+  },
+  'coral-deep': {
+    softBg: 'bg-coral/10',
+    solidBg: 'bg-coral-deep',
+    quietText: 'text-coral-deep',
+    solidText: 'text-paper',
+    iconBg: 'bg-coral-deep',
+    iconText: 'text-paper',
   },
   glass: {
     softBg: 'bg-paper/12 backdrop-blur-light',
     solidBg: 'bg-paper/15 backdrop-blur-light',
-    outlineBorder: 'border-paper/30',
     quietText: 'text-paper/88',
     solidText: 'text-paper',
     iconBg: 'bg-paper',
     iconText: 'text-forest',
   },
-} as const
+} satisfies Record<string, SchemeRecipe>
 
 export type BadgeScheme = keyof typeof SCHEMES
 
-const VARIANT_KEYS = ['solid', 'outline', 'soft'] as const
+const VARIANT_KEYS = ['solid', 'soft', 'tag'] as const
 export type BadgeVariant = (typeof VARIANT_KEYS)[number]
 
-function schemeClasses(variant: BadgeVariant, schemeRecipe: (typeof SCHEMES)[BadgeScheme]): string {
+function schemeClasses(variant: BadgeVariant, schemeRecipe: SchemeRecipe): string {
   switch (variant) {
     case 'solid':
       return `${schemeRecipe.solidBg} ${schemeRecipe.solidText}`
-    case 'outline':
-      return `border ${schemeRecipe.outlineBorder} ${schemeRecipe.quietText}`
+    case 'tag':
+      return `uppercase tracking-wider ${schemeRecipe.tagBg ?? schemeRecipe.softBg} ${schemeRecipe.tagText ?? schemeRecipe.quietText}`
     default:
       return `${schemeRecipe.softBg} ${schemeRecipe.quietText}`
   }
@@ -137,7 +148,7 @@ export default function Badge({
   if (children == null || children === false || children === '') return null
 
   const sizeRecipe = SIZES[size] ?? SIZES.sm
-  const schemeRecipe = SCHEMES[scheme] ?? SCHEMES.neutral
+  const schemeRecipe: SchemeRecipe = SCHEMES[scheme] ?? SCHEMES.neutral
 
   let wrapperToken: string = sizeRecipe.wrapper
   if (onClear) {

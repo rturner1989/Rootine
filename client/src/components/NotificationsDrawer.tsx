@@ -284,10 +284,11 @@ export default function NotificationsDrawer() {
         )}
         {unreadCount > 0 && (
           <Action
-            variant="unstyled"
+            variant="link"
+            underline="dotted"
             onClick={() => markAllRead.mutate()}
             disabled={markAllRead.isPending}
-            className="text-emerald font-bold underline decoration-dotted"
+            className="font-bold"
           >
             Mark all as read
           </Action>

@@ -2,7 +2,7 @@ import { NoToneMapping, OrthographicCamera, Scene, Vector3, WebGLRenderer } from
 import { healthStateSchema } from '../types/plant'
 import { personalitySchema } from '../types/species'
 import { PLANT_LOOKS, type PlantLook, pictureName } from '../utils/plant/pictures'
-import { createSunnyLight } from './light'
+import { createSunnyLight, VIEW_DIRECTION } from './light'
 import { createPlantMaterials } from './materials'
 import { postureFor } from './plant/posture'
 import { createPlant, type PlantModel } from './plant/shapes'
@@ -16,10 +16,9 @@ const HEIGHT = 210
 const PIXEL_RATIO = 2
 const QUALITY = 0.9
 
-// The house's camera angle. One frame, in metres, holds every plant, so a
+// One frame, in metres, holds every plant, so a
 // droop shows as a droop rather than being zoomed away. It puts the pot's base
 // 80% of the way down, where the prototype places a plant's marks.
-const VIEW_DIRECTION = new Vector3(14, 16.5, 14)
 const FRAME_HALF_WIDTH = 0.9
 const LOOK_AT = new Vector3(0, 0.68, 0)
 const PLANT_SIZE = { height: 1, hang: 0.2 }

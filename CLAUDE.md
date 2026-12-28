@@ -42,7 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
-- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge.
+- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
 - **No emoji in v3 screens.** The "Icon source" rules below describe v2 code.
@@ -539,15 +539,16 @@ The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour
 | Fill | Text and icons | Border, ring, dot edge |
 |---|---|---|
 | `coral` (2.7:1) | `coral-deep` (5.6:1), `on-coral` on a coral fill | `coral-edge` #d95b34 (3.6:1; 3.3:1 on paper-deep and mint) |
+| `coral-deep` (Badge's `coral-deep` scheme, the overdue pills) | `paper` (5.6:1) | — |
 | `sunshine` (1.6:1) | `sunshine-deep` #865810 (5.8:1; 4.7:1 on sunshine/30 over paper-deep) | `sunshine-deep` |
 | `water` (2.2:1) | — | `water-edge` #3a8ba6 (3.7:1; 3.3:1 on mint) |
 | `leaf` (2.2:1) | `leaf-deep` under white text (4.7:1) | `leaf-deep` (4.4:1) |
 | `sky` | `sky-deep` #2a6790 (4.6:1 on sky) | — |
 
-- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring, outline Badge borders and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
+- **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that sets its own dark fill adds the same (`focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-<fill>`), as the selected filter chips do. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 
@@ -566,7 +567,8 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
-- **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
+- **The 3D scene:** every timed move in `scene/` (the light, the glow, a turn or tilt step, a posture change) is a tween in `scene/motion.ts`, which works the curve out from `EASE` and takes its duration from `DURATION`, so a move has an end and the stage stops drawing. Motion that follows the hand (a drag) has named rates in `HAND` there. `motion-tokens` checks `duration`/`ease` keys and classes in `scene/` like the rest; a tween's seconds (`tween.to(value, DURATION.large)`) are review-only, since the rule can't tell a token from a literal there.
+- **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse, the house's callout bob and care ring) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
 
 ### Components
@@ -620,7 +622,7 @@ Two exceptions. A section that may not exist at all (Home's archived spaces, its
 
 ### Icon-only buttons — `ActionIcon` is the primitive
 
-Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover:bg-…">` + `<FontAwesomeIcon>`. Use `components/ui/ActionIcon.tsx`.
+Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`, whatever its classes. Use `components/ui/ActionIcon.tsx`.
 
 ```jsx
 <ActionIcon
@@ -635,13 +637,19 @@ Don't hand-roll `<Action variant="unstyled" className="rounded-full bg-… hover
 
 `ref` and `...kwargs` forward to underlying `<Action>` so popover anchors and arbitrary aria attrs work.
 
-**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `warning` (edit-style sunshine hover), `danger` (delete-style coral hover), `ghost` (transparent → paper-deep hover), `ghost-danger` (transparent + coral hover, logout-flavour).
+**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome, the bell), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `clear` (no fill until hovered, a control inside another control: a tile's remove button), `floating` (a raised near-opaque disc over a dimmed backdrop: the photo viewer). Each scheme names its own glyph colour, since two text colours in one class string resolve by stylesheet order. Add a scheme when a second control needs a look; the unused `warning`, `danger`, `ghost` and `ghost-danger` were removed.
 
-**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome).
+**Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome), `lg` (40/16px, the photo viewer's arrows). `glyph` draws the glyph at another size's scale (a tile's remove button: `sm` with an `xs` glyph).
+
+**Tooltip and badge.** `tooltip={false}` for none; a string when the tip should be shorter than the accessible name, which must still contain it ("Remove" for "Remove Kitchen", "Notifications" for "Notifications (3 unread)"). `badge` sits over the glyph (the bell's unread count): mark it `aria-hidden` and say the same in `label`. ActionIcon is `relative`, so to place one absolutely, wrap it in a positioned element.
 
 **Every dismiss reaches a 24px hit area** (WCAG 2.5.8). Below 24px drawn, a `before:absolute before:-inset-*` pseudo-element pads the target without growing the glyph or the chip: `xs` does it, and so do the hand-rolled clears in `Badge` (16 and 20px) and `SearchInput` (20px).
 
-Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), decorative non-interactive icon badge, button needs a child element ActionIcon doesn't support (e.g. unread-count badge over the bell).
+Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge`, `Toast` and `SearchInput`, and Home's milestone medals.
+
+**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `coral`, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
+
+**Filter chips are `ui/ToggleChip`:** `pressed`, an optional `icon` (emoji) or `avatar` (round picture), and `role="switch"` for a single on/off setting. It owns `aria-pressed` and the dark-fill focus ring.
 
 **Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for large add-tile glyphs. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; add-tile plus `w-5`. Genuine context tiers are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
 
@@ -831,7 +839,7 @@ Rules: contexts in `context/` not `components/`; errors in `errors/` named after
 
 **Helpers stay out of `components/`, and imports point one way.** A plain `.ts` file under `components/` is a helper in the wrong folder: put it in `utils/`, `hooks/` or `types/`. The only exceptions are a feature's own config (`ALLOWED_COMPONENT_CONFIG` in `check/test-layout.mjs`). `hooks/` and `utils/` never import from `components/`: move the shared part down, or pass it in. `context/` isn't covered, because `ToastContext` draws the toast itself.
 
-**3D code lives in `scene/` and nowhere else.** It is plain TypeScript, the only code that imports three.js (about 160 kB compressed), and it imports no React, components, hooks or API code. It is reached through three doors: the house component in `components/house/` by a dynamic `import()` (TICKET-134 opens it), the development-only picture page (`client/pictures.html`), and its own tests in `tests/scene/`. The GritQL rule `scene-wall` fails any other import of three.js or of a `scene/` file, type-only imports included. A scene object makes its materials and geometry when asked, never when a file is imported, and frees them in `dispose`. Rules both sides need (a picture's name, later the order of rooms) are plain functions in `utils/`.
+**3D code lives in `scene/` and nowhere else.** It is plain TypeScript, the only code that imports three.js (about 160 kB compressed), and it imports no React, components, hooks or API code. It is reached through three doors: the house component, `components/House.tsx`, by a dynamic `import()` and `import type` only, the development-only picture page (`client/pictures.html`), and its own tests in `tests/scene/`. The GritQL rule `scene-wall` fails any other import of three.js or of a `scene/` file, type-only imports included. A scene object makes its materials and geometry when asked, never when a file is imported, and frees them in `dispose`. Rules both sides need (a picture's name, later the order of rooms) are plain functions in `utils/`.
 
 **Plant pictures are rendered by hand and committed.** `npm run pictures` (`scripts/plant/render-pictures.mjs`) draws the 168 plant pictures from `scene/` in headless Chromium and writes them to `client/public/plants/`, with their fingerprint in `utils/plant/pictureVersion.ts`, which every picture address carries (`?v=`) so a browser drops its old copy. Run it after any change to a plant model, a posture or the light, and commit the pictures with it; `tests/utils/plant/pictures.test.ts` fails on a missing or extra file and on a stale fingerprint, but no test compares pixels, so a model changed without re-rendering goes unseen. Look the pictures over at `/pictures.html` (`?view=states` for the states alone).
 
@@ -972,7 +980,7 @@ keeps coming back in review.
 | No `sm:` / `md:` / `lg:` / `min:` (or their `max-` / `min-` forms) breakpoint prefixes in class strings; `desktop:`, `xl:` and `2xl:` are fine | GritQL `no-phone-breakpoints` |
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | No bare `border-coral` / `ring-coral` / `outline-coral` (2.7:1 on paper; a meaningful edge uses `coral-edge`; a tint like `ring-coral/20` passes) | GritQL `no-coral-edge-fill` |
-| Icon-only round `<Action variant="unstyled">` → `ActionIcon` | GritQL `action-icon` |
+| An `<Action variant="unstyled">` whose only child is a FontAwesome glyph (and maybe a `Tooltip`) → `ActionIcon`, whatever its class string, a constant included | GritQL `action-icon` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |
 | Hand-rolled eyebrow (`text-[10px]` + `font-extrabold` + `uppercase` + `tracking-[0.14em]`) → `eyebrow-label` | GritQL `eyebrow-label` |
@@ -980,7 +988,7 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
-| three.js and `scene/` are imported only from `src/scene/` and `tests/scene/` (the house's dynamic import joins them when the house is built): plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail | GritQL `scene-wall` |
+| three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
 | A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |

@@ -143,6 +143,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Design:** the prototype's Home in the Simple view, with its loading and error states.
 - **What:** Home lives at `/`: the headline, the view, and a column of two cards.
   - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. Until the house is built it cannot, so everyone gets the Simple view, with no notice.
+  - **Since the house's second step:** `/?view=house` draws the house for anyone with a room, whatever their saved view; without it Home is still the Simple view. The house doc's step 7 replaces the address with the rule above.
   - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again.
@@ -192,7 +193,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture, above the name, came with the house's first step (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
   - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The picture sits beside the ⋮ and the name below it keeps the tile's full width; a tile is at least 248px high (house doc §6.13).
-- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). Archived spaces sit in a closed section under the rooms, each with Restore.
+- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). In the house view the headline leaves its button out (`hasAddSpace`); the house's empty plot takes that job (house doc §6.11). Archived spaces sit in a closed section under the rooms, each with Restore.
   - They open the space and plant dialogs the app already had.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.

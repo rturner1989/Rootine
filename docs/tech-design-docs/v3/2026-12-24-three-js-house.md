@@ -1,7 +1,7 @@
 # The 3D house
 
 **Author:** Rob · **Date:** 2026-12-24 · **Status:** Draft
-**Ticket(s):** None yet
+**Ticket(s):** TICKET-133 to TICKET-139
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 9, 10 and 11.
@@ -28,8 +28,8 @@
 | ------------ | ---- |
 | Scope source | Step 4 of the v3 build order, the rows of `carried-forward.md` that name the house, and the product decisions of 24 December 2026, recorded here |
 | Designs      | The private v3 prototype (link held locally), updated on 24 December 2026 for this doc: its flat house is repainted in the paper look, with pictures of the 3D plant models. Turning and light can only be seen in the 3D test |
-| Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant a button; rooms in the order added |
-| 3D test      | The second three.js trial, in its paper look: a throwaway copy outside the repository, which the house is converted from |
+| Visual decisions made here | All in the prototype: the room label's menu and "+n more"; turn buttons; the gold dot's rule; the shut house opening after signing in; "Back to the house"; every plant on the house a button (only plants that need care are drawn, TICKET-135); rooms in the order added |
+| 3D test      | The second three.js trial, in its paper look: a throwaway copy outside the repository, which the house is converted from. Its switches as Rob signed them off: four rooms, balcony and garden, Fit it all in, stub inner walls, gap doorways, a lamp in every room, quarter turn, colour, shapes by category, sample plants, smoother and contact shading off, sunny, one wall per room. Where this doc and the test differ on how the house looks or moves, the test wins |
 | Earlier docs | [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
 
 ## 3. Definitions
@@ -51,7 +51,7 @@
 - **The page:** no scrolling, cards on the left.
 - **The house:** rooms from real spaces, furniture by kind, outdoor spaces, the empty plot.
 - **Plants:** places, shape, posture from health and nature, plants beyond the places.
-- **Pointing and labels:** hover and focus, room label, callouts, name tag, coral ring, gold dot.
+- **Pointing and labels:** hover and focus, room label, callouts, coral ring, gold dot.
 - **Moving the view:** turning, reset, a big house shown closer.
 - **Keyboard and screen readers.**
 - **Quick look,** one plant brought forward from the house: state, narrator's line, photo, Water, Feed, Water anyway, Open its page.
@@ -138,8 +138,8 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 ### 6.4 Plants
 
 - **Design:** the 3D test's plants in the paper look.
-- **What:** A room has eight places to start with (the number is tuned by eye in the build), on its furniture first and then along its front edge. Plants take them in the order they were added, so a plant keeps its place when it is watered.
-  - **More than eight:** the newest are not drawn. The room label counts every plant and adds "+3 more", which opens the Simple view at that room. When one of them needs care it is coral and shows without pointing at the room. They still count in the headline and Next few days.
+- **What:** The house draws only the plants that need care now (care in `care_due`), so it reads as what to do today; Next few days lists what is coming, and the room list shows every plant (Rob, 26 December 2026). A room has eight places (tuned by eye), on its furniture first and then along its front edge. A plant that comes due grows into the first free place; one that is watered, moved or deleted shrinks out of its own, and the others keep theirs, so a watering never redraws the house.
+  - **More than eight due:** the ones due later are not drawn. The room label counts the plants drawn and adds "+3 more", which opens the Simple view at that room, in coral since every one of them needs care. They still count in the headline and Next few days.
   - **Shape** is the species' `shape`. A plant with no species is drawn `leafy` and `chill`.
   - **Posture** comes from health state: upright when thriving, leaning when watchful, drooping when thirsty, collapsed with dry leaves when struggling, a new shoot when recovering. Nature scales the droop, up to the model's full collapse and no further, and adds its own touch. Dry leaves and the new shoot always show in full, so a stoic plant that is struggling never looks thriving:
 
@@ -153,14 +153,14 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
   - Thriving looks the same for every nature. Nature is new work on the models; the numbers are a starting point, tuned by eye.
   - **Tuned by eye with Rob, 26 December 2026:** recovering droops 0.1, not 0.25, so it reads as on the mend rather than as watchful. A droop is drawn on a curve (droop to the power 0.6), so watchful's 0.2 shows at tile size and the full collapse stays where it was; tree, fern, trailing and bushy collapse further than in the test, and trailing is drawn a third larger.
-- **Limits:** places are worked out, not stored, so deleting a plant or moving one into a room can shift the plants added after it. A plant left to the rain is drawn by its health state, which ignores the rain, so it can droop under a "left to the rain" callout.
+- **Limits:** places are not stored. While the house is open, a plant keeps its place as others come and go; after a reload, the plants due are placed again in the order they were added, so one may stand in a different place than before.
 - **Why a fixed order:** the prototype drew the first four plants plus any that needed care, so plants appeared and vanished as they were watered.
 
 ### 6.5 Pointing at a room
 
 - **Design:** the prototype's house, point at a room.
 - **What:** At rest the whole house is lit, lamps on. Pointing at a room or anything in it, or moving keyboard focus into it, turns every other room dark grey with its lamps out. The room keeps its colour and gains a green glow round its outline, and its label (§6.6).
-  - Callouts in the other rooms fade out. Moving between rooms crossfades; leaving the house brings the light back after a short pause.
+  - Callouts in the other rooms fade out. Moving between rooms crossfades, and the glow moves to the new room at once. The house dims more slowly than a room lights, so crossing it reads calm, and comes back up as slowly when the pointer leaves the house; there is no separate pause. The pointer is a hand over any room. All of this is the 3D test's.
   - Whichever of the pointer and keyboard focus moved last decides which room is lit, so a pointer left resting on one room cannot fade the room a keyboard user has tabbed into.
 
 ### 6.6 Labels, callouts and marks
@@ -170,30 +170,29 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
   | Element | Shows | Reads |
   |---|---|---|
-  | Room label | on hover or focus of its room | "Living Room · 4", its actions (§6.11), "+n more" |
-  | Callout | always, on a plant that needs care or is left to the rain | who and what: "Monty · 2 days overdue" |
-  | Name tag | on hover or focus of a plant with no callout | "**Penny** Thriving" |
+  | Room label | on hover or focus of its room | "Living Room · 2" (the plants drawn; the name alone when none), its actions (§6.11), "+n more" |
+  | Callout | always, on every drawn plant | who and what: "Monty · 2 days overdue" |
   | Coral ring | under a plant that needs care | a slow pulse at the pot's base |
   | Gold dot | on a pot, by the rule below | a small gold disc |
 
-  - **Every drawn plant has a button** that opens its quick look: its callout, or its name tag when it has none. The plant itself answers the mouse through the canvas.
-  - **A callout is coral** for a care past its day, paper for one due today and sky for a plant left to the rain. Callouts never cover one another: close ones stack upward and a long name is cut short. Wording in §11.
+  - **Every drawn plant has a button** that opens its quick look: its callout. The plant itself answers the mouse through the canvas. A room's buttons are a screen-reader group, "Living Room, 2 plants need care".
+  - **A callout is coral** for a care past its day and paper for one due today. Callouts never cover one another: close ones stack upward and a long name is cut short. Wording in §11.
   - **Gold dot:** one pot at a time has it: the pot of the medal picked on the Milestones card, which is the newest until another is chosen. Choosing a medal moves the dot and pulses it.
 - **Why callouts are the buttons:** boxes over plants standing side by side would overlap.
 - **Why one dot:** every plant earns a 30-day anniversary, so "any milestone, ever" dots every pot within a month, and so does "any of the twelve on the card" in a small home. One dot always says something, with no timer.
 
-### 6.7 Turning, and a big house
+### 6.7 Turning and tilting
 
 - **Design:** the 3D test. The prototype gains the turn buttons with this doc.
-- **What:** Dragging turns the whole house, to about 33° either side of where it starts. It does not tilt.
-  - Three icon buttons at the bottom right: turn left, turn right, and reset view once it has been turned. A turn button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.
-  - **A big house is not shrunk to fit.** Rooms are never drawn smaller than in a four-room house. A plan too big for the canvas at that size slides toward the pointer, or to the room that focus is in, whichever moved last.
-- **Why:** past 33° the low front walls would have to swap sides; twelve rooms fitted whole were too small to read; and tilt had no keyboard path, which every action has.
+- **What:** Dragging across turns the whole house, to about 33° either side of where it starts; dragging up and down tilts it, from a steep view over the house (0.6 radians from straight down) to a little lower than home (1.1). These are the 3D test's limits.
+  - Icon buttons at the bottom right, in a group named "Move the house": turn left, turn right, tilt to look from above, tilt to look from the side, and reset view once the house has been moved, last as in the prototype. A button at its limit is marked unavailable, not removed. When reset view goes, focus moves to turn left.
+  - **Every house is fitted whole,** however many rooms ("Fit it all in", Rob's switch in the 3D test), framed from the home angle. A turned or tilted house may reach the canvas's edge; it is not re-fitted as it moves (tried in TICKET-135 and turned down). Nothing slides.
+- **Why:** past 33° the low front walls would have to swap sides. Tilt has a keyboard path through its buttons. Panning, zoom and a full turn are TICKET-140.
 
 ### 6.8 Keyboard and screen readers
 
-- **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the turn buttons.
-  - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them, lights their room and, in a big house, slides it into view.
+- **What:** The drawing is a picture named "Your house" and cannot take focus. The stops, in order: the cards; then, in the house, the skip link; room by room in the house's order, each room's actions and then its plants; the empty plot; the move buttons.
+  - A room's actions and every drawn plant's button stay in the tab order whether or not they are showing. Focus shows them and lights their room; a focused label is kept inside the drawing.
   - Enter or Space on a plant opens the quick look; Escape closes it.
 - **Why always in the tab order:** an empty room has nothing else to focus, and Tab must be able to leave a lit room.
 
@@ -285,8 +284,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 | # | Question | Who or what answers it | Blocks |
 | --- | --- | --- | --- |
-| 1 | Does CI's headless Chromium give 3D? The same browser does on a Mac, drawing in software. | The first ticket that draws, run in CI | Nothing. If not, the house's browser tests run on a developer's machine only |
-| 2 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
+| 1 | How does the house run on a weaker machine than the one it was measured on? | A measurement on one, once Rob has one to hand | Nothing. The limits of §9.5 hold until then |
 
 ## 9. Technical highlights and justifications
 
@@ -324,7 +322,9 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Draw only when something changed.** A still house costs nothing. The coral ring and the callouts' bob are page elements, outside the canvas.
   - **Fewer pieces.** A room's still parts merge into a few, and a plant is one or two. A test caps the count.
+  - **As built in step 2:** a room is four pieces (its still parts as one mesh with a group per material, their cut edges, its walls, their cut edges) and a plant two (pot, leaves with any dropped piece). The full house is 276 meshes and line objects, under a cap of 400, and 705 draws a frame with the shadow pass, against the 3D test's 2,018. On the measuring laptop it held 120 frames a second redrawing every frame, shadows included, with a real lamp in every room; the 3D code downloads as 148 kB compressed.
   - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
+  - **As built in step 3:** on the full house (14 rooms, 115 plants) a turn step and a crossfade between rooms held 120 frames a second; the first room lighting held 114, with one 26 ms frame. Picking costs well under a millisecond a pointer move.
   - **Target:** 60 frames a second while something moves on that house.
   - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
   - **Download:** about 180 kB compressed, three.js included.
@@ -362,6 +362,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:**
   - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
   - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
+  - **CI draws the house.** Its headless Chromium gives WebGL2 and draws in software: `house.spec.ts` ran there on TICKET-134's pull request with none of its tests skipped, so the house's browser tests run in CI, not only on a developer's machine.
   - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
   - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
 - **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
@@ -388,7 +389,8 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, where t
 - **Schemas say what arrives.** `shape` is a closed list mirroring the server's eight, required on a saved species only. `photo` and `plant_id` are nullable, not optional.
 - **Reuse before building.** Room actions, dialogs, headline, cards, and a tile's state words and care line are the Simple view's; a second user moves each to where both reach it.
 - **v3 screen rules:** no emoji; no control moves on hover; views arrive in place; one back chip, top left; nothing appears or leaves without a transition.
-- **Colour contrast:** coral text is `coral-deep`, the ring's edge `coral-edge`. Buttons over the drawing take the two-band focus ring, since the room behind can be dark grey.
+- **A callout keeps its shadow at rest,** an exception to "buttons are flat at rest": it is a label standing over the drawing, drawn as the prototype draws it (`shadow-warm-md`), not a button in the page.
+- **Colour contrast:** coral text is `coral-deep`. The ring under a pot is a soft coral wash with no edge, as the prototype draws it: decoration beside a callout that carries the words. Buttons over the drawing take the two-band focus ring, since the room behind can be dark grey.
 - **Render reads only props, state and context.** The scene lives in a ref touched only in effects and handlers. What is remembered across pages (§9.6) is state, never a module variable.
 - **Docs in the same branch:** this doc, the shell doc and the as-built achievements doc at each ticket; `carried-forward.md`; `CLAUDE.md`; the README.
 
@@ -473,9 +475,9 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   - a plant comes forward and the house greys behind it; the house does not slide left and fade;
   - the paper look replaces pale oak floors and soft furniture;
   - a square-ish grid with outdoor spaces in front, not three fixed columns;
-  - every plant has a button, not only the ones that need care;
+  - only plants that need care are drawn, each with its callout as a button;
   - about 33° of turn each side, not a quarter turn;
-  - a big house is shown closer, not shrunk to fit.
+  - every house is fitted whole, as the 3D test's "Fit it all in".
 
 
 ### Step 1: plant models and pictures
@@ -523,10 +525,9 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   | water and feed due today | "Fern · water and feed today" | paper, `sunshine-deep` text |
   | water due today | "Sansa · water today" | the same |
   | feed due today | "Basil · feed today" | the same |
-  | nothing due, left to the rain | "Olive · left to the rain" | sky |
 
-- **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which slides it into view; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
-- **A big house (§6.7):** "too big" counts the outdoor rows, the plot and the widest turn. Clamp the slide again when the window is resized.
+- **Names and hidden labels (§6.6, §6.8):** a plant button's name for screen readers is the plant, its state and the callout's words. A label whose plant is off the canvas is hidden but still takes focus, which shows it inside the drawing; labels leave the tab order only while the quick look is open. "Focus goes to a room" means its Add a plant button.
+- **A big house (§6.7):** built as Fit it all in (Rob's switch in the 3D test): every house is fitted whole from the home angle and nothing slides. The plot, when TICKET-136 adds it, joins what is fitted.
 - **Picking:** the test casts a ray every frame even when the pointer is still. Cast when the pointer or the view moves.
 - **Labels (§9.4):** the test throws its labels away and rebuilds them after every care, which drops focus. Labels are keyed by plant and room and stay. The position the scene writes goes on a plain wrapper, with the bob and the fades inside it; a label is hidden until first placed.
 - **Layout check:** it fails when two controls overlap, when one runs past the page or is cut off, and waits for five still frames. It runs with reduced motion, so the ring and bob are already still. Decide whether the house joins its long-names test.
@@ -540,7 +541,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 - **Focus (§6.11):** after a room is archived or deleted, to the page's heading; after one is added, to that room. With no indoor room, the plot stands where the house would.
 - **Dialogs:** the Simple view holds the dialogs' state (`client/src/components/home/SimpleView.tsx:65`) and moves focus after an archive, delete or restore (`:97`) and after a move (`:118`). The house opens only edit space and delete space; Add a plant and Add a space are already app-wide. Each view keeps its own rule for where focus lands. The Add a space dialog reports nothing back, so "focus to the new room" and "a first room was added" come from comparing the room list.
-- **Headline:** its Add a space button has no way to be hidden today (`client/src/components/home/Headline.tsx:40`).
+- **Headline:** the house view already leaves its Add a space button out (`hasAddSpace`, TICKET-135); this step adds the plot that takes its place.
 - **Milestones card:** it shows twelve (`client/src/components/home/Milestones.tsx:15`) and keeps the chosen medal to itself; the choice moves up to Home, so the house can dot that medal's pot. A medal that is not about a plant, or whose plant is not drawn, dots nothing. Its note says "look for the gold dot on Monty's pot" only when that plant is drawn.
 - **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
 - **`plant_id`:** the source is stored by type and id; send the id only when the type is a plant, from a method on the model (a choice written inside the hash trips a lint rule). The channel sends the same shape (`api/app/models/achievement.rb:147`). It changes the server test that pins the key list, `tests/fixtures/api/achievements-unseen.json`, and every test that builds a milestone by hand.

@@ -1,6 +1,52 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import Badge from '../../../src/components/ui/Badge'
+import Badge, { type BadgeScheme } from '../../../src/components/ui/Badge'
+
+const css = readFileSync(resolve(__dirname, '../../../src/globals.css'), 'utf8')
+
+function tokenHex(name: string): string {
+  const declaration = css.match(new RegExp(`--color-${name}:\\s*([^;]+);`))
+  if (!declaration) throw new Error(`no --color-${name} in globals.css`)
+
+  const declared = declaration[1].trim()
+  const alias = declared.match(/^var\(--color-([a-z-]+)\)$/)
+  return alias ? tokenHex(alias[1]) : declared
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255)
+  const [red, green, blue] = channels.map((channel) =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  )
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+function contrast(foreground: string, background: string): number {
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function blend(foreground: string, background: string, opacity: number): string {
+  const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16)
+  const mixed = [1, 3, 5].map((offset) =>
+    Math.round(channel(foreground, offset) * opacity + channel(background, offset) * (1 - opacity)),
+  )
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
+}
+
+function colourToken(element: HTMLElement, prefix: 'bg' | 'text'): string {
+  const token = [...element.classList].find(
+    (className) => className.startsWith(`${prefix}-`) && !className.startsWith('text-['),
+  )
+  if (!token) throw new Error(`no ${prefix}- class on the badge`)
+
+  return token.slice(prefix.length + 1)
+}
+
+// glass is left out: its fill is translucent paper, so the backdrop decides.
+const OPAQUE_SCHEMES: BadgeScheme[] = ['neutral', 'emerald', 'sunshine', 'coral', 'coral-deep']
 
 describe('Badge', () => {
   describe('rendering', () => {
@@ -27,40 +73,66 @@ describe('Badge', () => {
       expect(badge).toHaveClass('text-ink')
     })
 
-    it('applies solid leaf scheme (active nav count)', () => {
+    it('applies the solid coral-deep scheme (the journal overdue pill)', () => {
       render(
-        <Badge scheme="leaf" variant="solid">
-          12
+        <Badge scheme="coral-deep" variant="solid">
+          Overdue
         </Badge>,
       )
-      const badge = screen.getByText('12')
-      expect(badge).toHaveClass('bg-leaf-deep')
-      expect(badge).toHaveClass('text-white')
+      const badge = screen.getByText('Overdue')
+      expect(badge).toHaveClass('bg-coral-deep')
+      expect(badge).toHaveClass('text-paper')
     })
 
-    it('applies soft forest scheme (inactive nav count)', () => {
+    it('keeps on-coral text on the solid coral fill', () => {
       render(
-        <Badge scheme="forest" variant="soft">
-          12
+        <Badge scheme="coral" variant="solid">
+          3 NEW
         </Badge>,
       )
-      const badge = screen.getByText('12')
-      expect(badge).toHaveClass('bg-forest/10')
-      expect(badge).toHaveClass('text-ink')
+      const badge = screen.getByText('3 NEW')
+      expect(badge).toHaveClass('bg-coral')
+      expect(badge).toHaveClass('text-on-coral')
     })
 
-    it('applies outline coral scheme', () => {
+    it('draws tag in tracked capitals on the firmer care-match tints', () => {
       render(
-        <Badge scheme="coral" variant="outline">
-          Alert
+        <>
+          <Badge scheme="emerald" variant="tag">
+            Match
+          </Badge>
+          <Badge scheme="coral" variant="tag">
+            Off
+          </Badge>
+        </>,
+      )
+      const match = screen.getByText('Match')
+      expect(match).toHaveClass('uppercase', 'tracking-wider', 'bg-mint', 'text-emerald')
+      const off = screen.getByText('Off')
+      expect(off).toHaveClass('uppercase', 'tracking-wider', 'bg-coral/15', 'text-coral-deep')
+    })
+
+    it('falls back to the soft colours for a tag on a scheme without its own tint', () => {
+      render(
+        <Badge scheme="sunshine" variant="tag">
+          Soon
         </Badge>,
       )
-      const badge = screen.getByText('Alert')
-      expect(badge).toHaveClass('border')
-      // The border marks the badge's edge, so it takes coral-edge (3:1 on paper).
-      expect(badge).toHaveClass('border-coral-edge')
-      // Text uses coral-deep (not coral) to meet WCAG AA contrast on white.
-      expect(badge).toHaveClass('text-coral-deep')
+      const badge = screen.getByText('Soon')
+      expect(badge).toHaveClass('uppercase', 'bg-sunshine/15', 'text-ink')
+    })
+
+    it('leaves the soft emerald and coral looks as they were', () => {
+      render(
+        <>
+          <Badge scheme="emerald">Safe</Badge>
+          <Badge scheme="coral">Toxic</Badge>
+        </>,
+      )
+      const safe = screen.getByText('Safe')
+      expect(safe).toHaveClass('bg-emerald/10', 'text-emerald-deep')
+      expect(safe).not.toHaveClass('uppercase')
+      expect(screen.getByText('Toxic')).toHaveClass('bg-coral/10', 'text-coral-deep')
     })
 
     it('falls back to neutral soft for an unknown scheme/variant combo', () => {
@@ -133,6 +205,12 @@ describe('Badge', () => {
   })
 
   describe('size + icon', () => {
+    it("draws xs at the overdue pill's size: 9px text, px-1.5 py-0.5, no leading", () => {
+      render(<Badge size="xs">2 overdue</Badge>)
+      const badge = screen.getByText('2 overdue')
+      expect(badge).toHaveClass('text-[9px]', 'px-1.5', 'py-0.5', 'leading-none', 'font-extrabold')
+    })
+
     it('uses the default sm wrapper padding when no icon is provided', () => {
       render(<Badge size="sm">Plain</Badge>)
       const badge = screen.getByText('Plain')
@@ -185,6 +263,31 @@ describe('Badge', () => {
       // sm wrapperWithClear is `pl-2 pr-0.5`
       expect(badge).toHaveClass('pl-2')
       expect(badge).toHaveClass('pr-0.5')
+    })
+  })
+
+  describe('contrast', () => {
+    it.each(OPAQUE_SCHEMES)('keeps solid %s text at 4.5:1 or better on its fill', (scheme) => {
+      render(
+        <Badge scheme={scheme} variant="solid">
+          Label
+        </Badge>,
+      )
+      const badge = screen.getByText('Label')
+      const ratio = contrast(tokenHex(colourToken(badge, 'text')), tokenHex(colourToken(badge, 'bg')))
+      expect(ratio).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it.each(['emerald', 'coral'] as const)('keeps tag %s text at 4.5:1 or better on its tint over paper', (scheme) => {
+      render(
+        <Badge scheme={scheme} variant="tag">
+          Label
+        </Badge>,
+      )
+      const badge = screen.getByText('Label')
+      const [fillName, opacity] = colourToken(badge, 'bg').split('/')
+      const fill = opacity ? blend(tokenHex(fillName), tokenHex('paper'), Number(opacity) / 100) : tokenHex(fillName)
+      expect(contrast(tokenHex(colourToken(badge, 'text')), fill)).toBeGreaterThanOrEqual(4.5)
     })
   })
 })

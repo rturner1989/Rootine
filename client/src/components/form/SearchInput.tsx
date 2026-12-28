@@ -47,7 +47,7 @@ export default function SearchInput({
         />
       </label>
       {value && (
-        // biome-ignore lint/plugin: the short "Clear" tooltip differs from the accessible name, which says what is cleared; ActionIcon makes them one string
+        // biome-ignore lint/plugin: sits inside the field, ink-softer with a paper hover over the field's fill; no ActionIcon scheme draws that
         <Action
           variant="unstyled"
           onClick={clear}
