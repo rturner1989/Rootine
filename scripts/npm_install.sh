@@ -14,10 +14,11 @@ echo "================="
 # A command that changes packages leaves the volume out of step with the
 # stamp dev.sh wrote. Clear it first, so even an interrupted install makes
 # the next start reinstall from whatever lockfile is checked out then.
+# Only known read-only commands keep it: npm has too many installing
+# aliases and flags to list, and a needless reinstall beats stale packages.
 case "$1" in
-  install|i|add|ci|uninstall|remove|rm|un|update|up|upgrade|dedupe|prune)
-    docker compose exec client rm -f node_modules/.install-stamp
-    ;;
+  ls|list|outdated|view|info|explain|why|run|test|help) ;;
+  *) docker compose exec client rm -f node_modules/.install-stamp ;;
 esac
 
 docker compose exec client npm "$@"
