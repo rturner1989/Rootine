@@ -296,6 +296,15 @@ describe('Action', () => {
       expect(button.className).not.toMatch(/focus-visible:ring-emerald/)
     })
 
+    it('sets the paper ring behind a coral band for a coral fill', () => {
+      render(
+        <Action variant="unstyled" darkFill="coral" className="bg-coral" onClick={() => {}}>
+          Late
+        </Action>,
+      )
+      expect(screen.getByRole('button', { name: 'Late' }).className).toMatch(/focus-visible:ring-offset-coral(\s|$)/)
+    })
+
     it('does not reach the DOM as an attribute', () => {
       render(
         <Action variant="unstyled" darkFill="forest" onClick={() => {}}>

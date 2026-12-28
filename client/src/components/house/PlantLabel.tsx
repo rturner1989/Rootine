@@ -11,15 +11,12 @@ type PlantLabelProps = {
   onElement: (plantId: number, element: HTMLElement | null) => void
 }
 
-// A coral fill would hide Action's emerald ring, so it takes the paper ring
-// behind a coral band, as other dark fills do (CLAUDE.md "Colour contrast").
-// The stem down to the plant takes the callout's text colour, as the prototype's does.
-const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string }> = {
-  overdue: {
-    callout:
-      'bg-coral text-on-coral focus-visible:!ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-coral',
-    stem: 'text-coral-deep',
-  },
+// A coral fill would hide Action's emerald ring, so an overdue callout asks for
+// the paper ring behind a coral band (darkFill), as other dark fills do
+// (CLAUDE.md "Colour contrast"). The stem down to the plant takes the callout's
+// text colour, as the prototype's does.
+const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string; darkFill?: 'coral' }> = {
+  overdue: { callout: 'bg-coral text-on-coral', stem: 'text-coral-deep', darkFill: 'coral' },
   due: { callout: 'bg-paper text-sunshine-deep', stem: 'text-sunshine-deep' },
 }
 
@@ -54,6 +51,7 @@ export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, 
       />
       <Action
         variant="unstyled"
+        darkFill={look.darkFill}
         aria-label={plantButtonName(plant)}
         onClick={() => onChoose(plant.id)}
         onFocus={() => onFocus(plant.id)}

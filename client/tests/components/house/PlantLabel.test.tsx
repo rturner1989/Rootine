@@ -33,6 +33,7 @@ describe('PlantLabel', () => {
     const button = screen.getByRole('button', { name: 'Monty, struggling, 2 days overdue' })
     expect(button).toHaveTextContent('Monty · 2 days overdue')
     expect(button.className).toContain('bg-coral')
+    expect(button.className).toMatch(/focus-visible:ring-offset-coral(\s|$)/)
     expect(container.querySelector('.care-ring')).toHaveAttribute('aria-hidden', 'true')
   })
 

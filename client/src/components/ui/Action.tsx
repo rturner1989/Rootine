@@ -59,6 +59,7 @@ const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
 const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
 const FOCUS_ON_DARK_FILL = {
   emerald: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  coral: `${FOCUS_ON_DARK} focus-visible:ring-offset-coral`,
   'coral-deep': `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
   forest: `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
 } as const
