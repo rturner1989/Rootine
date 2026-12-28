@@ -39,7 +39,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **Considered React data layer** — TanStack Query with a single source-of-truth query-key registry and deliberate cache-invalidation rules per mutation. Memoisation is left to the React Compiler; hand-written `useMemo`/`useCallback` need a measured reason.
 - **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
 - **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
-  - sixteen GritQL plugins for Biome (registry-only query keys, no phone breakpoints, coral edges at 3:1, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, no ternaries inside object or array literals or hidden inside another ternary, motion timings from shared tokens, and more);
+  - seventeen GritQL plugins for Biome (3D code kept behind its own wall, registry-only query keys, no phone breakpoints, coral edges at 3:1, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, no ternaries inside object or array literals or hidden inside another ternary, motion timings from shared tokens, and more);
   - nine custom RuboCop cops (standard CRUD actions only, no `skip_before_action`, no duplicate `before_action`, no foreign keys in `params.expect`, Boolean-cast env flags, validation messages in the locale file, comment standards, no hand-written 404s, no ternaries inside hash or array literals);
   - a layout check (tests mirror `src/`, never colocated; no helper files among the components) and one-way imports from hooks and utils;
   - an unused-code check (Knip: files, exports and packages nothing uses, counting code only a test uses);
@@ -50,7 +50,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 ## Stack
 
 - **Backend** — Rails 8 (API-only), PostgreSQL 17, Redis, Sidekiq, custom JWT auth
-- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`)
+- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`), three.js for the plant models
 - **Tests** — Minitest + fixtures (API), Vitest + Playwright (client)
 - **External** — Perenual API for species data (cached, 100/day free tier)
 - **Dev** — Docker Compose, host UID/GID volume mounts, lefthook pre-commit hooks
@@ -138,7 +138,7 @@ Conventions live in [`CLAUDE.md`](CLAUDE.md) and are largely enforced by the lin
 
 ## Status
 
-Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. The web app is desktop-only (1024px and up, with one top bar across every page; mobile will be a separate app), and every transition runs on one shared set of motion timings.
+Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. Every plant on Home is drawn as a picture rendered from its 3D model, in the posture of its health and its nature. The web app is desktop-only (1024px and up, with one top bar across every page; mobile will be a separate app), and every transition runs on one shared set of motion timings.
 
 A baseline pass has just landed: the bugs and gaps found while documenting every shipped feature are fixed, and the standards above are enforced in CI. Next up:
 - a clickable design prototype;

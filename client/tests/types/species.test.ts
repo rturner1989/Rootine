@@ -4,10 +4,13 @@ import {
   speciesBrowsePayloadSchema,
   speciesGroupedPayloadSchema,
   speciesIndexResultSchema,
+  speciesSchema,
+  speciesSearchResultSchema,
 } from '../../src/types/species'
 import speciesBrowseFixture from '../fixtures/api/species-browse.json'
 import speciesGroupedFixture from '../fixtures/api/species-grouped.json'
 import speciesSearchFixture from '../fixtures/api/species-search.json'
+import { speciesRecord } from '../helpers/records'
 
 describe('speciesBrowsePayloadSchema', () => {
   it('parses a real browse payload (catalogue-wide facets alongside a species subset)', () => {
@@ -44,5 +47,28 @@ describe('speciesIndexResultSchema', () => {
   it('rejects a payload matching neither branch', () => {
     const neitherBranch = { id: 1, common_name: 'Not quite either shape' }
     expect(speciesIndexResultSchema.safeParse(neitherBranch).success).toBe(false)
+  })
+})
+
+describe('speciesSchema shape', () => {
+  it('requires one of the eight shapes on a saved species', () => {
+    const { shape: _shape, ...withoutShape } = speciesRecord()
+
+    expect(speciesSchema.safeParse(speciesRecord({ shape: 'cactus' })).success).toBe(true)
+    expect(speciesSchema.safeParse(withoutShape).success).toBe(false)
+    expect(speciesSchema.safeParse({ ...speciesRecord(), shape: 'vine' }).success).toBe(false)
+  })
+
+  it('needs no shape on a search result that is not saved yet', () => {
+    const unsaved = {
+      id: null,
+      perenual_id: 42,
+      common_name: 'Swiss cheese plant',
+      scientific_name: null,
+      image_url: null,
+      source: 'perenual',
+    }
+
+    expect(speciesSearchResultSchema.safeParse(unsaved).success).toBe(true)
   })
 })

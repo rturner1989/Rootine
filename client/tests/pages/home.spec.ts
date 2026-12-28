@@ -38,6 +38,9 @@ test.describe('Home', () => {
     const tile = page.getByRole('region', { name: 'Living Room' }).getByRole('listitem')
     await expect(tile).toContainText('Water · 2 days overdue')
     await expect(tile).toHaveClass(/plant-tile-due/)
+    const picture = tile.locator('img')
+    await expect(picture).toHaveAttribute('src', /-struggling-\w+\.webp\?v=/)
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
 
     await tile.getByRole('button', { name: 'Water Spike' }).focus()
     await page.keyboard.press('Enter')
@@ -49,6 +52,8 @@ test.describe('Home', () => {
     await expect(tile.getByRole('button', { name: 'Spike actions' })).toBeVisible()
     await expect(tile).not.toHaveClass(/plant-tile-due/)
     await expect(tile.getByRole('link')).toBeFocused()
+    await expect(picture).toHaveCount(1)
+    await expect(picture).not.toHaveAttribute('src', /-struggling-/)
 
     for (const path of ['/journal', '/encyclopedia', '/me']) {
       await page.goto(path)

@@ -6,7 +6,7 @@ Current ticket / plan / phase state lives in memory (`project_frontend_progress.
 
 ## Stack
 
-Rails 8 API (PostgreSQL, Redis, Sidekiq) + React (JavaScript, Vite, TanStack Query, Tailwind v4, Biome, Playwright). Custom JWT auth (access in memory, refresh in httpOnly cookie). pg_search on Species. Perenual API for species data (100/day, cached): what each call costs, the free plan's limits and what a larger plan changes are in `docs/tech-design-docs/v2/2026-11-12-species-and-encyclopedia.md` §5.11, and any change to `PerenualClient`, the species search or the refresh updates that doc in the same branch.
+Rails 8 API (PostgreSQL, Redis, Sidekiq) + React (JavaScript, Vite, TanStack Query, Tailwind v4, Biome, Playwright), with three.js (pinned exactly, `client/package.json`) behind the `scene/` wall. Custom JWT auth (access in memory, refresh in httpOnly cookie). pg_search on Species. Perenual API for species data (100/day, cached): what each call costs, the free plan's limits and what a larger plan changes are in `docs/tech-design-docs/v2/2026-11-12-species-and-encyclopedia.md` §5.11, and any change to `PerenualClient`, the species search or the refresh updates that doc in the same branch.
 
 Monorepo: `api/`, `client/`, `scripts/`, `docker-compose.yml`. Controller layout discoverable via `ls api/app/controllers/api/v1/`; models via `ls api/app/models/`; plans under `docs/implementation-plans/`. The design source is the private prototype (see "v3 design" and Workflow › Designs).
 
@@ -534,6 +534,8 @@ Sites with intentionally different tracking (`0.12em` / `0.18em` / `0.22em`) —
 
 WCAG AA: 4.5:1 for text, 3:1 for a border, ring, dot or focus indicator that carries meaning (1.4.11). The brand colours are fills and keep their look; where contrast is required, a darker sibling takes over. Ratios are on paper (`globals.css` comments carry the rest).
 
+The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour it draws with: an app token's value where there is one, otherwise a `--scene-*` custom property from the one block in `globals.css` that holds the paper-only colours (terracotta, soil, trunk, dry leaf, the light). Change a colour on both sides; `tests/scene/colours.test.ts` fails and names it when they drift.
+
 | Fill | Text and icons | Border, ring, dot edge |
 |---|---|---|
 | `coral` (2.7:1) | `coral-deep` (5.6:1), `on-coral` on a coral fill | `coral-edge` #d95b34 (3.6:1; 3.3:1 on paper-deep and mint) |
@@ -817,6 +819,7 @@ client/src/
 ├── layouts/          # route layout shells
 ├── pages/            # route-level pages
 ├── personality/      # personality copy pools (heroQuotes)
+├── scene/            # the only 3D code: plain TypeScript and three.js, no React
 ├── types/            # Zod schemas + inferred types, one file per domain noun
 ├── utils/            # pure helpers; care/, date/, home/, journal/, plant/ by subject
 ├── App.tsx           # route table + provider tree + QueryClient defaults
@@ -827,6 +830,10 @@ client/src/
 Rules: contexts in `context/` not `components/`; errors in `errors/` named after condition not HTTP code, no barrel export, catch with `instanceof`; hooks in `hooks/` even if just wrapping `useContext`; no colocation (no `Foo.test.tsx` next to `Foo.tsx`).
 
 **Helpers stay out of `components/`, and imports point one way.** A plain `.ts` file under `components/` is a helper in the wrong folder: put it in `utils/`, `hooks/` or `types/`. The only exceptions are a feature's own config (`ALLOWED_COMPONENT_CONFIG` in `check/test-layout.mjs`). `hooks/` and `utils/` never import from `components/`: move the shared part down, or pass it in. `context/` isn't covered, because `ToastContext` draws the toast itself.
+
+**3D code lives in `scene/` and nowhere else.** It is plain TypeScript, the only code that imports three.js (about 160 kB compressed), and it imports no React, components, hooks or API code. It is reached through three doors: the house component in `components/house/` by a dynamic `import()` (TICKET-134 opens it), the development-only picture page (`client/pictures.html`), and its own tests in `tests/scene/`. The GritQL rule `scene-wall` fails any other import of three.js or of a `scene/` file, type-only imports included. A scene object makes its materials and geometry when asked, never when a file is imported, and frees them in `dispose`. Rules both sides need (a picture's name, later the order of rooms) are plain functions in `utils/`.
+
+**Plant pictures are rendered by hand and committed.** `npm run pictures` (`scripts/plant/render-pictures.mjs`) draws the 168 plant pictures from `scene/` in headless Chromium and writes them to `client/public/plants/`, with their fingerprint in `utils/plant/pictureVersion.ts`, which every picture address carries (`?v=`) so a browser drops its old copy. Run it after any change to a plant model, a posture or the light, and commit the pictures with it; `tests/utils/plant/pictures.test.ts` fails on a missing or extra file and on a stale fingerprint, but no test compares pixels, so a model changed without re-rendering goes unseen. Look the pictures over at `/pictures.html` (`?view=states` for the states alone).
 
 **In `utils/` and `scripts/`, a subject with two or more files gets a folder,** and the file names drop the word, as sub-component files do under their parent: `utils/care/status.ts`, not `careStatus.ts`; `scripts/check/comments.mjs`, not `check-comments.mjs`. A general helper (`motion`, `pluralize`) or the only file on its subject (`spaceIcons`) stays at the root; the second file on a subject makes the folder and moves the first. Exported names keep the full word (`careLine`, `plantAgeLabel`), so a call site still reads by itself. The repo-root `scripts/*.sh` are commands and stay flat.
 
@@ -927,6 +934,8 @@ Tests live in `client/tests/`, mirroring `client/src/` one-for-one. `src/hooks/u
 Two extensions are how Vitest and Playwright tell their files apart — don't cross.
 No `.test.jsx` / `.spec.js` remain; don't add new ones.
 
+The 3D scene is tested without a graphics card: tests build models and check what is in them, and never make a renderer. There are no picture-comparison tests anywhere: CI draws in software and a laptop on its graphics card, so pixels never match.
+
 Playwright specs import `test` from `tests/helpers/test.ts`, not `@playwright/test`. It serves
 captured payloads for the routes Rails proxies to Open-Meteo and Perenual and blocks every
 other origin, so CI never depends on a third party. The global teardown deletes the
@@ -971,9 +980,12 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
+| three.js and `scene/` are imported only from `src/scene/` and `tests/scene/` (the house's dynamic import joins them when the house is built): plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail | GritQL `scene-wall` |
+| The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
+| A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
-| No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
+| No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it; `src/scene/picturePage.ts` is a production entry because `pictures.html` loads it and Knip reads only `index.html` | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
 | `hooks/` and `utils/` import nothing from `components/` | Biome `noRestrictedImports` override |
 | No plain `.ts` files under `components/`, beyond the listed feature configs | `check/test-layout.mjs` |
 | Tests mirror `src/` under `client/tests/` | `check/test-layout.mjs` in `npm run lint` |
