@@ -25,7 +25,8 @@
     "./biome-plugins/no-phone-breakpoints.grit",
     "./biome-plugins/no-ternary-in-literal.grit",
     "./biome-plugins/no-hidden-ternary.grit",
-    "./biome-plugins/scene-wall.grit"
+    "./biome-plugins/scene-wall.grit",
+    "./biome-plugins/no-primitive-overrides.grit"
   ],
   "formatter": {
     "enabled": true,

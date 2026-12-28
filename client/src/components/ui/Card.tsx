@@ -44,17 +44,22 @@ function Header({ className = '', divider = true, children, ...kwargs }: CardHea
   )
 }
 
+// By default the body takes the card's free height and scrolls inside it (a
+// dialog's long list, a drawer). scroll={false} sizes it to what it holds, for
+// page sections and dialogs whose height follows their content. It still clips
+// at its edges, so a child's shadow stops at the body, as dialogs have always
+// drawn it.
+const BODY_SCROLL = 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain'
+const BODY_STATIC = 'flex-none overflow-hidden'
+
 export type CardBodyProps = HTMLAttributes<HTMLDivElement> & {
+  scroll?: boolean
   ref?: Ref<HTMLDivElement>
 }
 
-function Body({ className = '', ref, children, ...kwargs }: CardBodyProps) {
+function Body({ scroll = true, className = '', ref, children, ...kwargs }: CardBodyProps) {
   return (
-    <div
-      ref={ref}
-      className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain ${className}`}
-      {...kwargs}
-    >
+    <div ref={ref} className={`${scroll ? BODY_SCROLL : BODY_STATIC} ${className}`} {...kwargs}>
       {children}
     </div>
   )

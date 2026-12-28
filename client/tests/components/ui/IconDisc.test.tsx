@@ -22,4 +22,9 @@ describe('IconDisc', () => {
     const { container } = render(<IconDisc>🌿</IconDisc>)
     expect((container.firstChild as HTMLElement).className).toContain('bg-mint')
   })
+
+  it('has a 40px size for list rows', () => {
+    const { container } = render(<IconDisc size="lg">💧</IconDisc>)
+    expect(container.firstChild).toHaveClass('w-10', 'h-10')
+  })
 })

@@ -34,7 +34,7 @@ export default function Journal({ plantId = null, fill = false }: JournalProps) 
       label={label}
       className={fill ? 'flex flex-col flex-1 min-h-0' : ''}
     >
-      <FileTabs.Panel className={`!shadow-none !p-0 flex flex-col ${fill ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
+      <FileTabs.Panel bare className={`flex flex-col ${fill ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
         {tab === 'entries' ? <Entries plantId={plantId} fill={fill} /> : <Photos plantId={plantId} fill={fill} />}
       </FileTabs.Panel>
     </FileTabs>

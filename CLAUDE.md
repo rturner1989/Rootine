@@ -596,7 +596,7 @@ Don't mix patterns for the same slot.
 
 **Sub-components live under their parent's folder.** When extracting bits owned by a parent, group in `components/parent/<role>/`. Path = ownership. One sub-piece used inside one parent only → keep inline as a function. Multiple, or earns its own file → extract to `parent/Sub.tsx`. Genuinely shared → bubble up to module root or `ui/`. **File names drop the redundant folder prefix — the folder namespaces them** (`journal/Timeline.tsx`, `journal/Entry.tsx`, `journal/FilterToolbar.tsx`, not `JournalTimeline.tsx`). Consumers read `import Timeline from '../journal/Timeline'`; the import path carries the context, the bare name reads clean at the call site. (The older `auth/` folder still uses the prefixed style — `AuthBody.tsx`, `AuthMarketing.tsx` — migrate opportunistically, don't add new prefixed names.)
 
-**Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper.
+**Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper. A body that should size to its content instead (a page section, a dialog whose height follows its content) takes `scroll={false}`, never `!flex-none` / `!overflow-visible`.
 
 ### Cards — which one, and the states every card handles
 
@@ -605,7 +605,8 @@ Pick the frame by job, not by look:
 | Need | Reach for | Notes |
 |---|---|---|
 | A titled widget: icon + heading, optional badge or "View all" | `ui/DialogCard` | Notification groups. Owns header chrome, the warm lifted frame and the loading body. |
-| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView panels, the plant page's care cards, Home's Next few days and Milestones. Padding on the Card, gaps on the flex parent. |
+| A page section headed by a title, with an optional meta beside it | `ui/SectionCard` (`size="sm"` for Home's side column) | Home's Next few days and Milestones, the plant page's care panels, a species' community stats. Its heading is `Heading variant="section"`; children sit straight in the card. Rows inside use `ui/ListRow`, stat tiles `ui/StatGrid`. |
+| A page section or domain card with its own layout | `ui/Card variant="paper-warm"` + `Card.Header/Body/Footer` | SpeciesView (media slot, subtitle). Padding on the Card, gaps on the flex parent. |
 | Dialogs and forms | `ui/Card` (`solid`, the default) via `<Dialog>` | See Dialogs. Never wrap a Dialog's slots in another Card. |
 | A repeated domain tile (species, plant) | A domain component; it composes Card when it needs Card's slots | Ships with a sibling `*Skeleton` in the same folder (`SpeciesGridSkeleton`, `HomeSkeleton`). Home's `PlantTile` draws its own frame (`plant-tile`): the whole tile is a link with buttons above it. |
 
@@ -743,7 +744,7 @@ const [error, setError] = useState(null) // { field: 'nickname' | 'space', messa
   <Card.Header divider={false}>
     <p className="text-lg font-extrabold text-ink">{title}</p>
   </Card.Header>
-  <Card.Body className="!flex-none flex flex-col gap-4">…</Card.Body>
+  <Card.Body scroll={false} className="flex flex-col gap-4">…</Card.Body>
   <Card.Footer divider={false} className="flex gap-2.5">…</Card.Footer>
 </Dialog>
 ```
@@ -981,6 +982,7 @@ keeps coming back in review.
 | No `text-coral` / `text-sunshine` as a text colour (they fail AA on paper; text uses `coral-deep` / `sunshine-deep`, and `on-coral` on a coral fill, PR #158) | GritQL `no-fill-colour-text` |
 | No bare `border-coral` / `ring-coral` / `outline-coral` (2.7:1 on paper; a meaningful edge uses `coral-edge`; a tint like `ring-coral/20` passes) | GritQL `no-coral-edge-fill` |
 | An `<Action variant="unstyled">` whose only child is a FontAwesome glyph (and maybe a `Tooltip`) → `ActionIcon`, whatever its class string, a constant included | GritQL `action-icon` |
+| No `!` override where the primitive has an option: `!text-[18px]` on a `Heading` (`variant="section"`), `!flex-none` / `!overflow-visible` on a `Card.Body` (`scroll={false}`), `!shadow-none` / `!p-0` on a `FileTabs.Panel` (`bare`). `components/ui/` is exempt; other overrides (`!text-[13px]` on DayGroup's Heading, Medallion, Action, Dialog) are not covered yet | GritQL `no-primitive-overrides` |
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |
 | Hand-rolled eyebrow (`text-[10px]` + `font-extrabold` + `uppercase` + `tracking-[0.14em]`) → `eyebrow-label` | GritQL `eyebrow-label` |

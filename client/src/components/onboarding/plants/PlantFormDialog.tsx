@@ -7,6 +7,7 @@ import { todayISO } from '../../../utils/date/input'
 import DateInput from '../../form/DateInput'
 import Select from '../../form/Select'
 import TextInput from '../../form/TextInput'
+import SpeciesName from '../../plants/SpeciesName'
 import Action from '../../ui/Action'
 import Card from '../../ui/Card'
 import Dialog from '../../ui/Dialog'
@@ -92,7 +93,7 @@ export default function PlantFormDialog({
           </p>
         </Card.Header>
 
-        <Card.Body className="!flex-none flex flex-col gap-4">
+        <Card.Body scroll={false} className="flex flex-col gap-4">
           <div className="flex items-center gap-3">
             {/* Neither Species nor SpeciesSearchResult carries an `icon`
                 field (confirmed against species.rb) — this was always
@@ -100,12 +101,7 @@ export default function PlantFormDialog({
             <span className="text-3xl shrink-0" aria-hidden="true">
               🌿
             </span>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-ink truncate">{species?.common_name}</div>
-              {species?.scientific_name && (
-                <div className="font-display italic text-xs text-ink-soft truncate">{species.scientific_name}</div>
-              )}
-            </div>
+            {species && <SpeciesName species={species} />}
           </div>
 
           <TextInput

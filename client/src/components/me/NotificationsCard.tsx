@@ -3,8 +3,8 @@ import type { User } from '../../types/user'
 import { NOTIFICATION_FAMILIES } from '../../utils/notificationFamilies'
 import Card from '../ui/Card'
 import Heading from '../ui/Heading'
+import ListRow from '../ui/ListRow'
 import Toggle from '../ui/Toggle'
-import SettingRow from './SettingRow'
 
 export type NotificationPreferenceField = 'notify_care_reminders' | 'notify_achievements'
 
@@ -66,22 +66,24 @@ export default function NotificationsCard({ profile, onChange, disabled = false 
         {ROWS.map((row) => {
           const metaId = `${baseId}-${row.field}`
           return (
-            <SettingRow
+            <ListRow
               key={row.field}
+              size="sm"
               icon={row.family.icon}
               tint={row.family.tint}
               title={row.title}
-              meta={row.meta}
-              metaId={metaId}
-            >
-              <Toggle
-                checked={Boolean(profile?.[row.field])}
-                onChange={(next) => onChange(row.field, next, row.title)}
-                label={row.title}
-                aria-describedby={metaId}
-                disabled={disabled}
-              />
-            </SettingRow>
+              description={row.meta}
+              descriptionId={metaId}
+              trailing={
+                <Toggle
+                  checked={Boolean(profile?.[row.field])}
+                  onChange={(next) => onChange(row.field, next, row.title)}
+                  label={row.title}
+                  aria-describedby={metaId}
+                  disabled={disabled}
+                />
+              }
+            />
           )
         })}
       </div>
