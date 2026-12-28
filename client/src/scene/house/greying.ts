@@ -1,4 +1,4 @@
-import { type Material, type Object3D, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three'
+import { type Material, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three'
 
 // Greys the house round the lit room, as the 3D test does. Materials are shared
 // by every room, so a room can't be greyed by changing its materials: instead
@@ -21,7 +21,7 @@ export type Greying = {
   dim: { value: number }
   litRooms: { value: [Vector4, Vector4] }
   litShares: { value: [number, number] }
-  apply: (root: Object3D) => void
+  applyToMaterials: (materials: Material[]) => void
 }
 
 export function createGreying(): Greying {
@@ -63,21 +63,15 @@ export function createGreying(): Greying {
       )
   }
 
-  // Every material under `root` learns to grey, once.
-  function apply(root: Object3D) {
-    root.traverse((child) => {
-      const material = (child as Object3D & { material?: Material | Material[] }).material
-      if (!material) return
+  function applyToMaterials(materials: Material[]) {
+    for (const material of materials) {
+      if (material.userData.greys) continue
 
-      for (const one of [material].flat()) {
-        if (one.userData.greys) continue
-
-        one.userData.greys = true
-        one.onBeforeCompile = addGreying
-        one.needsUpdate = true
-      }
-    })
+      material.userData.greys = true
+      material.onBeforeCompile = addGreying
+      material.needsUpdate = true
+    }
   }
 
-  return { dim, litRooms, litShares, apply }
+  return { dim, litRooms, litShares, applyToMaterials }
 }

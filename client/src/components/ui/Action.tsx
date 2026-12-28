@@ -52,11 +52,13 @@ export type ActionLinkUnderline = keyof typeof LINK_UNDERLINES
 //   paper    on the dark fills (4.4:1 or better), set 2px in behind a band of
 //            the fill colour: a paper ring at the very edge would merge with
 //            the paper page and just make the button look smaller.
+//   on-coral on coral (7.6:1), at the edge: paper on coral is only 2.7:1.
 const FOCUS_VISIBLE = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset'
 const FOCUS_ON_LIGHT = 'focus-visible:ring-emerald'
 const FOCUS_ON_DARK = 'focus-visible:ring-paper focus-visible:ring-offset-2'
 const FOCUS_ON_DARK_FILL = {
   emerald: `${FOCUS_ON_DARK} focus-visible:ring-offset-emerald`,
+  coral: 'focus-visible:ring-on-coral',
   'coral-deep': `${FOCUS_ON_DARK} focus-visible:ring-offset-coral-deep`,
   forest: `${FOCUS_ON_DARK} focus-visible:ring-offset-forest`,
 } as const
@@ -91,7 +93,7 @@ function compose({ variant, scheme, underline, darkFill, elementReset, className
 // Field notes:
 //   scheme / underline  only read by variant="link"
 //   darkFill            the fill an unstyled button paints itself, so its
-//                       focus ring becomes paper set in behind a band of it
+//                       focus ring is one that reads on it (FOCUS_ON_DARK_FILL)
 type ActionBaseProps = {
   variant?: ActionVariant
   scheme?: ActionLinkScheme
