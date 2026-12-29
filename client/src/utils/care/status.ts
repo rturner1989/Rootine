@@ -1,6 +1,9 @@
 import type { ScheduledCareKind } from '../../types/journal'
 import type { Plant } from '../../types/plant'
+import { capitalise } from '../capitalise'
+import { HEALTH_LOOK } from '../plant/health'
 import { pluralize } from '../pluralize'
+import { formatSpaceName } from '../spaceIcons'
 
 export type UpcomingCare = { kind: ScheduledCareKind; days: number }
 
@@ -45,4 +48,34 @@ export function careLine(plant: Plant): string {
   const next = upcomingCare(plant)
   if (!next) return 'Nothing scheduled yet'
   return `${CARE_LABELS[next.kind]} in ${pluralize(next.days, 'day')}`
+}
+
+function careState(plant: Plant, kind: ScheduledCareKind): string | null {
+  const days = daysUntil(plant, kind)
+  if (days === null) return null
+
+  const word = kind === 'water' ? 'water' : 'feed'
+  if (days < 0) return `${word} ${pluralize(-days, 'day')} overdue`
+  if (days === 0) return `${word} due today`
+  return `${word} in ${pluralize(days, 'day')}`
+}
+
+// The quick look's line: the health state in a word, then each care by itself,
+// "Struggling · water 2 days overdue · feed in 9 days". A held watering says what
+// the care line says; a plant never fed has no feed part; a plant never watered
+// has the state word alone.
+export function stateLine(plant: Plant): string {
+  const state = HEALTH_LOOK[plant.health_state].label
+  if (plant.days_until_water === null && !plant.left_to_rain) return state
+
+  const water = plant.left_to_rain ? 'skipping water · rain expected' : careState(plant, 'water')
+  return [state, water, careState(plant, 'feed')].filter(Boolean).join(' · ')
+}
+
+// "Swiss cheese plant · Living Room · Dramatic by nature"; with no species, the room alone.
+export function whereLine(plant: Plant): string {
+  const room = formatSpaceName(plant.space.name)
+  if (!plant.species) return room
+
+  return `${plant.species.common_name} · ${room} · ${capitalise(plant.species.personality)} by nature`
 }
