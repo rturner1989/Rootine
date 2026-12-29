@@ -1,5 +1,6 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { Ref } from 'react'
 import { useAddSpace } from '../../hooks/useAddSpace'
 import { useAuth } from '../../hooks/useAuth'
 import { useProfile } from '../../hooks/useProfile'
@@ -18,9 +19,10 @@ function greetingAt(hour: number): string {
 }
 
 // hasAddSpace: the house view leaves it out, its empty plot takes that job.
-export type HeadlineProps = { rooms: HomeRoom[]; hasAddSpace?: boolean }
+// headingRef: Home's hold on the page heading, to put focus on it.
+export type HeadlineProps = { rooms: HomeRoom[]; hasAddSpace?: boolean; headingRef: Ref<HTMLHeadingElement> }
 
-export default function Headline({ rooms, hasAddSpace = true }: HeadlineProps) {
+export default function Headline({ rooms, hasAddSpace = true, headingRef }: HeadlineProps) {
   const { user } = useAuth()
   const { open: openAddSpace } = useAddSpace()
   // useAuth only watches the cached profile. This keeps it fetched, so the
@@ -37,6 +39,7 @@ export default function Headline({ rooms, hasAddSpace = true }: HeadlineProps) {
       eyebrow={`${greetingAt(hour)}, ${firstName} · ${date}`}
       headingVariant="display-lg"
       headingId={PAGE_HEADING_ID}
+      headingRef={headingRef}
       meta={<span className="text-sm">{detail}</span>}
       actions={
         hasAddSpace && (

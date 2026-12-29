@@ -1,7 +1,7 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type Ref, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAddSpace } from '../../hooks/useAddSpace'
 import { useDialogTarget } from '../../hooks/useDialogTarget'
@@ -41,21 +41,30 @@ function tileMenu(spaceId: number, plantId: number): HTMLElement | null {
 
 // The space dialogs and archiving belong to Home, which the house shares; the
 // Simple view keeps its plant dialogs and its own rules for where focus lands.
+// headingRef: Home's hold on the page heading, which this view draws when it
+// has no rooms; focusHeading puts focus on the page heading wherever it is drawn.
 export type SimpleViewProps = {
   rooms: HomeRoom[]
+  headingRef: Ref<HTMLHeadingElement>
+  focusHeading: () => void
   onEditSpace: (space: Space) => void
   onArchiveSpace: (space: Space) => void
   onDeleteSpace: (space: Space) => void
 }
 
-export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDeleteSpace }: SimpleViewProps) {
+export default function SimpleView({
+  rooms,
+  headingRef,
+  focusHeading,
+  onEditSpace,
+  onArchiveSpace,
+  onDeleteSpace,
+}: SimpleViewProps) {
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
   const plantDialog = useDialogTarget<PlantDialog>()
   const restoredIdRef = useRef<number | null>(null)
   const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
-  const dialog = plantDialog.dialog
-  const dialogPlant = dialog?.plant ?? null
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
   // address naming no room listed here does nothing.
@@ -82,8 +91,7 @@ export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDelet
   useRoomChanges(
     rooms.map((room) => room.space.id),
     ({ removed }) => {
-      if (removed.some((spaceId) => isFocusLostOrIn(roomSection(spaceId))))
-        document.getElementById(PAGE_HEADING_ID)?.focus()
+      if (removed.some((spaceId) => isFocusLostOrIn(roomSection(spaceId)))) focusHeading()
     },
   )
 
@@ -129,7 +137,7 @@ export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDelet
   function renderEmpty() {
     return (
       <div className="flex flex-col items-start gap-2.5 max-w-[520px] pb-7">
-        <Heading id={PAGE_HEADING_ID} tabIndex={-1} className="text-ink">
+        <Heading ref={headingRef} id={PAGE_HEADING_ID} tabIndex={-1} className="text-ink">
           Nobody's moved in <Emphasis>yet</Emphasis>
         </Heading>
         <p className="text-sm leading-normal text-ink-soft">
@@ -173,6 +181,36 @@ export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDelet
     )
   }
 
+  // Nothing until a plant's dialog is first opened; after that the dialog keeps
+  // its plant through its closing animation.
+  function renderPlantDialogs() {
+    const { dialog } = plantDialog
+    if (!dialog) return null
+
+    const { plant } = dialog
+    return (
+      <>
+        <EditPlantDialog
+          key={`edit-plant-${dialog.key}`}
+          plant={plant}
+          open={dialog.kind === 'edit-plant' && dialog.isOpen}
+          onClose={plantDialog.close}
+          onSaved={(saved) => {
+            if (plantDialog.wasDismissed() || saved.space_id === plant.space_id) return
+
+            setMovedPlant({ plantId: saved.id, fromSpaceId: plant.space_id, toSpaceId: saved.space_id })
+          }}
+        />
+        <DeletePlantDialog
+          key={`delete-plant-${dialog.key}`}
+          plant={plant}
+          open={dialog.kind === 'delete-plant' && dialog.isOpen}
+          onClose={plantDialog.close}
+        />
+      </>
+    )
+  }
+
   return (
     <div className="flex flex-col min-w-0">
       {rooms.length === 0 ? renderEmpty() : renderRooms()}
@@ -183,23 +221,7 @@ export default function SimpleView({ rooms, onEditSpace, onArchiveSpace, onDelet
         }}
       />
 
-      <EditPlantDialog
-        key={`edit-plant-${dialog?.key}`}
-        plant={dialogPlant}
-        open={dialog?.kind === 'edit-plant' && dialog.isOpen}
-        onClose={plantDialog.close}
-        onSaved={(saved) => {
-          if (!dialogPlant || plantDialog.wasDismissed() || saved.space_id === dialogPlant.space_id) return
-
-          setMovedPlant({ plantId: saved.id, fromSpaceId: dialogPlant.space_id, toSpaceId: saved.space_id })
-        }}
-      />
-      <DeletePlantDialog
-        key={`delete-plant-${dialog?.key}`}
-        plant={dialogPlant}
-        open={dialog?.kind === 'delete-plant' && dialog.isOpen}
-        onClose={plantDialog.close}
-      />
+      {renderPlantDialogs()}
     </div>
   )
 }

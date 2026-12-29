@@ -60,6 +60,7 @@ let setShownRooms: (rooms: HouseRoom[]) => void = () => {}
 let setShownView: (view: HouseView) => void = () => {}
 const onOpenView = vi.fn()
 const onCloseView = vi.fn()
+const focusHeading = vi.fn()
 
 function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onFailed: () => void }) {
   const [rooms, setRooms] = useState(initialRooms)
@@ -81,6 +82,7 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       onCloseView={onCloseView}
       onFirstFrame={vi.fn()}
       onHeroHome={vi.fn()}
+      onFocusHeading={focusHeading}
     />
   )
 }
@@ -135,6 +137,7 @@ function giveWebGL2(hasIt: boolean) {
 afterEach(() => {
   vi.restoreAllMocks()
   createStage.mockClear()
+  focusHeading.mockClear()
   for (const method of Object.values(stage)) method.mockClear()
   onOpenView.mockClear()
   onCloseView.mockClear()
@@ -264,6 +267,19 @@ describe('House', () => {
     rerenderWith(PLANTED.filter((room) => room.id !== 2))
     act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
     expect(stage.light).toHaveBeenLastCalledWith(1)
+  })
+
+  it('asks Home to focus the page heading when the room holding focus goes, and not for another room', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    screen.getByRole('button', { name: 'Kitchen actions' }).focus()
+
+    rerenderWith(PLANTED.filter((room) => room.id !== 1))
+    expect(focusHeading).not.toHaveBeenCalled()
+
+    rerenderWith(PLANTED.filter((room) => room.id !== 1 && room.id !== 2))
+    expect(focusHeading).toHaveBeenCalledTimes(1)
   })
 
   it('gives a room added from the plot focus once the dialog has closed, and not before', async () => {
