@@ -1035,7 +1035,7 @@ describe('Home', () => {
 
       await userEvent.click(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }))
       await waitFor(() => expect(router.state.location.search).toBe(''))
-      await waitFor(() => expect(document.activeElement).toHaveAttribute('id', 'home-heading'))
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
       expect(screen.getAllByRole('region')).toHaveLength(2)
     })
   })
