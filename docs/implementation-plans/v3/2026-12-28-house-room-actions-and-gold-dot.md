@@ -209,4 +209,4 @@ milestoneNote(achievement: Achievement, drawn?: Map<number, string>): string   /
 - **Arriving at `space_id` waits for the first frame**, so the focused button's tooltip opens beside it and the room lights once the stage exists.
 - **`useDialogTarget`** (a dialog opened on one record, keyed, closing only its own opening) holds the pattern the Simple view's plant dialogs and Home's space dialogs now share.
 - **`isFocusLostOrIn` moved unchanged**: treating focus on `<main>` as lost broke the pinned "someone who clicked elsewhere" case.
-
+- **Refs, not page lookups (Rob, 29 December 2026).** The house focused the page heading with `getElementById`, and the dialogs were handed `dialog?.plant ?? null`. Home now holds a ref to the heading and passes the house and the Simple view a callback to focus it; each dialog pair renders only once something was opened, and gets its record as a real value. The lookups that were on `main` before this stack are a follow-up ticket.
