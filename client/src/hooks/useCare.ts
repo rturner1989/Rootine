@@ -56,9 +56,9 @@ async function logWithFeedback(
   careType: CareType,
   narration?: string,
   onLogged?: () => void,
-): Promise<boolean> {
+): Promise<void> {
   const { queryClient, toast, save, failedToastsRef } = feedback
-  if (isSaving(queryClient, plant, careType)) return false
+  if (isSaving(queryClient, plant, careType)) return
 
   const failedToast = failedToastsRef.current[careType]
   if (failedToast !== undefined) {
@@ -74,19 +74,18 @@ async function logWithFeedback(
 
   try {
     await save({ care_type: careType, narration })
-    if (hasSessionEnded()) return false
+    if (hasSessionEnded()) return
 
     toast.success(`${past} ${plant.nickname}`)
     onLogged?.()
-    return true
   } catch (error) {
-    if (hasSessionEnded()) return false
+    if (hasSessionEnded()) return
 
     if (error instanceof NotFoundError) {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       toast.error(`${plant.nickname} has been deleted, so nothing was logged`)
-      return false
+      return
     }
     const failedAt = Date.now()
     const toastId = toast.error(`Couldn't log ${noun} for ${plant.nickname}`, {
@@ -101,7 +100,6 @@ async function logWithFeedback(
       },
     })
     failedToastsRef.current[careType] = toastId
-    return false
   }
 }
 
@@ -147,12 +145,12 @@ export function useCare(plant: Plant) {
     return saves.some(({ variables, savedAt }) => isTodaysCare(variables, careType) && savedAt > dataUpdatedAt)
   }
 
-  // Resolves true when the care was logged. onLogged runs then too, and again
-  // after a Retry from the toast succeeds, so a caller can show the care done.
-  async function logCare(careType: CareType, narration?: string, onLogged?: () => void): Promise<boolean> {
-    if (isOff(careType)) return false
+  // onLogged runs once the care is logged, after a Retry from the toast too,
+  // so a caller can show the care done.
+  async function logCare(careType: CareType, narration?: string, onLogged?: () => void): Promise<void> {
+    if (isOff(careType)) return
 
-    return logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration, onLogged)
+    await logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration, onLogged)
   }
 
   return { logCare, isOff, isLogging }

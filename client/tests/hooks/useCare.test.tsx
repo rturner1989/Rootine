@@ -50,23 +50,23 @@ beforeEach(() => {
 })
 
 describe('useCare', () => {
-  it('resolves true once the care is logged, and sends the narration with it', async () => {
+  it('says when the care is logged, and sends the narration with it', async () => {
     answerRequests(async () => ({}))
     const { result } = renderHook(() => useCare(plant), { wrapper })
+    const onLogged = vi.fn()
 
-    let logged: boolean | undefined
     await act(async () => {
-      logged = await result.current.logCare('watering', NARRATION)
+      await result.current.logCare('watering', NARRATION, onLogged)
     })
 
-    expect(logged).toBe(true)
+    expect(onLogged).toHaveBeenCalledOnce()
     expect(careRequests()).toHaveLength(1)
     expect(careRequests()[0][0]).toBe('/api/v1/plants/4/care_logs')
     expect(sentBody(careRequests()[0])).toEqual({ care_log: { care_type: 'watering', narration: NARRATION } })
     expect(toast.success).toHaveBeenCalledWith('Watered Monty')
   })
 
-  it('resolves false when the save fails, and the toast’s Retry sends the narration again', async () => {
+  it('says so only after the toast’s Retry, when the save fails first, and sends the narration again', async () => {
     let fails = true
     answerRequests(async () => {
       if (fails) throw new Error('Network down')
@@ -74,12 +74,12 @@ describe('useCare', () => {
     })
     const { result } = renderHook(() => useCare(plant), { wrapper })
 
-    let logged: boolean | undefined
+    const onLogged = vi.fn()
     await act(async () => {
-      logged = await result.current.logCare('feeding', NARRATION)
+      await result.current.logCare('feeding', NARRATION, onLogged)
     })
 
-    expect(logged).toBe(false)
+    expect(onLogged).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith("Couldn't log feeding for Monty", expect.anything())
 
     const retry = toast.error.mock.calls[0][1]?.action as ToastAction
@@ -93,9 +93,10 @@ describe('useCare', () => {
     await waitFor(() => expect(careRequests()).toHaveLength(2))
     expect(sentBody(careRequests()[1])).toEqual({ care_log: { care_type: 'feeding', narration: NARRATION } })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Fed Monty'))
+    expect(onLogged).toHaveBeenCalledOnce()
   })
 
-  it('resolves false and sends nothing for a second press while the first is saving', async () => {
+  it('sends nothing for a second press while the first is saving', async () => {
     let finishSave: (value: unknown) => void = () => {}
     answerRequests(
       () =>
@@ -105,24 +106,25 @@ describe('useCare', () => {
     )
     const { result } = renderHook(() => useCare(plant), { wrapper })
 
-    let first: Promise<boolean> | undefined
+    const firstLogged = vi.fn()
+    const secondLogged = vi.fn()
+    let first: Promise<void> | undefined
     act(() => {
-      first = result.current.logCare('watering', NARRATION)
+      first = result.current.logCare('watering', NARRATION, firstLogged)
     })
     await waitFor(() => expect(careRequests()).toHaveLength(1))
 
-    let second: boolean | undefined
     await act(async () => {
-      second = await result.current.logCare('watering', NARRATION)
+      await result.current.logCare('watering', NARRATION, secondLogged)
     })
 
-    expect(second).toBe(false)
+    expect(secondLogged).not.toHaveBeenCalled()
     expect(careRequests()).toHaveLength(1)
 
     await act(async () => {
       finishSave({})
       await first
     })
-    expect(await first).toBe(true)
+    expect(firstLogged).toHaveBeenCalledOnce()
   })
 })
