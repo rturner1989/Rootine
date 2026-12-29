@@ -54,7 +54,7 @@ export default function PlantLabel({
         onElement(plant.id, element)
         return () => onElement(plant.id, null)
       }}
-      className="house-label z-20 focus-within:z-40"
+      className="house-label z-20 has-focus-visible:z-40"
     >
       <span
         aria-hidden="true"
