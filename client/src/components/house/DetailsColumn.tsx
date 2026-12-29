@@ -56,8 +56,10 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
         exit={{ opacity: 0, transition: TRANSITION.standardExit }}
         transition={TRANSITION.large}
       >
-        <div className="-ml-10 max-h-full w-[calc(100%+2.5rem)] max-w-[440px] overflow-y-auto pl-10">
-          <div className="pointer-events-auto">{children}</div>
+        {/* Room on the left for the care buttons' hover shadow, kept inside the
+            gap before the words so it covers none of the plant. */}
+        <div className="pointer-events-auto -ml-6 max-h-full w-[calc(100%+1.5rem)] max-w-[424px] overflow-y-auto pl-6">
+          {children}
         </div>
       </motion.section>
     </motion.div>
