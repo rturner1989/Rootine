@@ -111,6 +111,17 @@ test('the house view holds together at every width and never scrolls, with its c
   await expectSoundLayoutAt(page, WIDTHS, 'the quick look of a plant with a long name')
   await page.setViewportSize(SHORT_WINDOW)
   await expectReachable(page.getByRole('link', { name: /^Open .*'s page/ }))
+  // A press at the quick look's scrollbar edge lands on the quick look, not the
+  // house behind it, so the scrollbar can be dragged.
+  const scroller = page
+    .getByRole('region')
+    .filter({ has: page.getByRole('link', { name: /^Open .*'s page/ }) })
+    .locator('> div')
+  const hit = await scroller.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(box.right - 3, box.top + box.height / 2))
+  })
+  expect(hit).toBe(true)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
   await page.getByRole('button', { name: /^Show \d+ more for overdue$/ }).click()
