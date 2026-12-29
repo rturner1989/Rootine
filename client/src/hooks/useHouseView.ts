@@ -1,19 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import { isFocusWaitingIn } from '../utils/focus'
-import { PAGE_HEADING_ID } from '../utils/home/headings'
 import { HOUSE_VIEW, type HouseView, judgeView, readView, viewSearch } from '../utils/house/view'
 import { plantQuery } from './usePlants'
 
 // isReady: the house is showing and has drawn its first frame; a view is only
 // judged, and shown, once it has. isPresent: false while Home slides out, when
 // the address is already the next page's, so the view it had is kept.
+// plantButtons and detailsRef: the plant buttons drawn on the house and the
+// details column, which focus returns to and leaves from.
 type Options = {
   isReady: boolean
   isPresent: boolean
   plants: Plant[]
+  plantButtons: RefObject<Map<number, HTMLElement>>
+  detailsRef: RefObject<HTMLElement | null>
+  focusHeading: () => void
 }
 
 // wantedPlantId: the plant the address asks for, before it is judged, so the
@@ -23,12 +27,6 @@ export type HouseViewControl = {
   wantedPlantId: number | null
   openView: (view: HouseView) => void
   closeView: () => void
-}
-
-// Focus left where nothing holds it, or still inside a details column that is
-// fading out, which takes it down with it.
-function isFocusFree(): boolean {
-  return isFocusWaitingIn() || Boolean(document.activeElement?.closest('[data-details-column]'))
 }
 
 function viewsMatch(first: HouseView, second: HouseView): boolean {
@@ -41,7 +39,14 @@ function viewsMatch(first: HouseView, second: HouseView): boolean {
 // reload or a pasted address never leaves a step behind. An address naming
 // nothing real is replaced once the plants have loaded and the house has drawn. Focus returns
 // to what opened a view, else to its plant's button, else to the heading.
-export function useHouseView({ isReady, isPresent, plants }: Options): HouseViewControl {
+export function useHouseView({
+  isReady,
+  isPresent,
+  plants,
+  plantButtons,
+  detailsRef,
+  focusHeading,
+}: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -107,6 +112,12 @@ export function useHouseView({ isReady, isPresent, plants }: Options): HouseView
     if (view.kind === 'plant') queryClient.prefetchQuery(plantQuery(view.plantId))
   })
 
+  // Focus left where nothing holds it, or still inside a details column that is
+  // fading out, which takes it down with it.
+  function isFocusFree(): boolean {
+    return isFocusWaitingIn() || Boolean(detailsRef.current?.contains(document.activeElement))
+  }
+
   const settleFocus = useEffectEvent(() => {
     const before = shownBeforeRef.current
     shownBeforeRef.current = view
@@ -124,9 +135,9 @@ export function useHouseView({ isReady, isPresent, plants }: Options): HouseView
     }
     if (!isFocusFree()) return
 
-    const plantButton = document.querySelector<HTMLElement>(`[data-plant-button="${lastPlantIdRef.current}"]`)
+    const plantButton = lastPlantIdRef.current === null ? undefined : plantButtons.current.get(lastPlantIdRef.current)
     if (plantButton) plantButton.focus({ preventScroll: true })
-    else document.getElementById(PAGE_HEADING_ID)?.focus()
+    else focusHeading()
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the view's change is the trigger

@@ -47,6 +47,10 @@ export default function Home() {
   // The page heading, drawn by the headline or by the empty Simple view.
   const headingRef = useRef<HTMLHeadingElement>(null)
   const focusHeading = () => headingRef.current?.focus()
+  // The plant buttons on the house and the details column in front of it,
+  // which focus returns to and leaves from as a plant comes and goes.
+  const plantButtons = useRef(new Map<number, HTMLElement>())
+  const detailsRef = useRef<HTMLDivElement>(null)
   const spaceDialog = useDialogTarget<SpaceDialog>()
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
@@ -83,6 +87,9 @@ export default function Home() {
     isReady: isHouse && hasHouseDrawn,
     isPresent,
     plants: plants ?? [],
+    plantButtons,
+    detailsRef,
+    focusHeading,
   })
   // The plant forward stays drawn in its room until the stage has brought it
   // home, even once the address no longer asks for it.
@@ -96,7 +103,7 @@ export default function Home() {
   function bringHeroHome() {
     const isLeaving =
       keptPlantId !== null && !baseRooms.some((room) => room.plants.some(({ id }) => id === keptPlantId))
-    if (isLeaving && document.activeElement?.closest(`[data-plant-button="${keptPlantId}"]`)) focusHeading()
+    if (isLeaving && plantButtons.current.get(keptPlantId)?.contains(document.activeElement)) focusHeading()
     setKeptPlantId(wantedPlantId)
   }
   const isViewOpen = houseView.view.kind === 'plant'
@@ -196,6 +203,7 @@ export default function Home() {
             clearLeft={cardsWidth}
             onFailed={() => setHasHouseFailed(true)}
             onFocusHeading={focusHeading}
+            plantButtons={plantButtons}
             {...spaceActions}
             view={houseView.view}
             onOpenView={houseView.openView}
@@ -217,7 +225,7 @@ export default function Home() {
     if (!plant) return null
 
     return (
-      <DetailsColumn key={`plant-${plant.id}`} label={plant.nickname} onClose={houseView.closeView}>
+      <DetailsColumn ref={detailsRef} key={`plant-${plant.id}`} label={plant.nickname} onClose={houseView.closeView}>
         <QuickLook plant={plant} />
       </DetailsColumn>
     )

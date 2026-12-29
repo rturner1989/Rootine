@@ -12,9 +12,19 @@ const plants = [plantRecord({ id: 1 }), plantRecord({ id: 2, nickname: 'Fern' })
 
 type Seen = { control: HouseViewControl; location: Location; navigate: NavigateFunction }
 let seen: Seen
+// What Home hands the hook: the plant buttons on the house, and the heading.
+const plantButtons = { current: new Map<number, HTMLElement>() }
+const focusHeading = vi.fn()
 
 function Probe({ isReady }: { isReady: boolean }) {
-  const control = useHouseView({ isReady, isPresent: true, plants })
+  const control = useHouseView({
+    isReady,
+    isPresent: true,
+    plants,
+    plantButtons,
+    detailsRef: { current: null },
+    focusHeading,
+  })
   seen = { control, location: useLocation(), navigate: useNavigate() }
   return null
 }
@@ -35,6 +45,41 @@ function setup(entries: string[], isReady = true) {
 describe('useHouseView', () => {
   beforeEach(() => {
     vi.mocked(request).mockReset().mockResolvedValue(plantRecord())
+    plantButtons.current.clear()
+    focusHeading.mockClear()
+    document.body.innerHTML = ''
+  })
+
+  it("returns focus to the plant's button on the house when a view from the address closes", () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    setup(['/?plant_id=2'])
+
+    act(() => seen.control.closeView())
+
+    expect(fernButton).toHaveFocus()
+    expect(focusHeading).not.toHaveBeenCalled()
+  })
+
+  it('asks for the heading when the plant has no button on the house', () => {
+    setup(['/?plant_id=2'])
+
+    act(() => seen.control.closeView())
+
+    expect(focusHeading).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves focus alone when the person has moved it somewhere else', () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    const elsewhere = document.body.appendChild(document.createElement('input'))
+    setup(['/?plant_id=2'])
+    elsewhere.focus()
+
+    act(() => seen.control.closeView())
+
+    expect(elsewhere).toHaveFocus()
+    expect(focusHeading).not.toHaveBeenCalled()
   })
 
   it('shows the house until the house is ready, whatever the address asks', () => {

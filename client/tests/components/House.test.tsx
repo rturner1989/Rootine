@@ -83,6 +83,7 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       onFirstFrame={vi.fn()}
       onHeroHome={vi.fn()}
       onFocusHeading={focusHeading}
+      plantButtons={{ current: new Map() }}
     />
   )
 }

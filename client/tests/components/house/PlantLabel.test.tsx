@@ -5,7 +5,14 @@ import PlantLabel from '../../../src/components/house/PlantLabel'
 import { plantRecord } from '../../helpers/records'
 
 function renderLabel(plant = plantRecord(), dot = { hasDot: false, dotPulse: 0 }) {
-  const handlers = { onChoose: vi.fn(), onFocus: vi.fn(), onPoint: vi.fn(), onBlur: vi.fn(), onElement: vi.fn() }
+  const handlers = {
+    onChoose: vi.fn(),
+    onFocus: vi.fn(),
+    onPoint: vi.fn(),
+    onBlur: vi.fn(),
+    onElement: vi.fn(),
+    onButton: vi.fn(),
+  }
   const { container, unmount } = render(
     <MemoryRouter>
       <PlantLabel plant={plant} {...dot} {...handlers} />
@@ -74,13 +81,15 @@ describe('PlantLabel', () => {
     expect(onPoint).toHaveBeenCalledWith(8)
   })
 
-  it('hands its element to the house on mount and takes it back on unmount', () => {
-    const { container, unmount, onElement } = renderLabel(
+  it('hands its element and its button to the house on mount and takes them back on unmount', () => {
+    const { container, unmount, onElement, onButton } = renderLabel(
       plantRecord({ id: 9, care_due: ['water'], days_until_water: 0 }),
     )
     expect(onElement).toHaveBeenCalledWith(9, container.querySelector('.house-label'))
+    expect(onButton).toHaveBeenCalledWith(9, screen.getByRole('button'))
 
     unmount()
     expect(onElement).toHaveBeenLastCalledWith(9, null)
+    expect(onButton).toHaveBeenLastCalledWith(9, null)
   })
 })

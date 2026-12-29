@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, type Ref, useEffect, useRef } from 'react'
 import { DETAILS_WIDTH_CSS, PLANT_SLOT_CSS } from '../../utils/house/view'
 import { TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 
 export type DetailsColumnProps = {
+  ref?: Ref<HTMLDivElement>
   label: string
   onClose: () => void
   children: ReactNode
@@ -14,7 +15,7 @@ export type DetailsColumnProps = {
 // the details of the plant brought forward. Escape goes back
 // too, unless something above it (a menu, a dialog) has it first. Focus goes to
 // the back chip as it opens.
-export default function DetailsColumn({ label, onClose, children }: DetailsColumnProps) {
+export default function DetailsColumn({ ref, label, onClose, children }: DetailsColumnProps) {
   const backRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
 
@@ -33,7 +34,7 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
   }
 
   return (
-    <motion.div data-details-column="" className="absolute inset-0 z-30 pointer-events-none" onKeyDown={closeOnEscape}>
+    <motion.div ref={ref} className="absolute inset-0 z-30 pointer-events-none" onKeyDown={closeOnEscape}>
       <motion.div
         className="absolute top-0 left-0 pointer-events-auto"
         initial={{ opacity: 0 }}

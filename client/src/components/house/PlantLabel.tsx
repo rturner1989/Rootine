@@ -11,6 +11,7 @@ type PlantLabelProps = {
   onPoint: (plantId: number) => void
   onBlur: (event: React.FocusEvent) => void
   onElement: (plantId: number, element: HTMLElement | null) => void
+  onButton: (plantId: number, element: HTMLElement | null) => void
 }
 
 // A coral fill would hide Action's emerald ring, so an overdue callout names
@@ -43,6 +44,7 @@ export default function PlantLabel({
   onPoint,
   onBlur,
   onElement,
+  onButton,
 }: PlantLabelProps) {
   const callout = calloutOf(plant)
   if (!callout) return null
@@ -70,8 +72,11 @@ export default function PlantLabel({
       <Action
         variant="unstyled"
         darkFill={look.darkFill}
+        ref={(element) => {
+          onButton(plant.id, element)
+          return () => onButton(plant.id, null)
+        }}
         aria-label={plantButtonName(plant)}
-        data-plant-button={plant.id}
         onClick={() => onChoose(plant.id)}
         onFocus={() => onFocus(plant.id)}
         onPointerEnter={() => onPoint(plant.id)}

@@ -1,5 +1,5 @@
 import { useReducedMotionConfig } from 'motion/react'
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Fragment, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
@@ -18,7 +18,8 @@ import TurnButtons from './house/TurnButtons'
 // The space actions open Home's dialogs, which the Simple view shares.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
-// puts focus on the page heading, when a room that held it goes.
+// puts focus on the page heading, when a room that held it goes; plantButtons
+// is Home's map of the plant buttons drawn, to return focus to one.
 export type HouseProps = {
   rooms: HouseRoom[]
   dotPlantId: number | null
@@ -34,6 +35,7 @@ export type HouseProps = {
   onFirstFrame: () => void
   onHeroHome: () => void
   onFocusHeading: () => void
+  plantButtons: RefObject<Map<number, HTMLElement>>
 }
 
 function focusOf(view: HouseView): FocusView {
@@ -95,6 +97,7 @@ export default function House({
   onFirstFrame,
   onHeroHome,
   onFocusHeading,
+  plantButtons,
 }: HouseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
@@ -206,6 +209,10 @@ export default function House({
 
   function keepPlantLabel(plantId: number, element: HTMLElement | null) {
     keep(labelElements.current.plants, plantId, element)
+  }
+
+  function keepPlantButton(plantId: number, element: HTMLElement | null) {
+    keep(plantButtons.current, plantId, element)
   }
 
   function keepAddPlantButton(roomId: number, element: HTMLElement | null) {
@@ -409,6 +416,7 @@ export default function House({
                     onPoint={lightRoomOf}
                     onBlur={leaveLabels}
                     onElement={keepPlantLabel}
+                    onButton={keepPlantButton}
                   />
                 ))}
               </div>
