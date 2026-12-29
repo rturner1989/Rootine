@@ -631,8 +631,13 @@ is true, and it is promoted in the change that makes it true, not later:
 - **One that must stay** carries `// prop-drilling-ignore <name>: <reason>` above the component that
   has the prop or value. One without a reason, or that no longer matches anything, fails.
 
-The check reads what the source says and never guesses. A value hidden in an object that is also read,
-or given by a spread or a tag only known at run time, gets past it. A clean run is a floor, not proof.
+**An import or a module's constant needs no context:** import it where it is used. The check leaves one
+handed down two routes alone, and still fails one handed down too far, since the props carrying it are
+just as idle.
+
+The check reads what the source says and never guesses. A value gets past it when it is hidden in an
+object that is also read, given by a spread or a tag only known at run time, or handed to a render
+function outside its component. A clean run is a floor, not proof.
 
 ### Elements through refs, not lookups
 
