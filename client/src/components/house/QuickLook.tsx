@@ -1,7 +1,6 @@
 import { faCheck, faDroplet, faSeedling } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useCare } from '../../hooks/useCare'
 import { narratorLine, reactionLine } from '../../personality/narrator'
 import type { CareType } from '../../types/careLog'
@@ -52,7 +51,7 @@ export type QuickLookProps = { plant: Plant }
 // logged here leaves its button done and the narrator's reaction in place until
 // the quick look closes (it is remounted for each plant).
 export default function QuickLook({ plant }: QuickLookProps) {
-  const { logCare, isLogging } = useCare(plant)
+  const { logCare, isOff, isLogging } = useCare(plant)
   const [done, setDone] = useState<CareType[]>([])
   const [reaction, setReaction] = useState<string | null>(null)
   const [hasPhotoFailed, setHasPhotoFailed] = useState(false)
@@ -97,7 +96,7 @@ export default function QuickLook({ plant }: QuickLookProps) {
       <div className="flex flex-wrap gap-[18px]">
         {toolsFor(plant).map((tool) => {
           const isDone = done.includes(tool.careType)
-          const isBusy = isLogging(tool.careType)
+          const isBusy = isLogging(tool.careType) || isOff(tool.careType)
           return (
             <Action
               key={tool.careType}
@@ -124,12 +123,13 @@ export default function QuickLook({ plant }: QuickLookProps) {
           )
         })}
       </div>
-      <Link
+      <Action
+        variant="link"
         to={`/plants/${plant.id}`}
-        className="text-[13px] font-extrabold text-emerald no-underline [overflow-wrap:anywhere] hover:underline"
+        className="self-start text-[13px] font-extrabold [overflow-wrap:anywhere]"
       >
         Open {plant.nickname}'s page →
-      </Link>
+      </Action>
     </div>
   )
 }

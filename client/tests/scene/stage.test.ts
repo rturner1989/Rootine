@@ -61,6 +61,7 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
     onChoosePlant: vi.fn(),
     onChoosePlot: vi.fn(),
     onChooseBack: vi.fn(),
+    onHeroHome: vi.fn(),
     onView: vi.fn(),
     createRenderer: () => renderer as unknown as WebGLRenderer,
     ...overrides,
@@ -321,6 +322,7 @@ describe('createStage', () => {
       onChoosePlant: vi.fn(),
       onChoosePlot: vi.fn(),
       onChooseBack: vi.fn(),
+      onHeroHome: vi.fn(),
       onView: vi.fn(),
       createRenderer: () => standInRenderer() as unknown as WebGLRenderer,
     })
@@ -388,6 +390,44 @@ describe('createStage', () => {
     expect(pendingFrames.size).toBe(0)
     expect(houseDimOf(renderer)).toBe(0)
     expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+    stage.destroy()
+  })
+
+  it('eases a plant home on closing, and says so once it is there', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const { stage, options } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'plant', plantId: 1 })
+    now += 1100
+    flushFrames()
+    flushFrames()
+
+    stage.focus({ kind: 'house' })
+    now += 250
+    flushFrames()
+    expect(options.onHeroHome).not.toHaveBeenCalled()
+    now += 1000
+    flushFrames()
+    flushFrames()
+    expect(options.onHeroHome).toHaveBeenCalledOnce()
+    stage.destroy()
+  })
+
+  it('puts the house back at full size at once under reduced motion', () => {
+    const { renderer, stage } = makeStage()
+    stage.setReducedMotion(true)
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'plant', plantId: 1 })
+    flushFrames()
+    expect(houseSceneOf(renderer).children.some((child) => child.scale.x === 0.5)).toBe(true)
+
+    stage.focus({ kind: 'house' })
+    flushFrames()
+    expect(houseSceneOf(renderer).children.every((child) => child.scale.x === 1)).toBe(true)
+    expect(houseDimOf(renderer)).toBe(0)
     stage.destroy()
   })
 

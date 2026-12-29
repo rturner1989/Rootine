@@ -1117,18 +1117,18 @@ input[type="search"]::-webkit-search-cancel-button {
     transition-delay: 300ms;
   }
 
-  &:not([data-lit]):not(:focus-within):not([data-menu-open]) > * > * {
+  &:not([data-lit]):not(:focus-within):not([data-menu-open]) > :not([data-stands-alone]) > * {
     opacity: 0;
   }
 
   /* The ⋮ sits one level down, inside its menu, so it gets the same pause. */
-  &[data-placed] > * > * > button {
+  &[data-placed] > :not([data-stands-alone]) > * > button {
     transition-property: color, background-color, pointer-events;
     transition-duration: var(--transition-duration-quick), var(--transition-duration-quick), 0s;
     transition-behavior: allow-discrete;
   }
 
-  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > * > * > button {
+  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > :not([data-stands-alone]) > * > button {
     transition-delay: 0s, 0s, 300ms;
   }
 

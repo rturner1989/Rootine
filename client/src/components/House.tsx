@@ -32,6 +32,7 @@ export type HouseProps = {
   onOpenView: (view: HouseView) => void
   onCloseView: () => void
   onFirstFrame: () => void
+  onHeroHome: () => void
 }
 
 function focusOf(view: HouseView): FocusView {
@@ -92,6 +93,7 @@ export default function House({
   onOpenView,
   onCloseView,
   onFirstFrame,
+  onHeroHome,
 }: HouseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
@@ -192,6 +194,7 @@ export default function House({
   })
   const goBack = useEffectEvent(() => onCloseView())
   const reportFirstFrame = useEffectEvent(() => onFirstFrame())
+  const reportHeroHome = useEffectEvent(() => onHeroHome())
   const choosePlant = useEffectEvent((plantId: number) => openPlant(plantId))
   const chooseAddSpace = useEffectEvent(() => addSpaceFromPlot())
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
@@ -250,11 +253,12 @@ export default function House({
   // the house lights it and puts focus on it; any other id does nothing. It
   // waits for the first frame, when the labels have their places, so the
   // button's tooltip opens beside it.
-  const arrivedAtRef = useRef<string | null>(null)
+  // Every navigation already handled: Back from a quick look returns to one.
+  const arrivedAtRef = useRef(new Set<string>())
   const arriveAtRoom = useEffectEvent(() => {
-    if (!hasDrawn || arrivedAtRef.current === location.key) return
+    if (!hasDrawn || arrivedAtRef.current.has(location.key)) return
 
-    arrivedAtRef.current = location.key
+    arrivedAtRef.current.add(location.key)
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.id === wanted)) goToRoom(wanted)
   })
@@ -312,6 +316,7 @@ export default function House({
           onChoosePlant: choosePlant,
           onChoosePlot: chooseAddSpace,
           onChooseBack: goBack,
+          onHeroHome: reportHeroHome,
           onView: setView,
         })
         stageRef.current = stage

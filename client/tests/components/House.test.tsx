@@ -80,6 +80,7 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       onOpenView={onOpenView}
       onCloseView={onCloseView}
       onFirstFrame={vi.fn()}
+      onHeroHome={vi.fn()}
     />
   )
 }

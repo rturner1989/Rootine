@@ -99,6 +99,7 @@ export type StageOptions = {
   onChoosePlant: (plantId: number) => void
   onChoosePlot: () => void
   onChooseBack: () => void
+  onHeroHome: () => void
   onView: (view: ViewState) => void
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
 }
@@ -239,6 +240,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (!isFocusing && forward.value === 0 && focusKind !== 'plant' && heroId !== null) {
       settleHero()
       heroId = null
+      options.onHeroHome()
     }
     // A posture change rebuilds a plant's leaves, on every frame of the ease
     // and once more as it ends, and a rebuilt mesh is not on the glow's layer.
@@ -944,8 +946,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       const nextHero = next.kind === 'plant' ? next.plantId : null
       if (next.kind === focusKind && nextHero === heroId) return
 
-      // A plant taking another's place in front sends the other straight home.
-      if (heroId !== null && nextHero !== heroId) {
+      // A plant taking another's place in front sends the other straight home;
+      // one going back with nothing in its place eases home.
+      if (heroId !== null && nextHero !== null && nextHero !== heroId) {
         settleHero()
         forward.snap(0)
       }
@@ -966,6 +969,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         behind.to(isOut ? 1 : 0, DURATION.expressive)
         forward.to(isForward ? 1 : 0, DURATION.expressive)
       }
+      // A snap moves no tween, so the next frame places the house regardless.
+      wasFocusing = true
       requestFrame()
     },
     placePlot: (element) => {

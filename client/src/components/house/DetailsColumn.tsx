@@ -48,7 +48,8 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
       <motion.section
         ref={sectionRef}
         aria-label={label}
-        className="absolute inset-y-0 right-0 flex items-center pointer-events-auto py-2 pr-2"
+        tabIndex={-1}
+        className="absolute inset-y-0 right-0 flex items-center pointer-events-auto py-2 pr-2 outline-none"
         style={{ width: `${DETAILS_SHARE * 100}%` }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

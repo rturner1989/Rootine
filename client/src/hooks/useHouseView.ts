@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import { isFocusWaitingIn } from '../utils/focus'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
@@ -10,9 +10,11 @@ import { HOUSE_VIEW, type HouseView, judgeView, readView, viewSearch } from '../
 import { plantQuery } from './usePlants'
 
 // isReady: the house is showing and has drawn its first frame; a view is only
-// judged, and shown, once it has.
+// judged, and shown, once it has. isPresent: false while Home slides out, when
+// the address is already the next page's, so the view it had is kept.
 type Options = {
   isReady: boolean
+  isPresent: boolean
   plants: Plant[]
   rooms: HouseRoom[]
   days: DayRow[]
@@ -42,18 +44,22 @@ function viewsMatch(first: HouseView, second: HouseView): boolean {
 
 // What stands in front of the house, as the address says (house doc §11, step 5):
 // opening pushes a history entry and drops space_id; closing goes back when the
-// view was opened in this visit, else replaces the address, so a reload or a
-// pasted address never leaves a step behind. An address naming nothing real is
+// entry on show is one this visit pushed, else replaces the address, so a
+// reload or a pasted address never leaves a step behind. An address naming nothing real is
 // replaced once the plants have loaded and the house has drawn. Focus returns
 // to what opened a view, else to its plant's button, else to the heading.
-export function useHouseView({ isReady, plants, rooms, days }: Options): HouseViewControl {
+export function useHouseView({ isReady, isPresent, plants, rooms, days }: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const asked = readView(searchParams)
+  const [heldSearch, setHeldSearch] = useState(searchParams.toString())
+  if (isPresent && heldSearch !== searchParams.toString()) setHeldSearch(searchParams.toString())
+  const asked = readView(new URLSearchParams(heldSearch))
   const view = isReady ? judgeView(asked, plants, rooms, days) : HOUSE_VIEW
   const viewKey = viewSearch(new URLSearchParams(), view).toString()
-  const openedHereRef = useRef(false)
+  const pushedKeysRef = useRef(new Set<string>())
+  const isPushingRef = useRef(false)
   const openerRef = useRef<HTMLElement | null>(null)
   const lastPlantIdRef = useRef<number | null>(null)
   const shownBeforeRef = useRef<HouseView>(HOUSE_VIEW)
@@ -65,7 +71,7 @@ export function useHouseView({ isReady, plants, rooms, days }: Options): HouseVi
 
   function openView(next: HouseView) {
     if (view.kind === 'house') openerRef.current = document.activeElement as HTMLElement | null
-    openedHereRef.current = true
+    isPushingRef.current = true
     setReturnPlantId(null)
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))
     goTo(next, false)
@@ -73,7 +79,7 @@ export function useHouseView({ isReady, plants, rooms, days }: Options): HouseVi
 
   function closeView() {
     setReturnPlantId(view.kind === 'plant' ? view.plantId : null)
-    if (openedHereRef.current) {
+    if (pushedKeysRef.current.has(location.key)) {
       navigate(-1)
       return
     }
@@ -81,8 +87,16 @@ export function useHouseView({ isReady, plants, rooms, days }: Options): HouseVi
   }
 
   const dropBadAddress = useEffectEvent(() => {
-    if (isReady && !viewsMatch(asked, view)) goTo(view, true)
+    if (isPresent && isReady && !viewsMatch(asked, view)) goTo(view, true)
   })
+
+  // The entry an open just pushed, so closing it can go back to the one before.
+  useEffect(() => {
+    if (!isPushingRef.current) return
+
+    isPushingRef.current = false
+    pushedKeysRef.current.add(location.key)
+  }, [location.key])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: what is read is the address and the data at the time; these are the triggers
   useEffect(() => dropBadAddress(), [isReady, searchParams, plants])
@@ -101,7 +115,6 @@ export function useHouseView({ isReady, plants, rooms, days }: Options): HouseVi
     prefetchShown()
     if (view.kind !== 'house') return
 
-    openedHereRef.current = false
     const opener = openerRef.current
     openerRef.current = null
     if (opener?.isConnected && isFocusFree()) {

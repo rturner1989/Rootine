@@ -84,7 +84,18 @@ export default function Home() {
   const today = useToday()
   const days = plants ? nextFewDays(plants, today) : []
   const baseRooms = plants && spaces ? houseRooms(spaces, plants) : []
-  const houseView = useHouseView({ isReady: isHouse && hasHouseDrawn, plants: plants ?? [], rooms: baseRooms, days })
+  const houseView = useHouseView({
+    isReady: isHouse && hasHouseDrawn,
+    isPresent,
+    plants: plants ?? [],
+    rooms: baseRooms,
+    days,
+  })
+  // The plant forward stays drawn in its room until the stage has brought it
+  // home, even once the address no longer asks for it.
+  const [keptPlantId, setKeptPlantId] = useState<number | null>(null)
+  const wantedPlantId = houseView.wantedPlantId
+  if (wantedPlantId !== null && wantedPlantId !== keptPlantId) setKeptPlantId(wantedPlantId)
   const isViewOpen = houseView.view.kind !== 'house'
 
   useLayoutEffect(() => {
@@ -149,7 +160,7 @@ export default function Home() {
     plants: NonNullable<typeof plants>
     spaces: NonNullable<typeof spaces>
   }) {
-    const shownRooms = houseRooms(ready.spaces, ready.plants, houseView.wantedPlantId)
+    const shownRooms = houseRooms(ready.spaces, ready.plants, keptPlantId)
     const drawnPlants = new Map(
       shownRooms.flatMap((room) => room.plants.map(({ id, plant }) => [id, plant.nickname] as const)),
     )
@@ -189,6 +200,7 @@ export default function Home() {
             onOpenView={houseView.openView}
             onCloseView={houseView.closeView}
             onFirstFrame={() => setHasHouseDrawn(true)}
+            onHeroHome={() => setKeptPlantId(wantedPlantId)}
           />
           <AnimatePresence>{renderDetails(ready.plants)}</AnimatePresence>
         </div>
