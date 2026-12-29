@@ -3,16 +3,15 @@ import { useDoneChips } from '../../hooks/useDoneChips'
 import { useToday } from '../../hooks/useToday'
 import type { Plant } from '../../types/plant'
 import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } from '../../utils/home/nextFewDays'
-import { PLACES_PER_ROOM } from '../../utils/house/rooms'
+import { SHOWN_PER_ROOM } from '../../utils/house/rooms'
 import { COLLAPSE, FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import Card from '../ui/Card'
 import SectionCard from '../ui/SectionCard'
 import PlantChip, { DonePlantChip } from './PlantChip'
 
-// Each row shows as many plants as a room on the house has places, so the
-// card and the drawing tell the same story.
-const ROW_CAP = PLACES_PER_ROOM
+// Each row shows as many plants as a room on the house draws.
+const ROW_CAP = SHOWN_PER_ROOM
 
 const ROW_LOOK = {
   overdue: { dot: 'bg-coral ring-coral-edge', label: 'text-coral-deep' },

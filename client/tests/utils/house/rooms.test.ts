@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Plant } from '../../../src/types/plant'
 import type { Space } from '../../../src/types/space'
-import { houseRooms, PLACES_PER_ROOM, roomKind } from '../../../src/utils/house/rooms'
+import { houseRooms, roomKind, SHOWN_PER_ROOM } from '../../../src/utils/house/rooms'
 import { plantRecord, spaceRecord, speciesRecord } from '../../helpers/records'
 
 function space(overrides: Partial<Space>): Space {
@@ -57,7 +57,7 @@ describe('houseRooms', () => {
     ).toEqual([3])
   })
 
-  it('draws the eight plants added first, and a watering moves nobody', () => {
+  it('draws the five plants due that were added first, and a watering moves nobody', () => {
     const plants = Array.from({ length: 11 }, (_, index) =>
       plantRecord({
         id: 100 + index,
@@ -73,19 +73,34 @@ describe('houseRooms', () => {
       health_state: 'thriving' as const,
     }))
 
-    expect(drawn).toHaveLength(PLACES_PER_ROOM)
-    expect(drawn).toEqual([100, 101, 102, 103, 104, 105, 106, 107])
+    expect(drawn).toHaveLength(SHOWN_PER_ROOM)
+    expect(drawn).toEqual([100, 101, 102, 103, 104])
     expect(houseRooms([lounge], [...watered].reverse())[0].plants.map((plant) => plant.id)).toEqual(drawn)
   })
 
-  it('counts the plants due beyond the eight places, and only those due', () => {
+  it('draws the five most days late, in the order they were added, when more are due', () => {
+    const plants = [1, 9, 2, 8, 3, 7, 4].map((late, index) =>
+      plantRecord({
+        id: 400 + index,
+        space_id: 3,
+        care_due: ['water'],
+        days_until_water: -late,
+        created_at: `2026-02-${String(index + 10).padStart(2, '0')}T00:00:00Z`,
+      }),
+    )
+    const drawn = houseRooms([lounge], plants)[0].plants.map((plant) => plant.id)
+
+    expect(drawn).toEqual([401, 403, 404, 405, 406])
+  })
+
+  it('counts the plants due beyond the five drawn, and only those due', () => {
     const due = Array.from({ length: 11 }, (_, index) =>
       plantRecord({ id: 200 + index, space_id: 3, care_due: ['water'] }),
     )
     const resting = plantRecord({ id: 300, space_id: 3, care_due: [] })
 
-    expect(houseRooms([lounge], [...due, resting])[0].moreDue).toBe(3)
-    expect(houseRooms([lounge], due.slice(0, PLACES_PER_ROOM))[0].moreDue).toBe(0)
+    expect(houseRooms([lounge], [...due, resting])[0].moreDue).toBe(6)
+    expect(houseRooms([lounge], due.slice(0, SHOWN_PER_ROOM))[0].moreDue).toBe(0)
   })
 
   it('draws a plant with no species leafy and chill, and a species by its shape and nature', () => {
