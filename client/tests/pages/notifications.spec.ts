@@ -146,12 +146,16 @@ test.describe('Notifications drawer', () => {
 
     await drawer.getByRole('button', { name: 'View all (8)' }).click()
 
-    // Drawer header swaps title to group label + back arrow appears.
-    await expect(drawer.getByRole('heading', { name: 'Achievements' })).toBeVisible()
+    // The header's heading swaps to the group label and a back arrow appears.
+    // Asked of the header: the dialog also has a hidden title named Notifications.
+    const header = drawer.getByRole('banner')
+    await expect(header.getByRole('heading', { name: 'Achievements' })).toBeVisible()
     await expect(drawer.getByRole('button', { name: 'Back to all notifications' })).toBeVisible()
 
     await drawer.getByRole('button', { name: 'Back to all notifications' }).click()
-    await expect(drawer.getByRole('heading', { name: 'Notifications' })).toBeVisible()
+    await expect(header.getByRole('heading', { name: 'Notifications' })).toBeVisible()
+    await expect(header.getByRole('heading', { name: 'Achievements' })).toHaveCount(0)
+    await expect(drawer.getByRole('button', { name: 'View all (8)' })).toBeVisible()
   })
 
   test('clicking an achievement marks it read and opens the journal at achievements', async ({ page }) => {
