@@ -24,7 +24,6 @@ const SLIDE_IN = {
 // the details of the plant brought forward. Escape goes back
 // too, unless something above it (a menu, a dialog) has it first. Focus goes to
 // the back chip as it opens.
-
 export default function DetailsColumn({ ref, label, onClose, children }: DetailsColumnProps) {
   const isReducedMotion = useReducedMotionConfig() ?? false
   const backRef = useRef<HTMLButtonElement>(null)

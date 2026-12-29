@@ -81,6 +81,17 @@ describe('useHouseView', () => {
     expect(fernButton).toHaveFocus()
   })
 
+  it('returns focus to the plant button, not the page, when the plant was opened by a click in the drawing', () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    setup(['/'])
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+
+    act(() => seen.control.closeView())
+
+    expect(fernButton).toHaveFocus()
+  })
+
   it('asks for the heading when the plant has no button on the house', () => {
     setup(['/?plant_id=2'])
 

@@ -77,7 +77,10 @@ export function useHouseView({
     // drawn): one history entry is enough.
     if (viewsMatch(asked, next)) return
 
-    if (view.kind === 'house') openerRef.current = document.activeElement as HTMLElement | null
+    // A click in the drawing leaves focus on the page, which is no opener: the
+    // plant's button takes focus on the way back instead.
+    if (view.kind === 'house')
+      openerRef.current = isFocusWaitingIn() ? null : (document.activeElement as HTMLElement | null)
     isPushingRef.current = true
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))
     goTo(next, false)
