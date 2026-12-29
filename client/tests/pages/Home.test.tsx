@@ -52,6 +52,17 @@ const { createStage } = vi.hoisted(() => ({
 }))
 vi.mock('../../src/scene/stage', () => ({ createStage }))
 
+// The callbacks Home's house hands the stage. The mock's calls are typed as
+// empty, and the test may not import the stage's own types (the scene-wall rule).
+function lastStageOptions() {
+  return (
+    createStage.mock.calls.at(-1) as unknown as [
+      HTMLCanvasElement,
+      { onFirstFrame: () => void; onHeroHome: () => void },
+    ]
+  )[1]
+}
+
 function giveWebGL2(hasIt: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
     kind === 'webgl2' && hasIt
@@ -984,7 +995,7 @@ describe('Home', () => {
       await screen.findByRole('img', { name: 'Your house' })
       expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
 
-      const options = (createStage.mock.calls.at(-1) as unknown as [HTMLCanvasElement, { onFirstFrame: () => void }])[1]
+      const options = lastStageOptions()
       act(() => options.onFirstFrame())
 
       const quickLook = await screen.findByRole('region', { name: 'Monty' })
@@ -1004,12 +1015,7 @@ describe('Home', () => {
       serve({ plants: [...later, resting] })
       renderHome('/?view=house&plant_id=9')
       await screen.findByRole('img', { name: 'Your house' })
-      const options = (
-        createStage.mock.calls.at(-1) as unknown as [
-          HTMLCanvasElement,
-          { onFirstFrame: () => void; onHeroHome: () => void },
-        ]
-      )[1]
+      const options = lastStageOptions()
       act(() => options.onFirstFrame())
       await screen.findByRole('region', { name: 'Resting' })
 
