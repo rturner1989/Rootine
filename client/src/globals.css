@@ -1057,6 +1057,22 @@ input[type="search"]::-webkit-search-cancel-button {
    but not the pointer. The rest of the time only the part marked
    data-stands-alone shows (a coral "+n more", centred on the label's point). */
 @utility house-room-label {
+  /* The label in use rises above its neighbours, in this order: holding a
+     clicked focus, then lit or with its menu open (what the pointer is on),
+     then keyboard focus. A keyboard-focused plant label (z-40) stays on top. */
+  &:focus-within {
+    z-index: 35;
+  }
+
+  &[data-lit],
+  &[data-menu-open] {
+    z-index: 36;
+  }
+
+  &:has(:focus-visible) {
+    z-index: 37;
+  }
+
   /* One fade for every part, the buttons included: their own colour
      transitions would otherwise replace it, and the name, the + and the ⋮
      would come and go at different rates. Hiding waits 300ms (a pause, so a
