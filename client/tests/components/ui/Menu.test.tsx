@@ -36,6 +36,28 @@ describe('Menu', () => {
       expect(trigger.querySelector('svg')).toHaveAttribute('data-icon', 'ellipsis-vertical')
     })
 
+    it('hands its button to onElement while it is on the page, and still returns focus to it', async () => {
+      const onElement = vi.fn()
+      const { unmount } = render(
+        <Menu label="Living Room actions">
+          <Menu.Trigger onElement={onElement} />
+          <Menu.Items>
+            <Menu.Item onClick={vi.fn()}>Edit space</Menu.Item>
+          </Menu.Items>
+        </Menu>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Living Room actions' })
+      expect(onElement).toHaveBeenLastCalledWith(trigger)
+
+      await userEvent.click(trigger)
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit space' })).toHaveFocus())
+      await userEvent.keyboard('{Escape}')
+      expect(trigger).toHaveFocus()
+
+      unmount()
+      expect(onElement).toHaveBeenLastCalledWith(null)
+    })
+
     it('panel is hidden until trigger is clicked', () => {
       renderBasic()
       expect(screen.queryByRole('menu')).toBeNull()

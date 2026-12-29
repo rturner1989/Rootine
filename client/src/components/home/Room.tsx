@@ -1,6 +1,7 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
+import { useRef } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
@@ -38,6 +39,8 @@ function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
   return { text: `${names} ${verb} waiting on you.`, textClass: 'text-coral-deep' }
 }
 
+// onHeadingElement / onPlantMenuElement: the Simple view's hold on this room's
+// heading and on each tile's menu button, which it sends focus to.
 export type RoomProps = {
   room: HomeRoom
   onEdit: (space: Space) => void
@@ -45,6 +48,8 @@ export type RoomProps = {
   onDelete: (space: Space) => void
   onEditPlant: (plant: Plant) => void
   onDeletePlant: (plant: Plant) => void
+  onHeadingElement: (spaceId: number, element: HTMLElement | null) => void
+  onPlantMenuElement: (plant: Plant, element: HTMLElement | null) => void
 }
 
 export default function Room({
@@ -54,19 +59,37 @@ export default function Room({
   onDelete,
   onEditPlant,
   onDeletePlant,
+  onHeadingElement,
+  onPlantMenuElement,
 }: RoomProps) {
   const { open: openAddPlant } = useAddPlant()
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const displayName = formatSpaceName(space.name)
   const summary = roomSummary(waiting)
   const headingId = roomHeadingId(space.id)
   const isEmpty = plants.length === 0
+
+  function keepHeading(element: HTMLHeadingElement | null) {
+    headingRef.current = element
+    onHeadingElement(space.id, element)
+    return () => {
+      headingRef.current = null
+      onHeadingElement(space.id, null)
+    }
+  }
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2.5 pb-7">
       <div className="flex items-start gap-2">
         <div className="relative flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="eyebrow-label text-ink-soft">{roomFacts(space, plants.length)}</span>
-          <Heading as="h2" id={headingId} tabIndex={-1} className="self-start max-w-full pr-1 text-ink scroll-mt-6">
+          <Heading
+            ref={keepHeading}
+            as="h2"
+            id={headingId}
+            tabIndex={-1}
+            className="self-start max-w-full pr-1 text-ink scroll-mt-6"
+          >
             {displayName}
           </Heading>
           <AnimatePresence initial={false} mode="popLayout">
@@ -116,7 +139,14 @@ export default function Room({
             <motion.div key="plants" {...FADE}>
               <ul className="plant-tile-grid list-none p-0 m-0">
                 {plants.map((plant) => (
-                  <PlantTile key={plant.id} plant={plant} onEdit={onEditPlant} onDelete={onDeletePlant} />
+                  <PlantTile
+                    key={plant.id}
+                    plant={plant}
+                    roomHeadingRef={headingRef}
+                    onEdit={onEditPlant}
+                    onDelete={onDeletePlant}
+                    onMenuElement={onPlantMenuElement}
+                  />
                 ))}
               </ul>
             </motion.div>

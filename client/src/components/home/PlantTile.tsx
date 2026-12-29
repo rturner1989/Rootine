@@ -1,6 +1,6 @@
 import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useCare } from '../../hooks/useCare'
 import { plantQuery } from '../../hooks/usePlants'
@@ -27,15 +27,20 @@ function tileActions(plant: Plant): TileAction[] {
   return actions
 }
 
+// roomHeadingRef: the heading of the room the tile is in, where focus goes
+// when the tile is deleted. onMenuElement: the Simple view's hold on the menu
+// button, where focus lands after the plant moves room.
 export type PlantTileProps = {
   plant: Plant
+  roomHeadingRef: RefObject<HTMLHeadingElement | null>
   onEdit: (plant: Plant) => void
   onDelete: (plant: Plant) => void
+  onMenuElement: (plant: Plant, element: HTMLElement | null) => void
 }
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
 // whole tile opens the plant without a button inside a link.
-export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
+export default function PlantTile({ plant, roomHeadingRef, onEdit, onDelete, onMenuElement }: PlantTileProps) {
   const tileRef = useRef<HTMLLIElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
@@ -61,27 +66,26 @@ export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
   }, [offered])
 
   // A plant that is deleted takes its tile away, focus included. Layout
-  // cleanup runs while the tile is still in the page, so the room can be found;
-  // the focus waits for the update to finish, as moving the room would drop it.
-  // A tile still in the page by then is staying: StrictMode runs this for a tile
-  // that only moved. One moved to another room may have focus in its new tile.
+  // cleanup runs while the tile is still in the page, so it can be asked
+  // whether it held focus; the focus waits for the update to finish, as moving
+  // the room would drop it. A tile still in the page by then is staying:
+  // StrictMode runs this for a tile that only moved. One moved to another room
+  // may have focus in its new tile.
   useLayoutEffect(() => {
     const tile = tileRef.current
     return () => {
       if (!tile?.contains(document.activeElement)) return
 
-      const roomHeading = tile.closest('section')?.querySelector('h2')
       queueMicrotask(() => {
         const isFocusLost = document.activeElement === document.body
-        if (!tile.isConnected && isFocusLost) roomHeading?.focus({ preventScroll: true })
+        if (!tile.isConnected && isFocusLost) roomHeadingRef.current?.focus({ preventScroll: true })
       })
     }
-  }, [])
+  }, [roomHeadingRef])
 
   return (
     <li
       ref={tileRef}
-      data-plant-id={plant.id}
       className={`plant-tile relative flex flex-col items-center gap-2 min-h-[248px] min-w-0 rounded-md bg-paper p-3 text-center ${
         plant.care_due.length > 0 ? 'plant-tile-due' : ''
       }`}
@@ -101,7 +105,7 @@ export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
 
       <div className="absolute top-1 right-1">
         <Menu label={`${plant.nickname} actions`}>
-          <Menu.Trigger />
+          <Menu.Trigger onElement={(element) => onMenuElement(plant, element)} />
           <Menu.Items>
             <Menu.Item icon={faPenToSquare} onClick={() => onEdit(plant)}>
               Edit plant

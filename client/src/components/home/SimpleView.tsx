@@ -9,8 +9,9 @@ import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
-import { PAGE_HEADING_ID, roomHeadingId } from '../../utils/home/headings'
+import { PAGE_HEADING_ID } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
+import { keepElement } from '../../utils/keepElement'
 import { COLLAPSE } from '../../utils/motion'
 import DeletePlantDialog from '../plants/DeletePlantDialog'
 import EditPlantDialog from '../plants/EditPlantDialog'
@@ -24,19 +25,15 @@ type PlantDialog = { kind: 'edit-plant' | 'delete-plant'; plant: Plant }
 
 type MovedPlant = { plantId: number; fromSpaceId: number; toSpaceId: number }
 
-function goToRoom(spaceId: number): void {
-  const heading = document.getElementById(roomHeadingId(spaceId))
+function goTo(heading: HTMLElement | undefined): void {
   heading?.focus({ preventScroll: true })
   heading?.scrollIntoView({ block: 'start' })
 }
 
-function roomSection(spaceId: number): Element | null {
-  return document.getElementById(roomHeadingId(spaceId))?.closest('section') ?? null
-}
-
-function tileMenu(spaceId: number, plantId: number): HTMLElement | null {
-  const room = roomSection(spaceId)
-  return room?.querySelector<HTMLElement>(`[data-plant-id="${plantId}"] [aria-haspopup="menu"]`) ?? null
+// A moved plant's old tile can still be fading in the room it left while its
+// new one is on the page, so a tile's menu is kept by room and plant.
+function tileKey(spaceId: number, plantId: number): string {
+  return `${spaceId}:${plantId}`
 }
 
 // The space dialogs and archiving belong to Home, which the house shares; the
@@ -65,12 +62,15 @@ export default function SimpleView({
   const plantDialog = useDialogTarget<PlantDialog>()
   const restoredIdRef = useRef<number | null>(null)
   const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
+  const roomElements = useRef(new Map<number, HTMLElement>())
+  const roomHeadings = useRef(new Map<number, HTMLElement>())
+  const plantMenus = useRef(new Map<string, HTMLElement>())
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
   // address naming no room listed here does nothing.
   const arriveAtRoom = useEffectEvent(() => {
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
-    if (rooms.some((room) => room.space.id === wanted)) goToRoom(wanted)
+    if (rooms.some((room) => room.space.id === wanted)) goTo(roomHeadings.current.get(wanted))
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the navigation isn't read, its change is the trigger
@@ -79,25 +79,26 @@ export default function SimpleView({
   // Restoring, archiving and deleting all remove the control that held focus.
   // It follows a restored room to its heading; for one that has gone it goes
   // to the page's heading, unless it has moved on by itself. A room leaving is
-  // still fading out, so its section is still there to ask.
+  // still fading out, so its element is still there to ask.
   useEffect(() => {
     const restoredId = restoredIdRef.current
     if (!restoredId || !rooms.some((room) => room.space.id === restoredId)) return
 
-    goToRoom(restoredId)
+    goTo(roomHeadings.current.get(restoredId))
     restoredIdRef.current = null
   }, [rooms])
 
   useRoomChanges(
     rooms.map((room) => room.space.id),
     ({ removed }) => {
-      if (removed.some((spaceId) => isFocusLostOrIn(roomSection(spaceId)))) focusHeading()
+      const isFocusGoing = removed.some((spaceId) => isFocusLostOrIn(roomElements.current.get(spaceId) ?? null))
+      if (isFocusGoing) focusHeading()
     },
   )
 
   // Focus follows a plant to its menu in the room it moved to, once the list
-  // shows it there. The old tile may still be fading out, so the menu is looked
-  // for by room. Focus waiting in the old room is on that tile or, once the tile
+  // shows it there. The old tile may still be fading out, so the menu is kept
+  // by room. Focus waiting in the old room is on that tile or, once the tile
   // has gone, on the room's heading; it is on <main> if the tile went before the
   // dialog closed. The page scrolls only for the keyboard, which needs to see
   // where it is; a mouse user's page stays where they left it.
@@ -108,9 +109,10 @@ export default function SimpleView({
     const newRoom = rooms.find((room) => room.space.id === toSpaceId)
     if (!newRoom?.plants.some((plant) => plant.id === plantId)) return
 
-    const oldHeading = document.getElementById(roomHeadingId(fromSpaceId))
-    const isWaiting = isFocusWaitingIn(tileMenu(fromSpaceId, plantId), oldHeading)
-    const menu = tileMenu(toSpaceId, plantId)
+    const oldMenu = plantMenus.current.get(tileKey(fromSpaceId, plantId)) ?? null
+    const oldHeading = roomHeadings.current.get(fromSpaceId) ?? null
+    const isWaiting = isFocusWaitingIn(oldMenu, oldHeading)
+    const menu = plantMenus.current.get(tileKey(toSpaceId, plantId))
     if (isWaiting && menu) {
       menu.focus({ preventScroll: true })
       if (menu.matches(':focus-visible')) menu.scrollIntoView({ block: 'nearest' })
@@ -134,6 +136,14 @@ export default function SimpleView({
     }
   }, [movedPlant])
 
+  function keepRoomHeading(spaceId: number, element: HTMLElement | null) {
+    keepElement(roomHeadings.current, spaceId, element)
+  }
+
+  function keepPlantMenu(plant: Plant, element: HTMLElement | null) {
+    keepElement(plantMenus.current, tileKey(plant.space_id, plant.id), element)
+  }
+
   function renderEmpty() {
     return (
       <div className="flex flex-col items-start gap-2.5 max-w-[520px] pb-7">
@@ -155,7 +165,14 @@ export default function SimpleView({
       <>
         <AnimatePresence initial={false}>
           {rooms.map((room) => (
-            <motion.div key={room.space.id} {...COLLAPSE}>
+            <motion.div
+              key={room.space.id}
+              ref={(element) => {
+                keepElement(roomElements.current, room.space.id, element)
+                return () => keepElement(roomElements.current, room.space.id, null)
+              }}
+              {...COLLAPSE}
+            >
               <Room
                 room={room}
                 onEdit={onEditSpace}
@@ -163,6 +180,8 @@ export default function SimpleView({
                 onDelete={onDeleteSpace}
                 onEditPlant={(plant) => plantDialog.open({ kind: 'edit-plant', plant })}
                 onDeletePlant={(plant) => plantDialog.open({ kind: 'delete-plant', plant })}
+                onHeadingElement={keepRoomHeading}
+                onPlantMenuElement={keepPlantMenu}
               />
             </motion.div>
           ))}
