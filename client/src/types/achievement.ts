@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 // metadata is free-form jsonb: AchievementCatalogue#metadata_for varies per kind.
+// plant_id is the plant a milestone was earned for; null for kinds about no plant.
 export const achievementSchema = z.object({
   id: z.number(),
   kind: z.string(),
@@ -9,6 +10,7 @@ export const achievementSchema = z.object({
   earned_at: z.string(),
   seen_at: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
+  plant_id: z.number().nullable(),
 })
 
 export type Achievement = z.infer<typeof achievementSchema>

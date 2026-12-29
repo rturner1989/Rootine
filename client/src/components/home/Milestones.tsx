@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToday } from '../../hooks/useToday'
 import type { Achievement } from '../../types/achievement'
 import { daysAgoLabel } from '../../utils/date/format'
+import { MILESTONES_SHOWN, milestoneNote, pickedMilestone } from '../../utils/home/milestones'
 import { milestoneGlyph } from '../../utils/milestoneGlyphs'
 import { CELEBRATE_SPRING, COLLAPSE } from '../../utils/motion'
 import Action from '../ui/Action'
@@ -13,23 +14,24 @@ import Card from '../ui/Card'
 import WidgetError from '../ui/errors/WidgetError'
 import SectionCard from '../ui/SectionCard'
 
-const SHOWN = 12
-
 function newestId(achievements: Achievement[]): number {
   return Math.max(0, ...achievements.map(({ id }) => id))
 }
 
-function ownerOf({ metadata }: Achievement): string {
-  return typeof metadata.plant_nickname === 'string' ? metadata.plant_nickname : 'for the whole house'
+// Home keeps which medal is picked, so the house can dot that medal's pot.
+// drawnPlants (the house only): id to nickname of each plant drawn, so the note
+// can point at the gold dot.
+export type MilestonesProps = {
+  hasPlants: boolean
+  pickedId: number | null
+  onPick: (achievementId: number) => void
+  drawnPlants?: Map<number, string>
 }
 
-export type MilestonesProps = { hasPlants: boolean }
-
-export default function Milestones({ hasPlants }: MilestonesProps) {
+export default function Milestones({ hasPlants, pickedId, onPick, drawnPlants }: MilestonesProps) {
   const { data: achievements, isFetched, refetch } = useAchievements()
   const { user } = useAuth()
   const today = useToday()
-  const [pickedId, setPickedId] = useState<number | null>(null)
   // The newest one there when the list first arrived. Anything later was
   // earned with Home open, and pops in.
   const [openedWith, setOpenedWith] = useState<number | null>(null)
@@ -53,8 +55,10 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
   // The medals have a presence of their own: the card's says nothing inside it
   // animates in, which would hold back a new medal too.
   function renderMedals(earned: Achievement[]) {
-    const shown = earned.slice(0, SHOWN)
-    const picked = shown.find(({ id }) => id === pickedId) ?? shown[0]
+    const shown = earned.slice(0, MILESTONES_SHOWN)
+    const picked = pickedMilestone(earned, pickedId) ?? shown[0]
+    const note = milestoneNote(picked, drawnPlants)
+    const earnedLabel = daysAgoLabel(picked.earned_at, today, user?.timezone)
 
     return (
       <SectionCard title="Milestones" meta={<Card.Meta>{`${earned.length} earned`}</Card.Meta>} size="sm">
@@ -75,7 +79,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
                     variant="unstyled"
                     aria-label={achievement.label}
                     aria-pressed={achievement.id === picked.id}
-                    onClick={() => setPickedId(achievement.id)}
+                    onClick={() => onPick(achievement.id)}
                     className="medal"
                   >
                     <FontAwesomeIcon icon={milestoneGlyph(achievement.kind)} className="w-4 h-4" aria-hidden="true" />
@@ -87,9 +91,7 @@ export default function Milestones({ hasPlants }: MilestonesProps) {
         </ul>
         <p aria-live="polite" className="min-h-[34px] text-[13px] leading-[1.35] text-ink [overflow-wrap:anywhere]">
           <strong>{picked.label}</strong>
-          <span className="block text-xs text-ink-soft">
-            {`${daysAgoLabel(picked.earned_at, today, user?.timezone)} · ${ownerOf(picked)}`}
-          </span>
+          <span className="block text-xs text-ink-soft">{note ? `${earnedLabel} · ${note}` : earnedLabel}</span>
         </p>
       </SectionCard>
     )

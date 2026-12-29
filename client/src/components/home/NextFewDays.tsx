@@ -3,14 +3,15 @@ import { useDoneChips } from '../../hooks/useDoneChips'
 import { useToday } from '../../hooks/useToday'
 import type { Plant } from '../../types/plant'
 import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } from '../../utils/home/nextFewDays'
+import { SHOWN_PER_ROOM } from '../../utils/house/rooms'
 import { COLLAPSE, FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import Card from '../ui/Card'
 import SectionCard from '../ui/SectionCard'
 import PlantChip, { DonePlantChip } from './PlantChip'
 
-const TODAY_CAP = 6
-const ROW_CAP = 4
+// Each row shows as many plants as a room on the house draws.
+const ROW_CAP = SHOWN_PER_ROOM
 
 const ROW_LOOK = {
   overdue: { dot: 'bg-coral ring-coral-edge', label: 'text-coral-deep' },
@@ -44,8 +45,7 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
   const later = days.filter(({ key }) => key !== 'overdue' && key !== 0)
   const rows = [...current, ...later]
     .map(({ key, label, chips }) => {
-      const cap = key === 0 ? TODAY_CAP : ROW_CAP
-      const live: ShownChip[] = chips.slice(0, cap).map((chip) => ({ chip }))
+      const live: ShownChip[] = chips.slice(0, ROW_CAP).map((chip) => ({ chip }))
       const done: ShownChip[] = doneChips
         .filter((held) => held.row === key && !chips.some(({ plant }) => plant.id === held.chip.plant.id))
         .map((held) => ({ chip: held.chip, done: held }))

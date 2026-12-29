@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
 import { queryKeys } from '../../../src/api/queryKeys'
@@ -21,16 +22,23 @@ function achievement(id: number, overrides: Partial<Achievement> = {}): Achievem
     earned_at: '2026-12-22T09:00:00Z',
     seen_at: null,
     metadata: {},
+    plant_id: null,
     ...overrides,
   }
 }
 
-function setup(hasPlants = true, loaded?: Achievement[]) {
+// Home keeps the picked medal; this stands in for it.
+function PickingMilestones({ hasPlants, drawnPlants }: { hasPlants: boolean; drawnPlants?: Map<number, string> }) {
+  const [pickedId, setPickedId] = useState<number | null>(null)
+  return <Milestones hasPlants={hasPlants} pickedId={pickedId} onPick={setPickedId} drawnPlants={drawnPlants} />
+}
+
+function setup(hasPlants = true, loaded?: Achievement[], drawnPlants?: Map<number, string>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
   if (loaded) client.setQueryData(queryKeys.achievements.list, { achievements: loaded })
   render(
     <QueryClientProvider client={client}>
-      <Milestones hasPlants={hasPlants} />
+      <PickingMilestones hasPlants={hasPlants} drawnPlants={drawnPlants} />
     </QueryClientProvider>,
   )
   return client
@@ -62,6 +70,7 @@ describe('Milestones', () => {
         label: 'First measurement of Monty',
         earned_at: '2026-12-07T09:00:00Z',
         metadata: { plant_nickname: 'Monty' },
+        plant_id: 3,
       }),
     ])
     setup()
@@ -70,6 +79,33 @@ describe('Milestones', () => {
     await userEvent.click(screen.getByRole('button', { name: 'First measurement of Monty' }))
     const line = screen.getByText('16 days ago · Monty')
     expect(line.closest('[aria-live="polite"]')).toHaveTextContent('First measurement of Monty')
+  })
+
+  it('on the house, points at the gold dot only for a medal whose plant is drawn', async () => {
+    const monty = achievement(3, {
+      kind: 'plant_anniversary',
+      label: '30 days with Monty',
+      earned_at: '2026-12-22T09:00:00Z',
+      metadata: { plant_nickname: 'Monty' },
+      plant_id: 3,
+    })
+    const fern = achievement(2, {
+      kind: 'plant_anniversary',
+      label: '30 days with Fern',
+      earned_at: '2026-12-22T09:00:00Z',
+      metadata: { plant_nickname: 'Fern' },
+      plant_id: 4,
+    })
+    serve([monty, fern, achievement(1)])
+    setup(true, undefined, new Map([[3, 'Monty']]))
+
+    expect(await screen.findByText("Yesterday · look for the gold dot on Monty's pot")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '30 days with Fern' }))
+    expect(screen.getByText('Yesterday')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Milestone 1' }))
+    expect(screen.getByText('Yesterday · for the whole house')).toBeInTheDocument()
   })
 
   it('has a glyph for a kind it does not know, and no emoji', async () => {

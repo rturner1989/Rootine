@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gridCells } from '../../../src/scene/house/plan'
+import { gridCells, plotCell } from '../../../src/scene/house/plan'
 import type { HouseRoom } from '../../../src/utils/house/rooms'
 import { houseRoom } from '../../helpers/house'
 
@@ -42,5 +42,30 @@ describe('gridCells', () => {
       [0, 0],
       [1, 0],
     ])
+  })
+})
+
+describe('plotCell', () => {
+  it("takes the grid's free cell when there is one", () => {
+    expect(plotCell(rooms(3))).toEqual({ column: 1, row: 1 })
+    expect(plotCell(rooms(5))).toEqual({ column: 2, row: 1 })
+  })
+
+  it('stands beside the back row when the grid is full', () => {
+    expect(plotCell(rooms(1))).toEqual({ column: 1, row: 0 })
+    expect(plotCell(rooms(4))).toEqual({ column: 2, row: 0 })
+    expect(plotCell(rooms(9, 2))).toEqual({ column: 3, row: 0 })
+  })
+
+  it('stands where the house would be, behind the outdoor rows, with no indoor room', () => {
+    expect(plotCell(rooms(0, 2))).toEqual({ column: 0, row: -1 })
+  })
+
+  it('never lands on a room', () => {
+    for (let indoor = 1; indoor <= 12; indoor++) {
+      const taken = gridCells(rooms(indoor, 2)).map(({ column, row }) => `${column},${row}`)
+      const { column, row } = plotCell(rooms(indoor, 2))
+      expect(taken).not.toContain(`${column},${row}`)
+    }
   })
 })

@@ -59,15 +59,15 @@ describe('NextFewDays', () => {
     expect(screen.getByText('1 day with care')).toBeInTheDocument()
   })
 
-  it('shows six due today and four overdue, and the rest as text', () => {
-    const today = Array.from({ length: 8 }, (_, index) => due(index + 1, `Today ${index + 1}`))
-    const overdue = Array.from({ length: 5 }, (_, index) =>
+  it('shows five in every row, as many as a room on the house draws, and the rest as text', () => {
+    const today = Array.from({ length: 7 }, (_, index) => due(index + 1, `Today ${index + 1}`))
+    const overdue = Array.from({ length: 6 }, (_, index) =>
       due(index + 20, `Late ${index + 1}`, { days_until_water: -1 }),
     )
     setup([...today, ...overdue])
 
-    expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(6)
-    expect(screen.getAllByRole('link', { name: /^Late/ })).toHaveLength(4)
+    expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5)
+    expect(screen.getAllByRole('link', { name: /^Late/ })).toHaveLength(5)
     expect(screen.getByText('+2 more').closest('a, button, [tabindex]')).toBeNull()
     expect(screen.getByText('+1 more')).toBeInTheDocument()
   })

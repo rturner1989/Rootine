@@ -9,14 +9,13 @@ import Avatar from './Avatar'
 const TITLE = 'Delete plant'
 const CONFIRM_TYPE_GUARD_DAYS = 30
 
-function plantAgeInDays(plant: Plant | null): number {
-  const anchor = plant?.acquired_at ?? plant?.created_at
-  if (!anchor) return 0
+function plantAgeInDays(plant: Plant): number {
+  const anchor = plant.acquired_at ?? plant.created_at
   return Math.floor((Date.now() - new Date(anchor).getTime()) / (1000 * 60 * 60 * 24))
 }
 
 export type DeletePlantDialogProps = {
-  plant: Plant | null
+  plant: Plant
   open: boolean
   onClose: () => void
   onDeleted?: (plant: Plant) => void
@@ -29,19 +28,14 @@ export default function DeletePlantDialog({ plant, open, onClose, onDeleted }: D
 
   const [typedName, setTypedName] = useState('')
 
-  const requiresTypedConfirm = plant ? plantAgeInDays(plant) >= CONFIRM_TYPE_GUARD_DAYS : false
-  const typedMatches = !requiresTypedConfirm || typedName.trim() === plant?.nickname
+  const requiresTypedConfirm = plantAgeInDays(plant) >= CONFIRM_TYPE_GUARD_DAYS
+  const typedMatches = !requiresTypedConfirm || typedName.trim() === plant.nickname
 
   useEffect(() => {
     if (open) setTypedName('')
   }, [open])
 
-  if (!plant) return null
-
-  // Arrow-const, not a function declaration — TS carries the `if (!plant)
-  // return null` narrowing above into a closure defined after the guard
-  // only for non-hoisted bindings.
-  const handleConfirm = async () => {
+  async function handleConfirm() {
     if (!typedMatches) return
     try {
       await deletePlant.mutateAsync(plant.id)

@@ -136,8 +136,15 @@ class Achievement < ApplicationRecord
       emoji: emoji,
       earned_at: earned_at,
       seen_at: seen_at,
-      metadata: metadata
+      metadata: metadata,
+      plant_id: plant_id
     }
+  end
+
+  # Plant anniversaries, first measurement and first new leaf store the plant
+  # itself as their source; every other kind has none, or a different one.
+  def plant_id
+    source_id if source_type == Plant.name
   end
 
   # Broadcasts the unlock to the user's AchievementsChannel stream for

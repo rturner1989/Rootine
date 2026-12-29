@@ -1,4 +1,4 @@
-import { faBoxArchive, faPenToSquare, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
+import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
 import { useAddPlant } from '../../hooks/useAddPlant'
@@ -10,10 +10,10 @@ import type { HomeRoom } from '../../utils/home/rooms'
 import { FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import { formatSpaceName } from '../../utils/spaceIcons'
+import SpaceMenu from '../spaces/SpaceMenu'
 import Action from '../ui/Action'
 import EmptyState from '../ui/EmptyState'
 import Heading from '../ui/Heading'
-import Menu from '../ui/Menu'
 import EmptyRoomArt from './EmptyRoomArt'
 import PlantTile from './PlantTile'
 
@@ -90,21 +90,13 @@ export default function Room({
             <FontAwesomeIcon icon={faPlus} className="w-3 h-3" aria-hidden="true" />
             Add a plant
           </Action>
-          <Menu label={`${displayName} actions`}>
-            <Menu.Trigger />
-            <Menu.Items>
-              <Menu.Item icon={faPenToSquare} onClick={() => onEdit(space)}>
-                Edit space
-              </Menu.Item>
-              <Menu.Item icon={faBoxArchive} onClick={() => onArchive(space)}>
-                Archive space
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item icon={faTrash} variant="danger" onClick={() => onDelete(space)}>
-                Delete space
-              </Menu.Item>
-            </Menu.Items>
-          </Menu>
+          <SpaceMenu
+            space={space}
+            label={`${displayName} actions`}
+            onEdit={onEdit}
+            onArchive={onArchive}
+            onDelete={onDelete}
+          />
         </div>
       </div>
 

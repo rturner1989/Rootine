@@ -190,4 +190,25 @@ describe('Menu', () => {
       errorSpy.mockRestore()
     })
   })
+
+  describe('onOpenChange', () => {
+    it('says when the menu opens and closes, and nothing before it is ever opened', async () => {
+      const onOpenChange = vi.fn()
+      render(
+        <Menu label="Kitchen actions" onOpenChange={onOpenChange}>
+          <Menu.Trigger />
+          <Menu.Items>
+            <Menu.Item onClick={vi.fn()}>Edit space</Menu.Item>
+          </Menu.Items>
+        </Menu>,
+      )
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
+      expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit space' }))
+      await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false))
+    })
+  })
 })

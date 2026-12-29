@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import PlantLabel from '../../../src/components/house/PlantLabel'
 import { plantRecord } from '../../helpers/records'
 
-function renderLabel(plant = plantRecord()) {
+function renderLabel(plant = plantRecord(), dot = { hasDot: false, dotPulse: 0 }) {
   const handlers = { onChoose: vi.fn(), onFocus: vi.fn(), onPoint: vi.fn(), onBlur: vi.fn(), onElement: vi.fn() }
   const { container, unmount } = render(
     <MemoryRouter>
-      <PlantLabel plant={plant} {...handlers} />
+      <PlantLabel plant={plant} {...dot} {...handlers} />
     </MemoryRouter>,
   )
   return { container, unmount, ...handlers }
@@ -35,6 +35,22 @@ describe('PlantLabel', () => {
     expect(button.className).toContain('bg-coral')
     expect(button.className).toMatch(/focus-visible:ring-on-coral/)
     expect(container.querySelector('.care-ring')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('wears the gold dot only when told, pulsing only once a medal was chosen', () => {
+    const due = plantRecord({ id: 6, care_due: ['water'], days_until_water: 0 })
+    expect(renderLabel(due).container.querySelector('.gold-dot')).toBeNull()
+  })
+
+  it('draws the gold dot hidden from screen readers, with the pulse after a choice', () => {
+    const due = plantRecord({ id: 6, care_due: ['water'], days_until_water: 0 })
+    const { container } = renderLabel(due, { hasDot: true, dotPulse: 0 })
+    const dot = container.querySelector('.gold-dot')
+    expect(dot).toHaveAttribute('aria-hidden', 'true')
+    expect(dot).not.toHaveClass('gold-dot-pulse')
+
+    const chosen = renderLabel(due, { hasDot: true, dotPulse: 2 })
+    expect(chosen.container.querySelector('.gold-dot')).toHaveClass('gold-dot-pulse')
   })
 
   it('cuts a long name short but always keeps the words', () => {

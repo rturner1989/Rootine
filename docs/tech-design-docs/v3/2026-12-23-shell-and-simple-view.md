@@ -169,7 +169,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 ### 6.7 Next few days
 
 - **Design:** the Next few days card in the prototype's Simple view.
-- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Today shows six plants and every other row four, then "+n more". Each plant is a chip showing which care, with a rain mark for a held watering.
+- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Every row shows at most five plants, as many as a room on the house draws, then "+n more" (six for Today and four for the rest until the house's room actions, 29 December 2026). Each plant is a chip showing which care, with a rain mark for a held watering.
   - A chip opens the plant. A plant whose two cares fall on different rows has a chip in each.
   - A plant just cared for stays in its row a moment, marked done, then fades.
 - **How it is worked out:** §8.5.
@@ -194,7 +194,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The tile opens the plant; the care buttons sit apart from that link.
   - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The picture sits beside the ⋮ and the name below it keeps the tile's full width; a tile is at least 248px high (house doc §6.13).
 - **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). In the house view the headline leaves its button out (`hasAddSpace`); the house's empty plot takes that job (house doc §6.11). Archived spaces sit in a closed section under the rooms, each with Restore.
-  - They open the space and plant dialogs the app already had.
+  - They open the space and plant dialogs the app already had. Since the house's room actions (house doc §6.11), the space dialogs and archiving belong to Home, which both views share; the Simple view keeps its plant dialogs and its own rules for where focus lands.
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.
 - **Why:** This view is all a person without 3D has, so managing rooms and plants cannot wait for the 3D room level. Six of fifteen rooms in development are empty.
@@ -559,7 +559,7 @@ Finer points for whoever builds each slice, grouped by the steps of §8.8. Each 
 - **Page:** Home is defined with `lazyPage`, joins `appPages` and has depth 1. A later refresh that fails keeps what is on screen. The weather pill fades in.
 - **Headline (§6.6):** a care streak of three days or more, read from the profile, adds "Your {n}-day care streak is still alive." to the line under it. "Next plant due" ties are broken by name. A plant never fed has no feed date, so feeding never appears for it anywhere; that is existing behaviour.
 - **Greeting and days (§8.5, §8.6):** `days_until_*` are whole days from the server's today in the profile's time zone, as of the last fetch, and the client names days from that same today. The greeting is re-checked with the date, so an untouched window can read "Good morning" into the afternoon.
-- **Next few days (§6.7):** Today shows six chips and other rows four, most overdue first; the rest are a plain "+n more", since every plant is on the page beside it. A plant just cared for stays 650ms (a timer, so a plain number; the fade uses the motion tokens); with reduced motion it leaves at once. Empty, it reads "Nothing due this week."
+- **Next few days (§6.7):** every row shows at most five chips (house doc §7), most overdue first; the rest are a plain "+n more", since every plant is on the page beside it. A plant just cared for stays 650ms (a timer, so a plain number; the fade uses the motion tokens); with reduced motion it leaves at once. Empty, it reads "Nothing due this week."
 - **Milestones (§6.8):** medals use a glyph per kind from a list in the client, with a fallback for a kind it does not know; the emoji the server also sends is for v2 screens.
 - **Tiles (§6.9):** a tile's accessible name is the plant, its state and its care line. State words use `emerald`, `sunshine-deep` and `coral-deep`, and the due edge `coral-edge`. Care lines use the existing care formatting (`client/src/utils/care/status.ts`).
 - **Names:** nickname and room name have no maximum length. The longest in development is 18 characters, tight on a 176px tile. Truncate on the tile, in the toast and in the headline.

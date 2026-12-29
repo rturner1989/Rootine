@@ -4,6 +4,8 @@ import Action from '../ui/Action'
 
 type PlantLabelProps = {
   plant: Plant
+  hasDot: boolean
+  dotPulse: number
   onChoose: (plantId: number) => void
   onFocus: (plantId: number) => void
   onPoint: (plantId: number) => void
@@ -27,8 +29,21 @@ const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string; darkFil
 //   --to-base     how far down the pot's foot is, where the ring sits
 //   --ring-width  the pot's width as drawn
 //   --to-plant    how far the plant is from the callout, slid to stay in view
+// The gold dot sits at the pot's foot, on its right, for the medal picked on
+// the Milestones card; it is keyed on dotPulse so each choice replays its pulse.
+// Keyboard focus lifts it above a room's label that may cover it (only focus:
+// a hover lift would pull a callout over the + a pointer is heading for).
 // The button comes last in the wrapper: the stage measures the last child's width.
-export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, onElement }: PlantLabelProps) {
+export default function PlantLabel({
+  plant,
+  hasDot,
+  dotPulse,
+  onChoose,
+  onFocus,
+  onPoint,
+  onBlur,
+  onElement,
+}: PlantLabelProps) {
   const callout = calloutOf(plant)
   if (!callout) return null
 
@@ -39,12 +54,15 @@ export default function PlantLabel({ plant, onChoose, onFocus, onPoint, onBlur, 
         onElement(plant.id, element)
         return () => onElement(plant.id, null)
       }}
-      className="house-label z-20"
+      className="house-label z-20 has-focus-visible:z-40"
     >
       <span
         aria-hidden="true"
         className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"
       />
+      {hasDot && (
+        <span key={dotPulse} aria-hidden="true" className={`gold-dot ${dotPulse > 0 ? 'gold-dot-pulse' : ''}`} />
+      )}
       <span
         aria-hidden="true"
         className={`absolute -top-3 left-[var(--to-plant,0px)] h-[calc(12px+var(--lift,0px))] w-[1.5px] bg-current opacity-50 ${look.stem}`}

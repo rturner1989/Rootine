@@ -100,6 +100,12 @@ test('the house view holds together at every width and never scrolls, with its c
   await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
   await expectSoundLayoutAt(page, WIDTHS, 'the house view')
 
+  await page
+    .getByRole('button', { name: /^Add a plant to / })
+    .first()
+    .focus()
+  await expectSoundLayoutAt(page, WIDTHS, "the house view with a room's label and actions showing")
+
   await page.setViewportSize(SHORT_WINDOW)
   const main = page.getByRole('main')
   await expect

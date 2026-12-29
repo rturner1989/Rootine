@@ -84,6 +84,7 @@ export type StageOptions = {
   onLost: () => void
   onPoint: (pointed: PointedAt) => void
   onChoosePlant: (plantId: number) => void
+  onChoosePlot: () => void
   onView: (view: ViewState) => void
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
 }
@@ -97,6 +98,8 @@ export type Stage = {
   resetView: () => void
   setReducedMotion: (isReduced: boolean) => void
   placeLabels: (labels: Labels) => void
+  placePlot: (element: HTMLElement | null) => void
+  hoverPlot: (isHovered: boolean) => void
   destroy: () => void
 }
 
@@ -153,6 +156,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const pose = createTween(1)
 
   let labels: Labels = { rooms: new Map(), plants: new Map() }
+  let plotElement: HTMLElement | null = null
+  const plotHover = { button: false, drawing: false }
   const labelWidths = new Map<HTMLElement, number>()
   const written = new Map<HTMLElement, string>()
   let pointed: PointedAt = { roomId: null, plantId: null }
@@ -222,6 +227,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         lastPicked = underPointer
         point(underPointer)
       }
+      showPlotHover({ drawing: underPointer.roomId === null && isOnPlot(lastPointer.x, lastPointer.y) })
     }
     if (isTurning || isLighting || isPosing) requestFrame()
     if (hasDrawn) return
@@ -386,6 +392,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   function placeLabelsNow() {
     if (!model) return
 
+    if (plotElement) {
+      const at = onScreen(model.plot.centre)
+      write(plotElement, at.x, at.y)
+    }
+
     for (const [roomId, element] of labels.rooms) {
       const room = model.rooms.get(roomId)
       if (!room) continue
@@ -477,8 +488,39 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (next.roomId === pointed.roomId && next.plantId === pointed.plantId) return
 
     pointed = next
-    canvas.style.cursor = next.roomId === null ? '' : 'pointer'
+    setCursor()
     options.onPoint(next)
+    requestFrame()
+  }
+
+  function setCursor() {
+    canvas.style.cursor = pointed.roomId === null && !plotHover.drawing ? '' : 'pointer'
+  }
+
+  // The plot answers the pointer like a room: by the cell it covers on the floor.
+  function isOnPlot(clientX: number, clientY: number): boolean {
+    if (!model) return false
+
+    const bounds = canvas.getBoundingClientRect()
+    raycaster.setFromCamera(
+      new Vector2(((clientX - bounds.left) / bounds.width) * 2 - 1, -((clientY - bounds.top) / bounds.height) * 2 + 1),
+      camera,
+    )
+    const floorPoint = raycaster.ray.intersectPlane(FLOOR, new Vector3())
+    if (!floorPoint) return false
+
+    const { column, row } = model.plot
+    return Math.floor(floorPoint.x / CELL) === column && Math.floor(floorPoint.z / CELL) === row
+  }
+
+  function showPlotHover(next: { button?: boolean; drawing?: boolean }) {
+    const wasHovered = plotHover.button || plotHover.drawing
+    Object.assign(plotHover, next)
+    setCursor()
+    const isHovered = plotHover.button || plotHover.drawing
+    if (!model || isHovered === wasHovered) return
+
+    model.plot.setHovered(isHovered)
     requestFrame()
   }
 
@@ -523,6 +565,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     lastPointer = { x: event.clientX, y: event.clientY }
     lastPicked = pick(event.clientX, event.clientY)
     point(lastPicked)
+    showPlotHover({ drawing: lastPicked.roomId === null && isOnPlot(event.clientX, event.clientY) })
   }
 
   function onPointerUp(event: PointerEvent) {
@@ -536,11 +579,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       lastPointer = { x: event.clientX, y: event.clientY }
       lastPicked = pick(event.clientX, event.clientY)
       point(lastPicked)
+      showPlotHover({ drawing: lastPicked.roomId === null && isOnPlot(event.clientX, event.clientY) })
     }
     if (!wasClick) return
 
     const chosen = pick(event.clientX, event.clientY)
     if (chosen.plantId !== null) options.onChoosePlant(chosen.plantId)
+    else if (chosen.roomId === null && isOnPlot(event.clientX, event.clientY)) options.onChoosePlot()
   }
 
   function onPressLost() {
@@ -564,10 +609,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (isOntoLabel) {
       canvas.style.cursor = ''
       pointed = { ...pointed, plantId: null }
+      showPlotHover({ drawing: false })
       requestFrame()
       return
     }
     point({ roomId: null, plantId: null })
+    showPlotHover({ drawing: false })
   }
 
   function setModel(rooms: HouseRoom[]) {
@@ -577,7 +624,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
     model = buildHouse(rooms)
     model.object.updateMatrixWorld(true)
-    drawnBoxes = [...model.rooms.values()].map((room) => new Box3().setFromObject(room.group))
+    drawnBoxes = [
+      ...[...model.rooms.values()].map((room) => new Box3().setFromObject(room.group)),
+      new Box3().setFromObject(model.plot.object),
+    ]
+    model.plot.setHovered(plotHover.button || plotHover.drawing)
     greying.applyToMaterials(model.materials)
     forgetGoneRooms(model)
     scene.add(model.object)
@@ -761,6 +812,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         )
       requestFrame()
     },
+    placePlot: (element) => {
+      plotElement = element
+      requestFrame()
+    },
+    hoverPlot: (isHovered) => showPlotHover({ button: isHovered }),
     destroy: () => {
       if (frame !== null) cancelAnimationFrame(frame)
       if (fadeTimer) clearTimeout(fadeTimer)

@@ -28,13 +28,13 @@ describe('Headline', () => {
     ['2026-06-11T05:00:00Z', 'Good evening, Rob · Thu 11 June'],
   ])("at %s greets by the profile's clock", (now, eyebrow) => {
     vi.setSystemTime(new Date(now))
-    render(<Headline rooms={homeRooms([spaceRecord()], [late])} />)
+    render(<Headline rooms={homeRooms([spaceRecord()], [late])} headingRef={{ current: null }} />)
 
     expect(screen.getByText(eyebrow)).toBeInTheDocument()
   })
 
   it('warns in coral when something is late, and says how the streak stands', () => {
-    render(<Headline rooms={homeRooms([spaceRecord()], [late])} />)
+    render(<Headline rooms={homeRooms([spaceRecord()], [late])} headingRef={{ current: null }} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
     expect(screen.getByText('needs you')).toHaveClass('text-coral-deep')
@@ -42,7 +42,7 @@ describe('Headline', () => {
   })
 
   it('stays green when nothing needs you', () => {
-    render(<Headline rooms={homeRooms([spaceRecord()], [plantRecord()])} />)
+    render(<Headline rooms={homeRooms([spaceRecord()], [plantRecord()])} headingRef={{ current: null }} />)
 
     expect(screen.getByText('needs you')).toHaveClass('text-emerald')
   })
