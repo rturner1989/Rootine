@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
+import { createContext, type Dispatch, type ReactNode, type SetStateAction, useContext, useState } from 'react'
 import ToastContainer from '../components/ui/Toast'
 
 type ToastKind = 'success' | 'warn' | 'info' | 'undo' | 'error' | 'loading'
@@ -67,46 +67,43 @@ function durationFor(kind: ToastKind, override?: number): number {
   return KIND_DURATIONS[kind] ?? 0
 }
 
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([])
-  const idCounterRef = useRef(0)
-  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
+// Everything that fires or clears a toast, made once for the provider's life.
+// Made during render instead, they would be new functions each time a toast
+// came or went, and re-render every component that can fire one.
+function createToaster(setToasts: Dispatch<SetStateAction<ToastItem[]>>): ToastContextValue {
+  const timers = new Map<number, ReturnType<typeof setTimeout>>()
+  let nextId = 0
 
-  const clearTimer = (id: number) => {
-    const timer = timersRef.current.get(id)
-    if (timer) {
-      clearTimeout(timer)
-      timersRef.current.delete(id)
-    }
+  function clearTimer(id: number) {
+    clearTimeout(timers.get(id))
+    timers.delete(id)
   }
 
-  const removeToast = (id: number) => {
+  function dismiss(id: number) {
     clearTimer(id)
     setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
   }
 
-  const removeAllToasts = () => {
-    timersRef.current.forEach((timer) => {
-      clearTimeout(timer)
-    })
-    timersRef.current.clear()
+  function dismissAll() {
+    for (const timer of timers.values()) clearTimeout(timer)
+    timers.clear()
     setToasts([])
   }
 
-  const scheduleAutoDismiss = (id: number, duration: number) => {
+  function scheduleAutoDismiss(id: number, duration: number) {
     clearTimer(id)
-    if (!duration || duration <= 0) return
-    const timer = setTimeout(() => {
-      timersRef.current.delete(id)
-      setToasts((current) => current.filter((toastItem) => toastItem.id !== id))
-    }, duration)
-    timersRef.current.set(id, timer)
+    if (duration <= 0) return
+
+    timers.set(
+      id,
+      setTimeout(() => dismiss(id), duration),
+    )
   }
 
-  const showToast = (options: ToastOptions) => {
+  function showToast(options: ToastOptions): number {
     const { kind = 'info', title, meta, action } = options
     const duration = durationFor(kind, options.duration)
-    const id = idCounterRef.current++
+    const id = nextId++
     const incoming: ToastItem = { id, kind, title, meta, action, duration }
 
     setToasts((current) => {
@@ -125,7 +122,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return id
   }
 
-  const resolveToast = (id: number, options?: string | ToastOptions) => {
+  function resolve(id: number, options?: string | ToastOptions) {
     const opts = normalize(options)
     const kind = opts.kind ?? 'success'
     const duration = durationFor(kind, opts.duration)
@@ -148,17 +145,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const fireKind =
     (kind: ToastKind): FireToast =>
-    (stringOrOptions, extraOptions) => {
-      const opts = normalize(stringOrOptions, extraOptions)
-      return showToast({ ...opts, kind })
-    }
+    (stringOrOptions, extraOptions) =>
+      showToast({ ...normalize(stringOrOptions, extraOptions), kind })
 
-  const toast = {
-    show: (stringOrOptions: string | ToastOptions, extraOptions?: ToastOptions) =>
-      showToast(normalize(stringOrOptions, extraOptions)),
-    dismiss: removeToast,
-    dismissAll: removeAllToasts,
-    resolve: resolveToast,
+  return {
+    show: (stringOrOptions, extraOptions) => showToast(normalize(stringOrOptions, extraOptions)),
+    dismiss,
+    dismissAll,
+    resolve,
     success: fireKind('success'),
     error: fireKind('error'),
     warn: fireKind('warn'),
@@ -167,11 +161,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     undo: fireKind('undo'),
     loading: fireKind('loading'),
   }
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [toast] = useState(() => createToaster(setToasts))
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <ToastContainer toasts={toasts} onDismiss={removeToast} />
+      <ToastContainer toasts={toasts} onDismiss={toast.dismiss} />
     </ToastContext.Provider>
   )
 }

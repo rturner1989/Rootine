@@ -2,16 +2,19 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Entry from '../../../src/components/journal/Entry'
+import UndoRainContext from '../../../src/context/UndoRainContext'
 import type { JournalEntry } from '../../../src/types/journal'
 import { noteEntry, ONE_OF_EACH_NEW_KIND, plantEntry, rainEntry } from '../../helpers/journal'
 
 const UNDO = /^It didn't rain here/
 
-function renderEntry(entry: JournalEntry, onUndoRain = vi.fn()) {
+function renderEntry(entry: JournalEntry, askToUndoRain = vi.fn()) {
   return render(
-    <ul>
-      <Entry entry={entry} onUndoRain={onUndoRain} />
-    </ul>,
+    <UndoRainContext.Provider value={{ askToUndoRain }}>
+      <ul>
+        <Entry entry={entry} />
+      </ul>
+    </UndoRainContext.Provider>,
   )
 }
 
@@ -56,11 +59,11 @@ describe('Entry', () => {
   })
 
   it('reports which rainy day to undo', async () => {
-    const onUndoRain = vi.fn()
+    const askToUndoRain = vi.fn()
     const entry = rainEntry(['Olive'])
-    renderEntry(entry, onUndoRain)
+    renderEntry(entry, askToUndoRain)
 
     await userEvent.click(screen.getByRole('button', { name: UNDO }))
-    expect(onUndoRain).toHaveBeenCalledWith(entry)
+    expect(askToUndoRain).toHaveBeenCalledWith(entry)
   })
 })

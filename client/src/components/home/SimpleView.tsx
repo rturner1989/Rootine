@@ -7,7 +7,6 @@ import { useAddSpace } from '../../hooks/useAddSpace'
 import { useDialogTarget } from '../../hooks/useDialogTarget'
 import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
-import type { Space } from '../../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
 import { PAGE_HEADING_ID } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
@@ -36,27 +35,17 @@ function tileKey(spaceId: number, plantId: number): string {
   return `${spaceId}:${plantId}`
 }
 
-// The space dialogs and archiving belong to Home, which the house shares; the
-// Simple view keeps its plant dialogs and its own rules for where focus lands.
+// A room's own menu edits, archives and deletes it (SpaceActionsContext); this
+// view keeps its plant dialogs and its own rules for where focus lands.
 // headingRef: Home's hold on the page heading, which this view draws when it
 // has no rooms; focusHeading puts focus on the page heading wherever it is drawn.
 export type SimpleViewProps = {
   rooms: HomeRoom[]
   headingRef: Ref<HTMLHeadingElement>
   focusHeading: () => void
-  onEditSpace: (space: Space) => void
-  onArchiveSpace: (space: Space) => void
-  onDeleteSpace: (space: Space) => void
 }
 
-export default function SimpleView({
-  rooms,
-  headingRef,
-  focusHeading,
-  onEditSpace,
-  onArchiveSpace,
-  onDeleteSpace,
-}: SimpleViewProps) {
+export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleViewProps) {
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
   const plantDialog = useDialogTarget<PlantDialog>()
@@ -175,9 +164,6 @@ export default function SimpleView({
             >
               <Room
                 room={room}
-                onEdit={onEditSpace}
-                onArchive={onArchiveSpace}
-                onDelete={onDeleteSpace}
                 onEditPlant={(plant) => plantDialog.open({ kind: 'edit-plant', plant })}
                 onDeletePlant={(plant) => plantDialog.open({ kind: 'delete-plant', plant })}
                 onHeadingElement={keepRoomHeading}

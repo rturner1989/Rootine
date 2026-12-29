@@ -223,11 +223,25 @@ export async function expectSoundLayoutAt(page: Page, widths: number[], where: s
   }
 }
 
+// How much of a control is out of sight, cut off by the window or by any box
+// it scrolls in.
+function hiddenPixels(element: Element): Promise<number> {
+  return new Promise((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      observer.disconnect()
+      const { boundingClientRect: whole, intersectionRect: seen } = entry
+      resolve(Math.max(whole.width - seen.width, whole.height - seen.height))
+    })
+    observer.observe(element)
+  })
+}
+
 // Playwright scrolls boxes that hide their overflow, which a person can't, so a
-// control reached that way is out of reach.
+// control reached that way is out of reach. Browsers scroll by whole pixels, so
+// the end of content with a fractional height can stay under a pixel short.
 export async function expectReachable(control: Locator): Promise<void> {
   await control.scrollIntoViewIfNeeded()
-  await expect(control).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => control.evaluate(hiddenPixels), { message: 'pixels out of sight' }).toBeLessThan(1)
   const forced = await control.evaluate((element) => {
     const moved: string[] = []
     for (let box = element.parentElement; box; box = box.parentElement) {

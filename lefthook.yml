@@ -18,6 +18,11 @@ pre-commit:
       glob: 'client/{src,tests,scripts}/**/*.{ts,tsx,js,jsx,mjs}'
       run: node scripts/check/comments.mjs
 
+    - name: prop-drilling
+      root: client/
+      glob: 'client/src/**/*.tsx'
+      run: node scripts/check/prop-drilling.mjs
+
     # RuboCop lives in the api container, where the gems are.
     - name: rubocop
       root: api/

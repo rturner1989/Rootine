@@ -1,3 +1,4 @@
+import { useUndoRain } from '../../hooks/useUndoRain'
 import type { JournalEntry, JournalKind, RainJournalEntry } from '../../types/journal'
 import { pluralize } from '../../utils/pluralize'
 import PlantAvatar from '../plants/Avatar'
@@ -147,12 +148,28 @@ function renderLeft(entry: JournalEntry) {
   )
 }
 
-export type EntryProps = {
-  entry: JournalEntry
-  onUndoRain?: (entry: RainJournalEntry) => void
+// Drawn for a rainy day only, so a journal without one (onboarding's sample)
+// needs no UndoRainProvider.
+function UndoRainButton({ entry }: { entry: RainJournalEntry }) {
+  const { askToUndoRain } = useUndoRain()
+
+  return (
+    <Action
+      variant="link"
+      onClick={() => askToUndoRain(entry)}
+      aria-label={`It didn't rain here, ${formatDay(entry.occurred_at)}`}
+      className="ml-auto -my-0.5 shrink-0 rounded-sm px-1 py-1 text-xs font-extrabold"
+    >
+      It didn't rain here
+    </Action>
+  )
 }
 
-function Entry({ entry, onUndoRain }: EntryProps) {
+export type EntryProps = {
+  entry: JournalEntry
+}
+
+function Entry({ entry }: EntryProps) {
   const primaryLine = primaryLineFor(entry)
   // A rainy day's line ends in its millimetres, which the undo is judged by, so
   // it's never cut short.
@@ -172,16 +189,7 @@ function Entry({ entry, onUndoRain }: EntryProps) {
       <time dateTime={entry.occurred_at} className="shrink-0 text-xs text-ink-softer tabular-nums">
         {formatTime(entry.occurred_at)}
       </time>
-      {entry.kind === 'rain' && onUndoRain && (
-        <Action
-          variant="link"
-          onClick={() => onUndoRain(entry)}
-          aria-label={`It didn't rain here, ${formatDay(entry.occurred_at)}`}
-          className="ml-auto -my-0.5 shrink-0 rounded-sm px-1 py-1 text-xs font-extrabold"
-        >
-          It didn't rain here
-        </Action>
-      )}
+      {entry.kind === 'rain' && <UndoRainButton entry={entry} />}
     </li>
   )
 }

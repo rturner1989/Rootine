@@ -5,11 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import House from '../../src/components/House'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
 import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
+import SpaceActionsContext from '../../src/context/SpaceActionsContext'
 import { useAddSpace } from '../../src/hooks/useAddSpace'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import { HOUSE_VIEW, type HouseView } from '../../src/utils/house/view'
 import { housePlant, houseRoom } from '../helpers/house'
 import { plantRecord } from '../helpers/records'
+import { spaceActionsStub } from '../helpers/spaceActions'
 
 const { createStage, stage } = vi.hoisted(() => {
   const stage = {
@@ -80,9 +82,6 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       clearTop={96}
       isDisplayHidden={isDisplayHidden}
       onFailed={onFailed}
-      onEditSpace={vi.fn()}
-      onArchiveSpace={vi.fn()}
-      onDeleteSpace={vi.fn()}
       view={view}
       onOpenView={onOpenView}
       onCloseView={onCloseView}
@@ -107,7 +106,9 @@ function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
           <AddSpaceProvider>
             <AddSpaceStandIn />
             <AddPlantProvider>
-              <ShownHouse initialRooms={rooms} onFailed={onFailed} />
+              <SpaceActionsContext.Provider value={spaceActionsStub()}>
+                <ShownHouse initialRooms={rooms} onFailed={onFailed} />
+              </SpaceActionsContext.Provider>
             </AddPlantProvider>
           </AddSpaceProvider>
         ),

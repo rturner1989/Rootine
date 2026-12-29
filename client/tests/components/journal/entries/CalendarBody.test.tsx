@@ -19,7 +19,6 @@ function renderLoading(isWeek: boolean) {
       onOpenDay={vi.fn()}
       periodLabel="December 2026"
       fill={false}
-      onUndoRain={vi.fn()}
     />,
   )
 }

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { RainJournalEntry, ScheduledCareItem } from '../../../types/journal'
+import type { ScheduledCareItem } from '../../../types/journal'
 import type { CalendarCell } from '../../../utils/journal/calendarGrid'
 import Popover, { type PopoverPlacement } from '../../ui/Popover'
 import DayDetail from '../calendar/DayDetail'
@@ -17,17 +17,9 @@ export type DayDetailSurfaceProps = {
   anchorRef: RefObject<HTMLElement | null>
   filters: CalendarFilters
   scheduled: ScheduledCareItem[]
-  onUndoRain: (entry: RainJournalEntry) => void
 }
 
-export default function DayDetailSurface({
-  selected,
-  onClose,
-  anchorRef,
-  filters,
-  scheduled,
-  onUndoRain,
-}: DayDetailSurfaceProps) {
+export default function DayDetailSurface({ selected, onClose, anchorRef, filters, scheduled }: DayDetailSurfaceProps) {
   const date = selected?.cell.date
   const dateLabel = date ? date.toLocaleDateString(undefined, LONG_DATE) : undefined
   const open = selected != null
@@ -45,7 +37,7 @@ export default function DayDetailSurface({
       role="dialog"
       label={dateLabel}
     >
-      {selected && date && <DayDetail date={date} filters={filters} scheduled={scheduled} onUndoRain={onUndoRain} />}
+      {selected && date && <DayDetail date={date} filters={filters} scheduled={scheduled} />}
     </Popover>
   )
 }

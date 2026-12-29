@@ -60,7 +60,6 @@ function renderWeek(scheduled: ScheduledCareItem[] = []) {
         filters={{ plantIds: [], kinds: [] }}
         today={WEEK_START}
         scheduled={scheduled}
-        onUndoRain={vi.fn()}
       />
     </QueryClientProvider>,
   )

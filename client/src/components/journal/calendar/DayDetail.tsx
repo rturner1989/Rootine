@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useJournalWindow } from '../../../hooks/useJournalWindow'
-import type { RainJournalEntry, ScheduledCareItem } from '../../../types/journal'
+import type { ScheduledCareItem } from '../../../types/journal'
 import Skeleton from '../../ui/Skeleton'
 import Entry from '../Entry'
 import EntrySkeleton from '../EntrySkeleton'
@@ -19,10 +19,9 @@ export type DayDetailProps = {
   date: Date
   filters: CalendarFilters
   scheduled?: ScheduledCareItem[]
-  onUndoRain: (entry: RainJournalEntry) => void
 }
 
-export default function DayDetail({ date, filters, scheduled = [], onUndoRain }: DayDetailProps) {
+export default function DayDetail({ date, filters, scheduled = [] }: DayDetailProps) {
   const dateLabel = date.toLocaleDateString(undefined, LONG_DATE)
   // Focus starts on the details themselves, so keyboard + SR users land inside
   // the dialog and hear the date first. Popover's autoFocus would skip to the
@@ -63,7 +62,7 @@ export default function DayDetail({ date, filters, scheduled = [], onUndoRain }:
           <ScheduledRow key={`${item.kind}-${item.plant_id}-${item.state}`} item={item} />
         ))}
         {entries.map((entry) => (
-          <Entry key={entry.id} entry={entry} onUndoRain={onUndoRain} />
+          <Entry key={entry.id} entry={entry} />
         ))}
       </ul>
     )

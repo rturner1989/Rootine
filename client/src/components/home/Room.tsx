@@ -43,9 +43,6 @@ function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
 // heading and on each tile's menu button, which it sends focus to.
 export type RoomProps = {
   room: HomeRoom
-  onEdit: (space: Space) => void
-  onArchive: (space: Space) => void
-  onDelete: (space: Space) => void
   onEditPlant: (plant: Plant) => void
   onDeletePlant: (plant: Plant) => void
   onHeadingElement: (spaceId: number, element: HTMLElement | null) => void
@@ -54,9 +51,6 @@ export type RoomProps = {
 
 export default function Room({
   room: { space, plants, waiting },
-  onEdit,
-  onArchive,
-  onDelete,
   onEditPlant,
   onDeletePlant,
   onHeadingElement,
@@ -113,13 +107,7 @@ export default function Room({
             <FontAwesomeIcon icon={faPlus} className="w-3 h-3" aria-hidden="true" />
             Add a plant
           </Action>
-          <SpaceMenu
-            space={space}
-            label={`${displayName} actions`}
-            onEdit={onEdit}
-            onArchive={onArchive}
-            onDelete={onDelete}
-          />
+          <SpaceMenu space={space} label={`${displayName} actions`} />
         </div>
       </div>
 

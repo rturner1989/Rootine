@@ -18,6 +18,7 @@ const FLOW_SPEC = /^(e2e\/.*|pages\/[^/]+)\.spec\.[jt]s$/
 const ALLOWED_UNMIRRORED = {
   'api.client.spec.ts': 'Playwright smoke check that the app boots at all',
   'scripts/check/comments.test.ts': 'tests a lint script in client/scripts, which has no src twin',
+  'scripts/check/prop-drilling.test.ts': 'tests a lint script in client/scripts, which has no src twin',
 }
 
 // Source files that need no test twin of their own, each with the reason.

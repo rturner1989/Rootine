@@ -55,6 +55,7 @@ function renderStepLoading() {
 
 const WIZARD_NAVIGATION = { fromWizard: true }
 
+// prop-drilling-ignore handleBack: every step is handed its own way back and forward, and draws its own buttons
 export default function Welcome() {
   const { step: slug } = useParams()
   const step = stepFromSlug(slug)

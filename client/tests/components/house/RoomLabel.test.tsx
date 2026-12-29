@@ -1,16 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import RoomLabel, { type RoomLabelProps } from '../../../src/components/house/RoomLabel'
 import { AddPlantProvider } from '../../../src/context/AddPlantContext'
+import SpaceActionsContext from '../../../src/context/SpaceActionsContext'
 import { housePlant, houseRoom } from '../../helpers/house'
+import { spaceActionsStub } from '../../helpers/spaceActions'
 
 function renderLabel(overrides: Partial<RoomLabelProps> & Pick<RoomLabelProps, 'room'>) {
   const props: RoomLabelProps = {
     isMenuOpen: false,
-    onEdit: vi.fn(),
-    onArchive: vi.fn(),
-    onDelete: vi.fn(),
     onFocus: vi.fn(),
     onPoint: vi.fn(),
     onBlur: vi.fn(),
@@ -19,14 +19,16 @@ function renderLabel(overrides: Partial<RoomLabelProps> & Pick<RoomLabelProps, '
     onAddPlantElement: vi.fn(),
     ...overrides,
   }
-  const view = render(
+  const spaceActions = spaceActionsStub()
+  const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter>
-      <AddPlantProvider>
-        <RoomLabel {...props} />
-      </AddPlantProvider>
-    </MemoryRouter>,
+      <SpaceActionsContext.Provider value={spaceActions}>
+        <AddPlantProvider>{children}</AddPlantProvider>
+      </SpaceActionsContext.Provider>
+    </MemoryRouter>
   )
-  return { ...view, props }
+  const view = render(<RoomLabel {...props} />, { wrapper })
+  return { ...view, props, spaceActions }
 }
 
 describe('RoomLabel', () => {
@@ -62,7 +64,7 @@ describe('RoomLabel', () => {
 
   it('opens Edit space, Archive space and Delete space from its menu, and says when the menu opens', () => {
     const room = houseRoom({ id: 4, name: 'Living Room' })
-    const { props } = renderLabel({ room })
+    const { props, spaceActions } = renderLabel({ room })
 
     fireEvent.click(screen.getByRole('button', { name: 'Living Room actions' }))
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
@@ -73,7 +75,7 @@ describe('RoomLabel', () => {
     expect(props.onMenuOpen).toHaveBeenLastCalledWith(4, true)
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Archive space' }))
-    expect(props.onArchive).toHaveBeenCalledWith(room.space)
+    expect(spaceActions.archiveSpace).toHaveBeenCalledWith(room.space)
     expect(props.onMenuOpen).toHaveBeenLastCalledWith(4, false)
   })
 
@@ -89,13 +91,7 @@ describe('RoomLabel', () => {
 
   it('places its "+n more" when plants first go undrawn after it has mounted', () => {
     const { props, rerender } = renderLabel({ room: houseRoom({ id: 7, name: 'Kitchen' }) })
-    rerender(
-      <MemoryRouter>
-        <AddPlantProvider>
-          <RoomLabel {...props} room={houseRoom({ id: 7, name: 'Kitchen', moreDue: 2 })} />
-        </AddPlantProvider>
-      </MemoryRouter>,
-    )
+    rerender(<RoomLabel {...props} room={houseRoom({ id: 7, name: 'Kitchen', moreDue: 2 })} />)
 
     const alone = screen.getAllByText('+2 more').find((pill) => pill.hasAttribute('data-stands-alone'))
     expect(alone?.style.getPropertyValue('--more-x')).toMatch(/px$/)

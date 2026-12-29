@@ -1,5 +1,4 @@
 import type { useJournalCalendar } from '../../../hooks/useJournalCalendar'
-import type { RainJournalEntry } from '../../../types/journal'
 import { isoDateKey } from '../../../utils/date/key'
 import { buildCalendarGrid, type CalendarCell, startOfWeek } from '../../../utils/journal/calendarGrid'
 import Action from '../../ui/Action'
@@ -21,7 +20,6 @@ export type CalendarBodyProps = {
   onOpenDay: (cell: CalendarCell, element: HTMLButtonElement) => void
   periodLabel: string
   fill: boolean
-  onUndoRain: (entry: RainJournalEntry) => void
 }
 
 // The Week / Month body of the entries surface — loading + error states,
@@ -38,7 +36,6 @@ export default function CalendarBody({
   onOpenDay,
   periodLabel,
   fill,
-  onUndoRain,
 }: CalendarBodyProps) {
   if (query.isLoading) {
     return (
@@ -75,14 +72,7 @@ export default function CalendarBody({
 
   if (isWeek) {
     return (
-      <WeekAgenda
-        weekStart={startOfWeek(cursor)}
-        scheduled={scheduled}
-        filters={filters}
-        today={today}
-        fill={fill}
-        onUndoRain={onUndoRain}
-      />
+      <WeekAgenda weekStart={startOfWeek(cursor)} scheduled={scheduled} filters={filters} today={today} fill={fill} />
     )
   }
 

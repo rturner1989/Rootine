@@ -1,7 +1,6 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { type Ref, useLayoutEffect, useRef } from 'react'
 import { useAddPlant } from '../../hooks/useAddPlant'
-import type { Space } from '../../types/space'
 import type { HouseRoom } from '../../utils/house/rooms'
 import SpaceMenu from '../spaces/SpaceMenu'
 import ActionIcon from '../ui/ActionIcon'
@@ -10,9 +9,6 @@ import Badge from '../ui/Badge'
 export type RoomLabelProps = {
   room: HouseRoom
   isMenuOpen: boolean
-  onEdit: (space: Space) => void
-  onArchive: (space: Space) => void
-  onDelete: (space: Space) => void
   onFocus: (roomId: number) => void
   onPoint: (roomId: number) => void
   onBlur: (event: React.FocusEvent) => void
@@ -40,9 +36,6 @@ const ROW_HEIGHT = 'h-5'
 export default function RoomLabel({
   room,
   isMenuOpen,
-  onEdit,
-  onArchive,
-  onDelete,
   onFocus,
   onPoint,
   onBlur,
@@ -116,9 +109,6 @@ export default function RoomLabel({
           scheme="overlay"
           size="xs"
           triggerClassName={ON_DRAWING}
-          onEdit={onEdit}
-          onArchive={onArchive}
-          onDelete={onDelete}
           onOpenChange={(isOpen) => onMenuOpen(room.id, isOpen)}
         />
         {room.moreDue > 0 && <MoreDue ref={slotRef} count={room.moreDue} className="invisible" />}
