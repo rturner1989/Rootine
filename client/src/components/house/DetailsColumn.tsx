@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { DETAILS_SHARE } from '../../utils/house/view'
+import { DETAILS_WIDTH_CSS, PLANT_SLOT_CSS } from '../../utils/house/view'
 import { TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 
@@ -11,7 +11,7 @@ export type DetailsColumnProps = {
 }
 
 // What stands in front of the house: the back chip, top left, and on the right
-// the details of a plant brought forward or a list of plants. Escape goes back
+// the details of the plant brought forward. Escape goes back
 // too, unless something above it (a menu, a dialog) has it first. Focus goes to
 // the back chip as it opens.
 export default function DetailsColumn({ label, onClose, children }: DetailsColumnProps) {
@@ -41,7 +41,7 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
         exit={{ opacity: 0, transition: TRANSITION.standardExit }}
         transition={TRANSITION.standard}
       >
-        <Action ref={backRef} variant="flat" onClick={onClose}>
+        <Action ref={backRef} variant="flat-sm" onClick={onClose}>
           <span aria-hidden="true">←</span> Back to the house
         </Action>
       </motion.div>
@@ -49,14 +49,14 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
         ref={sectionRef}
         aria-label={label}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex items-center pointer-events-auto py-2 pr-2 outline-none"
-        style={{ width: `${DETAILS_SHARE * 100}%` }}
+        className="absolute inset-y-0 right-0 flex items-center pointer-events-none py-2 pr-2 outline-none"
+        style={{ width: DETAILS_WIDTH_CSS, paddingLeft: PLANT_SLOT_CSS }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0, transition: TRANSITION.standardExit }}
         transition={TRANSITION.large}
       >
-        {children}
+        <div className="pointer-events-auto w-full max-w-[400px]">{children}</div>
       </motion.section>
     </motion.div>
   )

@@ -15,10 +15,10 @@ import {
   WebGLRenderer,
 } from 'three'
 import type { HouseRoom } from '../utils/house/rooms'
-import { DETAILS_SHARE } from '../utils/house/view'
+import { detailsTextWidth } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
 import { createGlow } from './glow'
-import { buildHouse, HERO_HEIGHT, type HouseModel } from './house/builder'
+import { buildHouse, type HouseModel } from './house/builder'
 import { createGreying } from './house/greying'
 import { CELL } from './house/plan'
 import { isOffCanvas, stackCallouts } from './labels'
@@ -72,14 +72,18 @@ const RING_SPREAD = 1.7
 const MIN_RING_PX = 16
 const SHADE_LIT = 0.95
 const SHADE_DIM = 0.08
-// Brought forward, the house shrinks to half toward its back corner and greys,
-// and the plant leaves its place for a spot just in front of it, drawn at its
-// hero size in its colours (the paper copy's numbers). Its colour reaches this
-// far past its own outline.
-const HOUSE_BEHIND = 0.5
+// Brought forward, the house shrinks a little toward its back corner and greys
+// light, and the plant leaves its place for a spot just outside the house's
+// front-right side, drawn at its hero size in its colours, so the house stands
+// behind it, up and to the left. Its colour reaches this far past its own outline.
+const HOUSE_BEHIND = 0.82
+// How far outside that side the plant stands, in metres: close enough that the
+// house's bottom-right part stands behind it.
+const HERO_STEP_OUT = 0.3
+// The plant's height as a share of the canvas, and its gap to the words, in px.
+const HERO_SHARE_OF_HEIGHT = 0.62
+const HERO_GAP_PX = 32
 const HERO_COLOUR_SPILL = 0.05
-// The hero's footprint, as a share of its height, for framing before it is there.
-const HERO_SPREAD = 0.5
 
 export type PointedAt = { roomId: number | null; plantId: number | null }
 // Not yet asked: differs from every real answer, empty space included, so the
@@ -90,7 +94,7 @@ export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTML
 
 // What stands in front of the house: nothing, a plant brought forward, or a
 // list in the details column with no plant forward.
-export type FocusView = { kind: 'house' } | { kind: 'plant'; plantId: number } | { kind: 'list' }
+export type FocusView = { kind: 'house' } | { kind: 'plant'; plantId: number }
 
 export type StageOptions = {
   onFirstFrame: () => void
@@ -160,9 +164,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let isReduced = false
   let view: View = { centreX: 0, centreY: 0, halfHeight: 1 }
   // The view of the whole house and the view of it stepped back behind a plant
-  // or a list; the camera moves between them as `behind` goes from 0 to 1.
+  // forward; the camera moves between them as `behind` goes from 0 to 1.
   let homeView: View = view
   let focusView: View = view
+  let heroSpot: Vector3 | null = null
   const size = new Vector2()
 
   const turn = createTween(0)
@@ -308,8 +313,26 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   // Where a plant stands in front of the shrunken house, in the house's space.
   function stagePoint(): Vector3 {
-    const reach = unionBox(drawnBoxes)
-    return new Vector3(reach.max.x * HOUSE_BEHIND + 1, 0, reach.max.z * HOUSE_BEHIND + 1)
+    return heroSpot ?? new Vector3()
+  }
+
+  // The middle of the shrunken house's front-right side as seen from home (between
+  // the corner furthest right and the one nearest the bottom), with the plant
+  // stepped just outside it: the house then stands behind it, up and to the
+  // left, its bottom-right part overlapping the plant.
+  function findHeroSpot(shrunk: Box3): Vector3 {
+    const corners = [
+      new Vector3(shrunk.min.x, 0, shrunk.min.z),
+      new Vector3(shrunk.min.x, 0, shrunk.max.z),
+      new Vector3(shrunk.max.x, 0, shrunk.min.z),
+      new Vector3(shrunk.max.x, 0, shrunk.max.z),
+    ]
+    const onScreen = (corner: Vector3) => corner.clone().applyMatrix4(camera.matrixWorldInverse)
+    const right = corners.reduce((best, corner) => (onScreen(corner).x > onScreen(best).x ? corner : best))
+    const front = corners.reduce((best, corner) => (onScreen(corner).y < onScreen(best).y ? corner : best))
+    const side = right.clone().add(front).multiplyScalar(0.5)
+    const middle = new Vector3((shrunk.min.x + shrunk.max.x) / 2, 0, (shrunk.min.z + shrunk.max.z) / 2)
+    return side.clone().add(side.clone().sub(middle).setY(0).normalize().multiplyScalar(HERO_STEP_OUT))
   }
 
   // The house shrunk toward its back corner and, with a plant forward, the
@@ -321,14 +344,43 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       house.min.clone().multiplyScalar(HOUSE_BEHIND),
       house.max.clone().multiplyScalar(HOUSE_BEHIND),
     )
-    const boxes = [shrunk]
-    if (heroId !== null) {
-      const spot = stagePoint()
-      const reach = new Vector3(HERO_HEIGHT * HERO_SPREAD, 0, HERO_HEIGHT * HERO_SPREAD)
-      boxes.push(new Box3(spot.clone().sub(reach), spot.clone().add(reach).setY(HERO_HEIGHT)))
-    }
+    heroSpot = findHeroSpot(shrunk)
+    const hero = heroOutlineForward()
+    const boxes = hero ? [shrunk, hero] : [shrunk]
     const seen = margined(unionOf(boxes.map((box) => seenBy(box, camera))))
-    return viewFor(seen, { width: size.x, height: size.y, leftClear: 0, rightClear: size.x * DETAILS_SHARE })
+    const room = { width: size.x, height: size.y, leftClear: 0, rightClear: detailsTextWidth(size.x) }
+    if (!hero) return viewFor(seen, room)
+
+    // The plant and its words read as one group: the plant this share of the
+    // canvas tall, standing against the words and level with them; the house
+    // is a pale backdrop behind it and may run off the edges.
+    const heroSeen = seenBy(hero, camera)
+    const halfHeight = (heroSeen.maxY - heroSeen.minY) / 2 / HERO_SHARE_OF_HEIGHT
+    const metresPerPixel = (halfHeight * 2) / size.y
+    const heroRightPx = size.x - room.rightClear - HERO_GAP_PX
+    return {
+      halfHeight,
+      centreY: (heroSeen.minY + heroSeen.maxY) / 2,
+      centreX: heroSeen.maxX - (heroRightPx - size.x / 2) * metresPerPixel,
+    }
+  }
+
+  // The plant's outline as it will stand forward: its own outline now, worked
+  // back to its natural size and carried to its spot at its hero size, so a
+  // plant that droops wide is framed as wide as it is.
+  function heroOutlineForward(): Box3 | null {
+    const plant = heroPlant()
+    if (!plant) return null
+
+    const outline = new Box3().setFromObject(plant.object)
+    const at = plant.object.getWorldPosition(new Vector3())
+    const scaleNow = plant.object.getWorldScale(new Vector3()).x
+    const toForward = plant.heroScale / scaleNow
+    const spot = stagePoint()
+    return new Box3(
+      outline.min.clone().sub(at).multiplyScalar(toForward).add(spot),
+      outline.max.clone().sub(at).multiplyScalar(toForward).add(spot),
+    )
   }
 
   function viewBetween(): View {
@@ -351,6 +403,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
     const houseScale = 1 - (1 - HOUSE_BEHIND) * behind.value
     model.object.scale.setScalar(houseScale)
+    model.plot.setShown(1 - behind.value)
     const hero = heroPlant()
     if (!hero) return
 
@@ -430,10 +483,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
           room.corner.z + CELL + 0.05,
         )
     }
-    // Behind a plant or a list everything greys and the lamps go out; a plant
-    // brought forward keeps its colour, within its own outline.
+    // Behind a plant everything greys and fades into the paper; a
+    // plant brought forward keeps its colour, within its own outline.
+    greying.wash.value = behind.value
     if (behind.value > 0) {
-      greying.dim.value = Math.max(dim.value, behind.value)
       const hero = heroPlant()
       const outline = hero ? new Box3().setFromObject(hero.object) : null
       greying.litShares.value[0] = outline ? forward.value : 0
@@ -446,9 +499,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
           outline.max.z + HERO_COLOUR_SPILL,
         )
     }
-    const lampsOn = 1 - behind.value
     for (const [roomId, room] of model.rooms) {
-      const lit = (roomLight.get(roomId)?.value ?? 1) * lampsOn
+      const lit = roomLight.get(roomId)?.value ?? 1
       for (const lamp of room.lamps) lamp.light.intensity = lamp.full * lit
       room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
     }
@@ -672,7 +724,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (focusKind !== 'house') {
+    if (focusKind === 'plant') {
       canvas.style.cursor = 'pointer'
       return
     }
@@ -708,7 +760,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       showPlotHover({ drawing: lastPicked.roomId === null && isOnPlot(event.clientX, event.clientY) })
     }
     if (!wasClick) return
-    if (focusKind !== 'house') {
+    if (focusKind === 'plant') {
       options.onChooseBack()
       return
     }
@@ -954,20 +1006,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
       focusKind = next.kind
       if (nextHero !== null) heroId = nextHero
-      if (focusKind !== 'house') {
+      if (focusKind === 'plant') {
         moveTo(turn, 0)
         moveTo(tilt, HOME_TILT)
         point({ roomId: null, plantId: null })
       }
       frameHouse()
-      const isOut = focusKind !== 'house'
-      const isForward = focusKind === 'plant'
-      if (isReduced) {
-        behind.snap(isOut ? 1 : 0)
-        forward.snap(isForward ? 1 : 0)
-      } else {
-        behind.to(isOut ? 1 : 0, DURATION.expressive)
-        forward.to(isForward ? 1 : 0, DURATION.expressive)
+      const target = focusKind === 'plant' ? 1 : 0
+      for (const tween of [behind, forward]) {
+        if (isReduced) tween.snap(target)
+        else tween.to(target, DURATION.expressive)
       }
       // A snap moves no tween, so the next frame places the house regardless.
       wasFocusing = true

@@ -67,7 +67,7 @@ export default function QuickLook({ plant }: QuickLookProps) {
   }
 
   return (
-    <div className="flex w-full max-w-[420px] flex-col gap-2.5">
+    <div className="flex w-full flex-col gap-2.5">
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <span className={`eyebrow-label ${health.textClass}`}>{stateLine(plant)}</span>

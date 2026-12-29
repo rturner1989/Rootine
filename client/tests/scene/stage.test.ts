@@ -106,7 +106,7 @@ function houseSceneOf(renderer: ReturnType<typeof standInRenderer>): Object3D {
 }
 
 // The scene's greying values, read through a material the stage taught to grey.
-function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
+function houseDimOf(renderer: ReturnType<typeof standInRenderer>, uniform = 'houseDim'): number {
   let dim = Number.NaN
   houseSceneOf(renderer).traverse((child) => {
     const material = [(child as Object3D & { material?: Material | Material[] }).material ?? []].flat()[0]
@@ -118,7 +118,7 @@ function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
       fragmentShader: '',
     } as unknown as WebGLProgramParametersWithUniforms
     material.onBeforeCompile(shader, undefined as never)
-    dim = (shader.uniforms.houseDim as { value: number }).value
+    dim = (shader.uniforms[uniform] as { value: number }).value
   })
   return dim
 }
@@ -358,7 +358,7 @@ describe('createStage', () => {
     stage.destroy()
   })
 
-  it('steps the house back behind a plant or a list over the expressive time, then stops, and brings it back', () => {
+  it('washes the house light behind a plant over the expressive time, then stops, and brings it back', () => {
     let now = 1000
     vi.spyOn(performance, 'now').mockImplementation(() => now)
     const { renderer, stage } = makeStage()
@@ -375,8 +375,8 @@ describe('createStage', () => {
     flushFrames()
     flushFrames()
     expect(pendingFrames.size).toBe(0)
-    expect(houseDimOf(renderer)).toBe(1)
-    expect(lampsOn(renderer)).toBe(0)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(1)
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
 
     const behind = renderer.render.mock.calls.length
     stage.focus({ kind: 'plant', plantId: 1 })
@@ -388,7 +388,7 @@ describe('createStage', () => {
     flushFrames()
     flushFrames()
     expect(pendingFrames.size).toBe(0)
-    expect(houseDimOf(renderer)).toBe(0)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(0)
     expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
     stage.destroy()
   })
@@ -422,21 +422,21 @@ describe('createStage', () => {
     resizeTo(800, 600)
     stage.focus({ kind: 'plant', plantId: 1 })
     flushFrames()
-    expect(houseSceneOf(renderer).children.some((child) => child.scale.x === 0.5)).toBe(true)
+    expect(houseSceneOf(renderer).children.some((child) => child.scale.x < 1)).toBe(true)
 
     stage.focus({ kind: 'house' })
     flushFrames()
     expect(houseSceneOf(renderer).children.every((child) => child.scale.x === 1)).toBe(true)
-    expect(houseDimOf(renderer)).toBe(0)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(0)
     stage.destroy()
   })
 
-  it('takes a click as going back while something stands in front, and picks nothing', () => {
+  it('takes a click as going back while a plant stands in front, and picks nothing', () => {
     const { canvas, stage, options } = makeStage()
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
     stage.show(ROOMS)
     resizeTo(800, 600)
-    stage.focus({ kind: 'list' })
+    stage.focus({ kind: 'plant', plantId: 1 })
 
     canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
     canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 400, clientY: 300, button: 0 }))

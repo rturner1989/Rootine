@@ -8,7 +8,6 @@ import Milestones from '../components/home/Milestones'
 import NextFewDays from '../components/home/NextFewDays'
 import SimpleView from '../components/home/SimpleView'
 import DetailsColumn from '../components/house/DetailsColumn'
-import PlantList from '../components/house/PlantList'
 import QuickLook from '../components/house/QuickLook'
 import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
 import SpaceFormDialog from '../components/spaces/SpaceFormDialog'
@@ -22,17 +21,14 @@ import { useHouseView } from '../hooks/useHouseView'
 import { usePlants } from '../hooks/usePlants'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import { useArchiveSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
-import { useToday } from '../hooks/useToday'
 import type { Plant } from '../types/plant'
 import type { Space } from '../types/space'
 import { attempt } from '../utils/attempt'
 import { isFocusWaitingIn } from '../utils/focus'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
 import { pickedMilestone } from '../utils/home/milestones'
-import { nextFewDays } from '../utils/home/nextFewDays'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
-import { listContent } from '../utils/house/view'
 import { formatSpaceName } from '../utils/spaceIcons'
 
 type SpaceDialog = { kind: 'edit-space' | 'delete-space'; space: Space }
@@ -81,15 +77,11 @@ export default function Home() {
   const isHouse = wantsHouse && !hasHouseFailed && Boolean(rooms?.length)
   const [hasHouseDrawn, setHasHouseDrawn] = useState(false)
   if (!isHouse && hasHouseDrawn) setHasHouseDrawn(false)
-  const today = useToday()
-  const days = plants ? nextFewDays(plants, today) : []
   const baseRooms = plants && spaces ? houseRooms(spaces, plants) : []
   const houseView = useHouseView({
     isReady: isHouse && hasHouseDrawn,
     isPresent,
     plants: plants ?? [],
-    rooms: baseRooms,
-    days,
   })
   // The plant forward stays drawn in its room until the stage has brought it
   // home, even once the address no longer asks for it.
@@ -107,7 +99,7 @@ export default function Home() {
       document.getElementById(PAGE_HEADING_ID)?.focus()
     setKeptPlantId(wantedPlantId)
   }
-  const isViewOpen = houseView.view.kind !== 'house'
+  const isViewOpen = houseView.view.kind === 'plant'
 
   useLayoutEffect(() => {
     const cards = cardsRef.current
@@ -179,12 +171,13 @@ export default function Home() {
     const dotPlantId = pickedPlantId !== null && drawnPlants.has(pickedPlantId) ? pickedPlantId : null
 
     return (
-      <>
-        <div
-          inert={isViewOpen}
-          className={`transition-opacity duration-standard ease-enter ${isViewOpen ? 'opacity-0' : ''}`}
-        >
-          <Headline rooms={ready.rooms} hasAddSpace={false} />
+      <div className="flex flex-1 min-h-0 flex-col">
+        <div inert={isViewOpen} className={`house-headline ${isViewOpen ? 'house-headline-closed' : ''}`}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="pb-6">
+              <Headline rooms={ready.rooms} hasAddSpace={false} />
+            </div>
+          </div>
         </div>
         <div className="relative flex-1 min-h-0">
           <div
@@ -192,11 +185,7 @@ export default function Home() {
             className={`absolute inset-y-0 left-0 z-10 flex transition-opacity duration-standard ease-enter ${isViewOpen ? 'opacity-0' : ''}`}
           >
             <aside ref={cardsRef} aria-label="This week and milestones" className="home-column !max-h-full !static">
-              <NextFewDays
-                plants={ready.plants}
-                onOpen={(plantId) => houseView.openView({ kind: 'plant', plantId })}
-                onMore={(row) => houseView.openView({ kind: 'list', list: { kind: 'day', row } })}
-              />
+              <NextFewDays plants={ready.plants} onOpen={(plantId) => houseView.openView({ kind: 'plant', plantId })} />
               <Milestones hasPlants={ready.plants.length > 0} drawnPlants={drawnPlants} {...milestoneProps} />
             </aside>
           </div>
@@ -215,34 +204,20 @@ export default function Home() {
           />
           <AnimatePresence>{renderDetails(ready.plants)}</AnimatePresence>
         </div>
-      </>
+      </div>
     )
   }
 
   function renderDetails(allPlants: Plant[]) {
     const shown = houseView.view
-    if (shown.kind === 'plant') {
-      const plant = allPlants.find(({ id }) => id === shown.plantId)
-      if (!plant) return null
+    if (shown.kind !== 'plant') return null
 
-      return (
-        <DetailsColumn key={`plant-${plant.id}`} label={plant.nickname} onClose={houseView.closeView}>
-          <QuickLook plant={plant} />
-        </DetailsColumn>
-      )
-    }
-    if (shown.kind !== 'list') return null
-
-    const content = listContent(shown.list, allPlants, baseRooms, days)
-    if (!content) return null
+    const plant = allPlants.find(({ id }) => id === shown.plantId)
+    if (!plant) return null
 
     return (
-      <DetailsColumn key="list" label={content.title} onClose={houseView.closeView}>
-        <PlantList
-          {...content}
-          focusPlantId={houseView.returnPlantId}
-          onOpen={(plantId) => houseView.openView({ kind: 'plant', plantId })}
-        />
+      <DetailsColumn key={`plant-${plant.id}`} label={plant.nickname} onClose={houseView.closeView}>
+        <QuickLook plant={plant} />
       </DetailsColumn>
     )
   }

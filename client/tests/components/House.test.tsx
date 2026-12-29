@@ -322,7 +322,7 @@ describe('House', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('tells the stage what stands in front, steps its labels and move buttons aside, and goes back on a click in the drawing', async () => {
+  it('tells the stage a plant is forward, steps its labels and move buttons aside, and goes back on a click in the drawing', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
     await waitFor(() => expect(createStage).toHaveBeenCalled())
@@ -334,8 +334,6 @@ describe('House', () => {
     act(() => stageOptions().onChooseBack())
     expect(onCloseView).toHaveBeenCalledOnce()
 
-    act(() => setShownView({ kind: 'list', list: { kind: 'space', spaceId: 1 } }))
-    expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'list' })
     act(() => setShownView(HOUSE_VIEW))
     expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'house' })
     expect(screen.getByRole('group', { name: 'Move the house' })).not.toHaveAttribute('inert')

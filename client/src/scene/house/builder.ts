@@ -31,7 +31,7 @@ const BELOW_FLOOR = -0.2
 const MOST_HANG = 0.5
 // The pot's height (shapes.ts), and how far above a plant's leaves its label sits.
 const POT_HEIGHT = 0.28
-export const HERO_HEIGHT = 3.1
+const HERO_HEIGHT = 3.1
 const LABEL_LIFT = 0.1
 // A plant arriving or leaving is never scaled to nothing, which three.js can't invert.
 const GROWN_FROM = 0.001

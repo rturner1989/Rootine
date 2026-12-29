@@ -37,7 +37,6 @@ export type HouseProps = {
 
 function focusOf(view: HouseView): FocusView {
   if (view.kind === 'plant') return { kind: 'plant', plantId: view.plantId }
-  if (view.kind === 'list') return { kind: 'list' }
 
   return { kind: 'house' }
 }
@@ -112,7 +111,7 @@ export default function House({
   const [menuRoomId, setMenuRoomId] = useState<number | null>(null)
   const menuRoomRef = useRef<number | null>(null)
   const [hasDrawn, setHasDrawn] = useState(false)
-  const isViewOpen = shownView.kind !== 'house'
+  const isPlantForward = shownView.kind === 'plant'
   const [view, setView] = useState<ViewState>({
     turned: false,
     atLeft: false,
@@ -345,11 +344,11 @@ export default function House({
     stageRef.current?.setReducedMotion(isReducedMotion)
   }, [isReducedMotion])
 
-  // While a plant or a list stands in front, no room is lit and the labels,
-  // the plot and the move buttons step out of the way.
+  // While a plant stands in front no room is lit, and the labels, the plot and
+  // the move buttons step out of the way.
   const showView = useEffectEvent(() => {
     stageRef.current?.focus(focusOf(shownView))
-    if (isViewOpen) lightRoom(null)
+    if (isPlantForward) lightRoom(null)
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the view isn't read here, its change is the trigger
@@ -378,8 +377,8 @@ export default function House({
       />
       <div
         ref={labelsRef}
-        inert={isViewOpen}
-        className={`absolute inset-0 pointer-events-none [clip-path:inset(-48px_0_0_0)] transition-opacity duration-quick ease-enter ${isViewOpen ? 'opacity-0' : ''}`}
+        inert={isPlantForward}
+        className={`absolute inset-0 pointer-events-none [clip-path:inset(-48px_0_0_0)] transition-opacity duration-quick ease-enter ${isPlantForward ? 'opacity-0' : ''}`}
       >
         {rooms.map((room) => (
           <Fragment key={room.id}>
@@ -395,7 +394,6 @@ export default function House({
               onMenuOpen={holdForMenu}
               onElement={keepRoomLabel}
               onAddPlantElement={keepAddPlantButton}
-              onShowMore={(spaceId) => onOpenView({ kind: 'list', list: { kind: 'space', spaceId } })}
             />
             {room.plants.length > 0 && (
               // biome-ignore lint/a11y/useSemanticElements: a room's plant buttons, not form controls; a fieldset is for a form
@@ -429,7 +427,7 @@ export default function House({
         />
       </div>
       <TurnButtons
-        isHidden={isViewOpen}
+        isHidden={isPlantForward}
         {...view}
         onTurn={(direction) => stageRef.current?.turnBy(direction)}
         onTilt={(direction) => stageRef.current?.tiltBy(direction)}

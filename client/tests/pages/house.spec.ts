@@ -169,31 +169,4 @@ test.describe('The house', () => {
     await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Plant 00,/ })).toHaveCount(0)
   })
-
-  test("a room's +n more opens its list in place, and back from a plant returns to its row", async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin')
-    await completeOnboarding(page, { spaces: ['Living Room'] })
-    runRails(`
-user = User.find_by!(email: '${email}')
-room = user.spaces.first
-8.times { |plant| room.plants.create!(nickname: "Crowd #{plant}", species: Species.first) }
-room.plants.update_all(last_watered_at: 60.days.ago)
-`)
-    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
-    await page.goto('/?view=house')
-    await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
-
-    await page.getByRole('button', { name: 'Show the 3 more in Living Room' }).click()
-    const list = page.getByRole('region', { name: '3 more in Living Room' })
-    await expect(list.getByRole('button')).toHaveCount(3)
-    const firstRow = list.getByRole('button').first()
-    const firstName = (await firstRow.locator('span').first().textContent()) ?? ''
-    await firstRow.click()
-    await expect(page.getByRole('heading', { name: firstName })).toBeVisible()
-
-    await page.keyboard.press('Escape')
-    await expect(list.getByRole('button', { name: new RegExp(`^${firstName}`) })).toBeFocused()
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Show the 3 more in Living Room' })).toBeFocused()
-  })
 })

@@ -4,8 +4,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import { isFocusWaitingIn } from '../utils/focus'
 import { PAGE_HEADING_ID } from '../utils/home/headings'
-import type { DayRow } from '../utils/home/nextFewDays'
-import type { HouseRoom } from '../utils/house/rooms'
 import { HOUSE_VIEW, type HouseView, judgeView, readView, viewSearch } from '../utils/house/view'
 import { plantQuery } from './usePlants'
 
@@ -16,18 +14,13 @@ type Options = {
   isReady: boolean
   isPresent: boolean
   plants: Plant[]
-  rooms: HouseRoom[]
-  days: DayRow[]
 }
 
-//   wantedPlantId  the plant the address asks for, before it is judged, so the
-//                  house can keep it drawn while it comes forward
-//   returnPlantId  the plant a list was left for, on the way back to that list,
-//                  so the list can put focus on its row
+// wantedPlantId: the plant the address asks for, before it is judged, so the
+// house can keep it drawn while it comes forward.
 export type HouseViewControl = {
   view: HouseView
   wantedPlantId: number | null
-  returnPlantId: number | null
   openView: (view: HouseView) => void
   closeView: () => void
 }
@@ -45,10 +38,10 @@ function viewsMatch(first: HouseView, second: HouseView): boolean {
 // What stands in front of the house, as the address says (house doc §11, step 5):
 // opening pushes a history entry and drops space_id; closing goes back when the
 // entry on show is one this visit pushed, else replaces the address, so a
-// reload or a pasted address never leaves a step behind. An address naming nothing real is
-// replaced once the plants have loaded and the house has drawn. Focus returns
+// reload or a pasted address never leaves a step behind. An address naming
+// nothing real is replaced once the plants have loaded and the house has drawn. Focus returns
 // to what opened a view, else to its plant's button, else to the heading.
-export function useHouseView({ isReady, isPresent, plants, rooms, days }: Options): HouseViewControl {
+export function useHouseView({ isReady, isPresent, plants }: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -56,7 +49,7 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   const [heldSearch, setHeldSearch] = useState(searchParams.toString())
   if (isPresent && heldSearch !== searchParams.toString()) setHeldSearch(searchParams.toString())
   const asked = readView(new URLSearchParams(heldSearch))
-  const view = isReady ? judgeView(asked, plants, rooms, days) : HOUSE_VIEW
+  const view = isReady ? judgeView(asked, plants) : HOUSE_VIEW
   const viewKey = viewSearch(new URLSearchParams(), view).toString()
   const pushedKeysRef = useRef(new Set<string>())
   const isPushingRef = useRef(false)
@@ -64,7 +57,6 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   const openerRef = useRef<HTMLElement | null>(null)
   const lastPlantIdRef = useRef<number | null>(null)
   const shownBeforeRef = useRef<HouseView>(HOUSE_VIEW)
-  const [returnPlantId, setReturnPlantId] = useState<number | null>(null)
 
   function goTo(next: HouseView, replace: boolean) {
     navigate({ search: viewSearch(searchParams, next).toString() }, { replace })
@@ -73,13 +65,11 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   function openView(next: HouseView) {
     if (view.kind === 'house') openerRef.current = document.activeElement as HTMLElement | null
     isPushingRef.current = true
-    setReturnPlantId(null)
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))
     goTo(next, false)
   }
 
   function closeView() {
-    setReturnPlantId(view.kind === 'plant' ? view.plantId : null)
     // A second click on a fading back chip closes nothing more.
     if (closingKeyRef.current === location.key) return
 
@@ -139,5 +129,5 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   useEffect(() => settleFocus(), [viewKey])
 
   const wantedPlantId = asked.kind === 'plant' ? asked.plantId : null
-  return { view, wantedPlantId, returnPlantId, openView, closeView }
+  return { view, wantedPlantId, openView, closeView }
 }

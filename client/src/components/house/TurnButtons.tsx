@@ -6,7 +6,7 @@ import ActionIcon from '../ui/ActionIcon'
 
 const AT_LIMIT = 'aria-disabled:[&>svg]:opacity-50 aria-disabled:cursor-not-allowed'
 
-// isHidden: a plant or a list stands in front; the buttons fade out and leave the tab order.
+// isHidden: a plant stands in front; the buttons fade out and leave the tab order.
 type TurnButtonsProps = {
   isHidden: boolean
   turned: boolean
