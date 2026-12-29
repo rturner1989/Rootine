@@ -72,15 +72,15 @@ describe('NextFewDays', () => {
 
     expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5)
     expect(screen.getAllByRole('link', { name: /^Late/ })).toHaveLength(5)
-    expect(screen.getByRole('button', { name: 'Show 2 more for today' })).toHaveTextContent('+2 more')
-    expect(screen.getByRole('button', { name: 'Show 1 more for overdue' })).toHaveTextContent('+1 more')
+    expect(screen.getByRole('button', { name: '+2 more for today' })).toHaveTextContent('+2 more')
+    expect(screen.getByRole('button', { name: '+1 more for overdue' })).toHaveTextContent('+1 more')
   })
 
   it('opens a row in place with the rest of its chips and its link at the end, and folds it back', async () => {
     const today = Array.from({ length: 7 }, (_, index) => due(index + 1, `Today ${index + 1}`))
     setup(today, 'always')
 
-    const more = screen.getByRole('button', { name: 'Show 2 more for today' })
+    const more = screen.getByRole('button', { name: '+2 more for today' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(more)
 
@@ -94,10 +94,7 @@ describe('NextFewDays', () => {
 
     await userEvent.click(fewer)
     await waitFor(() => expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5))
-    expect(await screen.findByRole('button', { name: 'Show 2 more for today' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
+    expect(await screen.findByRole('button', { name: '+2 more for today' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('marks a plant just cared for as done for a moment, then lets it go', async () => {

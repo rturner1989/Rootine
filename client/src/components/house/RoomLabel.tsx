@@ -28,9 +28,9 @@ export type RoomLabelProps = {
 // rest of the time by itself, centred on the label's point so it reads as this
 // room's and not the neighbour's (data-stands-alone). It is one pill that
 // slides into its slot at the end of the row, after the actions, as the label
-// shows: --more-x is where the
-// slot sits, measured whenever the row's size changes. It is a count, never a
-// link away from the house, and screen readers hear it in the room's group name.
+// shows: --more-x is where the slot sits, measured whenever the row's size
+// changes. It is a count, never a link away from the house, and screen readers
+// hear it in the room's group name.
 // The + and ⋮ wear the name badge's card look (Badge's paper scheme): a rim and
 // a lift, so they read as solid over the paper-coloured drawing.
 const ON_DRAWING = 'ring-1 ring-paper-edge shadow-warm-md'

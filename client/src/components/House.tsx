@@ -344,8 +344,6 @@ export default function House({
     stageRef.current?.setReducedMotion(isReducedMotion)
   }, [isReducedMotion])
 
-  // While a plant stands in front no room is lit, and the labels, the plot and
-  // the move buttons step out of the way.
   const showView = useEffectEvent(() => {
     stageRef.current?.focus(focusOf(shownView))
     if (isPlantForward) lightRoom(null)

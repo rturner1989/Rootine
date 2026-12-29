@@ -139,23 +139,14 @@ export default function NextFewDays({ plants, onOpen }: NextFewDaysProps) {
                             ))}
                           {rest.length > 0 && (
                             <motion.li key="toggle" className="self-center text-[11px] font-extrabold" {...FADE}>
-                              <Action
-                                variant="link"
-                                aria-expanded={isOpen}
-                                aria-controls={restId}
-                                aria-label={
-                                  isOpen
-                                    ? `Show fewer for ${label.toLowerCase()}`
-                                    : `Show ${rest.length} more for ${label.toLowerCase()}`
-                                }
-                                onClick={toggle}
-                              >
+                              <Action variant="link" aria-expanded={isOpen} aria-controls={restId} onClick={toggle}>
                                 <AnimatePresence initial={false}>
                                   <motion.span
                                     key={isOpen ? 'fewer' : 'more'}
                                     {...toggleAfterChips(rest.length, isOpen)}
                                   >
-                                    {isOpen ? 'Show fewer' : `+${rest.length} more`}
+                                    {isOpen ? 'Show fewer' : `+${rest.length} more`}{' '}
+                                    <span className="sr-only">{`for ${label.toLowerCase()}`}</span>
                                   </motion.span>
                                 </AnimatePresence>
                               </Action>
