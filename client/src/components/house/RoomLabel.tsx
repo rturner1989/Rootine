@@ -50,6 +50,7 @@ export default function RoomLabel({
 }: RoomLabelProps) {
   const { open: openAddPlant } = useAddPlant()
   const needCare = room.plants.length + room.moreDue
+  const hasMore = room.moreDue > 0
   const rowRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLElement>(null)
   const moreRef = useRef<HTMLElement>(null)
@@ -58,7 +59,7 @@ export default function RoomLabel({
     const row = rowRef.current
     const slot = slotRef.current
     const more = moreRef.current
-    if (!row || !slot || !more) return
+    if (!hasMore || !row || !slot || !more) return
 
     // From the label's point to the slot, in exact (fractional) pixels: whole
     // offsets would leave the pill a pixel off its slot and the gaps uneven.
@@ -70,7 +71,7 @@ export default function RoomLabel({
     observer.observe(row)
     placeSlot()
     return () => observer.disconnect()
-  }, [])
+  }, [hasMore])
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears focus bubbling up from its own buttons, to light the room; it is not a control
@@ -85,7 +86,7 @@ export default function RoomLabel({
       onPointerEnter={() => onPoint(room.id)}
       onBlur={onBlur}
     >
-      <div ref={rowRef} data-label-bar="" className="-m-1 flex w-max -translate-x-1/2 items-center gap-1 p-1">
+      <div ref={rowRef} data-label-bar="" className="-my-1 flex w-max -translate-x-1/2 items-center gap-1 p-1">
         <Badge scheme="paper" variant="tag" aria-hidden="true" className="max-w-[220px] whitespace-nowrap">
           <span className="min-w-0 truncate">{room.name}</span>
           {needCare > 0 && <span className="shrink-0">{` · ${needCare}`}</span>}

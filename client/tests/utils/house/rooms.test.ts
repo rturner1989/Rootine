@@ -93,6 +93,16 @@ describe('houseRooms', () => {
     expect(drawn).toEqual([401, 403, 404, 405, 406])
   })
 
+  it('breaks a tie in lateness by name, as Next few days does', () => {
+    const names = ['Fig', 'Aloe', 'Ivy', 'Basil', 'Hoya', 'Cress', 'Daisy']
+    const plants = names.map((nickname, index) =>
+      plantRecord({ id: 500 + index, nickname, space_id: 3, care_due: ['water'], days_until_water: 0 }),
+    )
+    const drawn = houseRooms([lounge], plants)[0].plants.map((plant) => plant.plant.nickname)
+
+    expect([...drawn].sort()).toEqual(['Aloe', 'Basil', 'Cress', 'Daisy', 'Fig'])
+  })
+
   it('counts the plants due beyond the five drawn, and only those due', () => {
     const due = Array.from({ length: 11 }, (_, index) =>
       plantRecord({ id: 200 + index, space_id: 3, care_due: ['water'] }),

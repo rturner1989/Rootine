@@ -1,6 +1,6 @@
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
-import { daysLate } from '../care/order'
+import { byCareNeeded } from '../care/order'
 import { type PlantLook, plantLook } from '../plant/pictures'
 import { formatSpaceName } from '../spaceIcons'
 
@@ -49,18 +49,16 @@ function byAdded<Added extends { id: number; created_at: string }>(first: Added,
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
 
-// Most days late first; equal lateness keeps the order things were added.
-function byNeed(first: Plant, second: Plant): number {
-  return (daysLate(second) ?? -1) - (daysLate(first) ?? -1) || byAdded(first, second)
-}
-
 export function houseRooms(spaces: Space[], plants: Plant[]): HouseRoom[] {
   return spaces
     .filter((space) => !space.archived_at)
     .sort(byAdded)
     .map((space) => {
       const due = plants.filter((plant) => plant.space_id === space.id && plant.care_due.length > 0)
-      const shown = [...due].sort(byNeed).slice(0, SHOWN_PER_ROOM).sort(byAdded)
+      const shown = [...due]
+        .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
+        .slice(0, SHOWN_PER_ROOM)
+        .sort(byAdded)
       return {
         id: space.id,
         space,

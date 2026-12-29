@@ -1039,9 +1039,15 @@ input[type="search"]::-webkit-search-cancel-button {
     filter: saturate(0);
   }
 
-  /* Keyboard focus always shows its label, even one off the canvas. */
+  /* Keyboard focus always shows its label, even one off the canvas, and puts
+     a plant's above a room's label that may cover it. */
   &[data-placed]:focus-within {
     opacity: 1;
+    z-index: 40;
+  }
+
+  &[data-placed]:hover {
+    z-index: 40;
   }
 
   /* Only a label that shows takes the pointer; a hidden one would swallow the
@@ -1085,7 +1091,7 @@ input[type="search"]::-webkit-search-cancel-button {
     transition: transform var(--transition-duration-quick) var(--ease-enter);
 
     @media (prefers-reduced-motion: reduce) {
-      transition: none;
+      transition: transform 0s;
     }
   }
 
@@ -1120,7 +1126,7 @@ input[type="search"]::-webkit-search-cancel-button {
   /* While the label shows, the whole bar is its room's: the gaps between its
      parts and the name take the pointer too, so a pointer on its way to the +
      or ⋮ never falls through to the room behind. It lets go with the parts. */
-  &[data-placed] > [data-label-bar] {
+  &[data-placed]:not([data-off-canvas]) > [data-label-bar] {
     pointer-events: auto;
     transition: pointer-events 0s;
     transition-behavior: allow-discrete;

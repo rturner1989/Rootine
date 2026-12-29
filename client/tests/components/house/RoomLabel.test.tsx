@@ -87,6 +87,20 @@ describe('RoomLabel', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
+  it('places its "+n more" when plants first go undrawn after it has mounted', () => {
+    const { props, rerender } = renderLabel({ room: houseRoom({ id: 7, name: 'Kitchen' }) })
+    rerender(
+      <MemoryRouter>
+        <AddPlantProvider>
+          <RoomLabel {...props} room={houseRoom({ id: 7, name: 'Kitchen', moreDue: 2 })} />
+        </AddPlantProvider>
+      </MemoryRouter>,
+    )
+
+    const alone = screen.getAllByText('+2 more').find((pill) => pill.hasAttribute('data-stands-alone'))
+    expect(alone?.style.getPropertyValue('--more-x')).toMatch(/px$/)
+  })
+
   it('has no "+n more" when every plant due is drawn', () => {
     renderLabel({ room: houseRoom({ id: 7, name: 'Kitchen' }) })
     expect(screen.queryByText(/more/)).toBeNull()
