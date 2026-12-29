@@ -37,11 +37,13 @@ function keep(elements: Map<number, HTMLElement>, id: number, element: HTMLEleme
   else elements.delete(id)
 }
 
-function needCareLabel(count: number, moreDue: number): string {
-  const drawn = `${pluralize(count, 'plant')} ${count === 1 ? 'needs' : 'need'} care`
-  if (moreDue === 0) return drawn
+// Every plant in the room that needs care, then how many of those aren't drawn.
+function needCareLabel(room: HouseRoom): string {
+  const total = room.plants.length + room.moreDue
+  const needCare = `${pluralize(total, 'plant')} ${total === 1 ? 'needs' : 'need'} care`
+  if (room.moreDue === 0) return needCare
 
-  return `${drawn}, and ${moreDue} more not shown`
+  return `${needCare}, ${room.moreDue} not shown`
 }
 
 // The React Compiler can't compile import() inside a component, so it lives here.
@@ -346,6 +348,7 @@ export default function House({
               onArchive={onArchiveSpace}
               onDelete={onDeleteSpace}
               onFocus={focusRoom}
+              onPoint={lightRoom}
               onBlur={leaveLabels}
               onMenuOpen={holdForMenu}
               onElement={keepRoomLabel}
@@ -353,7 +356,7 @@ export default function House({
             />
             {room.plants.length > 0 && (
               // biome-ignore lint/a11y/useSemanticElements: a room's plant buttons, not form controls; a fieldset is for a form
-              <div role="group" aria-label={`${room.name}, ${needCareLabel(room.plants.length, room.moreDue)}`}>
+              <div role="group" aria-label={`${room.name}, ${needCareLabel(room)}`}>
                 {room.plants.map(({ id, plant }) => (
                   <PlantLabel
                     key={id}

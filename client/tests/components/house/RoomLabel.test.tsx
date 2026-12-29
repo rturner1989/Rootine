@@ -12,6 +12,7 @@ function renderLabel(overrides: Partial<RoomLabelProps> & Pick<RoomLabelProps, '
     onArchive: vi.fn(),
     onDelete: vi.fn(),
     onFocus: vi.fn(),
+    onPoint: vi.fn(),
     onBlur: vi.fn(),
     onMenuOpen: vi.fn(),
     onElement: vi.fn(),
@@ -34,6 +35,12 @@ describe('RoomLabel', () => {
 
     const badge = screen.getByText('Living Room').closest('[aria-hidden="true"]')
     expect(badge).toHaveTextContent('Living Room · 2')
+  })
+
+  it('counts every plant that needs care, the ones not drawn included', () => {
+    renderLabel({ room: houseRoom({ id: 4, name: 'Living Room', plants: [housePlant(1), housePlant(2)], moreDue: 3 }) })
+
+    expect(screen.getByText('Living Room').closest('[aria-hidden="true"]')).toHaveTextContent('Living Room · 5')
   })
 
   it('shows only the name of a room with nothing due', () => {
@@ -92,6 +99,8 @@ describe('RoomLabel', () => {
 
     fireEvent.focus(screen.getByRole('button', { name: 'Add a plant to Hall' }))
     expect(props.onFocus).toHaveBeenCalledWith(6)
+    fireEvent.pointerEnter(container.querySelector('.house-room-label') as Element)
+    expect(props.onPoint).toHaveBeenCalledWith(6)
 
     unmount()
     expect(props.onElement).toHaveBeenLastCalledWith(6, null)

@@ -1059,27 +1059,76 @@ input[type="search"]::-webkit-search-cancel-button {
 @utility house-room-label {
   /* One fade for every part, the buttons included: their own colour
      transitions would otherwise replace it, and the name, the + and the ⋮
-     would come and go at different rates. */
+     would come and go at different rates. Hiding waits 300ms (a pause, so a
+     plain number) with the buttons still taking the pointer, because the way
+     from a room to its + and ⋮ often crosses the next room, which lights. */
   &[data-placed] > * > * {
-    transition-property: opacity, color, background-color;
-    transition-duration: var(--transition-duration-quick);
+    transition-property: opacity, color, background-color, pointer-events;
+    transition-duration:
+      var(--transition-duration-quick), var(--transition-duration-quick), var(--transition-duration-quick), 0s;
     transition-timing-function: var(--ease-enter);
+    transition-behavior: allow-discrete;
+  }
+
+  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > * > * {
+    transition-delay: 300ms;
+  }
+
+  /* The lone "+n more" slides from the label's point into its slot in the
+     row (--more-x, set by the label) on the same timing the parts fade on;
+     under reduced motion it moves at once. */
+  & > [data-stands-alone] {
+    transform: translateX(-50%);
   }
 
   &[data-placed] > [data-stands-alone] {
-    transition: opacity var(--transition-duration-quick) var(--ease-enter);
+    transition: transform var(--transition-duration-quick) var(--ease-enter);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &:is([data-lit], :focus-within, [data-menu-open]) > [data-stands-alone] {
+    transform: translateX(var(--more-x, -50%));
+  }
+
+  /* Back to its point only once the label has waited and begins to fade. */
+  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > [data-stands-alone] {
+    transition-delay: 300ms;
   }
 
   &:not([data-lit]):not(:focus-within):not([data-menu-open]) > * > * {
     opacity: 0;
   }
 
-  &:is([data-lit], :focus-within, [data-menu-open]) > [data-stands-alone] {
-    opacity: 0;
+  /* The ⋮ sits one level down, inside its menu, so it gets the same pause. */
+  &[data-placed] > * > * > button {
+    transition-property: color, background-color, pointer-events;
+    transition-duration: var(--transition-duration-quick), var(--transition-duration-quick), 0s;
+    transition-behavior: allow-discrete;
+  }
+
+  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > * > * > button {
+    transition-delay: 0s, 0s, 300ms;
   }
 
   &:not([data-lit]):not(:focus-within):not([data-menu-open]) button {
     pointer-events: none;
+  }
+
+  /* While the label shows, the whole bar is its room's: the gaps between its
+     parts and the name take the pointer too, so a pointer on its way to the +
+     or ⋮ never falls through to the room behind. It lets go with the parts. */
+  &[data-placed] > [data-label-bar] {
+    pointer-events: auto;
+    transition: pointer-events 0s;
+    transition-behavior: allow-discrete;
+  }
+
+  &[data-placed]:not([data-lit]):not(:focus-within):not([data-menu-open]) > [data-label-bar] {
+    pointer-events: none;
+    transition-delay: 300ms;
   }
 }
 

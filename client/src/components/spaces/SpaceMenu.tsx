@@ -11,6 +11,7 @@ export type SpaceMenuProps = {
   onDelete: (space: Space) => void
   scheme?: ActionIconScheme
   size?: ActionIconSize
+  triggerClassName?: string
   onOpenChange?: (isOpen: boolean) => void
 }
 
@@ -24,11 +25,12 @@ export default function SpaceMenu({
   onDelete,
   scheme,
   size,
+  triggerClassName,
   onOpenChange,
 }: SpaceMenuProps) {
   return (
     <Menu label={label} onOpenChange={onOpenChange}>
-      <Menu.Trigger scheme={scheme} size={size} />
+      <Menu.Trigger scheme={scheme} size={size} className={triggerClassName} />
       <Menu.Items>
         <Menu.Item icon={faPenToSquare} onClick={() => onEdit(space)}>
           Edit space

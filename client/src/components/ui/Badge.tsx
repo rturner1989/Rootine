@@ -1,6 +1,6 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { ElementType, HTMLAttributes, ReactNode } from 'react'
+import type { ElementType, HTMLAttributes, ReactNode, Ref } from 'react'
 import Action from './Action'
 import Tooltip from './Tooltip'
 
@@ -49,8 +49,9 @@ type SchemeRecipe = {
 }
 
 // glass is translucent paper for badges over dark backdrops (the auth
-// marketing peek pills); paper is an opaque paper chip with the warm shadow,
-// for a badge standing over a drawing (the house's room labels). tag falls
+// marketing peek pills); paper is an opaque paper chip with a paper-edge rim
+// and the warm lift, a small card standing over a drawing (the house's room
+// labels), which is paper-coloured itself. tag falls
 // back to a scheme's soft colours; emerald and coral carry a firmer tint of
 // their own for it.
 const SCHEMES = {
@@ -107,8 +108,8 @@ const SCHEMES = {
     iconText: 'text-forest',
   },
   paper: {
-    softBg: 'bg-paper shadow-warm-sm',
-    solidBg: 'bg-paper shadow-warm-sm',
+    softBg: 'bg-paper ring-1 ring-paper-edge shadow-warm-md',
+    solidBg: 'bg-paper ring-1 ring-paper-edge shadow-warm-md',
     quietText: 'text-ink-soft',
     solidText: 'text-ink',
     iconBg: 'bg-paper-deep',
@@ -133,6 +134,7 @@ function schemeClasses(variant: BadgeVariant, schemeRecipe: SchemeRecipe): strin
 }
 
 export type BadgeProps = HTMLAttributes<HTMLElement> & {
+  ref?: Ref<HTMLElement>
   scheme?: BadgeScheme
   variant?: BadgeVariant
   size?: BadgeSize
@@ -144,6 +146,7 @@ export type BadgeProps = HTMLAttributes<HTMLElement> & {
 }
 
 export default function Badge({
+  ref,
   scheme = 'neutral',
   variant = 'soft',
   size = 'sm',
@@ -177,7 +180,7 @@ export default function Badge({
     .join(' ')
 
   return (
-    <Tag className={wrapperClasses} {...kwargs}>
+    <Tag ref={ref} className={wrapperClasses} {...kwargs}>
       {icon && <span className={`${sizeRecipe.icon} ${schemeRecipe.iconBg} ${schemeRecipe.iconText}`}>{icon}</span>}
       {children}
       {onClear && (

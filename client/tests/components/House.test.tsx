@@ -197,9 +197,7 @@ describe('House', () => {
     renderHouse(vi.fn(), [houseRoom({ id: 1, name: 'Living Room', plants: [housePlant(11)], moreDue: 3 })])
     await waitFor(() => expect(createStage).toHaveBeenCalled())
 
-    expect(
-      screen.getByRole('group', { name: 'Living Room, 1 plant needs care, and 3 more not shown' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Living Room, 4 plants need care, 3 not shown' })).toBeInTheDocument()
   })
 
   it('lights and focuses the room the address names, once the house has drawn', async () => {
