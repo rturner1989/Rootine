@@ -631,8 +631,8 @@ is true, and it is promoted in the change that makes it true, not later:
 - **One that must stay** carries `// prop-drilling-ignore <name>: <reason>` above the component that
   has the prop or value. One without a reason, or that no longer matches anything, fails.
 
-The check reads what the source says and never guesses, so a value hidden in an object that is also
-read gets past it. A clean run is a floor, not proof.
+The check reads what the source says and never guesses. A value hidden in an object that is also read,
+or given by a spread or a tag only known at run time, gets past it. A clean run is a floor, not proof.
 
 ### Elements through refs, not lookups
 

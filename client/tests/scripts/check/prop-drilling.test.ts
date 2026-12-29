@@ -130,6 +130,17 @@ describe('check/prop-drilling', () => {
       expect(messagesFor(home('<House actions={edit} /><Label {...edit} />'), house, label, room, MENU)).toEqual([])
     })
 
+    it('starts at a render function outside its component', () => {
+      const owner = {
+        path: 'src/components/Home.tsx',
+        source:
+          "import House from './House'\nfunction renderHouse(edit) {\n  return <House onEdit={edit} />\n}\nexport default function Home() {\n  return renderHouse(() => {})\n}\n",
+      }
+      expect(messagesFor(owner, HOUSE, LABEL, MENU)).toEqual([
+        "renderHouse → House → Label → Menu: onEdit passes through House and Label, which don't use it.",
+      ])
+    })
+
     it('starts again at a component that uses the prop and hands it on', () => {
       const room = component('Room', '{ onEdit }', 'onEdit()\n  return <House onEdit={onEdit} />')
       expect(messagesFor(home('<Room onEdit={edit} />'), room, HOUSE, LABEL, MENU)).toEqual([
@@ -206,6 +217,24 @@ describe('check/prop-drilling', () => {
       expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([
         "Home → Menu: edit gets there through Label and Room, which don't use it.",
       ])
+    })
+
+    it('passes an import or a constant, which needs no handing down', () => {
+      const owner = {
+        path: 'src/components/Home.tsx',
+        source:
+          "import edit from 'icons'\nimport Label from './Label'\nimport Room from './Room'\nconst change = () => {}\nexport default function Home() {\n  return <><Label onEdit={edit} /><Room onEdit={edit} /><Label onEdit={change} /><Room onEdit={change} /></>\n}\n",
+      }
+      expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([])
+    })
+
+    it('does not take a reassigned name for the value it started as', () => {
+      const owner = component(
+        'Home',
+        '',
+        'const edit = () => {}\n  let change = edit\n  if (edit.locked) change = null\n  return <><Label onEdit={edit} /><Room onEdit={change} /></>',
+      )
+      expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([])
     })
 
     it('fails a prop its owner hands both ways', () => {

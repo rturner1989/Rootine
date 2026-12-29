@@ -21,7 +21,8 @@
 //
 // It starts wherever a component gives a child a value of its own, and walks
 // down. It reads what the source says and never guesses, so a component that
-// takes its props whole, or a value hidden in an object that is also read, passes.
+// takes its props whole, a value hidden in an object that is also read, or one
+// given by a spread or a tag only known at run time, passes.
 //
 // One that must stay carries, above the component named first in the message
 // that has the prop or value:
@@ -71,7 +72,10 @@ function readImport(module, node) {
 function readDeclaration(module, path, comments) {
   const add = (name, fn) => {
     module.exports.set(name, name)
-    if (fn && /^[A-Z]/.test(name)) module.components.set(name, { name, fn, comments, filename: module.filename })
+    if (!fn) return
+
+    const kind = /^[A-Z]/.test(name) ? module.components : module.helpers
+    kind.set(name, { name, fn, comments, filename: module.filename })
   }
   if (path.isFunctionDeclaration() && path.node.id) add(path.node.id.name, path)
   if (!path.isVariableDeclaration()) return
@@ -94,8 +98,11 @@ function readDefaultExport(module, path, comments) {
   readDeclaration(module, path, comments)
 }
 
+// helpers: a file's other functions, which may draw components of their own
+// (a renderX outside its component).
 function readModule({ path: filename, source }) {
-  const module = { filename, imports: new Map(), exports: new Map(), parts: new Map(), components: new Map() }
+  const maps = { imports: new Map(), exports: new Map(), parts: new Map(), components: new Map(), helpers: new Map() }
+  const module = { filename, ...maps }
   const ast = parseSync(source, {
     filename,
     babelrc: false,
@@ -249,8 +256,8 @@ function firstName(value, followed = []) {
   const binding = value.isIdentifier() ? value.scope.getBinding(value.node.name) : null
   if (!binding || followed.includes(binding)) return null
 
-  const { path } = binding
-  const isRename = path.isVariableDeclarator() && path.node.id.type === 'Identifier' && path.node.init
+  const { path, constant } = binding
+  const isRename = constant && path.isVariableDeclarator() && path.node.id.type === 'Identifier' && path.node.init
   return (isRename && firstName(path.get('init'), [...followed, binding])) || binding
 }
 
@@ -331,9 +338,10 @@ function tooFar(owner, gifts, isIgnored) {
 
 // A value that reaches one component by two routes or more, each through a
 // component that only hands it on. A route that is too long is reported as that.
+// An import or a module's constant is left out: whoever needs it can import it.
 function twoRoutes(owner, gifts, isIgnored) {
-  const byName = Map.groupBy(gifts, ({ name }) => name)
-  byName.delete(null)
+  const isOwn = ({ name }) => name && !name.scope.path.isProgram()
+  const byName = Map.groupBy(gifts.filter(isOwn), ({ name }) => name)
 
   return [...byName].flatMap(([{ identifier }, given]) => {
     const routes = given
@@ -357,6 +365,9 @@ export function findPropDrilling(files) {
   const modules = new Map(files.map((file) => [file.path, readModule(file)]))
   const components = [...modules.values()].flatMap((module) => [...module.components.values()])
   for (const component of components) readProps(modules, component)
+  // What a helper is called with isn't followed, so all it gives is its own.
+  const helpers = [...modules.values()].flatMap((module) => [...module.helpers.values()])
+  for (const helper of helpers) Object.assign(helper, { handsOn: new Map(), propOf: new Map() })
 
   const ignores = readIgnores(modules)
   const isIgnored = (component, name) => {
@@ -367,7 +378,7 @@ export function findPropDrilling(files) {
     return true
   }
 
-  const drilled = components
+  const drilled = [...components, ...helpers]
     .filter(({ filename }) => !PRIMITIVE.test(filename))
     .flatMap((owner) => {
       const gifts = readGifts(modules, owner)
