@@ -287,7 +287,7 @@ code {
 
 <section><h2>Requirements</h2>
 <ol>
-<li>No component or hook finds an element by searching the document, apart from the allowed sites below. Focus, scroll and the moved-plant hand-off on the Simple view behave as today.</li>
+<li>No component or hook finds an element by searching the document, apart from the allowed sites below: the build starts with a full search of the client, and everything it finds is cleaned up in this PR, not only the sites named here (Rob, 29 December 2026). Focus, scroll and the moved-plant hand-off on the Simple view behave as today.</li>
 <li><strong>Allowed, each with a <code>biome-ignore</code> giving the reason:</strong> <code>ui/Dialog.tsx:50</code> (a menu's trigger can be in any tree, and a <code>ui/</code> primitive may not import app context), and <code>layouts/AppLayout.tsx:175</code> (whether any dialog is open, wherever it was portalled). If the build finds a clean way to drop either, take it.</li>
 <li>A tile no longer climbs out of itself (<code>closest('section')</code>) to find its room. Climbing inside a component's own element stays fine.</li>
 <li>The project <code>CLAUDE.md</code> gains the rule (below) and an "Enforced by tooling" row; the README's GritQL plugin count goes up by one.</li>
