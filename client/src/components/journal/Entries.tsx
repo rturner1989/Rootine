@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { UndoRainProvider } from '../../context/UndoRainContext'
 import { useJournal } from '../../hooks/useJournal'
 import { useJournalCalendar, usePrefetchAdjacentMonths } from '../../hooks/useJournalCalendar'
 import { useLocalStorageState } from '../../hooks/useLocalStorageState'
 import { useToday } from '../../hooks/useToday'
-import type { RainJournalEntry } from '../../types/journal'
 import { parseLocalDate } from '../../utils/date/input'
 import { isoDateKey } from '../../utils/date/key'
 import type { CalendarCell } from '../../utils/journal/calendarGrid'
@@ -16,7 +16,6 @@ import Toolbar from './entries/Toolbar'
 import { type CalendarFilters, dateRangeSummaryLabel, readJournalFilters } from './filter/config'
 import StatsRail from './StatsRail'
 import Timeline from './Timeline'
-import UndoRainDayDialog from './UndoRainDayDialog'
 
 // "8 – 14 Sep 2025", widening to "29 Sep – 5 Oct 2025" when the week spans
 // two months.
@@ -59,7 +58,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
   const today = parseLocalDate(useToday())
   const [cursor, setCursor] = useState(today)
   const [selected, setSelected] = useState<DaySelection | null>(null)
-  const [rainDayToUndo, setRainDayToUndo] = useState<number | null>(null)
   const anchorRef = useRef<HTMLElement | null>(null)
   const [railOpen, setRailOpen] = useLocalStorageState('journal:stats-rail:v1', true)
   const isList = view === 'list'
@@ -116,17 +114,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     if (reason === 'escape') trigger?.focus()
   }
 
-  // The confirm lives out here because the row that asks for it may sit in the
-  // day popover, which closes first: two modals would fight over Tab.
-  function askToUndoRain(entry: RainJournalEntry) {
-    setSelected(null)
-    setRainDayToUndo(entry.rain_day_id)
-  }
-
-  function closeUndoRain(closedRainDayId: number | null) {
-    setRainDayToUndo((openRainDayId) => (openRainDayId === closedRainDayId ? null : openRainDayId))
-  }
-
   // Paging unmounts the anchored day button, so drop any open popover first.
   // Step moves by week or month depending on the active view.
   function changePeriod(delta: number) {
@@ -146,7 +133,7 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
 
   function renderBody() {
     if (isList) {
-      return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} onUndoRain={askToUndoRain} />
+      return <Timeline filters={listFilters} hasActiveFilter={hasActiveFilter} fill={fill} />
     }
 
     return (
@@ -160,7 +147,6 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
         onOpenDay={openDay}
         periodLabel={periodLabel}
         fill={fill}
-        onUndoRain={askToUndoRain}
       />
     )
   }
@@ -175,42 +161,41 @@ export default function Entries({ plantId = null, fill = false }: EntriesProps) 
     ) : null
 
   return (
-    <div className={`flex flex-col ${fill ? 'flex-1 min-h-0' : ''}`}>
-      <Toolbar
-        view={view}
-        onViewChange={changeView}
-        plantId={plantId}
-        periodLabel={periodLabel}
-        isWeek={isWeek}
-        isCurrentPeriod={isCurrentPeriod}
-        onPrev={() => changePeriod(-1)}
-        onNext={() => changePeriod(1)}
-        onToday={jumpToToday}
-        showRail={showRail}
-        railOpen={railOpen}
-        onRailToggle={() => setRailOpen((value) => !value)}
-        statsCount={summary?.entry_count ?? 0}
-        summaryLine={summaryLine}
-      />
-      <div
-        className={`grid min-h-0 ${fill ? 'flex-1' : ''} transition-[grid-template-columns] duration-large motion-reduce:transition-none ${
-          showRail && railOpen ? 'grid-cols-[1fr_260px]' : 'grid-cols-[1fr_0px]'
-        }`}
-      >
-        <div className={`min-h-0 ${fill ? 'flex flex-col overflow-hidden' : ''}`}>{renderBody()}</div>
-        {showRail && <StatsRail summary={summary} />}
+    <UndoRainProvider onAsk={() => setSelected(null)}>
+      <div className={`flex flex-col ${fill ? 'flex-1 min-h-0' : ''}`}>
+        <Toolbar
+          view={view}
+          onViewChange={changeView}
+          plantId={plantId}
+          periodLabel={periodLabel}
+          isWeek={isWeek}
+          isCurrentPeriod={isCurrentPeriod}
+          onPrev={() => changePeriod(-1)}
+          onNext={() => changePeriod(1)}
+          onToday={jumpToToday}
+          showRail={showRail}
+          railOpen={railOpen}
+          onRailToggle={() => setRailOpen((value) => !value)}
+          statsCount={summary?.entry_count ?? 0}
+          summaryLine={summaryLine}
+        />
+        <div
+          className={`grid min-h-0 ${fill ? 'flex-1' : ''} transition-[grid-template-columns] duration-large motion-reduce:transition-none ${
+            showRail && railOpen ? 'grid-cols-[1fr_260px]' : 'grid-cols-[1fr_0px]'
+          }`}
+        >
+          <div className={`min-h-0 ${fill ? 'flex flex-col overflow-hidden' : ''}`}>{renderBody()}</div>
+          {showRail && <StatsRail summary={summary} />}
+        </div>
+
+        <DayDetailSurface
+          selected={selected}
+          onClose={closeDay}
+          anchorRef={anchorRef}
+          filters={calendarFilters}
+          scheduled={scheduledForSelected}
+        />
       </div>
-
-      <DayDetailSurface
-        selected={selected}
-        onClose={closeDay}
-        anchorRef={anchorRef}
-        filters={calendarFilters}
-        scheduled={scheduledForSelected}
-        onUndoRain={askToUndoRain}
-      />
-
-      <UndoRainDayDialog rainDayId={rainDayToUndo} onClose={closeUndoRain} />
-    </div>
+    </UndoRainProvider>
   )
 }

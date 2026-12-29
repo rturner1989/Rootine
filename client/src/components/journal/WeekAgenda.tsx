@@ -1,5 +1,5 @@
 import { useJournalWindow } from '../../hooks/useJournalWindow'
-import type { JournalEntry, RainJournalEntry, ScheduledCareItem } from '../../types/journal'
+import type { JournalEntry, ScheduledCareItem } from '../../types/journal'
 import { isoDateKey } from '../../utils/date/key'
 import { addDays } from '../../utils/journal/calendarGrid'
 import Action from '../ui/Action'
@@ -31,7 +31,6 @@ export type WeekAgendaProps = {
   filters: CalendarFilters
   today: Date
   fill?: boolean
-  onUndoRain: (entry: RainJournalEntry) => void
 }
 
 // The week view — a vertical agenda of the 7 days, each row listing that
@@ -39,14 +38,7 @@ export type WeekAgendaProps = {
 // dots) plus its due/overdue care. Empty days still show so the week's
 // shape reads at a glance. `scheduled` comes from the calendar query the
 // parent already ran; logged entries are fetched here for the week window.
-export default function WeekAgenda({
-  weekStart,
-  scheduled = [],
-  filters,
-  today,
-  fill = false,
-  onUndoRain,
-}: WeekAgendaProps) {
+export default function WeekAgenda({ weekStart, scheduled = [], filters, today, fill = false }: WeekAgendaProps) {
   const weekEnd = addDays(weekStart, DAYS_IN_WEEK - 1)
   const rangeEnd = new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate(), 23, 59, 59, 999)
   const { entries, isLoading, error, refetch } = useJournalWindow({
@@ -121,7 +113,7 @@ export default function WeekAgenda({
                   <ScheduledRow key={`${item.kind}-${item.plant_id}-${item.state}`} item={item} />
                 ))}
                 {day.entries.map((entry) => (
-                  <Entry key={entry.id} entry={entry} onUndoRain={onUndoRain} />
+                  <Entry key={entry.id} entry={entry} />
                 ))}
               </ul>
             )}
