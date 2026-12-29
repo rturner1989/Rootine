@@ -21,6 +21,27 @@ describe('ToastContext', () => {
     })
   })
 
+  it('re-renders nobody who can fire a toast when one comes or goes', async () => {
+    const onRender = vi.fn()
+    function Page() {
+      const toast = useToast()
+      onRender()
+      return (
+        <button type="button" onClick={() => toast.success('Saved')}>
+          Save
+        </button>
+      )
+    }
+    const page = <Page />
+    render(<ToastProvider>{page}</ToastProvider>)
+    onRender.mockClear()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: /dismiss/i }))
+    await waitFor(() => expect(screen.queryByText('Saved')).not.toBeInTheDocument())
+    expect(onRender).not.toHaveBeenCalled()
+  })
+
   describe('showing toasts', () => {
     function Trigger({ onClick, label = 'trigger' }: { onClick: () => void; label?: string }) {
       return (
