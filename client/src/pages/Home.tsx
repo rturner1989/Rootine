@@ -86,7 +86,9 @@ export default function Home() {
   if (!isHouse && hasHouseDrawn) setHasHouseDrawn(false)
   const isReducedMotion = useReducedMotionConfig() ?? false
   const [stageView, setStageView] = useState<HouseView>(HOUSE_VIEW)
-  const [isDetailsShown, setIsDetailsShown] = useState(false)
+  // The plant whose details may show: set once its move has finished, so a
+  // second plant's details never show before their own move.
+  const [detailsPlantId, setDetailsPlantId] = useState<number | null>(null)
   const [isHeroAway, setIsHeroAway] = useState(false)
   const houseView = useHouseView({
     isReady: isHouse && hasHouseDrawn,
@@ -112,11 +114,14 @@ export default function Home() {
   const askedKey = askedView.kind === 'plant' ? askedView.plantId : 'house'
   // Without the house (another page, the Simple view, a failed drawing) no
   // stage will report the plant home, so the sequence starts over.
-  if (!isHouse && (isHeroAway || isDetailsShown || stageView.kind !== 'house')) {
+  if (!isHouse && (isHeroAway || detailsPlantId !== null || stageView.kind !== 'house')) {
     setIsHeroAway(false)
-    setIsDetailsShown(false)
+    setDetailsPlantId(null)
     setStageView(HOUSE_VIEW)
   }
+  // Back before the stage was sent forward: no plant will come home, so the one
+  // kept drawn for its visit goes now, before focus is placed.
+  if (wantedPlantId === null && keptPlantId !== null && stageView.kind === 'house' && !isHeroAway) setKeptPlantId(null)
   const isDisplayHidden = askedView.kind === 'plant' || stageView.kind === 'plant' || isHeroAway
   const [titleHeight, setTitleHeight] = useState(0)
   const titleRef = useRef<HTMLDivElement>(null)
@@ -124,21 +129,21 @@ export default function Home() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the asked view's change is the trigger
   useEffect(() => {
     const toMs = isReducedMotion ? 0 : 1000
-    setIsDetailsShown(false)
+    setDetailsPlantId(null)
     if (askedView.kind === 'plant') {
       const toStage = setTimeout(() => {
         setStageView(askedView)
         setIsHeroAway(true)
       }, DURATION.standard * toMs)
-      const toDetails = setTimeout(() => setIsDetailsShown(true), (DURATION.standard + DURATION.expressive) * toMs)
+      const toDetails = setTimeout(
+        () => setDetailsPlantId(askedView.plantId),
+        (DURATION.standard + DURATION.expressive) * toMs,
+      )
       return () => {
         clearTimeout(toStage)
         clearTimeout(toDetails)
       }
     }
-    // Back before the stage was ever sent forward: no plant comes home, so the
-    // one kept drawn for its visit goes now.
-    if (stageView.kind === 'house' && !isHeroAway) setKeptPlantId(null)
     const toStage = setTimeout(() => setStageView(HOUSE_VIEW), DURATION.standard * toMs)
     return () => clearTimeout(toStage)
   }, [askedKey])
@@ -265,7 +270,7 @@ export default function Home() {
 
   function renderDetails(allPlants: Plant[]) {
     const shown = askedView
-    if (!isDetailsShown || shown.kind !== 'plant') return null
+    if (shown.kind !== 'plant' || detailsPlantId !== shown.plantId) return null
 
     const plant = allPlants.find(({ id }) => id === shown.plantId)
     if (!plant) return null

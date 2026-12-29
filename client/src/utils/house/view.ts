@@ -4,6 +4,10 @@ import type { Plant } from '../../types/plant'
 // nothing, or a plant brought forward with its quick look (plant_id=3).
 export type HouseView = { kind: 'house' } | { kind: 'plant'; plantId: number }
 
+// How far above the house's space a label may stand, into the gap under the
+// page's title: the stage stops labels there and House clips them there.
+export const LABEL_HEADROOM_PX = 48
+
 export const HOUSE_VIEW: HouseView = { kind: 'house' }
 
 // The details column takes the right 54% of the house, as the prototype's

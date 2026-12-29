@@ -11,10 +11,6 @@ export type DetailsColumnProps = {
   children: ReactNode
 }
 
-// What stands in front of the house: the back chip, top left, and on the right
-// the details of the plant brought forward. Escape goes back
-// too, unless something above it (a menu, a dialog) has it first. Focus goes to
-// the back chip as it opens.
 // The details arrive from the right as a page going forward does, and leave the
 // same way; under reduced motion they only fade.
 const SLIDE_IN = {
@@ -23,6 +19,11 @@ const SLIDE_IN = {
   exit: { opacity: 0, x: 24, transition: TRANSITION.standardExit },
   transition: TRANSITION.pageEnter,
 }
+
+// What stands in front of the house: the back chip, top left, and on the right
+// the details of the plant brought forward. Escape goes back
+// too, unless something above it (a menu, a dialog) has it first. Focus goes to
+// the back chip as it opens.
 
 export default function DetailsColumn({ ref, label, onClose, children }: DetailsColumnProps) {
   const isReducedMotion = useReducedMotionConfig() ?? false

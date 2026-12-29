@@ -15,7 +15,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import type { HouseRoom } from '../utils/house/rooms'
-import { detailsTextWidth } from '../utils/house/view'
+import { detailsTextWidth, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
 import { createGlow } from './glow'
 import { buildHouse, type HouseModel } from './house/builder'
@@ -60,8 +60,6 @@ const ROOM_LABEL_AT = new Vector3(3, 0.05, 3)
 const CALLOUT_RISE = 27
 // How near, in pixels, a pointer must come to a plant to point at it.
 const PLANT_REACH = 18
-// How far above the canvas a label may stand, in the gap under the page's heading.
-const LABEL_HEADROOM_PX = 48
 // The highest a focused callout's point may sit: low enough that the callout,
 // drawn above its point, stays inside the drawing.
 const FOCUSED_TOP = 40

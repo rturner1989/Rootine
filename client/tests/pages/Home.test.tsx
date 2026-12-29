@@ -1032,6 +1032,19 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
     })
 
+    it("shows a second plant's details only after its own move, going straight from one plant to another", async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
+      await screen.findByRole('region', { name: 'Monty' })
+
+      await act(() => router.navigate(`/?view=house&plant_id=${heldFern.id}`))
+      expect(screen.queryByRole('region', { name: 'Fern' })).toBeNull()
+      expect(await screen.findByRole('region', { name: 'Fern' })).toBeInTheDocument()
+    })
+
     it('starts over when the house goes with a plant forward, so coming back shows the title and cards', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')

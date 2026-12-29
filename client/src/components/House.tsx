@@ -7,7 +7,7 @@ import type { FocusView, Labels, PointedAt, Stage, ViewState } from '../scene/st
 import type { Space } from '../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import type { HouseRoom } from '../utils/house/rooms'
-import type { HouseView } from '../utils/house/view'
+import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
 import Plot from './house/Plot'
@@ -402,7 +402,8 @@ export default function House({
       <div
         ref={labelsRef}
         inert={isPlantForward}
-        className={`absolute inset-0 pointer-events-none [clip-path:inset(-48px_0_0_0)] transition-opacity duration-quick ease-enter ${isPlantForward ? 'opacity-0' : ''}`}
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-quick ease-enter ${isPlantForward ? 'opacity-0' : ''}`}
+        style={{ clipPath: `inset(${Math.max(0, clearTop - LABEL_HEADROOM_PX)}px 0 0 0)` }}
       >
         {rooms.map((room) => (
           <Fragment key={room.id}>

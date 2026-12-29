@@ -353,7 +353,17 @@ describe('House', () => {
     act(() => setDisplayHidden(true))
 
     act(() => stageOptions().onChoosePlant(11))
+    act(() => stageOptions().onChoosePlot())
     expect(onOpenView).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Done adding' })).toBeNull()
+  })
+
+  it('clips its labels a little above the house space, below the title', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    const layer = screen.getByRole('button', { name: /Monty/ }).closest('[style*="clip-path"]')
+    expect(layer?.getAttribute('style')).toContain('inset(48px 0')
   })
 
   it('hides its labels and move buttons with the display elements, before the stage moves', async () => {
