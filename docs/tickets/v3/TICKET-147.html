@@ -1,0 +1,351 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-147: Reach elements through refs, not page lookups</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-147</div><h1>Reach elements through refs, not page lookups</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Some components find an element by searching the whole page (<code>document.getElementById</code>, <code>document.querySelector</code>), usually to move focus. That works against React: the lookup depends on an id or attribute matching somewhere else in the tree, it breaks silently when that markup changes, and a test has to build the page to reach it. TICKET-136 and 137 already moved the house's lookups onto refs; this ticket moves the rest, gives the few page-level lookups one owner, and adds a lint rule so new ones fail the build.</p>
+<p>In one sentence: <strong>a component reaches another element through a ref or a callback it was handed, never by searching the page.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">136–137</span>House: room actions, quick look</div>
+<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
+<div class="plan-step current"><span class="num">147</span>Refs, not lookups</div>
+<div class="plan-step"><span class="num">148</span>Space actions context</div>
+</div>
+<p><strong>What came before:</strong> on 29 December 2026, while reviewing PRs #247 and #248, Rob asked why <code>document.getElementById(roomHeadingId(…))</code> was there when the app is React. The six lookups those two PRs added became refs in the same PRs (Home now owns the page heading's ref, a map of the house's plant buttons and a ref on the details column). The ones below were on <code>main</code> before the house stack.</p>
+<p><strong>What this unlocks:</strong> the room and plant levels of the house, which move focus between views a lot, start from a rule instead of copying a lookup. TICKET-148 touches the same Simple view file: build either first, then merge.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code> once the house stack (136 to 139) has merged, one PR.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/components/home/SimpleView.tsx, Room.tsx, PlantTile.tsx</span>
+<div class="role">The Simple view finds a room's heading by its id three times (<code>SimpleView.tsx:28</code>, <code>:34</code>, <code>:111</code>), a plant's menu button by a selector inside that room (<code>:39</code>), and a tile climbs to its room's <code>h2</code> with <code>closest('section')</code> (<code>PlantTile.tsx:73</code>). The view keeps maps of the room headings and the tiles' menu buttons, filled through refs, as the house does for its labels (<code>House.tsx</code> <code>keep()</code>), and a tile is handed what it needs to focus rather than searching for it.</div></div>
+<div class="artifact"><span class="kind minor">minor tidy</span><span class="name">client/src/components/form/SearchInput.tsx, search/SearchDialog.tsx</span>
+<div class="role">The search field focuses its own input by id after clearing (<code>SearchInput.tsx:28</code>): a ref on the input. Search everything scrolls the highlighted option into view by id (<code>SearchDialog.tsx:54</code>): a ref per option, or the list scrolling its own highlighted row.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/focus.ts</span>
+<div class="role">Already holds the page-level focus questions (<code>isFocusWaitingIn</code>, <code>isFocusLostOrIn</code>). It becomes the one place allowed to look up the page's <code>&lt;main&gt;</code>: the splash (<code>AchievementSplash.tsx:44</code>, by <code>#main-content</code>) and a dialog with nothing left to return to (<code>ui/Dialog.tsx:60</code>) call one helper instead of each searching.</div></div>
+<div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/no-document-lookup.grit</span>
+<div class="role">Fails on <code>document.getElementById</code>, <code>document.querySelector</code>, <code>document.querySelectorAll</code> and <code>document.getElementsBy…</code> anywhere in <code>src/</code> but <code>main.tsx</code> (finding <code>#root</code>), <code>utils/focus.ts</code> and <code>scene/</code>, which owns its canvas. A searched element's own subtree (<code>panelRef.current.querySelector(…)</code>, how <code>Menu</code>, <code>Popover</code>, <code>useFocusTrap</code> and <code>useFormSubmit</code> find the first focusable child) passes, because the search starts from something the component holds.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>No component or hook finds an element by searching the document, apart from the allowed sites below. Focus, scroll and the moved-plant hand-off on the Simple view behave as today.</li>
+<li><strong>Allowed, each with a <code>biome-ignore</code> giving the reason:</strong> <code>ui/Dialog.tsx:50</code> (a menu's trigger can be in any tree, and a <code>ui/</code> primitive may not import app context), and <code>layouts/AppLayout.tsx:175</code> (whether any dialog is open, wherever it was portalled). If the build finds a clean way to drop either, take it.</li>
+<li>A tile no longer climbs out of itself (<code>closest('section')</code>) to find its room. Climbing inside a component's own element stays fine.</li>
+<li>The project <code>CLAUDE.md</code> gains the rule (below) and an "Enforced by tooling" row; the README's GritQL plugin count goes up by one.</li>
+<li>The plugin is checked with a temporary violating file, then that file is deleted (no plugin has a test harness).</li>
+</ol>
+<p><strong>The rule, for "Components" in <code>CLAUDE.md</code>:</strong> <em>Elements through refs, not lookups.</em> A component reaches another element through a ref it owns, a ref or callback it was handed, or a map of refs its parent keeps. Never by searching the document by id, selector or <code>closest()</code> out of its own element. The page-level exceptions live in <code>utils/focus.ts</code>.</p>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>On the Simple view: arriving at <code>?space_id=</code> focuses and scrolls to that room; archiving or deleting a room with focus in it sends focus to the page heading; moving a plant to another room puts focus on its menu there; deleting a focused tile sends focus to its room's heading. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Clearing the search field leaves focus in it; arrowing through search everything keeps the highlighted row in view. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Dismissing the achievement splash, and closing a dialog whose opener has gone, put focus on the page's main area. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>lint.sh</code> fails on a file in <code>src/</code> that calls <code>document.getElementById</code>, and passes on <code>someRef.current.querySelector(…)</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>git grep "document\.\(getElementById\|querySelector\)" client/src</code> lists only the allowed sites. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change.</strong> Focus lands where it lands today; the prototype needs no update.</li>
+<li>The pattern to copy: Home's heading ref and <code>plantButtons</code> map, and <code>useHouseView</code>'s options (PR #247, #248).</li>
+<li><code>CLAUDE.md</code>: "Components", "Memoisation" (a function an effect calls goes through <code>useEffectEvent</code>), "Enforced by tooling".</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Callback refs.</strong> A <code>ref</code> can be a function React calls with the element as it mounts and again as it leaves (in React 19, by the cleanup it returns). That is how a list fills a <code>Map</code> of its rows without searching for them.</div>
+<div class="learn"><strong>Refs as props.</strong> In React 19 a component takes <code>ref</code> as an ordinary prop, so a parent can hold a child's element without <code>forwardRef</code>.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Passing a record into a partial</td><td>Passing a ref or callback down</td><td>The child gets what it needs; it doesn't go looking</td></tr>
+<tr><td>A Stimulus <code>target</code></td><td>A ref</td><td>Named hold on an element, not a selector</td></tr>
+<tr><td>A custom RuboCop cop</td><td><code>no-document-lookup.grit</code></td><td>Fails the build on the pattern</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/home/SimpleView.tsx, Room.tsx, PlantTile.tsx <span class="action">rewrite</span></li>
+<li>client/src/components/form/SearchInput.tsx, search/SearchDialog.tsx, AchievementSplash.tsx, ui/Dialog.tsx, layouts/AppLayout.tsx <span class="action">minor tidy</span></li>
+<li>client/src/utils/focus.ts <span class="action">extend</span></li>
+<li>client/biome-plugins/no-document-lookup.grit <span class="action">create</span></li>
+<li>their tests under client/tests/ <span class="action">extend</span></li>
+<li>CLAUDE.md ("Components" rule, "Enforced by tooling" row), README GritQL count <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong><code>roomHeadingId</code> stays.</strong> The headings still need ids for <code>aria-labelledby</code> and the skip link's address; only the lookups go.</li>
+<li><strong>The moved-plant hand-off</strong> (<code>SimpleView.tsx:111</code> on) waits for the plant's tile to appear in its new room. A ref map must be filled before it reads, so read it in a layout effect or once the tile reports itself, not in render (<code>CLAUDE.md</code> "Memoisation": render reads no refs).</li>
+<li><strong>Not covered by the rule:</strong> optional reads tucked into props (<code>dialog?.plant ?? null</code>), which Rob also flagged. A GritQL rule can't tell those from legitimate reads (<code>user?.id ?? null</code>), so they stay a review item under "Guard clauses".</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the focus paths above by keyboard on Home's Simple view and search), docs and enforcement in the same branch (<code>CLAUDE.md</code> rule and tooling row, the README's GritQL count), and <code>./scripts/lint.sh</code> last. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> (none: no visual change, say so) and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

@@ -1,0 +1,350 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-148: The space actions come from one context</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-148</div><h1>The space actions come from one context</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Editing, archiving and deleting a room are owned by Home, which hands three callbacks down two levels on each view: Home → House → RoomLabel → SpaceMenu, and Home → SimpleView → Room → SpaceMenu. House, RoomLabel, SimpleView and Room only pass them along. This ticket moves the three actions, their two dialogs and the archive toast into a context that <code>SpaceMenu</code> reads directly, and writes the project's first rule on how far a prop may travel.</p>
+<p>In one sentence: <strong>a room's ⋮ asks a context for its actions, so nothing in between carries them.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">136–137</span>House: room actions, quick look</div>
+<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
+<div class="plan-step"><span class="num">147</span>Refs, not lookups</div>
+<div class="plan-step current"><span class="num">148</span>Space actions context</div>
+</div>
+<p><strong>What came before:</strong> on 29 December 2026 Rob noticed the edit, archive and delete callbacks threading through the house and the Simple view, asked whether they belonged in a context, and asked for a rule on prop drilling. Neither <code>CLAUDE.md</code> had one. The app already has the pattern: <code>AddSpaceContext</code> and <code>AddPlantContext</code> let any component call <code>useAddSpace().open()</code>.</p>
+<p><strong>What this unlocks:</strong> the house's room and plant levels show the same room actions; with the context they call <code>useSpaceActions()</code> instead of growing the prop chain further. TICKET-147 touches the Simple view too: build either first, then merge.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code> once the house stack (136 to 139) has merged, one PR.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind component">context</span><span class="name">client/src/context/SpaceActionsContext.tsx</span>
+<div class="role">The provider owns what Home owns today: the space dialog target (<code>useDialogTarget</code>, <code>Home.tsx:54</code>), the archive call with its toasts (<code>Home.tsx:145</code>), and the edit and delete dialogs it renders (<code>renderSpaceDialogs</code>). It serves <code>edit(space)</code>, <code>archive(space)</code> and <code>remove(space)</code> (or names the plan settles). Actions only, no changing state, so its value stays stable and its consumers don't re-render (<code>CLAUDE.md</code> "Splitting a context").</div></div>
+<div class="artifact"><span class="kind hook">hook</span><span class="name">client/src/hooks/useSpaceActions.ts</span>
+<div class="role">Reads the context and throws a clear error outside its provider, as <code>useAddSpace</code> does (<code>hooks/useAddSpace.ts:7</code>).</div></div>
+<div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/components/spaces/SpaceMenu.tsx</span>
+<div class="role">Takes <code>space</code> and its look, and calls the context for its three entries. Its <code>onEdit</code>/<code>onArchive</code>/<code>onDelete</code> props go.</div></div>
+<div class="artifact"><span class="kind minor">minor tidy</span><span class="name">pages/Home.tsx, House.tsx, house/RoomLabel.tsx, home/SimpleView.tsx, home/Room.tsx</span>
+<div class="role">Lose the three props and Home's <code>spaceActions</code> object. Home wraps its body in the provider and tells it which view is showing, for the archive toast's wording.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<ol>
+<li>Edit, archive and delete from a room's ⋮ behave exactly as today on both views: the same dialogs, the same toasts (the Simple view's archive toast says where to restore it; the house's leaves that out, <code>Home.tsx:153</code>), the same focus afterwards.</li>
+<li>No component between Home and <code>SpaceMenu</code> takes or passes a space action.</li>
+<li>Focus after archiving or deleting still follows the room list changing (<code>useRoomChanges</code>), whoever started it.</li>
+<li><strong>Where the provider sits</strong> (Home, or the app around every page) is the plan's call: Home is the only consumer today, and the room and plant levels are inside Home.</li>
+<li>A search of the client for other actions handed down two or more levels untouched (a rough script or a read is enough) lists what it finds in the PR as follow-ups. Only the space actions are fixed here. Today the plant actions pass through one level (SimpleView → Room → PlantTile), inside the rule.</li>
+<li>The project <code>CLAUDE.md</code> gains the rule (below), next to "Components", and "Enforced by tooling" lists it as review-only: a linter can't reliably tell a prop that is passed along untouched from one that is used.</li>
+</ol>
+<p><strong>The rule:</strong> <em>Prop drilling.</em> A prop may pass through at most one component that doesn't use it. An action needed two or more levels below where it lives, or in two separate trees, becomes a context in <code>context/</code> whose provider owns the action and anything it opens (as <code>AddSpaceContext</code> and <code>AddPlantContext</code> do), read through a hook in <code>hooks/</code>. Data stays a prop unless several unrelated trees read it. A context serving actions and changing state splits them ("Splitting a context").</p>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>On the house and the Simple view: Edit space opens the form with the room's details and saves; Archive space archives with its toast, the Simple view's naming Archived spaces; Delete space asks to type the name when the room has plants and deletes. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After archiving or deleting the focused room, focus goes where it does today: the page heading, or the empty Simple view's heading for the last room. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>SpaceMenu</code> used outside the provider throws an error naming the provider. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>git grep "onEditSpace\|onArchiveSpace\|onDeleteSpace" client/src</code> finds nothing. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change.</strong> The prototype needs no update.</li>
+<li>The pattern: <code>context/AddSpaceContext.tsx</code>, <code>hooks/useAddSpace.ts</code>; <code>hooks/useDialogTarget.ts</code> for the dialog target.</li>
+<li><code>CLAUDE.md</code>: "Components", "Memoisation" ("Splitting a context", a provider's <code>value</code>), "Client directory layout" (contexts in <code>context/</code>, hooks in <code>hooks/</code>).</li>
+<li>Implementation plan: written once this ticket is approved.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Context for actions.</strong> A context lets any component under its provider read a value without it being passed through each level. Holding only functions, and the React Compiler keeping them stable, means changing state elsewhere doesn't re-render every menu.</div>
+<div class="learn"><strong>Prop drilling.</strong> The name for passing a prop through components that only hand it on. One level is fine and often clearer; past that, each middle component's props describe a job it doesn't do.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A helper available in every view</td><td><code>useSpaceActions()</code> under its provider</td><td>No passing locals down through partials</td></tr>
+<tr><td>Locals threaded through nested partials</td><td>Prop drilling</td><td>What the rule limits</td></tr>
+<tr><td>A controller concern owning an action</td><td>The provider owning archive and its toast</td><td>One owner, many callers</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/context/SpaceActionsContext.tsx, client/src/hooks/useSpaceActions.ts <span class="action">create</span></li>
+<li>client/src/components/spaces/SpaceMenu.tsx <span class="action">rewrite</span></li>
+<li>client/src/pages/Home.tsx, components/House.tsx, house/RoomLabel.tsx, home/SimpleView.tsx, home/Room.tsx <span class="action">minor tidy</span></li>
+<li>their tests, and a test for the provider and hook <span class="action">extend</span></li>
+<li>CLAUDE.md (the rule; "Enforced by tooling" review-only list; "Client directory layout" lists the context), the shell doc and the house doc where they say Home owns the space dialogs (<code>/sync-tech-design-doc</code>) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The archive is awaited, not <code>mutate</code>'s callbacks</strong> (<code>Home.tsx</code>, above <code>archive</code>): those run only for the latest call, so archiving a second room would lose the first one's answer. Keep that when it moves.</li>
+<li><strong>The dialogs render only once something was opened</strong>, and take their room as a required prop (PR #247). Keep both.</li>
+<li><strong>Tests that render the house or the Simple view</strong> without Home need the provider, or a small wrapper in <code>tests/helpers/</code>.</li>
+<li>Gate tier: <strong>standard</strong>.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the three actions on both views, by mouse and keyboard), docs and enforcement in the same branch (the <code>CLAUDE.md</code> rule, <code>/sync-tech-design-doc</code> on the shell and house docs), and <code>./scripts/lint.sh</code> last. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> (none: no visual change, say so) and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>
