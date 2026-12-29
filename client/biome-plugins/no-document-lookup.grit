@@ -1,0 +1,20 @@
+language js
+
+// A component reaches another element through a ref or a callback it was handed,
+// never by searching the page or climbing out of itself (CLAUDE.md Components).
+// A search that starts from an element the component holds
+// (panelRef.current.querySelector) passes. closest() can't be told apart from a
+// climb that stays inside, so one that does carries a biome-ignore saying so.
+JsStaticMemberExpression() as $member where {
+  $filename <: r".*/src/.*",
+  $filename <: not or {
+    r".*/src/main\.tsx",
+    r".*/src/utils/focus\.ts",
+    r".*/src/scene/.*"
+  },
+  $member <: or {
+    r"(?s)(?:.*\.)?(?:document|ownerDocument)\??\.(?:getElementById|querySelector|querySelectorAll|getElementsBy\w+)",
+    r"(?s).*\.closest"
+  },
+  register_diagnostic(span=$member, message="Reach the element through a ref or a callback you were handed, not by searching the page (CLAUDE.md Components)", severity="error")
+}
