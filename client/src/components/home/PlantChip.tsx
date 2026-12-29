@@ -55,13 +55,7 @@ export default function PlantChip({ chip, onOpen }: PlantChipProps) {
 
   if (onOpen)
     return (
-      <Action
-        variant="unstyled"
-        aria-label={chipName(chip)}
-        data-plant-chip={plant.id}
-        onClick={() => onOpen(plant.id)}
-        className={className}
-      >
+      <Action variant="unstyled" aria-label={chipName(chip)} onClick={() => onOpen(plant.id)} className={className}>
         {content}
       </Action>
     )

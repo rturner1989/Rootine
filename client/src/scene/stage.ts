@@ -266,7 +266,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const angles = `${turn.value}:${tilt.value}`
     const hasViewMoved = angles !== pickedAt
     pickedAt = angles
-    if (hasViewMoved && lastPointer && !press) {
+    // Behind a plant the drawing picks nothing, so a still pointer lights nothing.
+    if (hasViewMoved && lastPointer && !press && focusKind !== 'plant') {
       const underPointer = pick(lastPointer.x, lastPointer.y)
       if (underPointer.roomId !== lastPicked.roomId || underPointer.plantId !== lastPicked.plantId) {
         lastPicked = underPointer
@@ -724,14 +725,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function onPointerMove(event: PointerEvent) {
+    if (press && event.buttons === 0) press = null
+    if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= CLICK_SLOP) press.isDrag = true
+    // Behind a plant a press is only a click to go back: a drag neither turns
+    // the house nor counts as one, and nothing is picked.
     if (focusKind === 'plant') {
+      lastPointer = { x: event.clientX, y: event.clientY }
       canvas.style.cursor = 'pointer'
       return
     }
-    if (press && event.buttons === 0) press = null
     if (press) {
-      const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y)
-      if (moved >= CLICK_SLOP) press.isDrag = true
       if (press.isDrag) {
         turn.snap(clampTurn(press.turn - (event.clientX - press.x) * HAND.turnRadiansPerPixel))
         tilt.snap(clampTilt(press.tilt - (event.clientY - press.y) * HAND.tiltRadiansPerPixel))
@@ -752,8 +755,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     press = null
     canvas.releasePointerCapture?.(event.pointerId)
     // A drag picks nothing while it turns the house, so its release asks what
-    // is under the pointer.
-    if (wasDrag) {
+    // is under the pointer; behind a plant nothing is picked at all.
+    if (wasDrag && focusKind !== 'plant') {
       lastPointer = { x: event.clientX, y: event.clientY }
       lastPicked = pick(event.clientX, event.clientY)
       point(lastPicked)

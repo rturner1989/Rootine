@@ -132,7 +132,7 @@ describe('houseRooms', () => {
 
   it('keeps an empty room', () => {
     expect(houseRooms([lounge], [])).toEqual([
-      { id: 3, space: lounge, name: 'Lounge', kind: 'living', outdoor: false, plants: [], moreDue: 0 },
+      { id: 3, space: lounge, name: 'Lounge', kind: 'living', outdoor: false, plants: [], needCare: 0, moreDue: 0 },
     ])
   })
 
@@ -172,6 +172,15 @@ describe('houseRooms with a plant brought forward', () => {
     const drawn = houseRooms([lounge], [...due, watered], 700)[0].plants.map((plant) => plant.id)
 
     expect(drawn).toEqual([700, 600, 601, 602, 603, 604])
+  })
+
+  it('counts only the plants that need care, whatever is kept drawn', () => {
+    const watered = plantRecord({ id: 700, space_id: 3, care_due: [], created_at: '2026-01-01T00:00:00Z' })
+    const [room] = houseRooms([lounge], [...due, watered], 700)
+
+    expect(room.plants).toHaveLength(6)
+    expect(room.needCare).toBe(7)
+    expect(room.moreDue).toBe(2)
   })
 
   it('draws it once when it is already among the five, and leaves other rooms alone', () => {

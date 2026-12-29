@@ -41,8 +41,9 @@ function rowLook(key: RowKey) {
 const CHIP_STAGGER = 0.045
 const CHIP_STAGGER_OUT = 0.03
 
-// The link at the end of the row leaves at once and comes back once the last
-// chip has finished arriving or leaving, so it never slides across them.
+// The link at the end of the row stays one button, so focus stays on it; its
+// words leave at once and come back once the last chip has finished arriving
+// or leaving, so they never slide across the chips.
 function toggleAfterChips(count: number, isOpen: boolean) {
   const wait = (count - 1) * (isOpen ? CHIP_STAGGER : CHIP_STAGGER_OUT) + DURATION.quick
   return {
@@ -137,11 +138,7 @@ export default function NextFewDays({ plants, onOpen }: NextFewDaysProps) {
                               </motion.li>
                             ))}
                           {rest.length > 0 && (
-                            <motion.li
-                              key={isOpen ? 'fewer' : 'more'}
-                              className="self-center text-[11px] font-extrabold"
-                              {...toggleAfterChips(rest.length, isOpen)}
-                            >
+                            <motion.li key="toggle" className="self-center text-[11px] font-extrabold" {...FADE}>
                               <Action
                                 variant="link"
                                 aria-expanded={isOpen}
@@ -153,7 +150,14 @@ export default function NextFewDays({ plants, onOpen }: NextFewDaysProps) {
                                 }
                                 onClick={toggle}
                               >
-                                {isOpen ? 'Show fewer' : `+${rest.length} more`}
+                                <AnimatePresence initial={false}>
+                                  <motion.span
+                                    key={isOpen ? 'fewer' : 'more'}
+                                    {...toggleAfterChips(rest.length, isOpen)}
+                                  >
+                                    {isOpen ? 'Show fewer' : `+${rest.length} more`}
+                                  </motion.span>
+                                </AnimatePresence>
                               </Action>
                             </motion.li>
                           )}

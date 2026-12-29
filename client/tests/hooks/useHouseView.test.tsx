@@ -124,4 +124,17 @@ describe('useHouseView', () => {
     act(() => seen.navigate(1))
     expect(seen.location.search).toBe('?view=house&plant_id=2')
   })
+
+  it('opens once when pressed again before the house has drawn', () => {
+    const { setReady } = setup(['/elsewhere', '/?view=house'], false)
+
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+    setReady(true)
+    act(() => seen.control.closeView())
+
+    expect(seen.location.search).toBe('?view=house')
+    act(() => seen.navigate(-1))
+    expect(seen.location.pathname).toBe('/elsewhere')
+  })
 })

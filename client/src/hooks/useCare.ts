@@ -55,6 +55,7 @@ async function logWithFeedback(
   plant: Plant,
   careType: CareType,
   narration?: string,
+  onLogged?: () => void,
 ): Promise<boolean> {
   const { queryClient, toast, save, failedToastsRef } = feedback
   if (isSaving(queryClient, plant, careType)) return false
@@ -76,6 +77,7 @@ async function logWithFeedback(
     if (hasSessionEnded()) return false
 
     toast.success(`${past} ${plant.nickname}`)
+    onLogged?.()
     return true
   } catch (error) {
     if (hasSessionEnded()) return false
@@ -94,7 +96,7 @@ async function logWithFeedback(
           toast.dismiss(toastId)
           if (wasSavedSince(queryClient, plant, careType, failedAt)) return
 
-          logWithFeedback(feedback, plant, careType, narration)
+          logWithFeedback(feedback, plant, careType, narration, onLogged)
         },
       },
     })
@@ -145,11 +147,12 @@ export function useCare(plant: Plant) {
     return saves.some(({ variables, savedAt }) => isTodaysCare(variables, careType) && savedAt > dataUpdatedAt)
   }
 
-  // Resolves true when the care was logged, so a caller can show it done.
-  async function logCare(careType: CareType, narration?: string): Promise<boolean> {
+  // Resolves true when the care was logged. onLogged runs then too, and again
+  // after a Retry from the toast succeeds, so a caller can show the care done.
+  async function logCare(careType: CareType, narration?: string, onLogged?: () => void): Promise<boolean> {
     if (isOff(careType)) return false
 
-    return logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration)
+    return logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration, onLogged)
   }
 
   return { logCare, isOff, isLogging }

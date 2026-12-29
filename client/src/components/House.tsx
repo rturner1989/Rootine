@@ -51,7 +51,7 @@ function keep(elements: Map<number, HTMLElement>, id: number, element: HTMLEleme
 
 // Every plant in the room that needs care, then how many of those aren't drawn.
 function needCareLabel(room: HouseRoom): string {
-  const total = room.plants.length + room.moreDue
+  const total = room.needCare
   const needCare = `${pluralize(total, 'plant')} ${total === 1 ? 'needs' : 'need'} care`
   if (room.moreDue === 0) return needCare
 

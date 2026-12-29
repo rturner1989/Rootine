@@ -56,7 +56,7 @@ export default function DetailsColumn({ label, onClose, children }: DetailsColum
         exit={{ opacity: 0, transition: TRANSITION.standardExit }}
         transition={TRANSITION.large}
       >
-        <div className="pointer-events-auto w-full max-w-[400px]">{children}</div>
+        <div className="pointer-events-auto max-h-full w-full max-w-[400px] overflow-y-auto">{children}</div>
       </motion.section>
     </motion.div>
   )

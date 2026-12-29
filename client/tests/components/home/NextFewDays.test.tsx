@@ -86,6 +86,8 @@ describe('NextFewDays', () => {
 
     expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(7)
     const fewer = await screen.findByRole('button', { name: 'Show fewer for today' })
+    expect(fewer).toBe(more)
+    expect(fewer).toHaveFocus()
     expect(fewer).toHaveAttribute('aria-expanded', 'true')
     const items = within(fewer.closest('ul') as HTMLElement).getAllByRole('listitem')
     expect(items.at(-1)).toContainElement(fewer)

@@ -63,6 +63,10 @@ export function useHouseView({ isReady, isPresent, plants }: Options): HouseView
   }
 
   function openView(next: HouseView) {
+    // The address already asks for it (pressed again before the house has
+    // drawn): one history entry is enough.
+    if (viewsMatch(asked, next)) return
+
     if (view.kind === 'house') openerRef.current = document.activeElement as HTMLElement | null
     isPushingRef.current = true
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))

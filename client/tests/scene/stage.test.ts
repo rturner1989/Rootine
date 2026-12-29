@@ -431,6 +431,30 @@ describe('createStage', () => {
     stage.destroy()
   })
 
+  it('neither picks under a still pointer nor goes back on a drag while a plant stands in front', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 300 }))
+    vi.mocked(options.onPoint).mockClear()
+
+    // Bringing a plant forward reports the pointer over nothing, once.
+    stage.focus({ kind: 'plant', plantId: 1 })
+    expect(options.onPoint).toHaveBeenCalledWith({ roomId: null, plantId: null })
+    vi.mocked(options.onPoint).mockClear()
+    flushFrames()
+    flushFrames()
+    expect(options.onPoint).not.toHaveBeenCalled()
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 480, clientY: 300, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 480, clientY: 300, button: 0 }))
+    expect(options.onChooseBack).not.toHaveBeenCalled()
+    expect(options.onPoint).not.toHaveBeenCalled()
+    stage.destroy()
+  })
+
   it('takes a click as going back while a plant stands in front, and picks nothing', () => {
     const { canvas, stage, options } = makeStage()
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))

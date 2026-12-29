@@ -109,6 +109,8 @@ test('the house view holds together at every width and never scrolls, with its c
   await page.getByRole('complementary').getByRole('button', { name: /^P0/ }).first().click()
   await expect(page.getByRole('button', { name: 'Back to the house' })).toBeFocused()
   await expectSoundLayoutAt(page, WIDTHS, 'the quick look of a plant with a long name')
+  await page.setViewportSize(SHORT_WINDOW)
+  await expectReachable(page.getByRole('link', { name: /^Open .*'s page/ }))
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
   await page.getByRole('button', { name: /^Show \d+ more for overdue$/ }).click()

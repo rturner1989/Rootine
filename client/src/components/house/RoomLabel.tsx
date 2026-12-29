@@ -51,7 +51,7 @@ export default function RoomLabel({
   onAddPlantElement,
 }: RoomLabelProps) {
   const { open: openAddPlant } = useAddPlant()
-  const needCare = room.plants.length + room.moreDue
+  const needCare = room.needCare
   const hasMore = room.moreDue > 0
   const rowRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLElement>(null)

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -147,6 +147,24 @@ describe('QuickLook', () => {
     expect(feed).not.toHaveAttribute('aria-disabled')
     expect(screen.queryByRole('button', { name: 'Fed Monty' })).not.toBeInTheDocument()
     expect(screen.getByText(narratorLine(plant))).toBeInTheDocument()
+  })
+
+  it('shows the care done once a Retry from the toast logs it', async () => {
+    careAnswer = async () => {
+      throw new Error('down')
+    }
+    const plant = plantRecord()
+    renderQuickLook(plant)
+
+    await userEvent.click(screen.getByRole('button', { name: /^Feed Monty/ }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    const retry = (toast.error.mock.calls[0][1] as { action?: { onClick: () => void } }).action?.onClick
+
+    careAnswer = async () => ({})
+    await act(async () => retry?.())
+
+    expect(await screen.findByRole('button', { name: 'Fed Monty' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText(reactionLine(plant, 'feeding'))).toBeInTheDocument()
   })
 
   it("links to the plant's page", () => {

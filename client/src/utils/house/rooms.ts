@@ -16,6 +16,7 @@ export type HouseRoom = {
   kind: RoomKind
   outdoor: boolean
   plants: HousePlant[]
+  needCare: number
   moreDue: number
 }
 
@@ -73,6 +74,7 @@ export function houseRooms(spaces: Space[], plants: Plant[], keepPlantId: number
         kind: roomKind(space),
         outdoor: space.category === 'outdoor',
         plants: shown.map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+        needCare: due.length,
         moreDue: Math.max(0, due.length - SHOWN_PER_ROOM),
       }
     })
