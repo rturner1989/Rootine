@@ -44,7 +44,8 @@ export function roomKind(space: Space): RoomKind {
 }
 
 // In the order things were added, so watering, renaming or a refresh never
-// moves one. Compared as moments, not as text; equal moments fall back to id.
+// moves one from its place. (Which five a crowded room draws breaks ties in
+// lateness by name, as Next few days does, so a rename can change those.) Compared as moments, not as text; equal moments fall back to id.
 function byAdded<Added extends { id: number; created_at: string }>(first: Added, second: Added): number {
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
