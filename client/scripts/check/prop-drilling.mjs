@@ -12,6 +12,7 @@
 // A component only hands a prop on when every mention of it is one of:
 //   <Child onEdit={onEdit} />                  under any name
 //   <Child onEdit={(plant) => onEdit(plant)} /> an arrow that adds nothing
+//   const change = onEdit                      another name, itself only handed on
 //   <Child {...kwargs} />                      or an object that is only spread
 // Anything else uses it: calling it with other arguments, reading into it, an
 // HTML element, a library's component, or a primitive in ui/ or form/, whose
@@ -55,7 +56,8 @@ function compoundParts(node) {
   if (!isAssign) return null
 
   const [base, parts] = node.arguments
-  return { base: base.name, parts: parts.properties.map((part) => [part.key.name, part.value.name]) }
+  const named = (parts?.properties ?? []).filter((part) => part.key?.name && part.value?.name)
+  return { base: base?.name, parts: named.map((part) => [part.key.name, part.value.name]) }
 }
 
 function readImport(module, node) {
@@ -138,7 +140,8 @@ function drawnBy(modules, filename, tag) {
 // (plant) => onEdit(plant): the arrow, when it hands its arguments on unchanged.
 function plainArrowAround(call, reference) {
   const arrow = call.parentPath
-  if (!call.isCallExpression() || call.node.callee !== reference.node || !arrow.isArrowFunctionExpression()) return null
+  const isCall = call.isCallExpression() || call.isOptionalCallExpression()
+  if (!isCall || call.node.callee !== reference.node || !arrow.isArrowFunctionExpression()) return null
 
   const given = arrow.node.params.map((param) => param.name)
   const passed = call.node.arguments.map((argument) => argument.name)
@@ -161,24 +164,27 @@ function spreadsOf(object) {
 function handedTo(modules, filename, reference) {
   const handOver = (attributes, prop) => {
     const targets = attributes.map((attribute) => ({ child: drawnBy(modules, filename, attribute.parent.name), prop }))
-    return targets.every(({ child }) => child) ? targets : null
+    return targets.every(({ child }) => child && !PRIMITIVE.test(child.filename)) ? targets : null
   }
   const parent = (plainArrowAround(reference.parentPath, reference) ?? reference).parentPath
   if (parent.isJSXExpressionContainer() && parent.parentPath.isJSXAttribute()) {
     return handOver([parent.parentPath], parent.parent.name.name)
   }
   if (parent.isJSXSpreadAttribute()) return handOver([parent], EVERY_PROP)
+  if (parent.isVariableDeclarator() && parent.node.id.type === 'Identifier') {
+    return handOvers(modules, filename, parent.scope.getBinding(parent.node.id.name))
+  }
   if (!parent.isObjectProperty() || !parent.parentPath.isObjectExpression()) return null
 
   const spreads = spreadsOf(parent.parentPath)
   return spreads && handOver(spreads, parent.node.key.name)
 }
 
-function handOvers(modules, component, local) {
-  const binding = component.fn.scope.getBinding(local)
+// The same for every mention of it, or null when any of them uses it.
+function handOvers(modules, filename, binding) {
   if (!binding?.referenced || binding.constantViolations.length > 0) return null
 
-  const mentions = binding.referencePaths.map((reference) => handedTo(modules, component.filename, reference))
+  const mentions = binding.referencePaths.map((reference) => handedTo(modules, filename, reference))
   return mentions.every(Boolean) ? mentions.flat() : null
 }
 
@@ -189,14 +195,15 @@ function readProps(modules, component) {
   const pattern = param?.type === 'AssignmentPattern' ? param.left : param
   if (pattern?.type !== 'ObjectPattern' || PRIMITIVE.test(component.filename)) return
 
+  const handsOn = (local) => handOvers(modules, component.filename, component.fn.scope.getBinding(local))
   for (const property of pattern.properties) {
     if (property.type === 'RestElement') {
-      component.handsOn.set(EVERY_PROP, handOvers(modules, component, property.argument.name))
+      component.handsOn.set(EVERY_PROP, handsOn(property.argument.name))
       continue
     }
     const value = property.value.type === 'AssignmentPattern' ? property.value.left : property.value
     const isWhole = value.type === 'Identifier'
-    component.handsOn.set(property.key.name, isWhole ? handOvers(modules, component, value.name) : null)
+    component.handsOn.set(property.key.name, isWhole ? handsOn(value.name) : null)
   }
 }
 
@@ -272,14 +279,22 @@ export function findPropDrilling(files) {
   const uses = readUses(modules, components)
   const ignores = readIgnores(modules)
 
-  const isHandedDownTo = (component, prop) => {
-    const drawn = uses.get(component)
-    const isHandedBy = ({ by }) =>
-      [...by.handsOn.keys()].some((name) =>
+  // The props a component names, and those it is given that land in its rest.
+  const propsOf = (component) => {
+    const named = [...component.handsOn.keys()].filter((prop) => prop !== EVERY_PROP)
+    const viaRest = component.handsOn.has(EVERY_PROP) ? uses.get(component).flatMap(({ props }) => props) : []
+    return [...new Set([...named, ...viaRest])]
+  }
+
+  // Whoever draws a component and gives it this prop, and whether they only
+  // hand it on themselves: then the chain is theirs, and starts further up.
+  const giversOf = (component, prop) =>
+    uses.get(component).flatMap(({ by, props }) => {
+      const isPassing = propsOf(by).some((name) =>
         targetsOf(by, name)?.some((target) => target.child === component && target.prop === prop),
       )
-    return drawn.length > 0 && drawn.every(isHandedBy)
-  }
+      return isPassing || props.includes(prop) ? [{ by, isPassing }] : []
+    })
 
   const isIgnored = (component, name) => {
     const ignore = ignores.find((entry) => entry.prop === name && component.comments.includes(entry.comment))
@@ -290,19 +305,17 @@ export function findPropDrilling(files) {
   }
 
   const tooFar = components.flatMap((component) => {
-    const named = [...component.handsOn.keys()].filter((prop) => prop !== EVERY_PROP)
-    const viaRest = component.handsOn.has(EVERY_PROP) ? uses.get(component).flatMap(({ props }) => props) : []
-
-    return [...new Set([...named, ...viaRest])].flatMap((prop) => {
-      if (isHandedDownTo(component, prop)) return []
+    return propsOf(component).flatMap((prop) => {
+      const givers = giversOf(component, prop)
+      if (givers.length > 0 && givers.every(({ isPassing }) => isPassing)) return []
 
       const chains = chainsFrom(component, prop).filter((chain) => chain.length - 1 > MOST_PASSES)
       if (chains.length > 0 && isIgnored(component, prop)) return []
 
       return chains.map((chain) => {
         const names = chain.map(({ name }) => name)
-        const owners = uses.get(component).slice(0, 1)
-        const route = [...owners.map(({ by }) => by.name), ...names].join(' → ')
+        const owner = givers.find(({ isPassing }) => !isPassing) ?? uses.get(component)[0]
+        const route = [...(owner ? [owner] : []).map(({ by }) => by.name), ...names].join(' → ')
         return {
           filename: component.filename,
           line: component.fn.node.loc.start.line,

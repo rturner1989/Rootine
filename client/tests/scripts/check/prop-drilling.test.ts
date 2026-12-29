@@ -52,6 +52,13 @@ describe('check/prop-drilling', () => {
         'const actions = { onEdit }\n  return <Label {...actions} />',
         'onEdit',
       ],
+      [
+        'wrapped in an arrow that calls it if it is there',
+        '{ onEdit }',
+        'return <Label onEdit={(id) => onEdit?.(id)} />',
+        'onEdit',
+      ],
+      ['given another name first', '{ onEdit }', 'const change = onEdit\n  return <Label onEdit={change} />', 'onEdit'],
       ['spread as an object literal', '{ onEdit }', 'return <Label {...{ onEdit: onEdit }} />', 'onEdit'],
       ['spread with the rest', '{ ...kwargs }', 'return <Label {...kwargs} />', 'onEdit'],
     ])('follows a prop %s', (_case, params, body, name) => {
@@ -71,10 +78,29 @@ describe('check/prop-drilling', () => {
       expect(messagesFor(...files)).toEqual([])
     })
 
-    it.each(['ui/', 'form/'])('ends a chain at a primitive in %s', (folder) => {
-      const primitive = component('Label', '{ onEdit }', 'return <Menu onEdit={onEdit} />', { folder })
-      const house = { ...HOUSE, source: HOUSE.source.replace('./Label', `./${folder}Label`) }
-      expect(messagesFor(home('<House onEdit={edit} />'), house, primitive, MENU)).toEqual([])
+    it.each(['ui/', 'form/'])('counts handing a prop to a primitive in %s as using it', (folder) => {
+      const primitive = component('Menu', '{ onEdit }', 'return <button onClick={onEdit}>Edit</button>', { folder })
+      const label = { ...LABEL, source: LABEL.source.replace('./Menu', `./${folder}Menu`) }
+      const room = { ...ROOM, source: ROOM.source.replace('./Menu', `./${folder}Menu`) }
+      expect(messagesFor(home('<House onEdit={edit} />'), HOUSE, label, primitive)).toEqual([])
+      expect(messagesFor(home('<Label onEdit={edit} /><Room onEdit={edit} />'), label, room, primitive)).toEqual([])
+    })
+
+    it('names a chain once, from its top, when it goes on through the rest', () => {
+      const house = component('House', '{ ...kwargs }', 'return <Room {...kwargs} />')
+      const room = component('Room', '{ onEdit }', 'return <Label onEdit={onEdit} />')
+      expect(messagesFor(home('<House onEdit={edit} />'), house, room, LABEL, MENU)).toEqual([
+        "Home → House → Room → Label → Menu: onEdit passes through House, Room and Label, which don't use it.",
+      ])
+    })
+
+    it('names a chain once when something else draws its middle without the prop', () => {
+      const files = [home('<House onEdit={edit} /><Label />'), HOUSE, LABEL, MENU]
+      const longer = component('Room', '{ onEdit }', 'return <House onEdit={onEdit} />')
+      expect(messagesFor(home('<Room onEdit={edit} /><House />'), longer, ...files.slice(1))).toEqual([
+        "Home → Room → House → Label → Menu: onEdit passes through Room, House and Label, which don't use it.",
+      ])
+      expect(messagesFor(...files)).toEqual(TOO_FAR)
     })
 
     it('does not follow a ref or children', () => {
@@ -84,6 +110,15 @@ describe('check/prop-drilling', () => {
       expect(
         messagesFor(...files, component('Menu', '{ ref, children }', 'return <p ref={ref}>{children}</p>')),
       ).toEqual([])
+    })
+
+    it('reads a compound component whose parts it cannot name', () => {
+      const compound = {
+        path: 'src/components/Label.tsx',
+        source:
+          'const parts = {}\nfunction Label() { return null }\nexport default Object.assign(Label, { ...parts, open() {} })\n',
+      }
+      expect(messagesFor(home('<Label />'), compound)).toEqual([])
     })
 
     it('finds the parts of a compound component, and one wrapped by React', () => {

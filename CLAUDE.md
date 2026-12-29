@@ -610,7 +610,7 @@ is true, and it is promoted in the change that makes it true, not later:
 | **Built twice:** two components each hold their own copy of the same action, with its request, dialog and toasts | A second "archive this room" beside the first | Review (the reuse check) |
 
 - **The provider owns the action and everything it opens:** its request, its dialog, its toasts
-  (`SpaceActionsContext`, `UndoRainContext`, `AddSpaceContext`). It lives in `context/`, sits at the
+  (`SpaceActionsContext`, `UndoRainContext`). It lives in `context/`, sits at the
   lowest component above everyone who needs it, and is read through a hook in `hooks/` that throws
   outside it.
 - **Its value holds still.** Serve functions, and let the provider draw what they open, so opening it
