@@ -139,7 +139,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the 3D test's plants in the paper look.
 - **What:** The house draws only the plants that need care now (care in `care_due`), so it reads as what to do today; Next few days lists what is coming, and the room list shows every plant (Rob, 26 December 2026). A room has eight places (tuned by eye), on its furniture first and then along its front edge, and draws at most five plants, in its first places (Rob, 29 December 2026: eight read as crowded): the five most days late, since a person acts on what they see (ties by name, as Next few days breaks them, so a rename can change which), placed in the order they were added. A plant that comes due grows into the first free place; one that is watered, moved or deleted shrinks out of its own, and the others keep theirs, so a watering never redraws the house.
-  - **More than five due:** the ones due later are not drawn. The room label counts every plant in the room that needs care, drawn or not ("Living Room · 8"), and adds "+3 more" after its actions, in coral since every one of them needs care (Rob, 29 December 2026). It is a count that stands by itself when the room is not pointed at, and the room's screen-reader group says it in words ("…, and 3 more not shown"). From step 5 it opens a card in the quick look's column listing those plants; it never leaves the house. They still count in the headline and Next few days.
+  - **More than five due:** the ones due later are not drawn. The room label counts every plant in the room that needs care, drawn or not ("Living Room · 8"), and adds "+3 more" after its actions, in coral since every one of them needs care (Rob, 29 December 2026). It is a count that stands by itself when the room is not pointed at, and the room's screen-reader group says it in words ("…, and 3 more not shown"). It opens a card in the quick look's column listing those plants (§6.9); it never leaves the house. They still count in the headline and Next few days.
   - **Shape** is the species' `shape`. A plant with no species is drawn `leafy` and `chill`.
   - **Posture** comes from health state: upright when thriving, leaning when watchful, drooping when thirsty, collapsed with dry leaves when struggling, a new shoot when recovering. Nature scales the droop, up to the model's full collapse and no further, and adds its own touch. Dry leaves and the new shoot always show in full, so a stoic plant that is struggling never looks thriving:
 
@@ -200,12 +200,14 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the prototype's quick look, without Looks wrong and the new-leaf question.
 - **What:** Choosing a plant on the house, or a chip in Next few days, brings it forward: the plant stands large on the left in its colours, the house shrinks back grey behind it, and its details arrive on the right. The headline, cards, labels and turn buttons go.
+  - **The move, as the paper copy does it:** the house shrinks to half toward its back corner, greys fully and puts its lamps out; the plant leaves its place for a spot just in front of it and is drawn 3.1 m tall whatever its size in the room, keeping its colour within its own outline. The camera frames the two in the space left of the details column. While it stands forward the drawing picks nothing, and a click on it goes back.
   - **It shows:** the back chip, top left; a state line; the nickname; "species · room · Dramatic by nature"; the plant's photo; the narrator's line; Water and Feed (§6.10); "Open Monty's page".
   - **The photo** is the plant's `photo`: the person's latest of it, else the species picture, captioned as which.
   - **The narrator's line** is one of 25 sentences, one per nature and state; a plant left to the rain has its own. They live in the client, in `personality/`, for the plant level to reuse.
   - **It lives in the address** as `plant_id`, so Back closes it and a reload keeps it. The finer rules are in §11.
   - **Focus** moves to the back chip on opening and returns to what opened it on closing, or to the plant's button if that has gone.
-  - A plant that is not drawn (§6.4) still has a quick look; it arrives with a fade.
+  - A plant that is not drawn (§6.4) still has a quick look: for the visit it is drawn in its room, in place of nothing, and comes forward like any other.
+  - **The plant list card** takes the same column, with the house stepped back the same way and no plant forward: a room's plants that need care but are not drawn, or a Next few days row's plants beyond the five, each row opening that plant's quick look. Back from one returns to the list, with focus on its row. It lives in the address as `more` (`space-<id>` or `day-<row>`).
 - **Why in the address:** Back is the natural way out of a view that arrives in place.
 
 ### 6.10 Care from the quick look
@@ -268,7 +270,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 **Other screens in this app**
 
 - **Simple view:** tiles are taller by their picture. Its edit-space and delete-space dialogs move up to Home so both views open them (`client/src/components/home/SimpleView.tsx:225`). It gains the notice and the shut-house pictures.
-- **Next few days:** each row shows at most five plants, as many as a room on the house draws, so the card and the drawing count alike (Rob, 29 December 2026; it was six for today and four for the rest). Its "+n more" stays plain text on both views; from step 5 it opens the same card as a room's "+n more", for that day's plants.
+- **Next few days:** each row shows at most five plants, as many as a room on the house draws, so the card and the drawing count alike (Rob, 29 December 2026; it was six for today and four for the rest). Its "+n more" is plain text on the Simple view; on the house it opens the same card as a room's "+n more", for that row's plants beyond the five.
 - **Search everything:** choosing a room goes to `/?space_id=…`, as today, which in the house view lights and focuses that room.
 - **Photos:** adding or deleting a plant's photo now refreshes the plant lists, since the quick look draws `photo`. Today it refreshes photos and the journal (`client/src/hooks/usePhotos.ts:70`).
 
@@ -386,7 +388,7 @@ The project's standards (`CLAUDE.md`), as they stood on this doc's date, where t
 
 - **The server owns calculations.** The house reads `health_state`, `care_due`, `left_to_rain`, the two `days_until_*` and `shape`. Kind, places, posture numbers and narrator's lines are presentation.
 - **REST actions only.** This build adds no endpoint. Should a ticket need one, it is a standard action on a resource, nested where scoped, never a custom action (`Plantcare/CrudControllerActions`).
-- **No new query key.** The house reads the lists Home already loads, and the tile's care hook is shared, not copied (`client/src/hooks/useTileCare.ts:107`).
+- **No new query key.** The house reads the lists Home already loads, and the tile's care hook is shared, not copied (`client/src/hooks/useCare.ts`).
 - **Schemas say what arrives.** `shape` is a closed list mirroring the server's eight, required on a saved species only. `photo` and `plant_id` are nullable, not optional.
 - **Reuse before building.** Room actions, dialogs, headline, cards, and a tile's state words and care line are the Simple view's; a second user moves each to where both reach it.
 - **v3 screen rules:** no emoji; no control moves on hover; views arrive in place; one back chip, top left; nothing appears or leaves without a transition.
@@ -536,7 +538,6 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Hover pause (§6.5):** the prototype waits 80ms between rooms and 420ms on leaving. Timers, so plain numbers.
 - **Easing:** the scene needs to work out the tokens' easing curves for itself. The 3D test's feel is the reference: each move is tuned by eye with Rob once it runs on the tokens.
 - **Global keys:** the test took the arrow keys and the wheel for the whole window. The house takes neither. ⌘K (`client/src/layouts/AppLayout.tsx:171`) and focus on a change of page (`:213`) must keep working.
-- **Before step 5:** a plant's button has nowhere to go. Behind `view=house` it opens the plant's page.
 
 ### Step 4: room actions and the gold dot
 
@@ -566,8 +567,8 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Judging the id:** once the plants have loaded and the house is drawn; one that is not the person's plant is dropped from the address. A `space_id` that names no room on the house is ignored, as on the Simple view.
 - **Focus on closing:** to what opened it; if that has gone, to the plant's button; if the plant is not drawn, to the page's heading.
 - **Wording (§6.9):** the state line names each care by itself, "Struggling · water 2 days overdue · feed in 9 days", and, for a held one, what the app's care line already says ("skipping water · rain expected"); it is built from the `days_until_*` fields, as the app's care line is (`client/src/utils/care/status.ts:40`), and says "overdue" for a late feed where the prototype says "due today". The where line: "Swiss cheese plant · Living Room · Dramatic by nature"; with no species, the room alone. The photo's caption: "Your photo" or "Species photo". The rain line: "Out in the rain, which is doing your job for you today."
-- **Narrator's lines:** the line for a needy plant that is struggling says "a long two days"; drop the number. The longest reaction line is 62 characters against a limit of 255.
-- **Care hook (§6.10):** `useTileCare` is not tied to a tile. Rename it for both users. Its Retry runs the save again from the toast, so the narration travels with the call; the write type has no `narration` yet (`client/src/hooks/usePlants.ts:29`). The reaction line stays until the quick look closes.
+- **Narrator's lines:** the line for a needy plant that is struggling says "a long two days"; the number is dropped ("It has been a long wait."). The longest reaction line is 62 characters against a limit of 255.
+- **Care hook (§6.10):** `useCare` (it was `useTileCare`), shared by tiles and the quick look. Its Retry runs the save again from the toast, so the narration travels with the call. `logCare` resolves whether the care was logged, so the quick look shows it done only after a save. The reaction line stays until the quick look closes.
 - **Feed:** a plant never fed has no feed date, so Feed never shows as due; the prototype's "does not take feed" line is left out.
 - **A plant deleted elsewhere** while its quick look is open: it closes.
 - **Prefetch:** called on the query client directly, since the prefetch hook returns handlers for an element.

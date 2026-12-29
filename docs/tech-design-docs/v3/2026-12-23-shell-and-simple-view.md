@@ -60,7 +60,6 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **The 3D house,** its 3D-unavailable notice, the sky's colour behind the page, and the weather pill in outdoor rooms.
 - **Drawing the photo beside a plant's name.** No screen here has that heading; the field ships now (§8.3).
-- **The narrator's line on care logged from a tile.** It is built with the plant level.
 - **Me:** its Home view control and full list of milestones.
 - **Search entries for screens not built yet:** Rooms, Write a journal entry, Ask Plant Doctor, Show me around.
 - **The shut-house drawing** on the error and empty states.
@@ -204,6 +203,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **What:** A tile shows a button for each care in its care due. A watering left to the rain adds a quieter Water anyway, under Feed when feeding is due too; the line then reads "Feed · due today".
   - Pressing one logs the care now. The tile's buttons stay busy until the refreshed plant no longer offers that button, so a second press cannot log it twice. If that refresh fails, the pressed button stays off until one succeeds, because the care is already logged.
   - Then a toast, "Watered Monty", and the tile, headline, room summary and Next few days follow the new data.
+  - The care log carries the narrator's reaction line for the plant's nature and the care as its `narration`, as care from the house's quick look does (house doc §6.10); Retry sends the same line. The hook is `useCare`, shared with the quick look.
   - If it fails: a toast with Retry, as today. With no connection it fails at once; a press is never held back and sent on another day.
 - **Why wait for the server:** it owns what a watering does to the schedule, health state and streak, as everywhere else (`client/src/hooks/useQuickCare.ts:18`).
 - **No undo:** a care log cannot be edited or deleted anywhere in the app, as today.
