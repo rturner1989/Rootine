@@ -60,6 +60,7 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
     onPoint: vi.fn(),
     onChoosePlant: vi.fn(),
     onChoosePlot: vi.fn(),
+    onChooseBack: vi.fn(),
     onView: vi.fn(),
     createRenderer: () => renderer as unknown as WebGLRenderer,
     ...overrides,
@@ -319,6 +320,7 @@ describe('createStage', () => {
       onPoint: vi.fn(),
       onChoosePlant: vi.fn(),
       onChoosePlot: vi.fn(),
+      onChooseBack: vi.fn(),
       onView: vi.fn(),
       createRenderer: () => standInRenderer() as unknown as WebGLRenderer,
     })
@@ -351,6 +353,58 @@ describe('createStage', () => {
     stage.light(1)
     flushFrames()
     expect(renderer.render.mock.calls.length).toBe(lit)
+    stage.destroy()
+  })
+
+  it('steps the house back behind a plant or a list over the expressive time, then stops, and brings it back', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const { renderer, stage } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+
+    stage.focus({ kind: 'plant', plantId: 1 })
+    now += 100
+    flushFrames()
+    expect(pendingFrames.size).toBe(1)
+    now += 1000
+    flushFrames()
+    flushFrames()
+    expect(pendingFrames.size).toBe(0)
+    expect(houseDimOf(renderer)).toBe(1)
+    expect(lampsOn(renderer)).toBe(0)
+
+    const behind = renderer.render.mock.calls.length
+    stage.focus({ kind: 'plant', plantId: 1 })
+    flushFrames()
+    expect(renderer.render.mock.calls.length).toBe(behind)
+
+    stage.focus({ kind: 'house' })
+    now += 1100
+    flushFrames()
+    flushFrames()
+    expect(pendingFrames.size).toBe(0)
+    expect(houseDimOf(renderer)).toBe(0)
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+    stage.destroy()
+  })
+
+  it('takes a click as going back while something stands in front, and picks nothing', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'list' })
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 400, clientY: 300, button: 0 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 420, clientY: 310 }))
+
+    expect(options.onChooseBack).toHaveBeenCalledOnce()
+    expect(options.onChoosePlant).not.toHaveBeenCalled()
+    expect(options.onPoint).not.toHaveBeenCalled()
     stage.destroy()
   })
 

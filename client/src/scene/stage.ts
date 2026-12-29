@@ -15,9 +15,10 @@ import {
   WebGLRenderer,
 } from 'three'
 import type { HouseRoom } from '../utils/house/rooms'
+import { DETAILS_SHARE } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
 import { createGlow } from './glow'
-import { buildHouse, type HouseModel } from './house/builder'
+import { buildHouse, HERO_HEIGHT, type HouseModel } from './house/builder'
 import { createGreying } from './house/greying'
 import { CELL } from './house/plan'
 import { isOffCanvas, stackCallouts } from './labels'
@@ -71,6 +72,14 @@ const RING_SPREAD = 1.7
 const MIN_RING_PX = 16
 const SHADE_LIT = 0.95
 const SHADE_DIM = 0.08
+// Brought forward, the house shrinks to half toward its back corner and greys,
+// and the plant leaves its place for a spot just in front of it, drawn at its
+// hero size in its colours (the paper copy's numbers). Its colour reaches this
+// far past its own outline.
+const HOUSE_BEHIND = 0.5
+const HERO_COLOUR_SPILL = 0.05
+// The hero's footprint, as a share of its height, for framing before it is there.
+const HERO_SPREAD = 0.5
 
 export type PointedAt = { roomId: number | null; plantId: number | null }
 // Not yet asked: differs from every real answer, empty space included, so the
@@ -79,12 +88,17 @@ const UNKNOWN: PointedAt = { roomId: -1, plantId: -1 }
 export type ViewState = { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }
 export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> }
 
+// What stands in front of the house: nothing, a plant brought forward, or a
+// list in the details column with no plant forward.
+export type FocusView = { kind: 'house' } | { kind: 'plant'; plantId: number } | { kind: 'list' }
+
 export type StageOptions = {
   onFirstFrame: () => void
   onLost: () => void
   onPoint: (pointed: PointedAt) => void
   onChoosePlant: (plantId: number) => void
   onChoosePlot: () => void
+  onChooseBack: () => void
   onView: (view: ViewState) => void
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
 }
@@ -100,6 +114,7 @@ export type Stage = {
   placeLabels: (labels: Labels) => void
   placePlot: (element: HTMLElement | null) => void
   hoverPlot: (isHovered: boolean) => void
+  focus: (view: FocusView) => void
   destroy: () => void
 }
 
@@ -143,6 +158,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let isLost = false
   let isReduced = false
   let view: View = { centreX: 0, centreY: 0, halfHeight: 1 }
+  // The view of the whole house and the view of it stepped back behind a plant
+  // or a list; the camera moves between them as `behind` goes from 0 to 1.
+  let homeView: View = view
+  let focusView: View = view
   const size = new Vector2()
 
   const turn = createTween(0)
@@ -154,6 +173,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const roomLight = new Map<number, Tween>()
   const litBefore = { roomId: null as number | null, share: createTween(0) }
   const pose = createTween(1)
+  // behind: how far the house has stepped back (shrunk, grey, lamps out);
+  // forward: how far the plant in front has come out of its place.
+  const behind = createTween(0)
+  const forward = createTween(0)
+  let focusKind: FocusView['kind'] = 'house'
+  let heroId: number | null = null
 
   let labels: Labels = { rooms: new Map(), plants: new Map() }
   let plotElement: HTMLElement | null = null
@@ -176,6 +201,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // frame was still easing a posture.
   let pickedAt = ''
   let wasPosing = false
+  let wasFocusing = false
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -202,6 +228,18 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     ].some(Boolean)
     const isPosing = pose.step(now)
     if (isPosing || pose.value === 1) model.pose(pose.value)
+    const isFocusing = [behind.step(now), forward.step(now)].some(Boolean)
+    // Also on the frame after the tweens end, which they report as still.
+    if (isFocusing || wasFocusing || behind.value > 0) {
+      placeForward()
+      view = viewBetween()
+      renderer.shadowMap.needsUpdate = true
+    }
+    wasFocusing = isFocusing
+    if (!isFocusing && forward.value === 0 && focusKind !== 'plant' && heroId !== null) {
+      settleHero()
+      heroId = null
+    }
     // A posture change rebuilds a plant's leaves, on every frame of the ease
     // and once more as it ends, and a rebuilt mesh is not on the glow's layer.
     if (isPosing || wasPosing) glow.setGlowing(null)
@@ -229,7 +267,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
       showPlotHover({ drawing: underPointer.roomId === null && isOnPlot(lastPointer.x, lastPointer.y) })
     }
-    if (isTurning || isLighting || isPosing) requestFrame()
+    if (isTurning || isLighting || isPosing || isFocusing) requestFrame()
     if (hasDrawn) return
 
     hasDrawn = true
@@ -259,9 +297,74 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     camera.lookAt(centre)
     camera.updateMatrixWorld()
     const seen = margined(unionOf(drawnBoxes.map((box) => seenBy(box, camera))))
-    view = viewFor(seen, { width: size.x, height: size.y, leftClear })
+    homeView = viewFor(seen, { width: size.x, height: size.y, leftClear })
+    focusView = frameFocus()
+    view = viewBetween()
     aimCamera()
     aimSun()
+  }
+
+  // Where a plant stands in front of the shrunken house, in the house's space.
+  function stagePoint(): Vector3 {
+    const reach = unionBox(drawnBoxes)
+    return new Vector3(reach.max.x * HOUSE_BEHIND + 1, 0, reach.max.z * HOUSE_BEHIND + 1)
+  }
+
+  // The house shrunk toward its back corner and, with a plant forward, the
+  // plant at full size on its spot, framed in what the details column leaves.
+  // Measured with the camera at home, as frameHouse leaves it.
+  function frameFocus(): View {
+    const house = unionBox(drawnBoxes)
+    const shrunk = new Box3(
+      house.min.clone().multiplyScalar(HOUSE_BEHIND),
+      house.max.clone().multiplyScalar(HOUSE_BEHIND),
+    )
+    const boxes = [shrunk]
+    if (heroId !== null) {
+      const spot = stagePoint()
+      const reach = new Vector3(HERO_HEIGHT * HERO_SPREAD, 0, HERO_HEIGHT * HERO_SPREAD)
+      boxes.push(new Box3(spot.clone().sub(reach), spot.clone().add(reach).setY(HERO_HEIGHT)))
+    }
+    const seen = margined(unionOf(boxes.map((box) => seenBy(box, camera))))
+    return viewFor(seen, { width: size.x, height: size.y, leftClear: 0, rightClear: size.x * DETAILS_SHARE })
+  }
+
+  function viewBetween(): View {
+    const share = behind.value
+    return {
+      centreX: homeView.centreX + (focusView.centreX - homeView.centreX) * share,
+      centreY: homeView.centreY + (focusView.centreY - homeView.centreY) * share,
+      halfHeight: homeView.halfHeight + (focusView.halfHeight - homeView.halfHeight) * share,
+    }
+  }
+
+  function heroPlant() {
+    return heroId === null ? null : (model?.plants.get(heroId) ?? null)
+  }
+
+  // The plant belongs to its room, inside the house, so its own position and
+  // size are worked back through the house's scale.
+  function placeForward() {
+    if (!model) return
+
+    const houseScale = 1 - (1 - HOUSE_BEHIND) * behind.value
+    model.object.scale.setScalar(houseScale)
+    const hero = heroPlant()
+    if (!hero) return
+
+    const out = forward.value
+    hero.object.position.copy(hero.base).multiplyScalar(houseScale).lerp(stagePoint(), out).divideScalar(houseScale)
+    hero.object.scale.setScalar(
+      (hero.scale * houseScale + (hero.heroScale - hero.scale * houseScale) * out) / houseScale,
+    )
+  }
+
+  function settleHero() {
+    const hero = heroPlant()
+    if (!hero) return
+
+    hero.object.position.copy(hero.base)
+    hero.object.scale.setScalar(hero.scale)
   }
 
   // Framed from the home angle, as the paper copy is, so a turned or tilted
@@ -325,8 +428,25 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
           room.corner.z + CELL + 0.05,
         )
     }
+    // Behind a plant or a list everything greys and the lamps go out; a plant
+    // brought forward keeps its colour, within its own outline.
+    if (behind.value > 0) {
+      greying.dim.value = Math.max(dim.value, behind.value)
+      const hero = heroPlant()
+      const outline = hero ? new Box3().setFromObject(hero.object) : null
+      greying.litShares.value[0] = outline ? forward.value : 0
+      greying.litShares.value[1] = 0
+      if (outline)
+        greying.litRooms.value[0].set(
+          outline.min.x - HERO_COLOUR_SPILL,
+          outline.min.z - HERO_COLOUR_SPILL,
+          outline.max.x + HERO_COLOUR_SPILL,
+          outline.max.z + HERO_COLOUR_SPILL,
+        )
+    }
+    const lampsOn = 1 - behind.value
     for (const [roomId, room] of model.rooms) {
-      const lit = roomLight.get(roomId)?.value ?? 1
+      const lit = (roomLight.get(roomId)?.value ?? 1) * lampsOn
       for (const lamp of room.lamps) lamp.light.intensity = lamp.full * lit
       room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
     }
@@ -550,6 +670,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function onPointerMove(event: PointerEvent) {
+    if (focusKind !== 'house') {
+      canvas.style.cursor = 'pointer'
+      return
+    }
     if (press && event.buttons === 0) press = null
     if (press) {
       const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y)
@@ -582,6 +706,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       showPlotHover({ drawing: lastPicked.roomId === null && isOnPlot(event.clientX, event.clientY) })
     }
     if (!wasClick) return
+    if (focusKind !== 'house') {
+      options.onChooseBack()
+      return
+    }
 
     const chosen = pick(event.clientX, event.clientY)
     if (chosen.plantId !== null) options.onChoosePlant(chosen.plantId)
@@ -810,6 +938,34 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
           element,
           element.lastElementChild instanceof HTMLElement ? element.lastElementChild.offsetWidth : 0,
         )
+      requestFrame()
+    },
+    focus: (next) => {
+      const nextHero = next.kind === 'plant' ? next.plantId : null
+      if (next.kind === focusKind && nextHero === heroId) return
+
+      // A plant taking another's place in front sends the other straight home.
+      if (heroId !== null && nextHero !== heroId) {
+        settleHero()
+        forward.snap(0)
+      }
+      focusKind = next.kind
+      if (nextHero !== null) heroId = nextHero
+      if (focusKind !== 'house') {
+        moveTo(turn, 0)
+        moveTo(tilt, HOME_TILT)
+        point({ roomId: null, plantId: null })
+      }
+      frameHouse()
+      const isOut = focusKind !== 'house'
+      const isForward = focusKind === 'plant'
+      if (isReduced) {
+        behind.snap(isOut ? 1 : 0)
+        forward.snap(isForward ? 1 : 0)
+      } else {
+        behind.to(isOut ? 1 : 0, DURATION.expressive)
+        forward.to(isForward ? 1 : 0, DURATION.expressive)
+      }
       requestFrame()
     },
     placePlot: (element) => {

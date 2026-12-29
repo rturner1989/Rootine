@@ -31,6 +31,7 @@ const BELOW_FLOOR = -0.2
 const MOST_HANG = 0.5
 // The pot's height (shapes.ts), and how far above a plant's leaves its label sits.
 const POT_HEIGHT = 0.28
+export const HERO_HEIGHT = 3.1
 const LABEL_LIFT = 0.1
 // A plant arriving or leaving is never scaled to nothing, which three.js can't invert.
 const GROWN_FROM = 0.001
@@ -59,7 +60,15 @@ export type BuiltRoom = {
 
 // What the stage needs of a plant to pick it and place its labels: the point
 // just above its leaves, and the foot of its pot, in the house's own space.
-export type BuiltPlant = { object: Object3D; top: Vector3; base: Vector3; scale: number; roomId: number }
+// heroScale draws the plant HERO_HEIGHT tall when it is brought forward, whatever its size in the room.
+export type BuiltPlant = {
+  object: Object3D
+  top: Vector3
+  base: Vector3
+  scale: number
+  heroScale: number
+  roomId: number
+}
 
 // update's 'replan' means the rooms, a room's kind or who stands where changed:
 // build a new model. 'postures' and 'unchanged' were done in place.
@@ -207,7 +216,8 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     })
     const top = new Vector3(place.x, place.y + (POT_HEIGHT + place.leafHeight) * place.scale + LABEL_LIFT, place.z)
     const base = new Vector3(place.x, place.y, place.z)
-    builtPlants.set(plant.id, { object: model.object, top, base, scale: place.scale, roomId })
+    const heroScale = HERO_HEIGHT / (POT_HEIGHT + place.leafHeight)
+    builtPlants.set(plant.id, { object: model.object, top, base, scale: place.scale, heroScale, roomId })
   }
 
   for (const planned of plan.rooms) {
