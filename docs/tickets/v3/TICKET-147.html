@@ -263,13 +263,13 @@ code {
 <section><h2>Where this fits</h2>
 <div class="plan-strip">
 <div class="plan-step done"><span class="num">136–137</span>House: room actions, quick look</div>
-<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
 <div class="plan-step current"><span class="num">147</span>Refs, not lookups</div>
 <div class="plan-step"><span class="num">148</span>Space actions context</div>
+<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
 </div>
 <p><strong>What came before:</strong> on 29 December 2026, while reviewing PRs #247 and #248, Rob asked why <code>document.getElementById(roomHeadingId(…))</code> was there when the app is React. The six lookups those two PRs added became refs in the same PRs (Home now owns the page heading's ref, a map of the house's plant buttons and a ref on the details column). The ones below were on <code>main</code> before the house stack.</p>
-<p><strong>What this unlocks:</strong> the room and plant levels of the house, which move focus between views a lot, start from a rule instead of copying a lookup. TICKET-148 touches the same Simple view file: build either first, then merge.</p>
-<p><strong>Standalone:</strong> branched off <code>main</code> once the house stack (136 to 139) has merged, one PR.</p>
+<p><strong>What this unlocks:</strong> the room and plant levels of the house, which move focus between views a lot, start from a rule instead of copying a lookup. TICKET-148 touches the same Simple view files, so it is built after this one merges.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code>, one PR, before the house stack carries on with TICKET-138 (Rob, 29 December 2026: standards come before more features).</p>
 </section>
 
 <section><h2>What you're building</h2>
@@ -281,7 +281,7 @@ code {
 <div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/focus.ts</span>
 <div class="role">Already holds the page-level focus questions (<code>isFocusWaitingIn</code>, <code>isFocusLostOrIn</code>). It becomes the one place allowed to look up the page's <code>&lt;main&gt;</code>: the splash (<code>AchievementSplash.tsx:44</code>, by <code>#main-content</code>) and a dialog with nothing left to return to (<code>ui/Dialog.tsx:60</code>) call one helper instead of each searching.</div></div>
 <div class="artifact"><span class="kind lint">lint</span><span class="name">client/biome-plugins/no-document-lookup.grit</span>
-<div class="role">Fails on <code>document.getElementById</code>, <code>document.querySelector</code>, <code>document.querySelectorAll</code> and <code>document.getElementsBy…</code> anywhere in <code>src/</code> but <code>main.tsx</code> (finding <code>#root</code>), <code>utils/focus.ts</code> and <code>scene/</code>, which owns its canvas. A searched element's own subtree (<code>panelRef.current.querySelector(…)</code>, how <code>Menu</code>, <code>Popover</code>, <code>useFocusTrap</code> and <code>useFormSubmit</code> find the first focusable child) passes, because the search starts from something the component holds.</div></div>
+<div class="role">Fails on <code>document.getElementById</code>, <code>document.querySelector</code>, <code>document.querySelectorAll</code> and <code>document.getElementsBy…</code> anywhere in <code>src/</code> but <code>main.tsx</code> (finding <code>#root</code>), <code>utils/focus.ts</code> and <code>scene/</code>, which owns its canvas. It also fails on every <code>.closest(</code>, since a tool can't tell a climb out of the component from one inside it (settled with Rob, 29 December 2026). A searched element's own subtree (<code>panelRef.current.querySelector(…)</code>, how <code>Menu</code>, <code>Popover</code>, <code>useFocusTrap</code> and <code>useFormSubmit</code> find the first focusable child) passes, because the search starts from something the component holds.</div></div>
 </div>
 </section>
 
@@ -310,7 +310,7 @@ code {
 <li><strong>No visual change.</strong> Focus lands where it lands today; the prototype needs no update.</li>
 <li>The pattern to copy: Home's heading ref and <code>plantButtons</code> map, and <code>useHouseView</code>'s options (PR #247, #248).</li>
 <li><code>CLAUDE.md</code>: "Components", "Memoisation" (a function an effect calls goes through <code>useEffectEvent</code>), "Enforced by tooling".</li>
-<li>Implementation plan: written once this ticket is approved.</li>
+<li>Implementation plan: <a href="../../implementation-plans/v3/2026-12-29-refs-not-lookups.md">2026-12-29-refs-not-lookups.md</a></li>
 </ul>
 </section>
 
