@@ -87,7 +87,7 @@ test('names that never break hold together at every width', async ({ page }) => 
 
   await openPage(page, '/')
   await expect(page.getByRole('main').locator('section').getByRole('heading', { level: 2 })).toHaveCount(12)
-  await expect(page.getByRole('complementary').getByText(/^\+\d+ more$/)).toBeVisible()
+  await expect(page.getByRole('complementary').getByRole('button', { name: /^\+\d+ more for / })).toBeVisible()
 })
 
 test('the house view holds together at every width and never scrolls, with its cards in reach', async ({ page }) => {
