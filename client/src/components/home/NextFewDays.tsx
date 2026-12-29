@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { useState } from 'react'
 import { useDoneChips } from '../../hooks/useDoneChips'
 import { useToday } from '../../hooks/useToday'
 import type { Plant } from '../../types/plant'
 import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } from '../../utils/home/nextFewDays'
 import { SHOWN_PER_ROOM } from '../../utils/house/rooms'
-import { COLLAPSE, FADE } from '../../utils/motion'
+import { COLLAPSE, DURATION, FADE, INSTANT_EXIT, TRANSITION } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
+import AnimatedHeight from '../ui/AnimatedHeight'
 import Card from '../ui/Card'
 import SectionCard from '../ui/SectionCard'
 import PlantChip, { DonePlantChip } from './PlantChip'
@@ -32,19 +34,47 @@ function rowLook(key: RowKey) {
   return key === 0 ? ROW_LOOK.today : ROW_LOOK.later
 }
 
-// On the house, onOpen brings a chip's plant forward and onMore opens the list
-// of a row's plants beyond the five it shows; on the Simple view neither is
-// given, chips open their pages and "+n more" is plain text.
+// On the house, onOpen brings a chip's plant forward; on the Simple view it is
+// not given and chips open their pages.
+// A row's chips beyond the five arrive one after another, and leave the other
+// way round a little quicker, so opening reads as the row filling in.
+const CHIP_STAGGER = 0.045
+const CHIP_STAGGER_OUT = 0.03
+
+// The link at the end of the row leaves at once and comes back once the last
+// chip has finished arriving or leaving, so it never slides across them.
+function toggleAfterChips(count: number, isOpen: boolean) {
+  const wait = (count - 1) * (isOpen ? CHIP_STAGGER : CHIP_STAGGER_OUT) + DURATION.quick
+  return {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { ...TRANSITION.quick, delay: wait } },
+    exit: { opacity: 0, transition: { duration: INSTANT_EXIT } },
+  }
+}
+
+function staggeredChip(index: number, count: number) {
+  return {
+    initial: { opacity: 0, scale: 0.85 },
+    animate: { opacity: 1, scale: 1, transition: { ...TRANSITION.quick, delay: index * CHIP_STAGGER } },
+    exit: {
+      opacity: 0,
+      scale: 0.85,
+      transition: { ...TRANSITION.quickExit, delay: (count - 1 - index) * CHIP_STAGGER_OUT },
+    },
+  }
+}
+
 export type NextFewDaysProps = {
   plants: Plant[]
   onOpen?: (plantId: number) => void
-  onMore?: (row: RowKey) => void
 }
 
 // Reads the plants Home already has, so it can't disagree with the tiles and
-// has no loading or error state of its own.
-export default function NextFewDays({ plants, onOpen, onMore }: NextFewDaysProps) {
+// has no loading or error state of its own. A row longer than five opens in
+// place: its "+n more" shows the rest of its chips, and "Show fewer" folds them.
+export default function NextFewDays({ plants, onOpen }: NextFewDaysProps) {
   const today = useToday()
+  const [openRows, setOpenRows] = useState<RowKey[]>([])
   const { doneChips, forget } = useDoneChips(plants)
   const days = nextFewDays(plants, today)
   const daysWithCare = days.filter(({ key }) => key !== 'overdue').length
@@ -58,7 +88,7 @@ export default function NextFewDays({ plants, onOpen, onMore }: NextFewDaysProps
         .filter((held) => held.row === key && !chips.some(({ plant }) => plant.id === held.chip.plant.id))
         .map((held) => ({ chip: held.chip, done: held }))
       const shown = [...live, ...done].sort((first, second) => byLateness(first.chip, second.chip))
-      return { key, label, shown, more: chips.length - live.length }
+      return { key, label, shown, rest: chips.slice(ROW_CAP) }
     })
     .filter(({ shown }) => shown.length > 0)
 
@@ -70,8 +100,12 @@ export default function NextFewDays({ plants, onOpen, onMore }: NextFewDaysProps
         {rows.length === 0 && <p className="text-[13px] italic text-ink-soft">Nothing due this week.</p>}
         <ul className="ml-[5px] border-l-[1.5px] border-paper-edge">
           <AnimatePresence initial={false}>
-            {rows.map(({ key, label, shown, more }) => {
+            {rows.map(({ key, label, shown, rest }) => {
               const look = rowLook(key)
+              const isOpen = openRows.includes(key)
+              const restId = `next-few-days-rest-${key}`
+              const toggle = () =>
+                setOpenRows((open) => (open.includes(key) ? open.filter((row) => row !== key) : [...open, key]))
               return (
                 <motion.li key={key} {...COLLAPSE}>
                   <div className="relative flex flex-col gap-1 py-1.5 pl-4">
@@ -80,35 +114,52 @@ export default function NextFewDays({ plants, onOpen, onMore }: NextFewDaysProps
                       className={`absolute -left-[5.5px] top-2 w-[9px] h-[9px] rounded-full ring-1 ${look.dot}`}
                     />
                     <span className={`eyebrow-label ${look.label}`}>{label}</span>
-                    <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
-                      <AnimatePresence initial={false}>
-                        {shown.map(({ chip, done }) => (
-                          <motion.li key={chip.plant.id} className="min-w-0 max-w-full" {...FADE}>
-                            {done ? (
-                              <DonePlantChip chip={chip} onEnd={() => forget(done)} />
-                            ) : (
-                              <PlantChip chip={chip} onOpen={onOpen} />
-                            )}
-                          </motion.li>
-                        ))}
-                      </AnimatePresence>
-                      {more > 0 && (
-                        <li className="self-center text-[11px] font-extrabold text-ink-soft">
-                          {onMore ? (
-                            <Action
-                              variant="link"
-                              scheme="inherit"
-                              aria-label={`Show the ${more} more for ${label.toLowerCase()}`}
-                              onClick={() => onMore(key)}
+                    <AnimatedHeight>
+                      <ul id={restId} className="flex flex-wrap gap-x-1.5 gap-y-1">
+                        <AnimatePresence initial={false}>
+                          {shown.map(({ chip, done }) => (
+                            <motion.li key={chip.plant.id} className="min-w-0 max-w-full" {...FADE}>
+                              {done ? (
+                                <DonePlantChip chip={chip} onEnd={() => forget(done)} />
+                              ) : (
+                                <PlantChip chip={chip} onOpen={onOpen} />
+                              )}
+                            </motion.li>
+                          ))}
+                          {isOpen &&
+                            rest.map((chip, index) => (
+                              <motion.li
+                                key={chip.plant.id}
+                                className="min-w-0 max-w-full"
+                                {...staggeredChip(index, rest.length)}
+                              >
+                                <PlantChip chip={chip} onOpen={onOpen} />
+                              </motion.li>
+                            ))}
+                          {rest.length > 0 && (
+                            <motion.li
+                              key={isOpen ? 'fewer' : 'more'}
+                              className="self-center text-[11px] font-extrabold"
+                              {...toggleAfterChips(rest.length, isOpen)}
                             >
-                              {`+${more} more`}
-                            </Action>
-                          ) : (
-                            `+${more} more`
+                              <Action
+                                variant="link"
+                                aria-expanded={isOpen}
+                                aria-controls={restId}
+                                aria-label={
+                                  isOpen
+                                    ? `Show fewer for ${label.toLowerCase()}`
+                                    : `Show ${rest.length} more for ${label.toLowerCase()}`
+                                }
+                                onClick={toggle}
+                              >
+                                {isOpen ? 'Show fewer' : `+${rest.length} more`}
+                              </Action>
+                            </motion.li>
                           )}
-                        </li>
-                      )}
-                    </ul>
+                        </AnimatePresence>
+                      </ul>
+                    </AnimatedHeight>
                   </div>
                 </motion.li>
               )

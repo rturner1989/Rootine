@@ -111,10 +111,9 @@ test('the house view holds together at every width and never scrolls, with its c
   await expectSoundLayoutAt(page, WIDTHS, 'the quick look of a plant with a long name')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
-  await page.getByRole('button', { name: /^Show the \d+ more for overdue$/ }).click()
-  await expect(page.getByRole('button', { name: 'Back to the house' })).toBeFocused()
-  await expectSoundLayoutAt(page, WIDTHS, 'the plant list, long enough to scroll')
-  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Show \d+ more for overdue$/ }).click()
+  await expect(page.getByRole('button', { name: 'Show fewer for overdue' })).toBeVisible()
+  await expectSoundLayoutAt(page, WIDTHS, 'the house view with a Next few days row open')
 
   await page.setViewportSize(SHORT_WINDOW)
   const main = page.getByRole('main')
