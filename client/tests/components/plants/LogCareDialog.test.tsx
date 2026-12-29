@@ -82,6 +82,7 @@ function plantFixture(overrides: Partial<Plant> = {}): Plant {
     last_fed_at: null,
     acquired_at: null,
     created_at: '2026-01-01T00:00:00Z',
+    photo: null,
     ...overrides,
   }
 }

@@ -60,7 +60,6 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **The 3D house,** its 3D-unavailable notice, the sky's colour behind the page, and the weather pill in outdoor rooms.
 - **Drawing the photo beside a plant's name.** No screen here has that heading; the field ships now (§8.3).
-- **The narrator's line on care logged from a tile.** It is built with the plant level.
 - **Me:** its Home view control and full list of milestones.
 - **Search entries for screens not built yet:** Rooms, Write a journal entry, Ask Plant Doctor, Show me around.
 - **The shut-house drawing** on the error and empty states.
@@ -169,7 +168,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 ### 6.7 Next few days
 
 - **Design:** the Next few days card in the prototype's Simple view.
-- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Every row shows at most five plants, as many as a room on the house draws, then "+n more" (six for Today and four for the rest until the house's room actions, 29 December 2026). Each plant is a chip showing which care, with a rain mark for a held watering.
+- **What:** A timeline of care coming up: an Overdue row, then Today, then up to four more of the next six days that have something due. Every row shows at most five plants, as many as a room on the house draws, then "+n more", which opens the row in place with the rest of its chips (house doc §7; six for Today and four for the rest until the house's room actions, 29 December 2026). Each plant is a chip showing which care, with a rain mark for a held watering.
   - A chip opens the plant. A plant whose two cares fall on different rows has a chip in each.
   - A plant just cared for stays in its row a moment, marked done, then fades.
 - **How it is worked out:** §8.5.
@@ -204,6 +203,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **What:** A tile shows a button for each care in its care due. A watering left to the rain adds a quieter Water anyway, under Feed when feeding is due too; the line then reads "Feed · due today".
   - Pressing one logs the care now. The tile's buttons stay busy until the refreshed plant no longer offers that button, so a second press cannot log it twice. If that refresh fails, the pressed button stays off until one succeeds, because the care is already logged.
   - Then a toast, "Watered Monty", and the tile, headline, room summary and Next few days follow the new data.
+  - The care log carries the narrator's reaction line for the plant's nature and the care as its `narration`, as care from the house's quick look does (house doc §6.10); Retry sends the same line. The hook is `useCare`, shared with the quick look.
   - If it fails: a toast with Retry, as today. With no connection it fails at once; a press is never held back and sent on another day.
 - **Why wait for the server:** it owns what a watering does to the schedule, health state and streak, as everywhere else (`client/src/hooks/useQuickCare.ts:18`).
 - **No undo:** a care log cannot be edited or deleted anywhere in the app, as today.
@@ -559,7 +559,7 @@ Finer points for whoever builds each slice, grouped by the steps of §8.8. Each 
 - **Page:** Home is defined with `lazyPage`, joins `appPages` and has depth 1. A later refresh that fails keeps what is on screen. The weather pill fades in.
 - **Headline (§6.6):** a care streak of three days or more, read from the profile, adds "Your {n}-day care streak is still alive." to the line under it. "Next plant due" ties are broken by name. A plant never fed has no feed date, so feeding never appears for it anywhere; that is existing behaviour.
 - **Greeting and days (§8.5, §8.6):** `days_until_*` are whole days from the server's today in the profile's time zone, as of the last fetch, and the client names days from that same today. The greeting is re-checked with the date, so an untouched window can read "Good morning" into the afternoon.
-- **Next few days (§6.7):** every row shows at most five chips (house doc §7), most overdue first; the rest are a plain "+n more", since every plant is on the page beside it. A plant just cared for stays 650ms (a timer, so a plain number; the fade uses the motion tokens); with reduced motion it leaves at once. Empty, it reads "Nothing due this week."
+- **Next few days (§6.7):** every row shows at most five chips (house doc §7), most overdue first; the rest open in place from "+n more" and fold back with "Show fewer". A plant just cared for stays 650ms (a timer, so a plain number; the fade uses the motion tokens); with reduced motion it leaves at once. Empty, it reads "Nothing due this week."
 - **Milestones (§6.8):** medals use a glyph per kind from a list in the client, with a fallback for a kind it does not know; the emoji the server also sends is for v2 screens.
 - **Tiles (§6.9):** a tile's accessible name is the plant, its state and its care line. State words use `emerald`, `sunshine-deep` and `coral-deep`, and the due edge `coral-edge`. Care lines use the existing care formatting (`client/src/utils/care/status.ts`).
 - **Names:** nickname and room name have no maximum length. The longest in development is 18 characters, tight on a 176px tile. Truncate on the tile, in the toast and in the headline.

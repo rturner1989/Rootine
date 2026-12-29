@@ -60,6 +60,8 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
     onPoint: vi.fn(),
     onChoosePlant: vi.fn(),
     onChoosePlot: vi.fn(),
+    onChooseBack: vi.fn(),
+    onHeroHome: vi.fn(),
     onView: vi.fn(),
     createRenderer: () => renderer as unknown as WebGLRenderer,
     ...overrides,
@@ -104,7 +106,7 @@ function houseSceneOf(renderer: ReturnType<typeof standInRenderer>): Object3D {
 }
 
 // The scene's greying values, read through a material the stage taught to grey.
-function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
+function houseDimOf(renderer: ReturnType<typeof standInRenderer>, uniform = 'houseDim'): number {
   let dim = Number.NaN
   houseSceneOf(renderer).traverse((child) => {
     const material = [(child as Object3D & { material?: Material | Material[] }).material ?? []].flat()[0]
@@ -116,7 +118,7 @@ function houseDimOf(renderer: ReturnType<typeof standInRenderer>): number {
       fragmentShader: '',
     } as unknown as WebGLProgramParametersWithUniforms
     material.onBeforeCompile(shader, undefined as never)
-    dim = (shader.uniforms.houseDim as { value: number }).value
+    dim = (shader.uniforms[uniform] as { value: number }).value
   })
   return dim
 }
@@ -319,6 +321,8 @@ describe('createStage', () => {
       onPoint: vi.fn(),
       onChoosePlant: vi.fn(),
       onChoosePlot: vi.fn(),
+      onChooseBack: vi.fn(),
+      onHeroHome: vi.fn(),
       onView: vi.fn(),
       createRenderer: () => standInRenderer() as unknown as WebGLRenderer,
     })
@@ -351,6 +355,120 @@ describe('createStage', () => {
     stage.light(1)
     flushFrames()
     expect(renderer.render.mock.calls.length).toBe(lit)
+    stage.destroy()
+  })
+
+  it('washes the house light behind a plant over the expressive time, then stops, and brings it back', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const { renderer, stage } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    flushFrames()
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+
+    stage.focus({ kind: 'plant', plantId: 1 })
+    now += 100
+    flushFrames()
+    expect(pendingFrames.size).toBe(1)
+    now += 1000
+    flushFrames()
+    flushFrames()
+    expect(pendingFrames.size).toBe(0)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(1)
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+
+    const behind = renderer.render.mock.calls.length
+    stage.focus({ kind: 'plant', plantId: 1 })
+    flushFrames()
+    expect(renderer.render.mock.calls.length).toBe(behind)
+
+    stage.focus({ kind: 'house' })
+    now += 1100
+    flushFrames()
+    flushFrames()
+    expect(pendingFrames.size).toBe(0)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(0)
+    expect(lampsOn(renderer)).toBe(lampsInHouse(renderer))
+    stage.destroy()
+  })
+
+  it('eases a plant home on closing, and says so once it is there', () => {
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const { stage, options } = makeStage()
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'plant', plantId: 1 })
+    now += 1100
+    flushFrames()
+    flushFrames()
+
+    stage.focus({ kind: 'house' })
+    now += 250
+    flushFrames()
+    expect(options.onHeroHome).not.toHaveBeenCalled()
+    now += 1000
+    flushFrames()
+    flushFrames()
+    expect(options.onHeroHome).toHaveBeenCalledOnce()
+    stage.destroy()
+  })
+
+  it('puts the house back at full size at once under reduced motion', () => {
+    const { renderer, stage } = makeStage()
+    stage.setReducedMotion(true)
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'plant', plantId: 1 })
+    flushFrames()
+    expect(houseSceneOf(renderer).children.some((child) => child.scale.x < 1)).toBe(true)
+
+    stage.focus({ kind: 'house' })
+    flushFrames()
+    expect(houseSceneOf(renderer).children.every((child) => child.scale.x === 1)).toBe(true)
+    expect(houseDimOf(renderer, 'houseWash')).toBe(0)
+    stage.destroy()
+  })
+
+  it('neither picks under a still pointer nor goes back on a drag while a plant stands in front', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 300 }))
+    vi.mocked(options.onPoint).mockClear()
+
+    // Bringing a plant forward reports the pointer over nothing, once.
+    stage.focus({ kind: 'plant', plantId: 1 })
+    expect(options.onPoint).toHaveBeenCalledWith({ roomId: null, plantId: null })
+    vi.mocked(options.onPoint).mockClear()
+    flushFrames()
+    flushFrames()
+    expect(options.onPoint).not.toHaveBeenCalled()
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 480, clientY: 300, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 480, clientY: 300, button: 0 }))
+    expect(options.onChooseBack).not.toHaveBeenCalled()
+    expect(options.onPoint).not.toHaveBeenCalled()
+    stage.destroy()
+  })
+
+  it('takes a click as going back while a plant stands in front, and picks nothing', () => {
+    const { canvas, stage, options } = makeStage()
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    stage.show(ROOMS)
+    resizeTo(800, 600)
+    stage.focus({ kind: 'plant', plantId: 1 })
+
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 400, clientY: 300, button: 0 }))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 420, clientY: 310 }))
+
+    expect(options.onChooseBack).toHaveBeenCalledOnce()
+    expect(options.onChoosePlant).not.toHaveBeenCalled()
+    expect(options.onPoint).not.toHaveBeenCalled()
     stage.destroy()
   })
 

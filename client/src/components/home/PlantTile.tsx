@@ -2,9 +2,10 @@ import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { useCare } from '../../hooks/useCare'
 import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
-import { useTileCare } from '../../hooks/useTileCare'
+import { reactionLine } from '../../personality/narrator'
 import type { CareType } from '../../types/careLog'
 import type { Plant } from '../../types/plant'
 import { careLine } from '../../utils/care/status'
@@ -39,7 +40,7 @@ export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
   const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
-  const { logCare, isOff, isLogging } = useTileCare(plant)
+  const { logCare, isOff, isLogging } = useCare(plant)
   const health = HEALTH_LOOK[plant.health_state]
   const line = careLine(plant)
   const actions = tileActions(plant)
@@ -135,7 +136,7 @@ export default function PlantTile({ plant, onEdit, onDelete }: PlantTileProps) {
                     if (isBlocked) return
 
                     pressedRef.current = event.currentTarget
-                    logCare(careType)
+                    logCare(careType, reactionLine(plant, careType))
                   }}
                   className={`relative ${isBlocked ? 'cursor-default' : ''} ${isBlocked && !isBusy ? 'opacity-60' : ''}`}
                 >

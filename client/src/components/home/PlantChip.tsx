@@ -6,6 +6,7 @@ import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
 import type { CareChip } from '../../utils/home/nextFewDays'
 import { pluralize } from '../../utils/pluralize'
+import Action from '../ui/Action'
 
 const DONE_MS = 650
 
@@ -35,24 +36,33 @@ function chipName({ plant, care, isLeftToRain, daysLate }: CareChip): string {
   return `${plant.nickname}: ${words.join(' and ')}${overdue}`
 }
 
-export type PlantChipProps = { chip: CareChip }
+// onOpen: on the house a chip brings its plant forward rather than opening its page.
+export type PlantChipProps = { chip: CareChip; onOpen?: (plantId: number) => void }
 
-export default function PlantChip({ chip }: PlantChipProps) {
+export default function PlantChip({ chip, onOpen }: PlantChipProps) {
   const { plant, care, isLeftToRain, daysLate } = chip
   const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
-
-  return (
-    <Link
-      to={`/plants/${plant.id}`}
-      aria-label={chipName(chip)}
-      {...prefetchHandlers}
-      className={`plant-chip no-underline ${daysLate > 0 ? 'plant-chip-late' : ''}`}
-    >
+  const className = `plant-chip no-underline ${daysLate > 0 ? 'plant-chip-late' : ''}`
+  const content = (
+    <>
       <span className="truncate">{plant.nickname}</span>
       {care.map((kind) => (
         <Mark key={kind} kind={kind} />
       ))}
       {isLeftToRain && <Mark kind="rain" />}
+    </>
+  )
+
+  if (onOpen)
+    return (
+      <Action variant="unstyled" aria-label={chipName(chip)} onClick={() => onOpen(plant.id)} className={className}>
+        {content}
+      </Action>
+    )
+
+  return (
+    <Link to={`/plants/${plant.id}`} aria-label={chipName(chip)} {...prefetchHandlers} className={className}>
+      {content}
     </Link>
   )
 }

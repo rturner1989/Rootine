@@ -7,6 +7,7 @@ import { AddPlantProvider } from '../../src/context/AddPlantContext'
 import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import { useAddSpace } from '../../src/hooks/useAddSpace'
 import type { HouseRoom } from '../../src/utils/house/rooms'
+import { HOUSE_VIEW, type HouseView } from '../../src/utils/house/view'
 import { housePlant, houseRoom } from '../helpers/house'
 import { plantRecord } from '../helpers/records'
 
@@ -14,6 +15,7 @@ const { createStage, stage } = vi.hoisted(() => {
   const stage = {
     show: vi.fn(),
     clearLeft: vi.fn(),
+    clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
     turnBy: vi.fn(),
@@ -23,6 +25,7 @@ const { createStage, stage } = vi.hoisted(() => {
     placeLabels: vi.fn(),
     placePlot: vi.fn(),
     hoverPlot: vi.fn(),
+    focus: vi.fn(),
   }
   return { stage, createStage: vi.fn(() => stage) }
 })
@@ -55,10 +58,18 @@ function AddSpaceStandIn() {
 
 // Lets a test hand the house a new room list, as a refetch would.
 let setShownRooms: (rooms: HouseRoom[]) => void = () => {}
+let setShownView: (view: HouseView) => void = () => {}
+let setDisplayHidden: (isHidden: boolean) => void = () => {}
+const onOpenView = vi.fn()
+const onCloseView = vi.fn()
 const focusHeading = vi.fn()
 
 function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onFailed: () => void }) {
   const [rooms, setRooms] = useState(initialRooms)
+  const [view, setView] = useState<HouseView>(HOUSE_VIEW)
+  const [isDisplayHidden, setIsDisplayHidden] = useState(false)
+  setShownView = setView
+  setDisplayHidden = setIsDisplayHidden
   setShownRooms = setRooms
   return (
     <House
@@ -66,11 +77,19 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       dotPlantId={null}
       dotPulse={0}
       clearLeft={360}
+      clearTop={96}
+      isDisplayHidden={isDisplayHidden}
       onFailed={onFailed}
       onEditSpace={vi.fn()}
       onArchiveSpace={vi.fn()}
       onDeleteSpace={vi.fn()}
+      view={view}
+      onOpenView={onOpenView}
+      onCloseView={onCloseView}
+      onFirstFrame={vi.fn()}
+      onHeroHome={vi.fn()}
       onFocusHeading={focusHeading}
+      plantButtons={{ current: new Map() }}
     />
   )
 }
@@ -107,6 +126,7 @@ type StageOptions = {
   onChoosePlot: () => void
   onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
   onChoosePlant: (plantId: number) => void
+  onChooseBack: () => void
   onView: (view: { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }) => void
 }
 
@@ -126,6 +146,8 @@ afterEach(() => {
   createStage.mockClear()
   focusHeading.mockClear()
   for (const method of Object.values(stage)) method.mockClear()
+  onOpenView.mockClear()
+  onCloseView.mockClear()
 })
 
 describe('House', () => {
@@ -143,6 +165,7 @@ describe('House', () => {
 
     await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
     expect(stage.clearLeft).toHaveBeenCalledWith(360)
+    expect(stage.clearTop).toHaveBeenCalledWith(96)
     expect(stage.show).toHaveBeenCalledWith(ROOMS)
     unmount()
     expect(stage.destroy).toHaveBeenCalledTimes(1)
@@ -311,18 +334,68 @@ describe('House', () => {
     expect(stage.light).toHaveBeenLastCalledWith(1)
   })
 
-  it('opens a plant from its button and from a click in the drawing', async () => {
+  it('brings a plant forward from its button and from a click in the drawing, never leaving the house', async () => {
     giveWebGL2(true)
     const { router } = renderHouse(vi.fn(), PLANTED)
     await waitFor(() => expect(createStage).toHaveBeenCalled())
 
     fireEvent.click(screen.getByRole('button', { name: /Monty/ }))
-    expect(router.state.location.pathname).toBe('/plants/21')
+    act(() => stageOptions().onChoosePlant(11))
 
-    await act(() => router.navigate('/'))
-    await waitFor(() => expect(createStage).toHaveBeenCalledTimes(2))
-    act(() => (createStage.mock.calls[1] as unknown as [HTMLCanvasElement, StageOptions])[1].onChoosePlant(11))
-    expect(router.state.location.pathname).toBe('/plants/11')
+    expect(onOpenView.mock.calls).toEqual([[{ kind: 'plant', plantId: 21 }], [{ kind: 'plant', plantId: 11 }]])
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('chooses nothing in the drawing while the display elements leave', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    act(() => setDisplayHidden(true))
+
+    act(() => stageOptions().onChoosePlant(11))
+    act(() => stageOptions().onChoosePlot())
+    expect(onOpenView).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Done adding' })).toBeNull()
+  })
+
+  it('clips its labels a little above the house space, below the title', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    const layer = screen.getByRole('button', { name: /Monty/ }).closest('[style*="clip-path"]')
+    expect(layer?.getAttribute('style')).toContain('inset(48px 0')
+  })
+
+  it('hides its labels and move buttons with the display elements, before the stage moves', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    stage.focus.mockClear()
+    act(() => setDisplayHidden(true))
+
+    expect(screen.getByRole('button', { name: /Monty/ }).closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'Move the house' })).toHaveAttribute('inert')
+    expect(stage.focus).not.toHaveBeenCalledWith({ kind: 'plant', plantId: 21 })
+
+    act(() => setDisplayHidden(false))
+    expect(screen.getByRole('group', { name: 'Move the house' })).not.toHaveAttribute('inert')
+  })
+
+  it('tells the stage a plant is forward, steps its labels and move buttons aside, and goes back on a click in the drawing', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    act(() => setShownView({ kind: 'plant', plantId: 21 }))
+
+    expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'plant', plantId: 21 })
+    expect(screen.getByRole('button', { name: /Monty/ }).closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'Move the house' })).toHaveAttribute('inert')
+    act(() => stageOptions().onChooseBack())
+    expect(onCloseView).toHaveBeenCalledOnce()
+
+    act(() => setShownView(HOUSE_VIEW))
+    expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'house' })
+    expect(screen.getByRole('group', { name: 'Move the house' })).not.toHaveAttribute('inert')
   })
 
   it('turns, tilts and resets through the move buttons, marking a limit as unavailable', async () => {

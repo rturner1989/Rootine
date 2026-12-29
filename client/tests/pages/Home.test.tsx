@@ -38,6 +38,7 @@ const { createStage } = vi.hoisted(() => ({
   createStage: vi.fn(() => ({
     show: vi.fn(),
     clearLeft: vi.fn(),
+    clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
     turnBy: vi.fn(),
@@ -47,9 +48,21 @@ const { createStage } = vi.hoisted(() => ({
     placeLabels: vi.fn(),
     placePlot: vi.fn(),
     hoverPlot: vi.fn(),
+    focus: vi.fn(),
   })),
 }))
 vi.mock('../../src/scene/stage', () => ({ createStage }))
+
+// The callbacks Home's house hands the stage. The mock's calls are typed as
+// empty, and the test may not import the stage's own types (the scene-wall rule).
+function lastStageOptions() {
+  return (
+    createStage.mock.calls.at(-1) as unknown as [
+      HTMLCanvasElement,
+      { onFirstFrame: () => void; onHeroHome: () => void; onChoosePlant: (plantId: number) => void },
+    ]
+  )[1]
+}
 
 function giveWebGL2(hasIt: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
@@ -309,9 +322,9 @@ describe('Home', () => {
 
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Watered Monty'))
       expect(careLogsSent()).toHaveLength(1)
-      expect(careLogsSent()[0][2]).toEqual({
-        method: 'POST',
-        body: JSON.stringify({ care_log: { care_type: 'watering' } }),
+      expect(careLogsSent()[0][2]?.method).toBe('POST')
+      expect(JSON.parse(String(careLogsSent()[0][2]?.body))).toEqual({
+        care_log: { care_type: 'watering', narration: expect.any(String) },
       })
       expect(screen.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Monty, thriving, Water in 7 days' })).toHaveFocus()
@@ -594,7 +607,9 @@ describe('Home', () => {
 
       await act(async () => retryFrom(0))
       expect(careLogsSent()).toHaveLength(3)
-      expect(JSON.parse(String(careLogsSent()[2][2]?.body))).toEqual({ care_log: { care_type: 'feeding' } })
+      expect(JSON.parse(String(careLogsSent()[2][2]?.body))).toEqual({
+        care_log: { care_type: 'feeding', narration: expect.any(String) },
+      })
     })
 
     it('is still busy when someone leaves Home and comes back before the save lands', async () => {
@@ -973,6 +988,126 @@ describe('Home', () => {
       )
       const heading = await screen.findByRole('heading', { level: 1, name: /Nobody's moved in/ })
       await waitFor(() => expect(heading).toHaveFocus())
+    })
+
+    it("brings the address's plant forward once the house has drawn, hiding the headline and cards, and the Simple view ignores it", async () => {
+      giveWebGL2(true)
+      renderHome(`/?view=house&plant_id=${thirstyMonty.id}`)
+      await screen.findByRole('img', { name: 'Your house' })
+      expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
+
+      const options = lastStageOptions()
+      act(() => options.onFirstFrame())
+
+      const quickLook = await screen.findByRole('region', { name: 'Monty' })
+      expect(quickLook).toHaveTextContent('Monty')
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+      expect(screen.getByRole('complementary', { name: 'This week and milestones' }).closest('[inert]')).not.toBeNull()
+    })
+
+    it('brings a plant forward in order: the display elements leave, then the stage moves, then the details arrive; and back the other way', async () => {
+      giveWebGL2(true)
+      renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      const options = lastStageOptions()
+      const shownStage = createStage.mock.results.at(-1)?.value as { focus: ReturnType<typeof vi.fn> }
+      act(() => options.onFirstFrame())
+
+      act(() => options.onChoosePlant(thirstyMonty.id))
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+      // The display elements take 200ms to leave; the house waits for them.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      expect(shownStage.focus).not.toHaveBeenCalledWith({ kind: 'plant', plantId: thirstyMonty.id })
+
+      await waitFor(() => expect(shownStage.focus).toHaveBeenCalledWith({ kind: 'plant', plantId: thirstyMonty.id }))
+      expect(screen.queryByRole('region', { name: 'Monty' })).toBeNull()
+      await screen.findByRole('region', { name: 'Monty' })
+
+      shownStage.focus.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
+      await waitFor(() => expect(shownStage.focus).toHaveBeenCalledWith({ kind: 'house' }))
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+
+      act(() => options.onHeroHome())
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
+    })
+
+    it("shows a second plant's details only after its own move, going straight from one plant to another", async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
+      await screen.findByRole('region', { name: 'Monty' })
+
+      await act(() => router.navigate(`/?view=house&plant_id=${heldFern.id}`))
+      expect(screen.queryByRole('region', { name: 'Fern' })).toBeNull()
+      expect(await screen.findByRole('region', { name: 'Fern' })).toBeInTheDocument()
+    })
+
+    it('starts over when the house goes with a plant forward, so coming back shows the title and cards', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
+      await screen.findByRole('region', { name: 'Monty' })
+
+      await act(() => router.navigate('/'))
+      await act(() => router.navigate('/?view=house'))
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
+    })
+
+    it('lets a plant kept drawn for its visit go when Back comes before the stage moved', async () => {
+      giveWebGL2(true)
+      const later = [3, 4, 5, 6, 7].map((id) =>
+        plantRecord({ id, nickname: `Late ${id}`, space_id: 2, care_due: ['water'], days_until_water: -3 }),
+      )
+      const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
+      serve({ plants: [...later, resting] })
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()
+
+      act(() => lastStageOptions().onChoosePlant(9))
+      await screen.findByRole('button', { name: /^Resting,/ })
+      await act(() => router.navigate(-1))
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull())
+    })
+
+    it('moves focus to the heading once a plant drawn only for its visit is home, its button gone', async () => {
+      giveWebGL2(true)
+      // Five plants later than Resting fill the room's places, so it is drawn
+      // only while it is forward.
+      const later = [3, 4, 5, 6, 7].map((id) =>
+        plantRecord({ id, nickname: `Late ${id}`, space_id: 2, care_due: ['water'], days_until_water: -3 }),
+      )
+      const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
+      serve({ plants: [...later, resting] })
+      renderHome('/?view=house&plant_id=9')
+      await screen.findByRole('img', { name: 'Your house' })
+      const options = lastStageOptions()
+      act(() => options.onFirstFrame())
+      await screen.findByRole('region', { name: 'Resting' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Resting' })).toBeNull())
+      expect(screen.getByRole('button', { name: /^Resting,/ })).not.toHaveFocus()
+      const shownStage = createStage.mock.results.at(-1)?.value as { focus: ReturnType<typeof vi.fn> }
+      await waitFor(() => expect(shownStage.focus).toHaveBeenLastCalledWith({ kind: 'house' }))
+
+      act(() => options.onHeroHome())
+      expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    })
+
+    it('ignores a plant or a list in the address on the Simple view', async () => {
+      renderHome(`/?plant_id=${thirstyMonty.id}&more=day-overdue`)
+      await screen.findByRole('heading', { level: 1 })
+      expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
     })
 
     it('keeps the house while sliding out to a page whose address has no view', async () => {

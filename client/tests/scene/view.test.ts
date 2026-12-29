@@ -39,6 +39,12 @@ describe('viewFor', () => {
     expect(tall.halfHeight).toBe(2)
   })
 
+  it('fits the house in the canvas under the title, and lowers it by half the title', () => {
+    const underTitle = viewFor(house, { width: 1000, height: 500, leftClear: 0, topClear: 100 })
+    expect(underTitle.halfHeight).toBeCloseTo(2.5)
+    expect(underTitle.centreY).toBeCloseTo(0.5)
+  })
+
   it('moves the house right of the cards by half their width', () => {
     const open = viewFor(house, { width: 1000, height: 500, leftClear: 0 })
     const covered = viewFor(house, { width: 1000, height: 500, leftClear: 400 })

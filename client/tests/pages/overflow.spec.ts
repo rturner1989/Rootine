@@ -87,7 +87,7 @@ test('names that never break hold together at every width', async ({ page }) => 
 
   await openPage(page, '/')
   await expect(page.getByRole('main').locator('section').getByRole('heading', { level: 2 })).toHaveCount(12)
-  await expect(page.getByRole('complementary').getByText(/^\+\d+ more$/)).toBeVisible()
+  await expect(page.getByRole('complementary').getByRole('button', { name: /^\+\d+ more for / })).toBeVisible()
 })
 
 test('the house view holds together at every width and never scrolls, with its cards in reach', async ({ page }) => {
@@ -105,6 +105,28 @@ test('the house view holds together at every width and never scrolls, with its c
     .first()
     .focus()
   await expectSoundLayoutAt(page, WIDTHS, "the house view with a room's label and actions showing")
+
+  await page.getByRole('complementary').getByRole('button', { name: /^P0/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Back to the house' })).toBeFocused()
+  await expectSoundLayoutAt(page, WIDTHS, 'the quick look of a plant with a long name')
+  await page.setViewportSize(SHORT_WINDOW)
+  await expectReachable(page.getByRole('link', { name: /^Open .*'s page/ }))
+  // A press at the quick look's scrollbar edge lands on the quick look, not the
+  // house behind it, so the scrollbar can be dragged.
+  const scroller = page
+    .getByRole('region')
+    .filter({ has: page.getByRole('link', { name: /^Open .*'s page/ }) })
+    .locator('> div')
+  const hit = await scroller.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(box.right - 3, box.top + box.height / 2))
+  })
+  expect(hit).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^\+\d+ more for overdue$/ }).click()
+  await expect(page.getByRole('button', { name: 'Show fewer for overdue' })).toBeVisible()
+  await expectSoundLayoutAt(page, WIDTHS, 'the house view with a Next few days row open')
 
   await page.setViewportSize(SHORT_WINDOW)
   const main = page.getByRole('main')

@@ -57,7 +57,8 @@ export function usePhotos(filters: PhotoFilters = {}) {
 // Upload + delete go through the nested per-plant resource (they need a
 // plant to attach to / scope under). Both invalidate the photos feed AND
 // the journal — a photo is also a Timeline entry, so a stale journal
-// cache would still show a deleted/old photo.
+// cache would still show a deleted/old photo. Plants too: each carries its
+// latest photo, which the house's quick look draws.
 export function useUploadPhoto() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -69,6 +70,7 @@ export function useUploadPhoto() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
     },
   })
 }
@@ -81,6 +83,7 @@ export function useDeletePhoto() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.photos.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.journal.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
     },
   })
 }

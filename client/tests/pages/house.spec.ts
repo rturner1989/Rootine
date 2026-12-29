@@ -90,10 +90,10 @@ test.describe('The house', () => {
     const firstRoom = page.getByRole('group', { name: /^Living Room, \d+ plants? needs? care$/ })
     await firstRoom.getByRole('button').first().focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/plants\/\d+$/)
+    await expect(page).toHaveURL(/\?view=house&plant_id=\d+$/)
 
     await page.goBack()
-    await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
     await page.keyboard.press('ControlOrMeta+k')
     await expect(page.getByRole('dialog')).toBeVisible()
   })
@@ -139,5 +139,34 @@ test.describe('The house', () => {
     await expect(page.getByText('Hall archived')).toBeVisible()
     await expect(hallMenu).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  })
+
+  test('a plant comes forward and back by keyboard, its care logged in place, and the address keeps it', async ({
+    page,
+  }) => {
+    const { email } = await registerUser(page, 'Robin')
+    await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
+    furnish(email)
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+    await page.goto('/?view=house')
+    await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^Plant 00,/ }).focus()
+    await page.keyboard.press('Enter')
+    const quickLook = page.getByRole('region', { name: 'Plant 00' })
+    await expect(quickLook.getByRole('heading', { name: 'Plant 00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Back to the house' })).toBeFocused()
+    await expect(page).toHaveURL(/plant_id=\d+/)
+
+    await quickLook.getByRole('button', { name: /^Water Plant 00/ }).click()
+    await expect(quickLook.getByRole('button', { name: 'Watered Plant 00' })).toHaveAttribute('aria-disabled', 'true')
+
+    await page.reload()
+    await expect(page.getByRole('region', { name: 'Plant 00' })).toBeVisible({ timeout: 15_000 })
+    await page.keyboard.press('Tab')
+    await page.getByRole('button', { name: 'Back to the house' }).click()
+    await expect(page).toHaveURL(/\?view=house$/)
+    await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Plant 00,/ })).toHaveCount(0)
   })
 })

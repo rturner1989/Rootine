@@ -26,6 +26,7 @@ export type Plot = {
   column: number
   row: number
   setHovered: (isHovered: boolean) => void
+  setShown: (share: number) => void
   dispose: () => void
 }
 
@@ -48,7 +49,17 @@ export function createPlot(column: number, row: number): Plot {
     new Vector3(-half, 0, half),
     new Vector3(-half, 0, -half),
   ]
-  const edgeMaterial = new LineDashedMaterial({ color: COLOURS.controlEdge, ...DASH })
+  const edgeMaterial = new LineDashedMaterial({ color: COLOURS.controlEdge, transparent: true, ...DASH })
+  let hovered = false
+  let shown = 1
+
+  function paint() {
+    fillMaterial.color = new Color(hovered ? COLOURS.mint : COLOURS.paper)
+    fillMaterial.opacity = (hovered ? 1 : FILL_OPACITY) * shown
+    edgeMaterial.color = new Color(hovered ? COLOURS.emerald : COLOURS.controlEdge)
+    edgeMaterial.opacity = shown
+    object.visible = shown > 0
+  }
   const edge = new Line(new BufferGeometry().setFromPoints(corners), edgeMaterial)
   edge.computeLineDistances()
   edge.position.copy(centre).setY(LIFT * 2)
@@ -56,15 +67,20 @@ export function createPlot(column: number, row: number): Plot {
   const object = new Group()
   object.add(fill, edge)
 
+  // setShown fades it out while a plant stands in front: the plot belongs to
+  // the house view alone.
   return {
     object,
     centre,
     column,
     row,
     setHovered: (isHovered) => {
-      fillMaterial.color = new Color(isHovered ? COLOURS.mint : COLOURS.paper)
-      fillMaterial.opacity = isHovered ? 1 : FILL_OPACITY
-      edgeMaterial.color = new Color(isHovered ? COLOURS.emerald : COLOURS.controlEdge)
+      hovered = isHovered
+      paint()
+    },
+    setShown: (share) => {
+      shown = share
+      paint()
     },
     dispose: () => {
       fill.geometry.dispose()

@@ -6,7 +6,9 @@ import ActionIcon from '../ui/ActionIcon'
 
 const AT_LIMIT = 'aria-disabled:[&>svg]:opacity-50 aria-disabled:cursor-not-allowed'
 
+// isHidden: a plant stands in front; the buttons fade out and leave the tab order.
 type TurnButtonsProps = {
+  isHidden: boolean
   turned: boolean
   atLeft: boolean
   atRight: boolean
@@ -20,6 +22,7 @@ type TurnButtonsProps = {
 // Turning and tilting by keyboard and by click. At a limit a button stays focusable,
 // says it is disabled and looks it, so focus never drops out from under the person.
 export default function TurnButtons({
+  isHidden,
   turned,
   atLeft,
   atRight,
@@ -39,7 +42,12 @@ export default function TurnButtons({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: buttons that turn a drawing, not form controls; a fieldset is for a form
-    <div role="group" aria-label="Move the house" className="absolute right-4 bottom-4 z-30 flex items-center gap-2">
+    <div
+      role="group"
+      aria-label="Move the house"
+      inert={isHidden}
+      className={`absolute right-4 bottom-4 z-30 flex items-center gap-2 transition-opacity duration-quick ease-enter ${isHidden ? 'opacity-0' : ''}`}
+    >
       <ActionIcon
         ref={turnLeftRef}
         icon={faRotateLeft}

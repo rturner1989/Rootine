@@ -50,7 +50,13 @@ function signedInId(queryClient: QueryClient): number | undefined {
 // whose function refers to itself. An error toast stays up until it is
 // dismissed, so its Retry may be pressed twice, or long after a press on the
 // tile did the job.
-async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: CareType): Promise<void> {
+async function logWithFeedback(
+  feedback: CareFeedback,
+  plant: Plant,
+  careType: CareType,
+  narration?: string,
+  onLogged?: () => void,
+): Promise<void> {
   const { queryClient, toast, save, failedToastsRef } = feedback
   if (isSaving(queryClient, plant, careType)) return
 
@@ -67,10 +73,11 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
   const hasSessionEnded = () => signedInId(queryClient) !== pressedBy
 
   try {
-    await save({ care_type: careType })
+    await save({ care_type: careType, narration })
     if (hasSessionEnded()) return
 
     toast.success(`${past} ${plant.nickname}`)
+    onLogged?.()
   } catch (error) {
     if (hasSessionEnded()) return
 
@@ -88,7 +95,7 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
           toast.dismiss(toastId)
           if (wasSavedSince(queryClient, plant, careType, failedAt)) return
 
-          logWithFeedback(feedback, plant, careType)
+          logWithFeedback(feedback, plant, careType, narration, onLogged)
         },
       },
     })
@@ -96,7 +103,9 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
   }
 }
 
-// Care logged from a Home tile. A press lasts until the plants have refreshed,
+// Care logged from a Home tile or the house's quick look. The narrator's
+// reaction goes in the save itself, so a Retry from the toast sends it too.
+// A press lasts until the plants have refreshed,
 // so a second one can't log it twice; if that refresh fails the care is still
 // logged, so its button stays off until a list newer than the save arrives.
 // Both are read from the mutation cache, not the tile: someone can open the
@@ -104,7 +113,7 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
 //
 // It calls mutateAsync because mutate's own callbacks are dropped when the tile
 // unmounts, and the refresh can move or remove it first.
-export function useTileCare(plant: Plant) {
+export function useCare(plant: Plant) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const failedToastsRef = useRef<Partial<Record<CareType, number>>>({})
@@ -136,10 +145,12 @@ export function useTileCare(plant: Plant) {
     return saves.some(({ variables, savedAt }) => isTodaysCare(variables, careType) && savedAt > dataUpdatedAt)
   }
 
-  async function logCare(careType: CareType): Promise<void> {
+  // onLogged runs once the care is logged, after a Retry from the toast too,
+  // so a caller can show the care done.
+  async function logCare(careType: CareType, narration?: string, onLogged?: () => void): Promise<void> {
     if (isOff(careType)) return
 
-    await logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType)
+    await logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration, onLogged)
   }
 
   return { logCare, isOff, isLogging }

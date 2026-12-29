@@ -28,12 +28,14 @@ export type RoomLabelProps = {
 // rest of the time by itself, centred on the label's point so it reads as this
 // room's and not the neighbour's (data-stands-alone). It is one pill that
 // slides into its slot at the end of the row, after the actions, as the label
-// shows: --more-x is where the
-// slot sits, measured whenever the row's size changes. It is a count, never a
-// link away from the house, and screen readers hear it in the room's group name.
+// shows: --more-x is where the slot sits, measured whenever the row's size
+// changes. It is a count, never a link away from the house, and screen readers
+// hear it in the room's group name.
 // The + and ⋮ wear the name badge's card look (Badge's paper scheme): a rim and
 // a lift, so they read as solid over the paper-coloured drawing.
 const ON_DRAWING = 'ring-1 ring-paper-edge shadow-warm-md'
+// Every part of the row stands as tall as the + and ⋮ (ActionIcon xs).
+const ROW_HEIGHT = 'h-5'
 
 export default function RoomLabel({
   room,
@@ -49,7 +51,7 @@ export default function RoomLabel({
   onAddPlantElement,
 }: RoomLabelProps) {
   const { open: openAddPlant } = useAddPlant()
-  const needCare = room.plants.length + room.moreDue
+  const needCare = room.needCare
   const hasMore = room.moreDue > 0
   const rowRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLElement>(null)
@@ -87,7 +89,12 @@ export default function RoomLabel({
       onBlur={onBlur}
     >
       <div ref={rowRef} data-label-bar="" className="-my-1 flex w-max -translate-x-1/2 items-center gap-1 p-1">
-        <Badge scheme="paper" variant="tag" aria-hidden="true" className="max-w-[220px] whitespace-nowrap">
+        <Badge
+          scheme="paper"
+          variant="tag"
+          aria-hidden="true"
+          className={`max-w-[220px] whitespace-nowrap ${ROW_HEIGHT}`}
+        >
           <span className="min-w-0 truncate">{room.name}</span>
           {needCare > 0 && <span className="shrink-0">{` · ${needCare}`}</span>}
         </Badge>
@@ -139,7 +146,7 @@ function MoreDue({
       variant="solid"
       aria-hidden="true"
       data-stands-alone={standsAlone || undefined}
-      className={`whitespace-nowrap shadow-warm-sm ${className}`}
+      className={`whitespace-nowrap shadow-warm-sm ${ROW_HEIGHT} ${className}`}
     >
       {`+${count} more`}
     </Badge>

@@ -5,7 +5,7 @@ import { MotionConfig } from 'motion/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
-import NextFewDays from '../../../src/components/home/NextFewDays'
+import NextFewDays, { type NextFewDaysProps } from '../../../src/components/home/NextFewDays'
 import type { Plant } from '../../../src/types/plant'
 import { plantRecord } from '../../helpers/records'
 
@@ -16,13 +16,17 @@ function due(id: number, nickname: string, overrides: Partial<Plant> = {}): Plan
   return plantRecord({ id, nickname, care_due: ['water'], days_until_water: 0, ...overrides })
 }
 
-function setup(plants: Plant[], reducedMotion: 'always' | 'never' = 'never') {
+function setup(
+  plants: Plant[],
+  reducedMotion: 'always' | 'never' = 'never',
+  handlers: Pick<NextFewDaysProps, 'onOpen'> = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
   const ui = (shown: Plant[]) => (
     <QueryClientProvider client={client}>
       <MotionConfig reducedMotion={reducedMotion}>
         <MemoryRouter>
-          <NextFewDays plants={shown} />
+          <NextFewDays plants={shown} {...handlers} />
         </MemoryRouter>
       </MotionConfig>
     </QueryClientProvider>
@@ -59,7 +63,7 @@ describe('NextFewDays', () => {
     expect(screen.getByText('1 day with care')).toBeInTheDocument()
   })
 
-  it('shows five in every row, as many as a room on the house draws, and the rest as text', () => {
+  it('shows five in every row, as many as a room on the house draws, then how many more', () => {
     const today = Array.from({ length: 7 }, (_, index) => due(index + 1, `Today ${index + 1}`))
     const overdue = Array.from({ length: 6 }, (_, index) =>
       due(index + 20, `Late ${index + 1}`, { days_until_water: -1 }),
@@ -68,8 +72,29 @@ describe('NextFewDays', () => {
 
     expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5)
     expect(screen.getAllByRole('link', { name: /^Late/ })).toHaveLength(5)
-    expect(screen.getByText('+2 more').closest('a, button, [tabindex]')).toBeNull()
-    expect(screen.getByText('+1 more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+2 more for today' })).toHaveTextContent('+2 more')
+    expect(screen.getByRole('button', { name: '+1 more for overdue' })).toHaveTextContent('+1 more')
+  })
+
+  it('opens a row in place with the rest of its chips and its link at the end, and folds it back', async () => {
+    const today = Array.from({ length: 7 }, (_, index) => due(index + 1, `Today ${index + 1}`))
+    setup(today, 'always')
+
+    const more = screen.getByRole('button', { name: '+2 more for today' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+
+    expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(7)
+    const fewer = await screen.findByRole('button', { name: 'Show fewer for today' })
+    expect(fewer).toBe(more)
+    expect(fewer).toHaveFocus()
+    expect(fewer).toHaveAttribute('aria-expanded', 'true')
+    const items = within(fewer.closest('ul') as HTMLElement).getAllByRole('listitem')
+    expect(items.at(-1)).toContainElement(fewer)
+
+    await userEvent.click(fewer)
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5))
+    expect(await screen.findByRole('button', { name: '+2 more for today' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('marks a plant just cared for as done for a moment, then lets it go', async () => {
@@ -121,5 +146,16 @@ describe('NextFewDays', () => {
     await userEvent.hover(chip)
     expect(request).toHaveBeenCalledOnce()
     expect(request).toHaveBeenCalledWith('/api/v1/plants/1', expect.anything())
+  })
+
+  describe('on the house', () => {
+    it("brings a chip's plant forward instead of linking to its page", async () => {
+      const onOpen = vi.fn()
+      setup([due(1, 'Monty')], 'never', { onOpen })
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Monty: water' }))
+      expect(onOpen).toHaveBeenCalledWith(1)
+    })
   })
 })

@@ -1,33 +1,51 @@
 import { useReducedMotionConfig } from 'motion/react'
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Fragment, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
-import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
+import type { FocusView, Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import type { Space } from '../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import type { HouseRoom } from '../utils/house/rooms'
+import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
 import Plot from './house/Plot'
 import RoomLabel from './house/RoomLabel'
 import TurnButtons from './house/TurnButtons'
 
-// clearLeft: pixels on the left that the cards cover; the house fits to their right.
+// clearLeft / clearTop: pixels on the left and top that the cards and the title
+// cover; at rest the house fits below and right of them. isDisplayHidden: the
+// labels and move buttons leave with the title and cards, before the stage moves.
 // The space actions open Home's dialogs, which the Simple view shares.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
-// puts focus on the page heading, when a room that held it goes.
+// puts focus on the page heading, when a room that held it goes; plantButtons
+// is Home's map of the plant buttons drawn, to return focus to one.
 export type HouseProps = {
   rooms: HouseRoom[]
   dotPlantId: number | null
   dotPulse: number
   clearLeft: number
+  clearTop: number
+  isDisplayHidden: boolean
   onFailed: () => void
   onEditSpace: (space: Space) => void
   onArchiveSpace: (space: Space) => void
   onDeleteSpace: (space: Space) => void
+  view: HouseView
+  onOpenView: (view: HouseView) => void
+  onCloseView: () => void
+  onFirstFrame: () => void
+  onHeroHome: () => void
   onFocusHeading: () => void
+  plantButtons: RefObject<Map<number, HTMLElement>>
+}
+
+function focusOf(view: HouseView): FocusView {
+  if (view.kind === 'plant') return { kind: 'plant', plantId: view.plantId }
+
+  return { kind: 'house' }
 }
 
 // Each label hands its element over through its ref as it mounts and takes it
@@ -40,7 +58,7 @@ function keep(elements: Map<number, HTMLElement>, id: number, element: HTMLEleme
 
 // Every plant in the room that needs care, then how many of those aren't drawn.
 function needCareLabel(room: HouseRoom): string {
-  const total = room.plants.length + room.moreDue
+  const total = room.needCare
   const needCare = `${pluralize(total, 'plant')} ${total === 1 ? 'needs' : 'need'} care`
   if (room.moreDue === 0) return needCare
 
@@ -73,11 +91,19 @@ export default function House({
   dotPlantId,
   dotPulse,
   clearLeft,
+  clearTop,
+  isDisplayHidden,
   onFailed,
   onEditSpace,
   onArchiveSpace,
   onDeleteSpace,
+  view: shownView,
+  onOpenView,
+  onCloseView,
+  onFirstFrame,
+  onHeroHome,
   onFocusHeading,
+  plantButtons,
 }: HouseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
@@ -96,6 +122,7 @@ export default function House({
   const [menuRoomId, setMenuRoomId] = useState<number | null>(null)
   const menuRoomRef = useRef<number | null>(null)
   const [hasDrawn, setHasDrawn] = useState(false)
+  const isPlantForward = shownView.kind === 'plant' || isDisplayHidden
   const [view, setView] = useState<ViewState>({
     turned: false,
     atLeft: false,
@@ -104,7 +131,6 @@ export default function House({
     atLevel: false,
   })
   const isReducedMotion = useReducedMotionConfig() ?? false
-  const navigate = useNavigate()
   const location = useLocation()
   const { open: openAddSpace, isOpen: isAddSpaceOpen } = useAddSpace()
   const roomOfPlant = new Map(rooms.flatMap((room) => room.plants.map((plant) => [plant.id, room.id] as const)))
@@ -123,7 +149,7 @@ export default function House({
   // Every way of choosing a plant (its button, Enter, Space, a click in the
   // drawing) lands here.
   function openPlant(plantId: number) {
-    navigate(`/plants/${plantId}`)
+    onOpenView({ kind: 'plant', plantId })
   }
 
   function goToRoom(roomId: number) {
@@ -170,13 +196,24 @@ export default function House({
   const showLatest = useEffectEvent((stage: Stage) => {
     stage.setReducedMotion(isReducedMotion)
     stage.clearLeft(clearLeft)
+    stage.clearTop(clearTop)
     stage.show(rooms)
     stage.placeLabels(labelElements.current)
     stage.placePlot(plotElementRef.current)
     stage.light(litRoomRef.current)
+    stage.focus(focusOf(shownView))
   })
-  const choosePlant = useEffectEvent((plantId: number) => openPlant(plantId))
-  const chooseAddSpace = useEffectEvent(() => addSpaceFromPlot())
+  const goBack = useEffectEvent(() => onCloseView())
+  const reportFirstFrame = useEffectEvent(() => onFirstFrame())
+  const reportHeroHome = useEffectEvent(() => onHeroHome())
+  // Nothing in the drawing is chosen while the display elements leave: the
+  // stage is still on the house, but a plant is already on its way forward.
+  const choosePlant = useEffectEvent((plantId: number) => {
+    if (!isDisplayHidden) openPlant(plantId)
+  })
+  const chooseAddSpace = useEffectEvent(() => {
+    if (!isDisplayHidden) addSpaceFromPlot()
+  })
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
 
   function keepRoomLabel(roomId: number, element: HTMLElement | null) {
@@ -185,6 +222,10 @@ export default function House({
 
   function keepPlantLabel(plantId: number, element: HTMLElement | null) {
     keep(labelElements.current.plants, plantId, element)
+  }
+
+  function keepPlantButton(plantId: number, element: HTMLElement | null) {
+    keep(plantButtons.current, plantId, element)
   }
 
   function keepAddPlantButton(roomId: number, element: HTMLElement | null) {
@@ -233,11 +274,12 @@ export default function House({
   // the house lights it and puts focus on it; any other id does nothing. It
   // waits for the first frame, when the labels have their places, so the
   // button's tooltip opens beside it.
-  const arrivedAtRef = useRef<string | null>(null)
+  // Every navigation already handled: Back from a quick look returns to one.
+  const arrivedAtRef = useRef(new Set<string>())
   const arriveAtRoom = useEffectEvent(() => {
-    if (!hasDrawn || arrivedAtRef.current === location.key) return
+    if (!hasDrawn || arrivedAtRef.current.has(location.key)) return
 
-    arrivedAtRef.current = location.key
+    arrivedAtRef.current.add(location.key)
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.id === wanted)) goToRoom(wanted)
   })
@@ -286,11 +328,16 @@ export default function House({
         if (isCancelled) return
 
         const stage = createStage(canvas, {
-          onFirstFrame: () => setHasDrawn(true),
+          onFirstFrame: () => {
+            setHasDrawn(true)
+            reportFirstFrame()
+          },
           onLost: fail,
           onPoint: pointAt,
           onChoosePlant: choosePlant,
           onChoosePlot: chooseAddSpace,
+          onChooseBack: goBack,
+          onHeroHome: reportHeroHome,
           onView: setView,
         })
         stageRef.current = stage
@@ -319,17 +366,29 @@ export default function House({
     stageRef.current?.setReducedMotion(isReducedMotion)
   }, [isReducedMotion])
 
+  const showView = useEffectEvent(() => {
+    stageRef.current?.focus(focusOf(shownView))
+    if (isPlantForward) lightRoom(null)
+  })
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the view isn't read here, its change is the trigger
+  useEffect(() => showView(), [shownView])
+
   useEffect(() => {
     stageRef.current?.clearLeft(clearLeft)
   }, [clearLeft])
 
+  useEffect(() => {
+    stageRef.current?.clearTop(clearTop)
+  }, [clearTop])
+
   return (
-    <div className="absolute inset-0" onPointerLeave={() => lightRoom(null)}>
+    <div className="absolute inset-0" onPointerLeave={() => lightRoom(null)} data-view={shownView.kind}>
       <Link
         to="/"
         state={{ focusHeading: true }}
         className="skip-link absolute top-0 z-20 px-3.5 py-1.5 rounded-full bg-paper text-xs font-extrabold text-emerald no-underline transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
-        style={{ left: clearLeft }}
+        style={{ left: clearLeft, top: clearTop }}
       >
         Skip the drawing: list rooms and plants
       </Link>
@@ -340,7 +399,12 @@ export default function House({
         data-drawn={hasDrawn || undefined}
         className="block w-full h-full"
       />
-      <div ref={labelsRef} className="absolute inset-0 pointer-events-none [clip-path:inset(-48px_0_0_0)]">
+      <div
+        ref={labelsRef}
+        inert={isPlantForward}
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-quick ease-enter ${isPlantForward ? 'opacity-0' : ''}`}
+        style={{ clipPath: `inset(${Math.max(0, clearTop - LABEL_HEADROOM_PX)}px 0 0 0)` }}
+      >
         {rooms.map((room) => (
           <Fragment key={room.id}>
             <RoomLabel
@@ -370,6 +434,7 @@ export default function House({
                     onPoint={lightRoomOf}
                     onBlur={leaveLabels}
                     onElement={keepPlantLabel}
+                    onButton={keepPlantButton}
                   />
                 ))}
               </div>
@@ -388,6 +453,7 @@ export default function House({
         />
       </div>
       <TurnButtons
+        isHidden={isPlantForward}
         {...view}
         onTurn={(direction) => stageRef.current?.turnBy(direction)}
         onTilt={(direction) => stageRef.current?.tiltBy(direction)}

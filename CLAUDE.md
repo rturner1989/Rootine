@@ -339,7 +339,7 @@ Worked example — TICKET-045 Step 4: `useUpdateSpace` patches every cached `que
 
 ### Prefetch — selective, on intent
 
-Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant's tile on Home or its Next few days chip, and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
+Prefetch only where a click is likely, the wait is visible, and the request can't spend external quota. Today's list: plant detail from a plant's tile on Home or its Next few days chip, plant detail when a plant comes forward on the house (on open, through the query client, since the move is already a click), and the journal calendar's neighbouring months. Adding a surface means adding it here on purpose.
 
 - **One definition per query.** Build it with TanStack `queryOptions` next to its read hook (`plantQuery(id)`, `journalCalendarQuery(range, filters)`), spread it into the hook, and pass the same object to the prefetch. A key that differs by one element prefetches into a slot nobody reads.
 - **`usePrefetchOnIntent(query)`** gives `onPointerEnter` (mouse only) and `onFocus` handlers, `prefetchQuery` already skips fresh data, joins an in-flight fetch and swallows errors. Don't add your own "once" state.
