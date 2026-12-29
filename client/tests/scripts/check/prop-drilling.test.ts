@@ -115,6 +115,28 @@ describe('check/prop-drilling', () => {
       ])
     })
 
+    it('does not blame a spread it cannot read', () => {
+      const room = component('Room', '{ onEdit }', 'return <House onEdit={onEdit} />')
+      const owner = home('<Room onEdit={edit} /><House {...attributes} />')
+      expect(messagesFor(owner, room, HOUSE, LABEL, MENU)).toEqual([
+        "Home → Room → House → Label → Menu: onEdit passes through Room, House and Label, which don't use it.",
+      ])
+    })
+
+    it('counts a prop that is spread open as used', () => {
+      const house = component('House', '{ actions }', 'return <Label {...actions} />')
+      const label = component('Label', '{ ...kwargs }', 'return <Room {...kwargs} />')
+      const room = component('Room', '{ ...kwargs }', 'return <Menu {...kwargs} />')
+      expect(messagesFor(home('<House actions={edit} /><Label {...edit} />'), house, label, room, MENU)).toEqual([])
+    })
+
+    it('starts again at a component that uses the prop and hands it on', () => {
+      const room = component('Room', '{ onEdit }', 'onEdit()\n  return <House onEdit={onEdit} />')
+      expect(messagesFor(home('<Room onEdit={edit} />'), room, HOUSE, LABEL, MENU)).toEqual([
+        "Room → House → Label → Menu: onEdit passes through House and Label, which don't use it.",
+      ])
+    })
+
     it('ends at a value that names itself', () => {
       const house = component('House', '{ onEdit }', 'const poll = () => poll()\n  return <Label onEdit={poll} />')
       expect(messagesFor(home('<House onEdit={edit} />'), house, LABEL, MENU)).toEqual([])
@@ -170,14 +192,26 @@ describe('check/prop-drilling', () => {
       expect(messagesFor(home('<Menu onEdit={edit} /><Room onEdit={edit} />'), ROOM, MENU)).toEqual([])
     })
 
-    it('reports a value given another name once, under the name that is handed on', () => {
-      const owner = component(
-        'Home',
-        '',
-        'const set = () => {}\n  const edit = (id) => set(id)\n  return <><Label onEdit={edit} /><Room onEdit={edit} /></>',
-      )
+    it.each([
+      ['one route', 'const change = edit', '<Label onEdit={edit} /><Room onEdit={change} />'],
+      ['both', 'const change = (id) => edit(id)', '<Label onEdit={change} /><Room onEdit={change} />'],
+      [
+        'a callback',
+        'const rows = [1]',
+        '{rows.map(() => { const change = edit; return <><Label onEdit={change} /><Room onEdit={change} /></> })}',
+      ],
+      ['a spread object', 'const actions = { onEdit: edit }', '<Label {...actions} /><Room onEdit={edit} />'],
+    ])('follows a value given another name on %s, and reports its first', (_case, line, jsx) => {
+      const owner = component('Home', '', `const edit = () => {}\n  ${line}\n  return <>${jsx}</>`)
       expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([
         "Home → Menu: edit gets there through Label and Room, which don't use it.",
+      ])
+    })
+
+    it('fails a prop its owner hands both ways', () => {
+      const house = component('House', '{ onEdit }', 'return <><Label onEdit={onEdit} /><Room onEdit={onEdit} /></>')
+      expect(messagesFor(house, LABEL, ROOM, MENU)).toEqual([
+        "House → Menu: onEdit gets there through Label and Room, which don't use it.",
       ])
     })
 

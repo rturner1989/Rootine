@@ -143,6 +143,7 @@ useUndoRain(): { askToUndoRain(entry: RainJournalEntry): void }
 ## Changed during the build
 
 - **A second sign, also enforced.** Rob asked that anything passed too far or duplicated be promoted to a context. The check now also fails a value that reaches one component by two routes, each through a component that doesn't use it. "Built twice" stays a review call. The rule in `CLAUDE.md` lists all three, and what is not a context (server data, the address, focus).
+- **The check starts where a value is given.** The prototype started at each component and worked out who had given it the prop, and the review kept finding ways that guess went wrong. It now starts wherever a component gives a child a value of its own and walks down, so each chain has one start.
 - **One written exception.** That half found onboarding's Back, handed to six wizard steps that pass it to `WizardActions`. Each step taking its own Back is how a wizard step is written, and onboarding is replaced in the setup step.
 - **The context's value had to be held still.** Calling `spaceDialog.open()` tied it to the whole dialog object, so every menu re-rendered as a dialog opened. The functions are now taken out by name.
 - **`ToastContext` had the same fault,** older than this ticket: every toast re-rendered everything that can fire one, these menus included. Its functions are now made once. Its own commit.

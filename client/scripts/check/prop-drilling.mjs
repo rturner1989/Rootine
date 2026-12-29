@@ -19,8 +19,9 @@
 // props are how it is styled and labelled. ref, key and children aren't props
 // a component is drilling.
 //
-// It reads what the source says and never guesses, so a component that takes
-// its props whole, or a value hidden in an object that is also read, passes.
+// It starts wherever a component gives a child a value of its own, and walks
+// down. It reads what the source says and never guesses, so a component that
+// takes its props whole, or a value hidden in an object that is also read, passes.
 //
 // One that must stay carries, above the component named first in the message
 // that has the prop or value:
@@ -164,13 +165,6 @@ function placeOf(reference) {
   return (plainArrowAround(reference.parentPath, reference) ?? reference).parentPath
 }
 
-// const change = onEdit: the new name's binding, when a mention only renames.
-function renamedAs(reference) {
-  const place = placeOf(reference)
-  if (!place.isVariableDeclarator() || place.node.id.type !== 'Identifier') return null
-  return place.scope.getBinding(place.node.id.name)
-}
-
 // Where one mention of a value hands it: [{ child, prop }], or null when the
 // mention uses it.
 function handedTo(modules, filename, reference, followed = []) {
@@ -184,8 +178,9 @@ function handedTo(modules, filename, reference, followed = []) {
   }
   if (place.isJSXSpreadAttribute()) return handOver([place], EVERY_PROP)
 
-  const renamed = renamedAs(reference)
-  if (renamed) return handOvers(modules, filename, renamed, followed)
+  if (place.isVariableDeclarator() && place.node.id.type === 'Identifier') {
+    return handOvers(modules, filename, place.scope.getBinding(place.node.id.name), followed)
+  }
   if (!place.isObjectProperty() || !place.parentPath.isObjectExpression()) return null
 
   const spreads = spreadsOf(place.parentPath)
@@ -202,21 +197,29 @@ function handOvers(modules, filename, binding, followed = []) {
 }
 
 // component.handsOn: each prop's name → where it is handed, or null when used.
+// component.propOf: the prop each local name holds.
 function readProps(modules, component) {
   component.handsOn = new Map()
+  component.propOf = new Map()
   const [param] = component.fn.node.params
   const pattern = param?.type === 'AssignmentPattern' ? param.left : param
   if (pattern?.type !== 'ObjectPattern' || PRIMITIVE.test(component.filename)) return
 
-  const handsOn = (local) => handOvers(modules, component.filename, component.fn.scope.getBinding(local))
+  const read = (prop, local) => {
+    const binding = component.fn.scope.getBinding(local)
+    component.propOf.set(binding, prop)
+    return handOvers(modules, component.filename, binding)
+  }
   for (const property of pattern.properties) {
     if (property.type === 'RestElement') {
-      component.handsOn.set(EVERY_PROP, handsOn(property.argument.name))
+      component.handsOn.set(EVERY_PROP, read(EVERY_PROP, property.argument.name))
       continue
     }
+    const prop = property.key.name
     const value = property.value.type === 'AssignmentPattern' ? property.value.left : property.value
-    const isWhole = value.type === 'Identifier'
-    component.handsOn.set(property.key.name, isWhole ? handsOn(value.name) : null)
+    const targets = value.type === 'Identifier' ? read(prop, value.name) : null
+    const isOpened = targets?.some((target) => target.prop === EVERY_PROP)
+    component.handsOn.set(prop, isOpened ? null : targets)
   }
 }
 
@@ -236,21 +239,55 @@ function chainsFrom(component, prop, above = []) {
   return targets.flatMap((target) => chainsFrom(target.child, target.prop, chain))
 }
 
-// Who draws each component, the props they name on it, and whether they spread
-// more onto it.
-function readUses(modules, components) {
-  const uses = new Map(components.map((component) => [component, []]))
-  for (const by of components) {
-    by.fn.traverse({
-      JSXOpeningElement({ node }) {
-        const drawn = drawnBy(modules, by.filename, node.name)
-        const props = node.attributes.flatMap((attribute) => attribute.name?.name ?? [])
-        const hasSpread = node.attributes.some((attribute) => attribute.type === 'JSXSpreadAttribute')
-        if (drawn) uses.get(drawn).push({ by, props, hasSpread })
-      },
-    })
+// The name a value goes by first: change, for { change }, (id) => change(id)
+// or const edit = change. Null for a value written on the spot.
+function firstName(value, followed = []) {
+  if (value.isArrowFunctionExpression()) {
+    const callee = value.get('body.callee')
+    return callee.node && plainArrowAround(value.get('body'), callee) ? firstName(callee, followed) : null
   }
-  return uses
+  const binding = value.isIdentifier() ? value.scope.getBinding(value.node.name) : null
+  if (!binding || followed.includes(binding)) return null
+
+  const { path } = binding
+  const isRename = path.isVariableDeclarator() && path.node.id.type === 'Identifier' && path.node.init
+  return (isRename && firstName(path.get('init'), [...followed, binding])) || binding
+}
+
+// The object literal behind a spread, written there or named first.
+function spreadObject(argument) {
+  if (argument.isObjectExpression()) return argument
+
+  const declaration = argument.isIdentifier() ? argument.scope.getBinding(argument.node.name)?.path : null
+  const init = declaration?.isVariableDeclarator() ? declaration.get('init') : null
+  return init?.isObjectExpression() ? init : null
+}
+
+// Every prop a component gives a child it draws: [{ child, prop, name }].
+// What an unknown spread holds can't be read, so it gives nothing.
+function readGifts(modules, component) {
+  const gifts = []
+  const give = (child, prop, value) => gifts.push({ child, prop, name: firstName(value) })
+
+  component.fn.traverse({
+    JSXOpeningElement(element) {
+      const child = drawnBy(modules, component.filename, element.node.name)
+      if (!child || PRIMITIVE.test(child.filename)) return
+
+      for (const attribute of element.get('attributes')) {
+        if (attribute.isJSXAttribute()) {
+          const value = attribute.get('value')
+          give(child, attribute.node.name.name, value.isJSXExpressionContainer() ? value.get('expression') : value)
+          continue
+        }
+        const properties = spreadObject(attribute.get('argument'))?.get('properties') ?? []
+        for (const property of properties) {
+          if (property.isObjectProperty()) give(child, property.node.key.name, property.get('value'))
+        }
+      }
+    },
+  })
+  return gifts
 }
 
 function readIgnores(modules) {
@@ -271,20 +308,48 @@ function listed(names) {
   return new Intl.ListFormat('en-GB').format(names)
 }
 
-// The components one of an owner's values reaches by two routes or more, each
-// through a component that only hands it on. A route that is too long is
-// reported as that instead, and a value given another name under that name.
-function sharedRoutes(modules, owner, binding) {
-  const routes = binding.referencePaths
-    .filter((reference) => !renamedAs(reference))
-    .flatMap((reference) => handedTo(modules, owner.filename, reference) ?? [])
-    .flatMap(({ child, prop }) => chainsFrom(child, prop))
-    .filter((route) => route.length > 1 && route.length - 1 <= MOST_PASSES)
-  const byEnd = Map.groupBy(routes, (route) => route.at(-1))
+function tooFar(owner, gifts, isIgnored) {
+  // A prop the owner only hands on belongs to a chain that starts above it.
+  const isPassedOn = ({ name }) => Boolean(owner.handsOn.get(owner.propOf.get(name)))
 
-  return [...byEnd].flatMap(([end, reaching]) => {
-    const through = [...new Set(reaching.map(([first]) => first.name))]
-    return through.length > 1 ? [{ end, through }] : []
+  return gifts
+    .filter((gift) => !isPassedOn(gift))
+    .flatMap(({ child, prop }) => {
+      const chains = chainsFrom(child, prop).filter((chain) => chain.length - 1 > MOST_PASSES)
+      if (chains.length > 0 && isIgnored(child, prop)) return []
+
+      return chains.map((chain) => {
+        const names = chain.map(({ name }) => name)
+        return {
+          filename: child.filename,
+          line: child.fn.node.loc.start.line,
+          message: `${[owner.name, ...names].join(' → ')}: ${prop} passes through ${listed(names.slice(0, -1))}, which don't use it. Give it a context (${RULE})`,
+        }
+      })
+    })
+}
+
+// A value that reaches one component by two routes or more, each through a
+// component that only hands it on. A route that is too long is reported as that.
+function twoRoutes(owner, gifts, isIgnored) {
+  const byName = Map.groupBy(gifts, ({ name }) => name)
+  byName.delete(null)
+
+  return [...byName].flatMap(([{ identifier }, given]) => {
+    const routes = given
+      .flatMap(({ child, prop }) => chainsFrom(child, prop))
+      .filter((route) => route.length > 1 && route.length - 1 <= MOST_PASSES)
+    const shared = [...Map.groupBy(routes, (route) => route.at(-1))].flatMap(([end, reaching]) => {
+      const through = [...new Set(reaching.map(([first]) => first.name))]
+      return through.length > 1 ? [{ end, through }] : []
+    })
+    if (shared.length > 0 && isIgnored(owner, identifier.name)) return []
+
+    return shared.map(({ end, through }) => ({
+      filename: owner.filename,
+      line: identifier.loc.start.line,
+      message: `${owner.name} → ${end.name}: ${identifier.name} gets there through ${listed(through)}, which don't use it. Give it a context (${RULE})`,
+    }))
   })
 }
 
@@ -292,35 +357,8 @@ export function findPropDrilling(files) {
   const modules = new Map(files.map((file) => [file.path, readModule(file)]))
   const components = [...modules.values()].flatMap((module) => [...module.components.values()])
   for (const component of components) readProps(modules, component)
-  const uses = readUses(modules, components)
+
   const ignores = readIgnores(modules)
-
-  // The names a component hands a child its props under.
-  const handedDown = (by, child, props) =>
-    props.flatMap((name) => targetsOf(by, name) ?? []).flatMap((target) => (target.child === child ? target.prop : []))
-
-  // The props a component names, and those that land in its rest: named where
-  // it is drawn, or passed along by whoever draws it.
-  const propsOf = (component, below = []) => {
-    if (below.includes(component)) return []
-
-    const named = [...component.handsOn.keys()].filter((prop) => prop !== EVERY_PROP)
-    if (!component.handsOn.has(EVERY_PROP)) return named
-
-    const given = uses
-      .get(component)
-      .flatMap(({ by, props }) => [...props, ...handedDown(by, component, propsOf(by, [...below, component]))])
-    return [...new Set([...named, ...given])]
-  }
-
-  // Whoever may give a component this prop, and whether they only hand it on
-  // themselves: then the chain is theirs, and starts further up.
-  const giversOf = (component, prop) =>
-    uses.get(component).flatMap(({ by, props, hasSpread }) => {
-      const isPassing = handedDown(by, component, propsOf(by)).includes(prop)
-      return isPassing || hasSpread || props.includes(prop) ? [{ by, isPassing }] : []
-    })
-
   const isIgnored = (component, name) => {
     const ignore = ignores.find((entry) => entry.prop === name && component.comments.includes(entry.comment))
     if (!ignore?.reason) return false
@@ -329,42 +367,12 @@ export function findPropDrilling(files) {
     return true
   }
 
-  const tooFar = components.flatMap((component) => {
-    return propsOf(component).flatMap((prop) => {
-      const givers = giversOf(component, prop)
-      if (givers.length > 0 && givers.every(({ isPassing }) => isPassing)) return []
-
-      const chains = chainsFrom(component, prop).filter((chain) => chain.length - 1 > MOST_PASSES)
-      if (chains.length > 0 && isIgnored(component, prop)) return []
-
-      return chains.map((chain) => {
-        const names = chain.map(({ name }) => name)
-        const owner = givers.find(({ isPassing }) => !isPassing) ?? uses.get(component)[0]
-        const route = [...(owner ? [owner] : []).map(({ by }) => by.name), ...names].join(' → ')
-        return {
-          filename: component.filename,
-          line: component.fn.node.loc.start.line,
-          message: `${route}: ${prop} passes through ${listed(names.slice(0, -1))}, which don't use it. Give it a context (${RULE})`,
-        }
-      })
+  const drilled = components
+    .filter(({ filename }) => !PRIMITIVE.test(filename))
+    .flatMap((owner) => {
+      const gifts = readGifts(modules, owner)
+      return [...tooFar(owner, gifts, isIgnored), ...twoRoutes(owner, gifts, isIgnored)]
     })
-  })
-
-  const twoRoutes = components
-    .filter((component) => !PRIMITIVE.test(component.filename))
-    .flatMap((owner) =>
-      Object.entries(owner.fn.scope.bindings).flatMap(([name, binding]) => {
-        const shared = sharedRoutes(modules, owner, binding)
-        if (shared.length > 0 && isIgnored(owner, name)) return []
-
-        return shared.map(({ end, through }) => ({
-          filename: owner.filename,
-          line: binding.identifier.loc.start.line,
-          message: `${owner.name} → ${end.name}: ${name} gets there through ${listed(through)}, which don't use it. Give it a context (${RULE})`,
-        }))
-      }),
-    )
-
   const badIgnores = ignores
     .filter(({ isUsed }) => !isUsed)
     .map((ignore) => ({
@@ -373,7 +381,9 @@ export function findPropDrilling(files) {
       message: whyIgnoreFails(ignore),
     }))
 
-  return [...tooFar, ...twoRoutes, ...badIgnores]
+  // One owner drawing the same component twice says the same thing twice.
+  const byMessage = new Map([...drilled, ...badIgnores].map((violation) => [JSON.stringify(violation), violation]))
+  return [...byMessage.values()]
 }
 
 function walk(directory) {
