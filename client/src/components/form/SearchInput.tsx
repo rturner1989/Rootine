@@ -1,11 +1,13 @@
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { InputHTMLAttributes, RefObject } from 'react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import Action from '../ui/Action'
 import Tooltip from '../ui/Tooltip'
 
 // Anything else goes to the input, which is how a combobox sets its role.
+// inputRef: for a parent that focuses the field itself; without one the field
+// keeps its own, to take focus back after clearing.
 export type SearchInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id'> & {
   value: string
   onChange: (value: string) => void
@@ -21,11 +23,13 @@ export default function SearchInput({
   ...kwargs
 }: SearchInputProps) {
   const inputId = useId()
+  const ownRef = useRef<HTMLInputElement>(null)
+  const fieldRef = inputRef ?? ownRef
 
   // The clear button goes once the field is empty, and would take focus with it.
   function clear() {
     onChange('')
-    document.getElementById(inputId)?.focus()
+    fieldRef.current?.focus()
   }
 
   return (
@@ -39,7 +43,7 @@ export default function SearchInput({
           type="search"
           {...kwargs}
           id={inputId}
-          ref={inputRef}
+          ref={fieldRef}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}

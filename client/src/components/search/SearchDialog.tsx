@@ -51,7 +51,6 @@ function Panel({ inputRef }: PanelProps) {
 
     setHighlightedId(result.id)
     setIsEnterWaiting(false)
-    document.getElementById(optionId(listId, result.id))?.scrollIntoView({ block: 'nearest' })
   }
 
   function choose(result: SearchResult) {

@@ -1,4 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useEffect, useRef } from 'react'
 import type { SearchGroup, SearchResult } from '../../hooks/useSearchGroups'
 import Action from '../ui/Action'
 import Skeleton from '../ui/Skeleton'
@@ -20,11 +21,22 @@ export function optionId(listId: string, resultId: string): string {
 // Rows are picked from the field, so they take no tab stop, and pressing one
 // doesn't pull focus out of it.
 export default function Results({ id, groups, highlightedId, onChoose }: ResultsProps) {
+  const highlightedRef = useRef<HTMLButtonElement>(null)
+
+  // The highlight moves only on an arrow key, which can step past the edge of
+  // the list's scroll. Rows arriving above the highlighted one don't change it,
+  // so they scroll nothing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the id isn't read, its change is the trigger
+  useEffect(() => {
+    highlightedRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [highlightedId])
+
   function renderResult(result: SearchResult) {
     const isHighlighted = result.id === highlightedId
     return (
       <Action
         key={result.id}
+        ref={isHighlighted ? highlightedRef : undefined}
         id={optionId(id, result.id)}
         role="option"
         aria-selected={isHighlighted}
