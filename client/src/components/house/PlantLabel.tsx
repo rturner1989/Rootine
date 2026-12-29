@@ -71,6 +71,7 @@ export default function PlantLabel({
         variant="unstyled"
         darkFill={look.darkFill}
         aria-label={plantButtonName(plant)}
+        data-plant-button={plant.id}
         onClick={() => onChoose(plant.id)}
         onFocus={() => onFocus(plant.id)}
         onPointerEnter={() => onPoint(plant.id)}

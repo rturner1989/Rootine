@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import TurnButtons from '../../../src/components/house/TurnButtons'
 
-const AT_HOME = { turned: false, atLeft: false, atRight: false, atAbove: false, atLevel: false }
+const AT_HOME = { isHidden: false, turned: false, atLeft: false, atRight: false, atAbove: false, atLevel: false }
 
 describe('TurnButtons', () => {
   it('turns and tilts by a step each way, and holds back at a limit while staying focusable', () => {

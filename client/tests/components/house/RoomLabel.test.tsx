@@ -17,6 +17,7 @@ function renderLabel(overrides: Partial<RoomLabelProps> & Pick<RoomLabelProps, '
     onMenuOpen: vi.fn(),
     onElement: vi.fn(),
     onAddPlantElement: vi.fn(),
+    onShowMore: vi.fn(),
     ...overrides,
   }
   const view = render(
@@ -77,14 +78,15 @@ describe('RoomLabel', () => {
     expect(props.onMenuOpen).toHaveBeenLastCalledWith(4, false)
   })
 
-  it('counts the plants due beyond its places as "+n more", in the row and by itself at rest, never a link', () => {
-    renderLabel({ room: houseRoom({ id: 7, name: 'Kitchen', moreDue: 3 }) })
+  it('opens the list of the plants due beyond its places from "+n more", a button and never a link', () => {
+    const { props } = renderLabel({ room: houseRoom({ id: 7, name: 'Kitchen', moreDue: 3 }) })
 
-    const [inRow, alone] = screen.getAllByText('+3 more')
-    expect(inRow).not.toHaveAttribute('data-stands-alone')
-    expect(alone).toHaveAttribute('data-stands-alone')
-    for (const more of [inRow, alone]) expect(more).toHaveAttribute('aria-hidden', 'true')
+    const more = screen.getByRole('button', { name: 'Show the 3 more in Kitchen' })
+    expect(more).toHaveAttribute('data-stands-alone')
+    expect(screen.getAllByText('+3 more')).toHaveLength(2)
     expect(screen.queryByRole('link')).toBeNull()
+    fireEvent.click(more)
+    expect(props.onShowMore).toHaveBeenCalledWith(7)
   })
 
   it('places its "+n more" when plants first go undrawn after it has mounted', () => {
@@ -97,8 +99,8 @@ describe('RoomLabel', () => {
       </MemoryRouter>,
     )
 
-    const alone = screen.getAllByText('+2 more').find((pill) => pill.hasAttribute('data-stands-alone'))
-    expect(alone?.style.getPropertyValue('--more-x')).toMatch(/px$/)
+    const alone = screen.getByRole('button', { name: 'Show the 2 more in Kitchen' })
+    expect(alone.style.getPropertyValue('--more-x')).toMatch(/px$/)
   })
 
   it('has no "+n more" when every plant due is drawn', () => {

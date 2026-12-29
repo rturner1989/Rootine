@@ -1132,7 +1132,7 @@ input[type="search"]::-webkit-search-cancel-button {
     transition-delay: 0s, 0s, 300ms;
   }
 
-  &:not([data-lit]):not(:focus-within):not([data-menu-open]) button {
+  &:not([data-lit]):not(:focus-within):not([data-menu-open]) button:not([data-stands-alone]) {
     pointer-events: none;
   }
 
@@ -1149,6 +1149,51 @@ input[type="search"]::-webkit-search-cancel-button {
     pointer-events: none;
     transition-delay: 300ms;
   }
+}
+
+/* The quick look's care buttons, as the prototype draws them: a round disc
+   over its name. Due, the disc takes the brand fill and a coral flag above it
+   says how; done, it goes back to paper and the button is off. Nothing moves
+   on hover; the shadow deepens. */
+@utility care-tool-disc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-emerald);
+  box-shadow: var(--shadow-warm-sm);
+  transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
+}
+
+@utility care-tool-due {
+  background: var(--gradient-brand);
+  color: white;
+}
+
+@utility care-tool-done {
+  color: var(--color-ink-soft);
+  box-shadow: inset 0 0 0 1.5px var(--color-paper-edge);
+}
+
+@utility care-flag {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-coral);
+  color: var(--color-on-coral);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--color-paper);
 }
 
 /* Ambient loops on the house, outside the motion tokens by design: a callout

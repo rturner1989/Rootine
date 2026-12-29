@@ -148,3 +148,41 @@ describe('houseRooms', () => {
     expect(room.plants[0].plant.id).toBe(200)
   })
 })
+
+describe('houseRooms with a plant brought forward', () => {
+  const lounge = space({ id: 3, name: 'Lounge', icon: 'couch' })
+  const due = Array.from({ length: 7 }, (_, index) =>
+    plantRecord({
+      id: 600 + index,
+      space_id: 3,
+      care_due: ['water'],
+      days_until_water: -(7 - index),
+      created_at: `2026-03-${String(index + 10).padStart(2, '0')}T00:00:00Z`,
+    }),
+  )
+
+  it('keeps it drawn in its room, in the order added, when it is beyond the five', () => {
+    const drawn = houseRooms([lounge], due, 606)[0].plants.map((plant) => plant.id)
+
+    expect(drawn).toEqual([600, 601, 602, 603, 604, 606])
+  })
+
+  it('keeps it drawn once it no longer needs care', () => {
+    const watered = plantRecord({ id: 700, space_id: 3, care_due: [], created_at: '2026-01-01T00:00:00Z' })
+    const drawn = houseRooms([lounge], [...due, watered], 700)[0].plants.map((plant) => plant.id)
+
+    expect(drawn).toEqual([700, 600, 601, 602, 603, 604])
+  })
+
+  it('draws it once when it is already among the five, and leaves other rooms alone', () => {
+    const kitchen = space({ id: 4, name: 'Kitchen', icon: 'kitchen', created_at: '2026-02-01T00:00:00Z' })
+    const rooms = houseRooms([lounge, kitchen], due, 600)
+
+    expect(rooms[0].plants.map((plant) => plant.id)).toEqual([600, 601, 602, 603, 604])
+    expect(rooms[1].plants).toEqual([])
+  })
+
+  it('does not change the count of plants due beyond the five', () => {
+    expect(houseRooms([lounge], due, 606)[0].moreDue).toBe(2)
+  })
+})

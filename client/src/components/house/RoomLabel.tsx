@@ -4,6 +4,7 @@ import { useAddPlant } from '../../hooks/useAddPlant'
 import type { Space } from '../../types/space'
 import type { HouseRoom } from '../../utils/house/rooms'
 import SpaceMenu from '../spaces/SpaceMenu'
+import Action from '../ui/Action'
 import ActionIcon from '../ui/ActionIcon'
 import Badge from '../ui/Badge'
 
@@ -19,18 +20,17 @@ export type RoomLabelProps = {
   onMenuOpen: (roomId: number, isOpen: boolean) => void
   onElement: (roomId: number, element: HTMLElement | null) => void
   onAddPlantElement: (roomId: number, element: HTMLElement | null) => void
+  onShowMore: (roomId: number) => void
 }
 
-// A room's name and how many of its plants need care (drawn or not), with
-// its actions, over its front corner. The stage places it and marks it lit;
-// it shows while its room is lit, while anything in it has focus and while its
-// menu is open. A coral "+n more" (plants due beyond the places) shows the
-// rest of the time by itself, centred on the label's point so it reads as this
-// room's and not the neighbour's (data-stands-alone). It is one pill that
-// slides into its slot at the end of the row, after the actions, as the label
-// shows: --more-x is where the
-// slot sits, measured whenever the row's size changes. It is a count, never a
-// link away from the house, and screen readers hear it in the room's group name.
+// A room's name and how many of its plants need care (drawn or not), with its
+// actions, over its front corner. The stage places it and marks it lit; it
+// shows while its room is lit, while anything in it has focus and while its
+// menu is open. When some plants due aren't drawn, a coral "+n more" button
+// opens the list of them; it shows the rest of the time by itself, centred on
+// the label's point so it reads as this room's (data-stands-alone), and slides
+// into its slot at the end of the row as the label shows (--more-x, measured
+// whenever the row's size changes).
 // The + and ⋮ wear the name badge's card look (Badge's paper scheme): a rim and
 // a lift, so they read as solid over the paper-coloured drawing.
 const ON_DRAWING = 'ring-1 ring-paper-edge shadow-warm-md'
@@ -47,13 +47,14 @@ export default function RoomLabel({
   onMenuOpen,
   onElement,
   onAddPlantElement,
+  onShowMore,
 }: RoomLabelProps) {
   const { open: openAddPlant } = useAddPlant()
   const needCare = room.plants.length + room.moreDue
   const hasMore = room.moreDue > 0
   const rowRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLElement>(null)
-  const moreRef = useRef<HTMLElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
 
   useLayoutEffect(() => {
     const row = rowRef.current
@@ -116,29 +117,30 @@ export default function RoomLabel({
         />
         {room.moreDue > 0 && <MoreDue ref={slotRef} count={room.moreDue} className="invisible" />}
       </div>
-      {room.moreDue > 0 && <MoreDue ref={moreRef} count={room.moreDue} className="absolute top-0 left-0" standsAlone />}
+      {room.moreDue > 0 && (
+        <Action
+          ref={moreRef}
+          variant="unstyled"
+          darkFill="coral"
+          data-stands-alone=""
+          aria-label={`Show the ${room.moreDue} more in ${room.name}`}
+          onClick={() => onShowMore(room.id)}
+          className="absolute top-0 left-0 rounded-full"
+        >
+          <MoreDue count={room.moreDue} />
+        </Action>
+      )}
     </div>
   )
 }
 
-function MoreDue({
-  ref,
-  count,
-  className = '',
-  standsAlone = false,
-}: {
-  ref: Ref<HTMLElement>
-  count: number
-  className?: string
-  standsAlone?: boolean
-}) {
+function MoreDue({ ref, count, className = '' }: { ref?: Ref<HTMLElement>; count: number; className?: string }) {
   return (
     <Badge
       ref={ref}
       scheme="coral"
       variant="solid"
       aria-hidden="true"
-      data-stands-alone={standsAlone || undefined}
       className={`whitespace-nowrap shadow-warm-sm ${className}`}
     >
       {`+${count} more`}

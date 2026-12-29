@@ -5,7 +5,7 @@ import { MotionConfig } from 'motion/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../../src/api/client'
-import NextFewDays from '../../../src/components/home/NextFewDays'
+import NextFewDays, { type NextFewDaysProps } from '../../../src/components/home/NextFewDays'
 import type { Plant } from '../../../src/types/plant'
 import { plantRecord } from '../../helpers/records'
 
@@ -16,13 +16,17 @@ function due(id: number, nickname: string, overrides: Partial<Plant> = {}): Plan
   return plantRecord({ id, nickname, care_due: ['water'], days_until_water: 0, ...overrides })
 }
 
-function setup(plants: Plant[], reducedMotion: 'always' | 'never' = 'never') {
+function setup(
+  plants: Plant[],
+  reducedMotion: 'always' | 'never' = 'never',
+  handlers: Pick<NextFewDaysProps, 'onOpen' | 'onMore'> = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
   const ui = (shown: Plant[]) => (
     <QueryClientProvider client={client}>
       <MotionConfig reducedMotion={reducedMotion}>
         <MemoryRouter>
-          <NextFewDays plants={shown} />
+          <NextFewDays plants={shown} {...handlers} />
         </MemoryRouter>
       </MotionConfig>
     </QueryClientProvider>
@@ -121,5 +125,43 @@ describe('NextFewDays', () => {
     await userEvent.hover(chip)
     expect(request).toHaveBeenCalledOnce()
     expect(request).toHaveBeenCalledWith('/api/v1/plants/1', expect.anything())
+  })
+
+  describe('on the house', () => {
+    function crowded() {
+      const today = Array.from({ length: 7 }, (_, index) => due(index + 1, `Today ${index + 1}`))
+      const overdue = Array.from({ length: 6 }, (_, index) =>
+        due(index + 20, `Late ${index + 1}`, { days_until_water: -1 }),
+      )
+      return [...today, ...overdue]
+    }
+
+    it("brings a chip's plant forward instead of linking to its page", async () => {
+      const onOpen = vi.fn()
+      setup([due(1, 'Monty')], 'never', { onOpen })
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Monty: water' }))
+      expect(onOpen).toHaveBeenCalledWith(1)
+    })
+
+    it('opens the rest of a row from its "+n more"', async () => {
+      const onMore = vi.fn()
+      setup(crowded(), 'never', { onOpen: vi.fn(), onMore })
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show the 2 more for today' }))
+      expect(onMore).toHaveBeenCalledWith(0)
+      await userEvent.click(screen.getByRole('button', { name: 'Show the 1 more for overdue' }))
+      expect(onMore).toHaveBeenLastCalledWith('overdue')
+      expect(screen.getByRole('button', { name: 'Show the 2 more for today' })).toHaveTextContent('+2 more')
+    })
+
+    it('keeps chips as links and "+n more" as text on the Simple view', () => {
+      setup(crowded())
+
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('link', { name: /^Today/ })).toHaveLength(5)
+      expect(screen.getByText('+2 more').closest('a, button')).toBeNull()
+    })
   })
 })

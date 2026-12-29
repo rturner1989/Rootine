@@ -6,6 +6,7 @@ import { byLateness, type CareChip, type DoneChip, nextFewDays, type RowKey } fr
 import { SHOWN_PER_ROOM } from '../../utils/house/rooms'
 import { COLLAPSE, FADE } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
+import Action from '../ui/Action'
 import Card from '../ui/Card'
 import SectionCard from '../ui/SectionCard'
 import PlantChip, { DonePlantChip } from './PlantChip'
@@ -31,11 +32,18 @@ function rowLook(key: RowKey) {
   return key === 0 ? ROW_LOOK.today : ROW_LOOK.later
 }
 
-export type NextFewDaysProps = { plants: Plant[] }
+// On the house, onOpen brings a chip's plant forward and onMore opens the list
+// of a row's plants beyond the five it shows; on the Simple view neither is
+// given, chips open their pages and "+n more" is plain text.
+export type NextFewDaysProps = {
+  plants: Plant[]
+  onOpen?: (plantId: number) => void
+  onMore?: (row: RowKey) => void
+}
 
 // Reads the plants Home already has, so it can't disagree with the tiles and
 // has no loading or error state of its own.
-export default function NextFewDays({ plants }: NextFewDaysProps) {
+export default function NextFewDays({ plants, onOpen, onMore }: NextFewDaysProps) {
   const today = useToday()
   const { doneChips, forget } = useDoneChips(plants)
   const days = nextFewDays(plants, today)
@@ -79,13 +87,26 @@ export default function NextFewDays({ plants }: NextFewDaysProps) {
                             {done ? (
                               <DonePlantChip chip={chip} onEnd={() => forget(done)} />
                             ) : (
-                              <PlantChip chip={chip} />
+                              <PlantChip chip={chip} onOpen={onOpen} />
                             )}
                           </motion.li>
                         ))}
                       </AnimatePresence>
                       {more > 0 && (
-                        <li className="self-center text-[11px] font-extrabold text-ink-soft">{`+${more} more`}</li>
+                        <li className="self-center text-[11px] font-extrabold text-ink-soft">
+                          {onMore ? (
+                            <Action
+                              variant="link"
+                              scheme="inherit"
+                              aria-label={`Show the ${more} more for ${label.toLowerCase()}`}
+                              onClick={() => onMore(key)}
+                            >
+                              {`+${more} more`}
+                            </Action>
+                          ) : (
+                            `+${more} more`
+                          )}
+                        </li>
                       )}
                     </ul>
                   </div>

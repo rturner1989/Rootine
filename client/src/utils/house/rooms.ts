@@ -51,7 +51,10 @@ function byAdded<Added extends { id: number; created_at: string }>(first: Added,
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
 
-export function houseRooms(spaces: Space[], plants: Plant[]): HouseRoom[] {
+// keepPlantId: the plant brought forward. It stays drawn in its room while it
+// is forward, even once it no longer needs care or was never among the five, so
+// it can come forward from its place and go back to it.
+export function houseRooms(spaces: Space[], plants: Plant[], keepPlantId: number | null = null): HouseRoom[] {
   return spaces
     .filter((space) => !space.archived_at)
     .sort(byAdded)
@@ -60,7 +63,9 @@ export function houseRooms(spaces: Space[], plants: Plant[]): HouseRoom[] {
       const shown = [...due]
         .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
         .slice(0, SHOWN_PER_ROOM)
-        .sort(byAdded)
+      const kept = plants.find((plant) => plant.id === keepPlantId && plant.space_id === space.id)
+      if (kept && !shown.includes(kept)) shown.push(kept)
+      shown.sort(byAdded)
       return {
         id: space.id,
         space,
