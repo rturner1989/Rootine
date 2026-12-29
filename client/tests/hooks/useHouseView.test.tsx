@@ -130,4 +130,15 @@ describe('useHouseView', () => {
     expect(seen.location.search).toBe('?view=house')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
+
+  it('replaces the address on a second close of the same view, rather than going back twice', () => {
+    setup(['/elsewhere', '/?view=house'])
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+    const closeTwice = seen.control.closeView
+
+    act(() => closeTwice())
+    act(() => closeTwice())
+    expect(seen.location.pathname).toBe('/')
+    expect(seen.location.search).toBe('?view=house')
+  })
 })

@@ -79,7 +79,9 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
 
   function closeView() {
     setReturnPlantId(view.kind === 'plant' ? view.plantId : null)
-    if (pushedKeysRef.current.has(location.key)) {
+    // Forgotten once gone back over, so a second click on a fading back chip
+    // replaces the address rather than leaving the house.
+    if (pushedKeysRef.current.delete(location.key)) {
       navigate(-1)
       return
     }

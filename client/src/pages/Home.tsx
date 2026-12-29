@@ -95,7 +95,18 @@ export default function Home() {
   // home, even once the address no longer asks for it.
   const [keptPlantId, setKeptPlantId] = useState<number | null>(null)
   const wantedPlantId = houseView.wantedPlantId
-  if (wantedPlantId !== null && wantedPlantId !== keptPlantId) setKeptPlantId(wantedPlantId)
+  if (isHouse && wantedPlantId !== null && wantedPlantId !== keptPlantId) setKeptPlantId(wantedPlantId)
+  if (!isHouse && keptPlantId !== null) setKeptPlantId(null)
+
+  // A plant drawn only for its visit leaves once home, taking its button: if
+  // focus is on it, it goes to the heading first.
+  function bringHeroHome() {
+    const isLeaving =
+      keptPlantId !== null && !baseRooms.some((room) => room.plants.some(({ id }) => id === keptPlantId))
+    if (isLeaving && document.activeElement?.closest(`[data-plant-button="${keptPlantId}"]`))
+      document.getElementById(PAGE_HEADING_ID)?.focus()
+    setKeptPlantId(wantedPlantId)
+  }
   const isViewOpen = houseView.view.kind !== 'house'
 
   useLayoutEffect(() => {
@@ -200,7 +211,7 @@ export default function Home() {
             onOpenView={houseView.openView}
             onCloseView={houseView.closeView}
             onFirstFrame={() => setHasHouseDrawn(true)}
-            onHeroHome={() => setKeptPlantId(wantedPlantId)}
+            onHeroHome={bringHeroHome}
           />
           <AnimatePresence>{renderDetails(ready.plants)}</AnimatePresence>
         </div>

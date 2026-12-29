@@ -96,15 +96,16 @@ export default function QuickLook({ plant }: QuickLookProps) {
       <div className="flex flex-wrap gap-[18px]">
         {toolsFor(plant).map((tool) => {
           const isDone = done.includes(tool.careType)
-          const isBusy = isLogging(tool.careType) || isOff(tool.careType)
+          const isBusy = isLogging(tool.careType)
+          const isHeld = isBusy || isOff(tool.careType)
           return (
             <Action
               key={tool.careType}
               variant="unstyled"
-              aria-disabled={isDone || isBusy || undefined}
+              aria-disabled={isDone || isHeld || undefined}
               aria-busy={isBusy || undefined}
               aria-label={toolName(tool, plant.nickname, isDone)}
-              onClick={() => !isDone && !isBusy && care(tool.careType)}
+              onClick={() => !isDone && !isHeld && care(tool.careType)}
               className="group flex w-[84px] flex-col items-center gap-2 rounded-md"
             >
               <span
