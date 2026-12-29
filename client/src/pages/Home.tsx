@@ -9,30 +9,21 @@ import NextFewDays from '../components/home/NextFewDays'
 import SimpleView from '../components/home/SimpleView'
 import DetailsColumn from '../components/house/DetailsColumn'
 import QuickLook from '../components/house/QuickLook'
-import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
-import SpaceFormDialog from '../components/spaces/SpaceFormDialog'
 import Action from '../components/ui/Action'
 import ErrorState from '../components/ui/errors/ErrorState'
-import { useToast } from '../context/ToastContext'
-import { ValidationError } from '../errors/ValidationError'
+import { SpaceActionsProvider } from '../context/SpaceActionsContext'
 import { useAchievements } from '../hooks/useAchievements'
-import { useDialogTarget } from '../hooks/useDialogTarget'
 import { useHouseView } from '../hooks/useHouseView'
 import { usePlants } from '../hooks/usePlants'
 import { useRoomChanges } from '../hooks/useRoomChanges'
-import { useArchiveSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
+import { useSpaces } from '../hooks/useSpaces'
 import type { Plant } from '../types/plant'
-import type { Space } from '../types/space'
-import { attempt } from '../utils/attempt'
 import { isFocusWaitingIn } from '../utils/focus'
 import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
 import { HOUSE_VIEW, type HouseView } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
-import { formatSpaceName } from '../utils/spaceIcons'
-
-type SpaceDialog = { kind: 'edit-space' | 'delete-space'; space: Space }
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
@@ -43,9 +34,6 @@ export default function Home() {
   const [hasHouseFailed, setHasHouseFailed] = useState(false)
   const cardsRef = useRef<HTMLElement>(null)
   const [cardsWidth, setCardsWidth] = useState(0)
-  const toast = useToast()
-  const updateSpace = useUpdateSpace()
-  const archiveSpace = useArchiveSpace()
   // The page heading, drawn by the headline or by the empty Simple view.
   const headingRef = useRef<HTMLHeadingElement>(null)
   const focusHeading = () => headingRef.current?.focus()
@@ -53,7 +41,6 @@ export default function Home() {
   // last one may still be fading out), which focus returns to and leaves from.
   const plantButtons = useRef(new Map<number, HTMLElement>())
   const detailsColumns = useRef(new Set<HTMLElement>())
-  const spaceDialog = useDialogTarget<SpaceDialog>()
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
   const [medalPick, setMedalPick] = useState<{ id: number | null; count: number }>({ id: null, count: 0 })
@@ -184,33 +171,6 @@ export default function Home() {
     if (state?.focusHeading) headingRef.current?.focus()
   }, [location.state])
 
-  // Awaited, not mutate's callbacks: those run only for the latest call, so
-  // archiving a second room would drop what the server said about the first.
-  // The house lists no archived spaces, so its toast doesn't point at them;
-  // Restore is on the Simple view until the room level brings them here.
-  async function archive(space: Space): Promise<void> {
-    const displayName = formatSpaceName(space.name)
-    const failure = await attempt(() => archiveSpace.mutateAsync(space.id))
-    if (failure) {
-      const refusal = failure.error instanceof ValidationError ? failure.error.message : null
-      toast.error(refusal ?? `Couldn't archive ${displayName}`)
-      return
-    }
-    if (isHouse) {
-      toast.success(`${displayName} archived`, { meta: 'Its history is kept.' })
-      return
-    }
-    toast.success(`${displayName} archived`, {
-      meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
-    })
-  }
-
-  const spaceActions = {
-    onEditSpace: (space: Space) => spaceDialog.open({ kind: 'edit-space', space }),
-    onArchiveSpace: archive,
-    onDeleteSpace: (space: Space) => spaceDialog.open({ kind: 'delete-space', space }),
-  }
-
   function renderHouse(ready: {
     rooms: NonNullable<typeof rooms>
     plants: NonNullable<typeof plants>
@@ -253,7 +213,6 @@ export default function Home() {
           onFailed={() => setHasHouseFailed(true)}
           onFocusHeading={focusHeading}
           plantButtons={plantButtons}
-          {...spaceActions}
           view={stageView}
           onOpenView={houseView.openView}
           onCloseView={houseView.closeView}
@@ -303,7 +262,7 @@ export default function Home() {
           {rooms.length > 0 && <Headline rooms={rooms} headingRef={headingRef} />}
           <div className="flex items-start gap-7">
             <div className="flex-1 min-w-0">
-              <SimpleView rooms={rooms} headingRef={headingRef} focusHeading={focusHeading} {...spaceActions} />
+              <SimpleView rooms={rooms} headingRef={headingRef} focusHeading={focusHeading} />
             </div>
             <aside aria-label="This week and milestones" className="home-column">
               <NextFewDays plants={plants} />
@@ -341,38 +300,9 @@ export default function Home() {
     )
   }
 
-  // Nothing until a room's dialog is first opened; after that the dialog keeps
-  // its room through its closing animation.
-  function renderSpaceDialogs() {
-    const { dialog } = spaceDialog
-    if (!dialog) return null
-
-    return (
-      <>
-        <SpaceFormDialog
-          key={`edit-space-${dialog.key}`}
-          open={dialog.kind === 'edit-space' && dialog.isOpen}
-          onClose={spaceDialog.close}
-          onEdit={async (id, payload) => {
-            await updateSpace.mutateAsync({ id, ...payload })
-          }}
-          space={dialog.space}
-          existingNames={new Set(spaces?.map((space) => space.name))}
-        />
-        <DeleteSpaceDialog
-          key={`delete-space-${dialog.key}`}
-          space={dialog.space}
-          open={dialog.kind === 'delete-space' && dialog.isOpen}
-          onClose={spaceDialog.close}
-        />
-      </>
-    )
-  }
-
   return (
-    <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>
-      {renderBody()}
-      {renderSpaceDialogs()}
-    </div>
+    <SpaceActionsProvider listsArchived={!isHouse}>
+      <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>{renderBody()}</div>
+    </SpaceActionsProvider>
   )
 }

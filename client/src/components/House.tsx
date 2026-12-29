@@ -4,7 +4,6 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { FocusView, Labels, PointedAt, Stage, ViewState } from '../scene/stage'
-import type { Space } from '../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import type { HouseRoom } from '../utils/house/rooms'
 import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
@@ -18,7 +17,6 @@ import TurnButtons from './house/TurnButtons'
 // clearLeft / clearTop: pixels on the left and top that the cards and the title
 // cover; at rest the house fits below and right of them. isDisplayHidden: the
 // labels and move buttons leave with the title and cards, before the stage moves.
-// The space actions open Home's dialogs, which the Simple view shares.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
 // puts focus on the page heading, when a room that held it goes; plantButtons
@@ -31,9 +29,6 @@ export type HouseProps = {
   clearTop: number
   isDisplayHidden: boolean
   onFailed: () => void
-  onEditSpace: (space: Space) => void
-  onArchiveSpace: (space: Space) => void
-  onDeleteSpace: (space: Space) => void
   view: HouseView
   onOpenView: (view: HouseView) => void
   onCloseView: () => void
@@ -87,9 +82,6 @@ export default function House({
   clearTop,
   isDisplayHidden,
   onFailed,
-  onEditSpace,
-  onArchiveSpace,
-  onDeleteSpace,
   view: shownView,
   onOpenView,
   onCloseView,
@@ -403,9 +395,6 @@ export default function House({
             <RoomLabel
               room={room}
               isMenuOpen={menuRoomId === room.id}
-              onEdit={onEditSpace}
-              onArchive={onArchiveSpace}
-              onDelete={onDeleteSpace}
               onFocus={focusRoom}
               onPoint={lightRoom}
               onBlur={leaveLabels}
