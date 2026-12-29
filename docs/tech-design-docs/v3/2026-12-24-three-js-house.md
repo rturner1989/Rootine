@@ -200,14 +200,14 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the prototype's quick look, without Looks wrong and the new-leaf question.
 - **What:** Choosing a plant on the house, or a chip in Next few days, brings it forward: the plant stands large on the left in its colours, the house shrinks back grey behind it, and its details arrive on the right. The headline, cards, labels and turn buttons go.
-  - **The move, as the paper copy does it:** the house shrinks to half toward its back corner, greys fully and puts its lamps out; the plant leaves its place for a spot just in front of it and is drawn 3.1 m tall whatever its size in the room, keeping its colour within its own outline. The camera frames the two in the space left of the details column. While it stands forward the drawing picks nothing, and a click on it goes back.
+  - **The move (Rob, 29 December 2026, from the prototype):** the house shrinks a little (to 0.82) toward its back corner and washes out grey and light into the paper, its lamps still on; the plant leaves its place for a spot just outside the house's front-right side and is drawn 3.1 m tall whatever its size in the room, keeping its colour within its own outline. The plant and its words read as one group: the camera draws the plant about 0.62 of the canvas tall, its right edge 32px from the words and level with them, and the house falls behind it, up and to the left, as a pale backdrop that may run off the edges. The details column is the right 54%, its words starting after a 312px gap. The headline closes out of the layout while a plant is forward, so the house takes the whole page. While it stands forward the drawing picks nothing, and a click on it goes back. Rob may rework this screen later.
   - **It shows:** the back chip, top left; a state line; the nickname; "species · room · Dramatic by nature"; the plant's photo; the narrator's line; Water and Feed (§6.10); "Open Monty's page".
   - **The photo** is the plant's `photo`: the person's latest of it, else the species picture, captioned as which.
   - **The narrator's line** is one of 25 sentences, one per nature and state; a plant left to the rain has its own. They live in the client, in `personality/`, for the plant level to reuse.
   - **It lives in the address** as `plant_id`, so Back closes it and a reload keeps it. The finer rules are in §11.
   - **Focus** moves to the back chip on opening and returns to what opened it on closing, or to the plant's button if that has gone.
   - A plant that is not drawn (§6.4) still has a quick look: for the visit it is drawn in its room, in place of nothing, and comes forward like any other.
-  - **The plant list card** takes the same column, with the house stepped back the same way and no plant forward: a room's plants that need care but are not drawn, or a Next few days row's plants beyond the five, each row opening that plant's quick look. Back from one returns to the list, with focus on its row. It lives in the address as `more` (`space-<id>` or `day-<row>`).
+  - **"+n more"** shows its plants where they belong (Rob, 29 December 2026, after trying a card on the right and a list in the left card): a Next few days row opens in place (§7), and a room's "+n more" will step into that room's view, as clicking the room does, once the room level is built; until then it stays a count.
 - **Why in the address:** Back is the natural way out of a view that arrives in place.
 
 ### 6.10 Care from the quick look
@@ -270,7 +270,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 **Other screens in this app**
 
 - **Simple view:** tiles are taller by their picture. Its edit-space and delete-space dialogs move up to Home so both views open them (`client/src/components/home/SimpleView.tsx:225`). It gains the notice and the shut-house pictures.
-- **Next few days:** each row shows at most five plants, as many as a room on the house draws, so the card and the drawing count alike (Rob, 29 December 2026; it was six for today and four for the rest). Its "+n more" is plain text on the Simple view; on the house it opens the same card as a room's "+n more", for that row's plants beyond the five.
+- **Next few days:** each row shows at most five plants, as many as a room on the house draws, so the card and the drawing count alike (Rob, 29 December 2026; it was six for today and four for the rest). Its "+n more" opens the row in place, on both views: the extra chips arrive one after another (45ms apart) and the card's height follows, and "Show fewer" folds them back the other way round, a little quicker. The link waits at the end of the row until the last chip has arrived or gone.
 - **Search everything:** choosing a room goes to `/?space_id=…`, as today, which in the house view lights and focuses that room.
 - **Photos:** adding or deleting a plant's photo now refreshes the plant lists, since the quick look draws `photo`. Today it refreshes photos and the journal (`client/src/hooks/usePhotos.ts:70`).
 
@@ -553,7 +553,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
 ### Step 5: quick look
 
-- **The plant list card (Rob, 28 December 2026):** a room's "+n more" and Next few days' "+n more" open a card in the quick look's column listing the plants not drawn, each opening its quick look. Drawn in the prototype before this step's plan (TICKET-137).
+- **"+n more" (Rob, 29 December 2026):** a list card for the plants not drawn was built and dropped the same day: on the right it made a third column (about 200px of house at 1024px), and in the left card it gave the two "+n more"s different results. Now a Next few days row opens in place, and a room's "+n more" stays a count until the room level, which opens that room (`carried-forward.md`).
 
 - **Address:**
 
