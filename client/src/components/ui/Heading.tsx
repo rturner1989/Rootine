@@ -1,4 +1,4 @@
-import type { ElementType, HTMLAttributes, ReactNode } from 'react'
+import type { ElementType, HTMLAttributes, ReactNode, Ref } from 'react'
 import Preheading, { type PreheadingVariant } from './Preheading'
 
 // eyebrow delegates to the eyebrow-label utility so the canonical
@@ -36,6 +36,7 @@ const PREHEADING_VARIANT_BY_HEADING: Record<HeadingVariant, PreheadingVariant> =
 }
 
 export type HeadingProps = HTMLAttributes<HTMLElement> & {
+  ref?: Ref<HTMLHeadingElement>
   as?: ElementType
   variant?: HeadingVariant
   className?: string

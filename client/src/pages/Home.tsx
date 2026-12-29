@@ -21,7 +21,6 @@ import { useArchiveSpace, useSpaces, useUpdateSpace } from '../hooks/useSpaces'
 import type { Space } from '../types/space'
 import { attempt } from '../utils/attempt'
 import { isFocusWaitingIn } from '../utils/focus'
-import { PAGE_HEADING_ID } from '../utils/home/headings'
 import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
@@ -41,8 +40,10 @@ export default function Home() {
   const toast = useToast()
   const updateSpace = useUpdateSpace()
   const archiveSpace = useArchiveSpace()
+  // The page heading, drawn by the headline or by the empty Simple view.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const focusHeading = () => headingRef.current?.focus()
   const spaceDialog = useDialogTarget<SpaceDialog>()
-  const dialogSpace = spaceDialog.dialog?.space ?? null
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
   const [medalPick, setMedalPick] = useState<{ id: number | null; count: number }>({ id: null, count: 0 })
@@ -92,14 +93,14 @@ export default function Home() {
   useRoomChanges(rooms?.map((room) => room.space.id) ?? [], ({ removed }) => {
     if (!wantsHouse || removed.length === 0 || rooms?.length !== 0) return
 
-    if (isFocusWaitingIn()) document.getElementById(PAGE_HEADING_ID)?.focus()
+    if (isFocusWaitingIn()) focusHeading()
   })
 
   // The skip link changes only the query string, which the layout's focus move
   // ignores, so Home puts focus on its heading itself.
   useEffect(() => {
     const state = location.state as { focusHeading?: boolean } | null
-    if (state?.focusHeading) document.getElementById(PAGE_HEADING_ID)?.focus()
+    if (state?.focusHeading) headingRef.current?.focus()
   }, [location.state])
 
   // Awaited, not mutate's callbacks: those run only for the latest call, so
@@ -143,7 +144,7 @@ export default function Home() {
 
     return (
       <>
-        <Headline rooms={ready.rooms} hasAddSpace={false} />
+        <Headline rooms={ready.rooms} hasAddSpace={false} headingRef={headingRef} />
         <div className="relative flex-1 min-h-0">
           <div className="absolute inset-y-0 left-0 z-10 flex">
             <aside ref={cardsRef} aria-label="This week and milestones" className="home-column !max-h-full !static">
@@ -157,6 +158,7 @@ export default function Home() {
             dotPulse={medalPick.count}
             clearLeft={cardsWidth}
             onFailed={() => setHasHouseFailed(true)}
+            onFocusHeading={focusHeading}
             {...spaceActions}
           />
         </div>
@@ -171,10 +173,10 @@ export default function Home() {
 
       return (
         <>
-          {rooms.length > 0 && <Headline rooms={rooms} />}
+          {rooms.length > 0 && <Headline rooms={rooms} headingRef={headingRef} />}
           <div className="flex items-start gap-7">
             <div className="flex-1 min-w-0">
-              <SimpleView rooms={rooms} {...spaceActions} />
+              <SimpleView rooms={rooms} headingRef={headingRef} focusHeading={focusHeading} {...spaceActions} />
             </div>
             <aside aria-label="This week and milestones" className="home-column">
               <NextFewDays plants={plants} />
@@ -212,25 +214,38 @@ export default function Home() {
     )
   }
 
+  // Nothing until a room's dialog is first opened; after that the dialog keeps
+  // its room through its closing animation.
+  function renderSpaceDialogs() {
+    const { dialog } = spaceDialog
+    if (!dialog) return null
+
+    return (
+      <>
+        <SpaceFormDialog
+          key={`edit-space-${dialog.key}`}
+          open={dialog.kind === 'edit-space' && dialog.isOpen}
+          onClose={spaceDialog.close}
+          onEdit={async (id, payload) => {
+            await updateSpace.mutateAsync({ id, ...payload })
+          }}
+          space={dialog.space}
+          existingNames={new Set(spaces?.map((space) => space.name))}
+        />
+        <DeleteSpaceDialog
+          key={`delete-space-${dialog.key}`}
+          space={dialog.space}
+          open={dialog.kind === 'delete-space' && dialog.isOpen}
+          onClose={spaceDialog.close}
+        />
+      </>
+    )
+  }
+
   return (
     <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>
       {renderBody()}
-      <SpaceFormDialog
-        key={`edit-space-${spaceDialog.dialog?.key}`}
-        open={spaceDialog.dialog?.kind === 'edit-space' && spaceDialog.dialog.isOpen}
-        onClose={spaceDialog.close}
-        onEdit={async (id, payload) => {
-          await updateSpace.mutateAsync({ id, ...payload })
-        }}
-        space={dialogSpace}
-        existingNames={new Set(spaces?.map((space) => space.name))}
-      />
-      <DeleteSpaceDialog
-        key={`delete-space-${spaceDialog.dialog?.key}`}
-        space={dialogSpace}
-        open={spaceDialog.dialog?.kind === 'delete-space' && spaceDialog.dialog.isOpen}
-        onClose={spaceDialog.close}
-      />
+      {renderSpaceDialogs()}
     </div>
   )
 }

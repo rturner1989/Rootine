@@ -6,7 +6,6 @@ import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import type { Space } from '../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
-import { PAGE_HEADING_ID } from '../utils/home/headings'
 import type { HouseRoom } from '../utils/house/rooms'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
@@ -17,7 +16,8 @@ import TurnButtons from './house/TurnButtons'
 // clearLeft: pixels on the left that the cards cover; the house fits to their right.
 // The space actions open Home's dialogs, which the Simple view shares.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
-// goes up each time a medal is chosen, which pulses the dot.
+// goes up each time a medal is chosen, which pulses the dot. onFocusHeading
+// puts focus on the page heading, when a room that held it goes.
 export type HouseProps = {
   rooms: HouseRoom[]
   dotPlantId: number | null
@@ -27,6 +27,7 @@ export type HouseProps = {
   onEditSpace: (space: Space) => void
   onArchiveSpace: (space: Space) => void
   onDeleteSpace: (space: Space) => void
+  onFocusHeading: () => void
 }
 
 // Each label hands its element over through its ref as it mounts and takes it
@@ -76,6 +77,7 @@ export default function House({
   onEditSpace,
   onArchiveSpace,
   onDeleteSpace,
+  onFocusHeading,
 }: HouseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
@@ -256,7 +258,7 @@ export default function House({
         menuRoomRef.current = null
         setMenuRoomId(null)
       }
-      if (removed.length > 0 && isFocusLostOrIn()) document.getElementById(PAGE_HEADING_ID)?.focus()
+      if (removed.length > 0 && isFocusLostOrIn()) onFocusHeading()
       const [newest] = added.slice(-1)
       if (newest === undefined) return
 

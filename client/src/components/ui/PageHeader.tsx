@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import Heading, { type HeadingVariant } from './Heading'
 import Preheading from './Preheading'
 
@@ -8,6 +8,7 @@ export type PageHeaderProps = {
   actions?: ReactNode
   headingVariant?: HeadingVariant
   headingId?: string
+  headingRef?: Ref<HTMLHeadingElement>
   className?: string
   children?: ReactNode
 }
@@ -18,6 +19,7 @@ export default function PageHeader({
   actions,
   headingVariant = 'display',
   headingId,
+  headingRef,
   className = '',
   children,
 }: PageHeaderProps) {
@@ -32,6 +34,7 @@ export default function PageHeader({
         <Heading
           as="h1"
           variant={headingVariant}
+          ref={headingRef}
           id={headingId}
           tabIndex={headingId ? -1 : undefined}
           className="text-ink"
