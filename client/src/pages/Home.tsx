@@ -47,10 +47,10 @@ export default function Home() {
   // The page heading, drawn by the headline or by the empty Simple view.
   const headingRef = useRef<HTMLHeadingElement>(null)
   const focusHeading = () => headingRef.current?.focus()
-  // The plant buttons on the house and the details column in front of it,
-  // which focus returns to and leaves from as a plant comes and goes.
+  // The plant buttons on the house and the details columns in front of it (the
+  // last one may still be fading out), which focus returns to and leaves from.
   const plantButtons = useRef(new Map<number, HTMLElement>())
-  const detailsRef = useRef<HTMLDivElement>(null)
+  const detailsColumns = useRef(new Set<HTMLElement>())
   const spaceDialog = useDialogTarget<SpaceDialog>()
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
@@ -88,7 +88,7 @@ export default function Home() {
     isPresent,
     plants: plants ?? [],
     plantButtons,
-    detailsRef,
+    detailsColumns,
     focusHeading,
   })
   // The plant forward stays drawn in its room until the stage has brought it
@@ -225,7 +225,18 @@ export default function Home() {
     if (!plant) return null
 
     return (
-      <DetailsColumn ref={detailsRef} key={`plant-${plant.id}`} label={plant.nickname} onClose={houseView.closeView}>
+      <DetailsColumn
+        ref={(column) => {
+          if (!column) return
+          detailsColumns.current.add(column)
+          return () => {
+            detailsColumns.current.delete(column)
+          }
+        }}
+        key={`plant-${plant.id}`}
+        label={plant.nickname}
+        onClose={houseView.closeView}
+      >
         <QuickLook plant={plant} />
       </DetailsColumn>
     )

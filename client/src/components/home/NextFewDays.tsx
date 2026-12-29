@@ -34,8 +34,6 @@ function rowLook(key: RowKey) {
   return key === 0 ? ROW_LOOK.today : ROW_LOOK.later
 }
 
-// On the house, onOpen brings a chip's plant forward; on the Simple view it is
-// not given and chips open their pages.
 // A row's chips beyond the five arrive one after another, and leave the other
 // way round a little quicker, so opening reads as the row filling in.
 const CHIP_STAGGER = 0.045
@@ -65,6 +63,8 @@ function staggeredChip(index: number, count: number) {
   }
 }
 
+// On the house, onOpen brings a chip's plant forward; on the Simple view it is
+// not given and chips open their pages.
 export type NextFewDaysProps = {
   plants: Plant[]
   onOpen?: (plantId: number) => void

@@ -14,6 +14,7 @@ type Seen = { control: HouseViewControl; location: Location; navigate: NavigateF
 let seen: Seen
 // What Home hands the hook: the plant buttons on the house, and the heading.
 const plantButtons = { current: new Map<number, HTMLElement>() }
+const detailsColumns = { current: new Set<HTMLElement>() }
 const focusHeading = vi.fn()
 
 function Probe({ isReady }: { isReady: boolean }) {
@@ -22,7 +23,7 @@ function Probe({ isReady }: { isReady: boolean }) {
     isPresent: true,
     plants,
     plantButtons,
-    detailsRef: { current: null },
+    detailsColumns,
     focusHeading,
   })
   seen = { control, location: useLocation(), navigate: useNavigate() }
@@ -46,6 +47,7 @@ describe('useHouseView', () => {
   beforeEach(() => {
     vi.mocked(request).mockReset().mockResolvedValue(plantRecord())
     plantButtons.current.clear()
+    detailsColumns.current.clear()
     focusHeading.mockClear()
     document.body.innerHTML = ''
   })
@@ -67,6 +69,21 @@ describe('useHouseView', () => {
     act(() => seen.control.closeView())
 
     expect(focusHeading).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts focus left in a column still fading out as free, though another column has arrived', () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    const leaving = document.body.appendChild(document.createElement('div'))
+    const leavingBack = leaving.appendChild(document.createElement('button'))
+    const arrived = document.body.appendChild(document.createElement('div'))
+    detailsColumns.current.add(leaving).add(arrived)
+    setup(['/?plant_id=2'])
+    leavingBack.focus()
+
+    act(() => seen.control.closeView())
+
+    expect(fernButton).toHaveFocus()
   })
 
   it('leaves focus alone when the person has moved it somewhere else', () => {

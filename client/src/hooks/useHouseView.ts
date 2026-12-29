@@ -9,14 +9,15 @@ import { plantQuery } from './usePlants'
 // isReady: the house is showing and has drawn its first frame; a view is only
 // judged, and shown, once it has. isPresent: false while Home slides out, when
 // the address is already the next page's, so the view it had is kept.
-// plantButtons and detailsRef: the plant buttons drawn on the house and the
-// details column, which focus returns to and leaves from.
+// plantButtons and detailsColumns: the plant buttons drawn on the house, and
+// every details column on the page (one may still be fading out as the next
+// arrives), which focus returns to and leaves from.
 type Options = {
   isReady: boolean
   isPresent: boolean
   plants: Plant[]
   plantButtons: RefObject<Map<number, HTMLElement>>
-  detailsRef: RefObject<HTMLElement | null>
+  detailsColumns: RefObject<Set<HTMLElement>>
   focusHeading: () => void
 }
 
@@ -44,7 +45,7 @@ export function useHouseView({
   isPresent,
   plants,
   plantButtons,
-  detailsRef,
+  detailsColumns,
   focusHeading,
 }: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
@@ -115,7 +116,7 @@ export function useHouseView({
   // Focus left where nothing holds it, or still inside a details column that is
   // fading out, which takes it down with it.
   function isFocusFree(): boolean {
-    return isFocusWaitingIn() || Boolean(detailsRef.current?.contains(document.activeElement))
+    return isFocusWaitingIn() || [...detailsColumns.current].some((column) => column.contains(document.activeElement))
   }
 
   const settleFocus = useEffectEvent(() => {
