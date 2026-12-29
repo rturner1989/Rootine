@@ -8,7 +8,7 @@ import TypedConfirmInput from '../form/TypedConfirmInput'
 import ConfirmDialog from '../ui/ConfirmDialog'
 
 export type DeleteSpaceDialogProps = {
-  space: Space | null
+  space: Space
   open: boolean
   onClose: () => void
   onDeleted?: (space: Space) => void
@@ -22,14 +22,11 @@ export default function DeleteSpaceDialog({ space, open, onClose, onDeleted }: D
 
   const [typedName, setTypedName] = useState('')
 
-  const displayName = space ? formatSpaceName(space.name) : ''
-  const plantCount = space?.plants_count ?? 0
-  const requiresTypedConfirm = plantCount > 0
+  const displayName = formatSpaceName(space.name)
+  const requiresTypedConfirm = space.plants_count > 0
   const typedMatches = !requiresTypedConfirm || typedName.trim() === displayName
 
-  if (!space) return null
-
-  const handleConfirm = async () => {
+  async function handleConfirm() {
     if (!typedMatches) return
     try {
       await deleteSpace.mutateAsync(space.id)
@@ -42,7 +39,7 @@ export default function DeleteSpaceDialog({ space, open, onClose, onDeleted }: D
   }
 
   const message = requiresTypedConfirm
-    ? `“${displayName}” and its ${pluralize(plantCount, 'plant')} will be removed. This can't be undone.`
+    ? `“${displayName}” and its ${pluralize(space.plants_count, 'plant')} will be removed. This can't be undone.`
     : `“${displayName}” will be removed. This can't be undone.`
 
   return (

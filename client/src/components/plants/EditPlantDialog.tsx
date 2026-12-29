@@ -19,7 +19,7 @@ import Dialog from '../ui/Dialog'
 const TITLE = 'Edit plant'
 
 export type EditPlantDialogProps = {
-  plant: Plant | null
+  plant: Plant
   open: boolean
   onClose: () => void
   onDeleteRequest?: () => void
@@ -32,10 +32,10 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest,
   const updatePlant = useUpdatePlant()
   const { data: spaces = [] } = useSpaces()
 
-  const [nickname, setNickname] = useState(plant?.nickname ?? '')
-  const [spaceId, setSpaceId] = useState<number | null>(plant?.space_id ?? null)
-  const [notes, setNotes] = useState(plant?.notes ?? '')
-  const [acquiredAt, setAcquiredAt] = useState(plant?.acquired_at ?? '')
+  const [nickname, setNickname] = useState(plant.nickname)
+  const [spaceId, setSpaceId] = useState<number | null>(plant.space_id)
+  const [notes, setNotes] = useState(plant.notes ?? '')
+  const [acquiredAt, setAcquiredAt] = useState(plant.acquired_at ?? '')
 
   // Re-seed form whenever a different plant is opened or the dialog
   // re-opens after a previous edit. Depend on plant.id (not the whole
@@ -43,31 +43,24 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest,
   // overwrite the user's in-flight changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: id-based dep is intentional — see comment above
   useEffect(() => {
-    if (open && plant) {
-      setNickname(plant.nickname)
-      setSpaceId(plant.space_id)
-      setNotes(plant.notes ?? '')
-      setAcquiredAt(plant.acquired_at ?? '')
-    }
-  }, [open, plant?.id])
+    if (!open) return
 
-  const activeSpaces = spaces.filter((space) => !space.archived_at || space.id === plant?.space_id)
+    setNickname(plant.nickname)
+    setSpaceId(plant.space_id)
+    setNotes(plant.notes ?? '')
+    setAcquiredAt(plant.acquired_at ?? '')
+  }, [open, plant.id])
+
+  const activeSpaces = spaces.filter((space) => !space.archived_at || space.id === plant.space_id)
 
   const dirty =
-    plant != null &&
-    (nickname.trim() !== plant.nickname.trim() ||
-      spaceId !== plant.space_id ||
-      notes !== (plant.notes ?? '') ||
-      acquiredAt !== (plant.acquired_at ?? ''))
+    nickname.trim() !== plant.nickname.trim() ||
+    spaceId !== plant.space_id ||
+    notes !== (plant.notes ?? '') ||
+    acquiredAt !== (plant.acquired_at ?? '')
 
   const { submitting, handleSubmit, fieldErrors, formRef } = useFormSubmit({
     action: async () => {
-      // Unreachable in practice — the form below only renders once `plant`
-      // guard-returns null are already past (see the `if (!plant)` below),
-      // but useFormSubmit has to be called unconditionally (Rules of
-      // Hooks), so this closure is defined before that guard runs.
-      if (!plant) return
-
       const trimmed = nickname.trim()
       if (!trimmed) throw new ValidationError({ nickname: 'Pick a nickname for your plant.' })
       if (!spaceId) throw new ValidationError({ space: 'Pick a space for this plant.' })
@@ -85,8 +78,6 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest,
     },
     errorMessage: "Couldn't save those changes",
   })
-
-  if (!plant) return null
 
   return (
     <Dialog open={open} onClose={onClose} title={TITLE} ariaLabelledBy={titleId}>
