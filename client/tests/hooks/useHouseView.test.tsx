@@ -92,6 +92,20 @@ describe('useHouseView', () => {
     expect(fernButton).toHaveFocus()
   })
 
+  it('treats focus left on the main area as no opener either', () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    const main = document.body.appendChild(document.createElement('main'))
+    main.tabIndex = -1
+    setup(['/'])
+    main.focus()
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+
+    act(() => seen.control.closeView())
+
+    expect(fernButton).toHaveFocus()
+  })
+
   it('asks for the heading when the plant has no button on the house', () => {
     setup(['/?plant_id=2'])
 
