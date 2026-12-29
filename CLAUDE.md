@@ -616,7 +616,7 @@ that markup changes it finds nothing and says nothing.
   finds its first item. So is `Tooltip`'s one step to its parent, the trigger it is dropped into.
 - **Where focus goes when nothing nearer is left** is the page's `<main>`: call `focusMain()`.
   `utils/focus.ts` owns the page-level focus questions, so it may search the page without a reason beside it.
-- **Any other site that must search** carries a `biome-ignore lint/plugin:` with the reason. There are three:
+- **Any other site that must search** (`main.tsx` finding `#root` and `scene/` aside) carries a `biome-ignore lint/plugin:` with the reason. There are three:
   two in `ui/Dialog.tsx` (the button of whichever menu holds focus) and one in `AppLayout.tsx`
   (whether any dialog is open).
 
