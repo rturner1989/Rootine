@@ -14,7 +14,9 @@ import Plot from './house/Plot'
 import RoomLabel from './house/RoomLabel'
 import TurnButtons from './house/TurnButtons'
 
-// clearLeft: pixels on the left that the cards cover; the house fits to their right.
+// clearLeft / clearTop: pixels on the left and top that the cards and the title
+// cover; at rest the house fits below and right of them. isDisplayHidden: the
+// labels and move buttons leave with the title and cards, before the stage moves.
 // The space actions open Home's dialogs, which the Simple view shares.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
@@ -25,6 +27,8 @@ export type HouseProps = {
   dotPlantId: number | null
   dotPulse: number
   clearLeft: number
+  clearTop: number
+  isDisplayHidden: boolean
   onFailed: () => void
   onEditSpace: (space: Space) => void
   onArchiveSpace: (space: Space) => void
@@ -87,6 +91,8 @@ export default function House({
   dotPlantId,
   dotPulse,
   clearLeft,
+  clearTop,
+  isDisplayHidden,
   onFailed,
   onEditSpace,
   onArchiveSpace,
@@ -116,7 +122,7 @@ export default function House({
   const [menuRoomId, setMenuRoomId] = useState<number | null>(null)
   const menuRoomRef = useRef<number | null>(null)
   const [hasDrawn, setHasDrawn] = useState(false)
-  const isPlantForward = shownView.kind === 'plant'
+  const isPlantForward = shownView.kind === 'plant' || isDisplayHidden
   const [view, setView] = useState<ViewState>({
     turned: false,
     atLeft: false,
@@ -190,6 +196,7 @@ export default function House({
   const showLatest = useEffectEvent((stage: Stage) => {
     stage.setReducedMotion(isReducedMotion)
     stage.clearLeft(clearLeft)
+    stage.clearTop(clearTop)
     stage.show(rooms)
     stage.placeLabels(labelElements.current)
     stage.placePlot(plotElementRef.current)
@@ -365,13 +372,17 @@ export default function House({
     stageRef.current?.clearLeft(clearLeft)
   }, [clearLeft])
 
+  useEffect(() => {
+    stageRef.current?.clearTop(clearTop)
+  }, [clearTop])
+
   return (
     <div className="absolute inset-0" onPointerLeave={() => lightRoom(null)} data-view={shownView.kind}>
       <Link
         to="/"
         state={{ focusHeading: true }}
         className="skip-link absolute top-0 z-20 px-3.5 py-1.5 rounded-full bg-paper text-xs font-extrabold text-emerald no-underline transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
-        style={{ left: clearLeft }}
+        style={{ left: clearLeft, top: clearTop }}
       >
         Skip the drawing: list rooms and plants
       </Link>

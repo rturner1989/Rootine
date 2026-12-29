@@ -52,10 +52,10 @@ export default function DetailsColumn({ ref, label, onClose, children }: Details
         tabIndex={-1}
         className="absolute inset-y-0 right-0 flex items-center pointer-events-none py-2 pr-2 outline-none"
         style={{ width: DETAILS_WIDTH_CSS, paddingLeft: PLANT_SLOT_CSS }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0, transition: TRANSITION.standardExit }}
-        transition={TRANSITION.large}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: 24, transition: TRANSITION.standardExit }}
+        transition={TRANSITION.pageEnter}
       >
         {/* Room on the left for the care buttons' hover shadow, kept inside the
             gap before the words so it covers none of the plant. */}

@@ -16,6 +16,7 @@ let seen: Seen
 const plantButtons = { current: new Map<number, HTMLElement>() }
 const detailsColumns = { current: new Set<HTMLElement>() }
 const focusHeading = vi.fn()
+const houseSettled = { value: true }
 
 function Probe({ isReady }: { isReady: boolean }) {
   const control = useHouseView({
@@ -25,6 +26,7 @@ function Probe({ isReady }: { isReady: boolean }) {
     plantButtons,
     detailsColumns,
     focusHeading,
+    isHouseSettled: houseSettled.value,
   })
   seen = { control, location: useLocation(), navigate: useNavigate() }
   return null
@@ -49,6 +51,7 @@ describe('useHouseView', () => {
     plantButtons.current.clear()
     detailsColumns.current.clear()
     focusHeading.mockClear()
+    houseSettled.value = true
     document.body.innerHTML = ''
   })
 
@@ -61,6 +64,21 @@ describe('useHouseView', () => {
 
     expect(fernButton).toHaveFocus()
     expect(focusHeading).not.toHaveBeenCalled()
+  })
+
+  it('waits for the house to settle before returning focus to the plant button', () => {
+    const fernButton = document.body.appendChild(document.createElement('button'))
+    plantButtons.current.set(2, fernButton)
+    const { setReady } = setup(['/?plant_id=2'])
+
+    houseSettled.value = false
+    setReady(true)
+    act(() => seen.control.closeView())
+    expect(fernButton).not.toHaveFocus()
+
+    houseSettled.value = true
+    setReady(true)
+    expect(fernButton).toHaveFocus()
   })
 
   it('asks for the heading when the plant has no button on the house', () => {

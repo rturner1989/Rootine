@@ -111,6 +111,7 @@ export type StageOptions = {
 export type Stage = {
   show: (rooms: HouseRoom[]) => void
   clearLeft: (pixels: number) => void
+  clearTop: (pixels: number) => void
   light: (roomId: number | null) => void
   turnBy: (direction: -1 | 1) => void
   tiltBy: (direction: -1 | 1) => void
@@ -156,6 +157,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let model: HouseModel | null = null
   let drawnBoxes: Box3[] = []
   let leftClear = 0
+  let topClear = 0
   let frame: number | null = null
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
   let pendingRooms: HouseRoom[] | null = null
@@ -305,7 +307,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     camera.lookAt(centre)
     camera.updateMatrixWorld()
     const seen = margined(unionOf(drawnBoxes.map((box) => seenBy(box, camera))))
-    homeView = viewFor(seen, { width: size.x, height: size.y, leftClear })
+    homeView = viewFor(seen, { width: size.x, height: size.y, leftClear, topClear })
     focusView = frameFocus()
     view = viewBetween()
     aimCamera()
@@ -948,6 +950,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     show,
     clearLeft: (pixels) => {
       leftClear = pixels
+      frameHouse()
+      requestFrame()
+    },
+    clearTop: (pixels) => {
+      topClear = pixels
       frameHouse()
       requestFrame()
     },

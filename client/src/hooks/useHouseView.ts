@@ -11,7 +11,9 @@ import { plantQuery } from './usePlants'
 // the address is already the next page's, so the view it had is kept.
 // plantButtons and detailsColumns: the plant buttons drawn on the house, and
 // every details column on the page (one may still be fading out as the next
-// arrives), which focus returns to and leaves from.
+// arrives), which focus returns to and leaves from. isHouseSettled: false
+// until the stage is back on the house and the plant is home, when the plant
+// buttons are usable again; focus returns only then.
 type Options = {
   isReady: boolean
   isPresent: boolean
@@ -19,6 +21,7 @@ type Options = {
   plantButtons: RefObject<Map<number, HTMLElement>>
   detailsColumns: RefObject<Set<HTMLElement>>
   focusHeading: () => void
+  isHouseSettled: boolean
 }
 
 // wantedPlantId: the plant the address asks for, before it is judged, so the
@@ -47,6 +50,7 @@ export function useHouseView({
   plantButtons,
   detailsColumns,
   focusHeading,
+  isHouseSettled,
 }: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
   const location = useLocation()
@@ -120,6 +124,8 @@ export function useHouseView({
   }
 
   const settleFocus = useEffectEvent(() => {
+    if (view.kind === 'house' && !isHouseSettled) return
+
     const before = shownBeforeRef.current
     shownBeforeRef.current = view
     if (view.kind === 'plant') lastPlantIdRef.current = view.plantId
@@ -142,7 +148,7 @@ export function useHouseView({
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the view's change is the trigger
-  useEffect(() => settleFocus(), [viewKey])
+  useEffect(() => settleFocus(), [viewKey, isHouseSettled])
 
   const wantedPlantId = asked.kind === 'plant' ? asked.plantId : null
   return { view, wantedPlantId, openView, closeView }

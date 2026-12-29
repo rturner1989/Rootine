@@ -15,6 +15,7 @@ const { createStage, stage } = vi.hoisted(() => {
   const stage = {
     show: vi.fn(),
     clearLeft: vi.fn(),
+    clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
     turnBy: vi.fn(),
@@ -58,6 +59,7 @@ function AddSpaceStandIn() {
 // Lets a test hand the house a new room list, as a refetch would.
 let setShownRooms: (rooms: HouseRoom[]) => void = () => {}
 let setShownView: (view: HouseView) => void = () => {}
+let setDisplayHidden: (isHidden: boolean) => void = () => {}
 const onOpenView = vi.fn()
 const onCloseView = vi.fn()
 const focusHeading = vi.fn()
@@ -65,7 +67,9 @@ const focusHeading = vi.fn()
 function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onFailed: () => void }) {
   const [rooms, setRooms] = useState(initialRooms)
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
+  const [isDisplayHidden, setIsDisplayHidden] = useState(false)
   setShownView = setView
+  setDisplayHidden = setIsDisplayHidden
   setShownRooms = setRooms
   return (
     <House
@@ -73,6 +77,8 @@ function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onF
       dotPlantId={null}
       dotPulse={0}
       clearLeft={360}
+      clearTop={96}
+      isDisplayHidden={isDisplayHidden}
       onFailed={onFailed}
       onEditSpace={vi.fn()}
       onArchiveSpace={vi.fn()}
@@ -159,6 +165,7 @@ describe('House', () => {
 
     await waitFor(() => expect(createStage).toHaveBeenCalledTimes(1))
     expect(stage.clearLeft).toHaveBeenCalledWith(360)
+    expect(stage.clearTop).toHaveBeenCalledWith(96)
     expect(stage.show).toHaveBeenCalledWith(ROOMS)
     unmount()
     expect(stage.destroy).toHaveBeenCalledTimes(1)
@@ -337,6 +344,21 @@ describe('House', () => {
 
     expect(onOpenView.mock.calls).toEqual([[{ kind: 'plant', plantId: 21 }], [{ kind: 'plant', plantId: 11 }]])
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('hides its labels and move buttons with the display elements, before the stage moves', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    stage.focus.mockClear()
+    act(() => setDisplayHidden(true))
+
+    expect(screen.getByRole('button', { name: /Monty/ }).closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'Move the house' })).toHaveAttribute('inert')
+    expect(stage.focus).not.toHaveBeenCalledWith({ kind: 'plant', plantId: 21 })
+
+    act(() => setDisplayHidden(false))
+    expect(screen.getByRole('group', { name: 'Move the house' })).not.toHaveAttribute('inert')
   })
 
   it('tells the stage a plant is forward, steps its labels and move buttons aside, and goes back on a click in the drawing', async () => {

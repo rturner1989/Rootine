@@ -1151,26 +1151,6 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* The house view's headline closes out of the layout while a plant
-   stands in front, so the house takes the whole page as the prototype's does,
-   and opens again on the way back. Under reduced motion it snaps. */
-@utility house-headline {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows var(--transition-duration-expressive) var(--ease-enter),
-    opacity var(--transition-duration-standard) var(--ease-enter);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: opacity var(--transition-duration-standard) var(--ease-enter);
-  }
-}
-
-@utility house-headline-closed {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-
 /* The quick look's care buttons, as the prototype draws them: a round disc
    over its name. Due, the disc takes the brand fill and a coral flag above it
    says how; done, it goes back to paper and the button is off. Nothing moves

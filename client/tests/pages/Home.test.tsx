@@ -38,6 +38,7 @@ const { createStage } = vi.hoisted(() => ({
   createStage: vi.fn(() => ({
     show: vi.fn(),
     clearLeft: vi.fn(),
+    clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
     turnBy: vi.fn(),
@@ -58,7 +59,7 @@ function lastStageOptions() {
   return (
     createStage.mock.calls.at(-1) as unknown as [
       HTMLCanvasElement,
-      { onFirstFrame: () => void; onHeroHome: () => void },
+      { onFirstFrame: () => void; onHeroHome: () => void; onChoosePlant: (plantId: number) => void },
     ]
   )[1]
 }
@@ -1004,7 +1005,34 @@ describe('Home', () => {
       expect(screen.getByRole('complementary', { name: 'This week and milestones' }).closest('[inert]')).not.toBeNull()
     })
 
-    it('moves focus to the heading when a plant drawn only for its visit goes home with focus on it', async () => {
+    it('brings a plant forward in order: the display elements leave, then the stage moves, then the details arrive; and back the other way', async () => {
+      giveWebGL2(true)
+      renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      const options = lastStageOptions()
+      const shownStage = createStage.mock.results.at(-1)?.value as { focus: ReturnType<typeof vi.fn> }
+      act(() => options.onFirstFrame())
+
+      act(() => options.onChoosePlant(thirstyMonty.id))
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+      // The display elements take 200ms to leave; the house waits for them.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      expect(shownStage.focus).not.toHaveBeenCalledWith({ kind: 'plant', plantId: thirstyMonty.id })
+
+      await waitFor(() => expect(shownStage.focus).toHaveBeenCalledWith({ kind: 'plant', plantId: thirstyMonty.id }))
+      expect(screen.queryByRole('region', { name: 'Monty' })).toBeNull()
+      await screen.findByRole('region', { name: 'Monty' })
+
+      shownStage.focus.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
+      await waitFor(() => expect(shownStage.focus).toHaveBeenCalledWith({ kind: 'house' }))
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+
+      act(() => options.onHeroHome())
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
+    })
+
+    it('moves focus to the heading once a plant drawn only for its visit is home, its button gone', async () => {
       giveWebGL2(true)
       // Five plants later than Resting fill the room's places, so it is drawn
       // only while it is forward.
@@ -1021,8 +1049,9 @@ describe('Home', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
       await waitFor(() => expect(screen.queryByRole('region', { name: 'Resting' })).toBeNull())
-      const restingButton = await screen.findByRole('button', { name: /^Resting,/ })
-      await waitFor(() => expect(restingButton).toHaveFocus())
+      expect(screen.getByRole('button', { name: /^Resting,/ })).not.toHaveFocus()
+      const shownStage = createStage.mock.results.at(-1)?.value as { focus: ReturnType<typeof vi.fn> }
+      await waitFor(() => expect(shownStage.focus).toHaveBeenLastCalledWith({ kind: 'house' }))
 
       act(() => options.onHeroHome())
       expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()

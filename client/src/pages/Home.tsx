@@ -1,4 +1,4 @@
-import { AnimatePresence, useIsPresent } from 'motion/react'
+import { AnimatePresence, useIsPresent, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import House, { preloadStage } from '../components/House'
@@ -28,6 +28,8 @@ import { isFocusWaitingIn } from '../utils/focus'
 import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
+import { HOUSE_VIEW, type HouseView } from '../utils/house/view'
+import { DURATION } from '../utils/motion'
 import { formatSpaceName } from '../utils/spaceIcons'
 
 type SpaceDialog = { kind: 'edit-space' | 'delete-space'; space: Space }
@@ -82,7 +84,10 @@ export default function Home() {
   const isHouse = wantsHouse && !hasHouseFailed && Boolean(rooms?.length)
   const [hasHouseDrawn, setHasHouseDrawn] = useState(false)
   if (!isHouse && hasHouseDrawn) setHasHouseDrawn(false)
-  const baseRooms = plants && spaces ? houseRooms(spaces, plants) : []
+  const isReducedMotion = useReducedMotionConfig() ?? false
+  const [stageView, setStageView] = useState<HouseView>(HOUSE_VIEW)
+  const [isDetailsShown, setIsDetailsShown] = useState(false)
+  const [isHeroAway, setIsHeroAway] = useState(false)
   const houseView = useHouseView({
     isReady: isHouse && hasHouseDrawn,
     isPresent,
@@ -90,6 +95,7 @@ export default function Home() {
     plantButtons,
     detailsColumns,
     focusHeading,
+    isHouseSettled: stageView.kind === 'house' && !isHeroAway,
   })
   // The plant forward stays drawn in its room until the stage has brought it
   // home, even once the address no longer asks for it.
@@ -98,23 +104,48 @@ export default function Home() {
   if (isHouse && wantedPlantId !== null && wantedPlantId !== keptPlantId) setKeptPlantId(wantedPlantId)
   if (!isHouse && keptPlantId !== null) setKeptPlantId(null)
 
-  // A plant drawn only for its visit leaves once home, taking its button: if
-  // focus is on it, it goes to the heading first.
-  function bringHeroHome() {
-    const isLeaving =
-      keptPlantId !== null && !baseRooms.some((room) => room.plants.some(({ id }) => id === keptPlantId))
-    if (isLeaving && plantButtons.current.get(keptPlantId)?.contains(document.activeElement)) focusHeading()
-    setKeptPlantId(wantedPlantId)
-  }
-  const isViewOpen = houseView.view.kind === 'plant'
+  // Bringing a plant forward runs in three steps: the display elements (title,
+  // cards, labels, move buttons) leave, then the house moves and the plant
+  // comes forward, then its details arrive. Back runs the other way, and the
+  // display elements return once the stage says the plant is home.
+  const askedView = houseView.view
+  const askedKey = askedView.kind === 'plant' ? askedView.plantId : 'house'
+  const isDisplayHidden = askedView.kind === 'plant' || stageView.kind === 'plant' || isHeroAway
+  const [titleHeight, setTitleHeight] = useState(0)
+  const titleRef = useRef<HTMLDivElement>(null)
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the asked view's change is the trigger
+  useEffect(() => {
+    const toMs = isReducedMotion ? 0 : 1000
+    if (askedView.kind === 'plant') {
+      const toStage = setTimeout(() => {
+        setStageView(askedView)
+        setIsHeroAway(true)
+      }, DURATION.standard * toMs)
+      const toDetails = setTimeout(() => setIsDetailsShown(true), (DURATION.standard + DURATION.expressive) * toMs)
+      return () => {
+        clearTimeout(toStage)
+        clearTimeout(toDetails)
+      }
+    }
+    setIsDetailsShown(false)
+    const toStage = setTimeout(() => setStageView(HOUSE_VIEW), DURATION.standard * toMs)
+    return () => clearTimeout(toStage)
+  }, [askedKey])
 
   useLayoutEffect(() => {
     const cards = cardsRef.current
     if (!isHouse || !cards) return
 
-    const observer = new ResizeObserver(() => setCardsWidth(cards.offsetWidth))
+    const title = titleRef.current
+    const measure = () => {
+      setCardsWidth(cards.offsetWidth)
+      setTitleHeight(title?.offsetHeight ?? 0)
+    }
+    const observer = new ResizeObserver(measure)
     observer.observe(cards)
-    setCardsWidth(cards.offsetWidth)
+    if (title) observer.observe(title)
+    measure()
     return () => observer.disconnect()
   }, [isHouse])
 
@@ -178,48 +209,53 @@ export default function Home() {
     const dotPlantId = pickedPlantId !== null && drawnPlants.has(pickedPlantId) ? pickedPlantId : null
 
     return (
-      <div className="flex flex-1 min-h-0 flex-col">
-        <div inert={isViewOpen} className={`house-headline ${isViewOpen ? 'house-headline-closed' : ''}`}>
-          <div className="min-h-0 overflow-hidden">
-            <div className="pb-6">
-              <Headline rooms={ready.rooms} hasAddSpace={false} headingRef={headingRef} />
-            </div>
-          </div>
+      <div className="relative flex flex-1 min-h-0 flex-col">
+        <div
+          ref={titleRef}
+          inert={isDisplayHidden}
+          className={`relative z-10 pb-6 pointer-events-none transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''}`}
+        >
+          <Headline rooms={ready.rooms} hasAddSpace={false} headingRef={headingRef} />
         </div>
-        <div className="relative flex-1 min-h-0">
+        <div className="relative z-10 flex-1 min-h-0 pointer-events-none">
           <div
-            inert={isViewOpen}
-            className={`absolute inset-y-0 left-0 z-10 flex transition-opacity duration-standard ease-enter ${isViewOpen ? 'opacity-0' : ''}`}
+            inert={isDisplayHidden}
+            className={`pointer-events-auto absolute inset-y-0 left-0 flex transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''}`}
           >
             <aside ref={cardsRef} aria-label="This week and milestones" className="home-column !max-h-full !static">
               <NextFewDays plants={ready.plants} onOpen={(plantId) => houseView.openView({ kind: 'plant', plantId })} />
               <Milestones hasPlants={ready.plants.length > 0} drawnPlants={drawnPlants} {...milestoneProps} />
             </aside>
           </div>
-          <House
-            rooms={shownRooms}
-            dotPlantId={dotPlantId}
-            dotPulse={medalPick.count}
-            clearLeft={cardsWidth}
-            onFailed={() => setHasHouseFailed(true)}
-            onFocusHeading={focusHeading}
-            plantButtons={plantButtons}
-            {...spaceActions}
-            view={houseView.view}
-            onOpenView={houseView.openView}
-            onCloseView={houseView.closeView}
-            onFirstFrame={() => setHasHouseDrawn(true)}
-            onHeroHome={bringHeroHome}
-          />
-          <AnimatePresence>{renderDetails(ready.plants)}</AnimatePresence>
         </div>
+        <House
+          rooms={shownRooms}
+          dotPlantId={dotPlantId}
+          dotPulse={medalPick.count}
+          clearLeft={cardsWidth}
+          clearTop={titleHeight}
+          isDisplayHidden={isDisplayHidden}
+          onFailed={() => setHasHouseFailed(true)}
+          onFocusHeading={focusHeading}
+          plantButtons={plantButtons}
+          {...spaceActions}
+          view={stageView}
+          onOpenView={houseView.openView}
+          onCloseView={houseView.closeView}
+          onFirstFrame={() => setHasHouseDrawn(true)}
+          onHeroHome={() => {
+            setKeptPlantId(wantedPlantId)
+            setIsHeroAway(false)
+          }}
+        />
+        <AnimatePresence>{renderDetails(ready.plants)}</AnimatePresence>
       </div>
     )
   }
 
   function renderDetails(allPlants: Plant[]) {
-    const shown = houseView.view
-    if (shown.kind !== 'plant') return null
+    const shown = askedView
+    if (!isDetailsShown || shown.kind !== 'plant') return null
 
     const plant = allPlants.find(({ id }) => id === shown.plantId)
     if (!plant) return null
