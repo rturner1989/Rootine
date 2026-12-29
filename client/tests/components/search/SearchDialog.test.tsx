@@ -117,6 +117,21 @@ describe('SearchDialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('scrolls each highlighted row into view, and nothing on opening or typing', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    await openSearch()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    const [monty, fernando] = screen.getAllByRole('option')
+    expect(scrollIntoView.mock.contexts).toEqual([monty, fernando])
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' })
+
+    await userEvent.keyboard('fern')
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+  })
+
   it('opens the top result on Enter once something is typed, and nothing before', async () => {
     await openSearch()
 

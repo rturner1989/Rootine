@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useId, useInsertionEffect, useRef } from 're
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
 import useFocusTrap from '../../hooks/useFocusTrap'
+import { focusMain } from '../../utils/focus'
 import { isFocusableElement } from '../../utils/isFocusableElement'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import ActionIcon from './ActionIcon'
@@ -45,8 +46,10 @@ const rightDrawerMotion = {
 // wheel is a menu with no button: it stays, so focus returns to its item.
 function focusToRestore(): Element | null {
   const focused = document.activeElement
+  // biome-ignore lint/plugin: focus can sit in any menu in the app, and only the focused element says which
   const menu = focused?.closest('[role="menu"]')
   if (!menu?.id) return focused
+  // biome-ignore lint/plugin: the menu's button can be in any tree, and a ui/ primitive can't read app context to be told of it
   return document.querySelector(`[aria-controls="${menu.id}"]`) ?? focused
 }
 
@@ -57,7 +60,7 @@ function returnFocus(target: Element | null): void {
     target.focus()
     return
   }
-  document.querySelector('main')?.focus()
+  focusMain()
 }
 
 export type DialogPlacement = 'center' | 'right'

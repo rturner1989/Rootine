@@ -66,12 +66,15 @@ function Menu({ label, onOpenChange, children }: MenuProps) {
   )
 }
 
+// onElement: handed the button as it mounts and null as it leaves, for a
+// parent that sends focus to it (a callback ref's shape).
 export type MenuTriggerProps = {
   className?: string
   tooltipPlacement?: TooltipPlacement
   icon?: IconProp
   scheme?: ActionIconScheme
   size?: ActionIconSize
+  onElement?: (element: HTMLButtonElement | null) => void
 }
 
 function Trigger({
@@ -80,11 +83,22 @@ function Trigger({
   icon = faEllipsisVertical,
   scheme = 'neutral',
   size = 'sm',
+  onElement,
 }: MenuTriggerProps) {
   const { open, setOpen, triggerRef, panelId, label } = useMenuContext()
+
+  function keepTrigger(element: HTMLButtonElement | null) {
+    triggerRef.current = element
+    onElement?.(element)
+    return () => {
+      triggerRef.current = null
+      onElement?.(null)
+    }
+  }
+
   return (
     <ActionIcon
-      ref={triggerRef}
+      ref={keepTrigger}
       icon={icon}
       label={label}
       onClick={() => setOpen((current) => !current)}

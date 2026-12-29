@@ -364,7 +364,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:194`).
+   preloaded while the browser is idle (`AppLayout.tsx:195`).
 2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:92`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
@@ -597,6 +597,28 @@ Don't mix patterns for the same slot.
 **Sub-components live under their parent's folder.** When extracting bits owned by a parent, group in `components/parent/<role>/`. Path = ownership. One sub-piece used inside one parent only → keep inline as a function. Multiple, or earns its own file → extract to `parent/Sub.tsx`. Genuinely shared → bubble up to module root or `ui/`. **File names drop the redundant folder prefix — the folder namespaces them** (`journal/Timeline.tsx`, `journal/Entry.tsx`, `journal/FilterToolbar.tsx`, not `JournalTimeline.tsx`). Consumers read `import Timeline from '../journal/Timeline'`; the import path carries the context, the bare name reads clean at the call site. (The older `auth/` folder still uses the prefixed style — `AuthBody.tsx`, `AuthMarketing.tsx` — migrate opportunistically, don't add new prefixed names.)
 
 **Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper. A body that should size to its content instead (a page section, a dialog whose height follows its content) takes `scroll={false}`, never `!flex-none` / `!overflow-visible`.
+
+### Elements through refs, not lookups
+
+A component reaches another element through a ref it owns, a ref or callback it was handed, or a map
+of refs its parent keeps. Never by searching the document by id or selector, or by climbing out of
+its own element with `closest()`. A lookup depends on markup somewhere else in the tree, and when
+that markup changes it finds nothing and says nothing.
+
+- **One element:** `useRef`, passed down as a prop when a child needs it (`roomHeadingRef` on `PlantTile`).
+- **A list of them:** the parent keeps a `Map` in a ref, and each row hands itself over through a
+  callback ref with `utils/keepElement.ts` (`SimpleView`'s room headings and plant menus, `House`'s
+  labels). Name the prop `onElement`, or `on<What>Element` when there is more than one. If the same
+  record can be on the page twice (an old copy fading out while the new one arrives), the key says
+  which copy.
+- **Read the map in an effect or a handler, never in render** ("Memoisation").
+- **Searching inside an element you hold is fine:** `panelRef.current.querySelector(…)`, how `Menu`
+  finds its first item. So is `Tooltip`'s one step to its parent, the trigger it is dropped into.
+- **Where focus goes when nothing nearer is left** is the page's `<main>`: call `focusMain()`.
+  `utils/focus.ts` owns the page-level focus questions, so it may search the page without a reason beside it.
+- **Any other site that must search** (`main.tsx` finding `#root` and `scene/` aside) carries a `biome-ignore lint/plugin:` with the reason. There are three:
+  two in `ui/Dialog.tsx` (the button of whichever menu holds focus) and one in `AppLayout.tsx`
+  (whether any dialog is open).
 
 ### Cards — which one, and the states every card handles
 
@@ -990,6 +1012,7 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
+| No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, through `document.body` or `ownerDocument` too, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
 | three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
 | A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |

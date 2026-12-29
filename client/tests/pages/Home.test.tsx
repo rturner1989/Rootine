@@ -694,6 +694,17 @@ describe('Home', () => {
       expect(router.state.location.key).toBe(key)
     })
 
+    it("moves focus to the heading of its room when the room's last plant is deleted", async () => {
+      serve({ plants: [newMonty] })
+      renderHome()
+      server['DELETE /api/v1/plants/1'] = () => serve({ plants: [] })
+      await chooseFromMenu('Monty', 'Delete plant')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+
+      await waitFor(() => expect(screen.queryByRole('link', { name: /^Monty,/ })).not.toBeInTheDocument())
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Balcony' })).toHaveFocus())
+    })
+
     it.each([
       ['one of several', [newMonty, newFern]],
       ['the only one in its room', [newMonty]],

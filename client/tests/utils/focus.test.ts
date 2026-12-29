@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { isFocusLostOrIn, isFocusWaitingIn } from '../../src/utils/focus'
+import { focusMain, isFocusLostOrIn, isFocusWaitingIn } from '../../src/utils/focus'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -33,5 +33,21 @@ describe('isFocusLostOrIn', () => {
 
     document.querySelector('button')?.focus()
     expect(isFocusWaitingIn()).toBe(false)
+  })
+})
+
+describe('focusMain', () => {
+  it("moves focus to the page's main area", () => {
+    document.body.innerHTML = '<button>Opener</button><main tabindex="-1"></main>'
+    document.querySelector('button')?.focus()
+    focusMain()
+    expect(document.querySelector('main')).toHaveFocus()
+  })
+
+  it('leaves focus where it is on a page without one', () => {
+    document.body.innerHTML = '<button>Opener</button>'
+    document.querySelector('button')?.focus()
+    focusMain()
+    expect(document.querySelector('button')).toHaveFocus()
   })
 })

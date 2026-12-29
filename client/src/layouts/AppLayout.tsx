@@ -172,6 +172,7 @@ export default function AppLayout() {
     if (!isSearchShortcut(event)) return
 
     event.preventDefault()
+    // biome-ignore lint/plugin: whether any dialog is open, wherever it was portalled; no one component holds them all
     if (!document.querySelector('[aria-modal="true"]')) openSearch()
   })
 

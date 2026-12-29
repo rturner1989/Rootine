@@ -8,6 +8,7 @@ import type { Space } from '../types/space'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import type { HouseRoom } from '../utils/house/rooms'
 import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
+import { keepElement } from '../utils/keepElement'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
 import Plot from './house/Plot'
@@ -46,14 +47,6 @@ function focusOf(view: HouseView): FocusView {
   if (view.kind === 'plant') return { kind: 'plant', plantId: view.plantId }
 
   return { kind: 'house' }
-}
-
-// Each label hands its element over through its ref as it mounts and takes it
-// back as it unmounts, so the maps the stage reads always hold exactly the
-// labels on the page.
-function keep(elements: Map<number, HTMLElement>, id: number, element: HTMLElement | null) {
-  if (element) elements.set(id, element)
-  else elements.delete(id)
 }
 
 // Every plant in the room that needs care, then how many of those aren't drawn.
@@ -217,19 +210,19 @@ export default function House({
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
 
   function keepRoomLabel(roomId: number, element: HTMLElement | null) {
-    keep(labelElements.current.rooms, roomId, element)
+    keepElement(labelElements.current.rooms, roomId, element)
   }
 
   function keepPlantLabel(plantId: number, element: HTMLElement | null) {
-    keep(labelElements.current.plants, plantId, element)
+    keepElement(labelElements.current.plants, plantId, element)
   }
 
   function keepPlantButton(plantId: number, element: HTMLElement | null) {
-    keep(plantButtons.current, plantId, element)
+    keepElement(plantButtons.current, plantId, element)
   }
 
   function keepAddPlantButton(roomId: number, element: HTMLElement | null) {
-    keep(addPlantButtons.current, roomId, element)
+    keepElement(addPlantButtons.current, roomId, element)
   }
 
   function focusRoom(roomId: number) {

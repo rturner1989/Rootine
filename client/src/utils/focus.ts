@@ -11,3 +11,10 @@ export function isFocusLostOrIn(...places: (Element | null)[]): boolean {
 export function isFocusWaitingIn(...places: (Element | null)[]): boolean {
   return isFocusLostOrIn(...places) || document.activeElement?.tagName === 'MAIN'
 }
+
+// Where focus goes when what held it has gone and nothing nearer is left: a
+// dialog whose opener was removed, a splash over the page. Every layout has
+// one <main>, and it sits above anything that would hold a ref to it.
+export function focusMain(): void {
+  document.querySelector('main')?.focus()
+}
