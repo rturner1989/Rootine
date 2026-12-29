@@ -615,8 +615,8 @@ that markup changes it finds nothing and says nothing.
 - **Searching inside an element you hold is fine:** `panelRef.current.querySelector(…)`, how `Menu`
   finds its first item. So is `Tooltip`'s one step to its parent, the trigger it is dropped into.
 - **Where focus goes when nothing nearer is left** is the page's `<main>`: call `focusMain()`.
-  `utils/focus.ts` owns the page-level questions and is the one place in the app that searches the page.
-- **A site that must search** carries a `biome-ignore lint/plugin:` with the reason. There are three:
+  `utils/focus.ts` owns the page-level focus questions, so it may search the page without a reason beside it.
+- **Any other site that must search** carries a `biome-ignore lint/plugin:` with the reason. There are three:
   two in `ui/Dialog.tsx` (the button of whichever menu holds focus) and one in `AppLayout.tsx`
   (whether any dialog is open).
 
@@ -1012,7 +1012,7 @@ keeps coming back in review.
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
-| No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
+| No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, through `document.body` or `ownerDocument` too, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
 | three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
 | A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
