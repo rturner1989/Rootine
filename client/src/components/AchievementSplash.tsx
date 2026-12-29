@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import useFocusTrap from '../hooks/useFocusTrap'
 import { useUnseenAchievements } from '../hooks/useUnseenAchievements'
+import { focusMain } from '../utils/focus'
 import { CELEBRATE_SPRING, TRANSITION } from '../utils/motion'
 import Action from './ui/Action'
 import Heading from './ui/Heading'
@@ -41,7 +42,7 @@ export default function AchievementSplash() {
     if (nextId === undefined) return
 
     continueRef.current?.focus()
-    return () => document.getElementById('main-content')?.focus()
+    return focusMain
   }, [nextId])
 
   return (
