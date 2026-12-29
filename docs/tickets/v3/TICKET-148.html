@@ -263,13 +263,13 @@ code {
 <section><h2>Where this fits</h2>
 <div class="plan-strip">
 <div class="plan-step done"><span class="num">136–137</span>House: room actions, quick look</div>
-<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
-<div class="plan-step"><span class="num">147</span>Refs, not lookups</div>
+<div class="plan-step done"><span class="num">147</span>Refs, not lookups</div>
 <div class="plan-step current"><span class="num">148</span>Space actions context</div>
+<div class="plan-step"><span class="num">138–139</span>Shut house, house becomes Home</div>
 </div>
 <p><strong>What came before:</strong> on 29 December 2026 Rob noticed the edit, archive and delete callbacks threading through the house and the Simple view, asked whether they belonged in a context, and asked for a rule on prop drilling. Neither <code>CLAUDE.md</code> had one. The app already has the pattern: <code>AddSpaceContext</code> and <code>AddPlantContext</code> let any component call <code>useAddSpace().open()</code>.</p>
-<p><strong>What this unlocks:</strong> the house's room and plant levels show the same room actions; with the context they call <code>useSpaceActions()</code> instead of growing the prop chain further. TICKET-147 touches the Simple view too: build either first, then merge.</p>
-<p><strong>Standalone:</strong> branched off <code>main</code> once the house stack (136 to 139) has merged, one PR.</p>
+<p><strong>What this unlocks:</strong> the house's room and plant levels show the same room actions; with the context they call <code>useSpaceActions()</code> instead of growing the prop chain further. TICKET-147 touched the Simple view too, and merged first.</p>
+<p><strong>Standalone:</strong> branched off <code>main</code> after TICKET-147, one PR, before the house stack carries on with TICKET-138 (Rob, 29 December 2026: standards come before more features).</p>
 </section>
 
 <section><h2>What you're building</h2>
@@ -292,7 +292,7 @@ code {
 <li>Focus after archiving or deleting still follows the room list changing (<code>useRoomChanges</code>), whoever started it.</li>
 <li><strong>Where the provider sits</strong> (Home, or the app around every page) is the plan's call: Home is the only consumer today, and the room and plant levels are inside Home.</li>
 <li>A search of the client for anything else the new rule breaks (an action or value handed down two or more levels untouched; a rough script or a read is enough) is cleaned up in the same PR, each moved to a context or a shorter path, unless doing so would touch a screen the house stack is still rebuilding, in which case it gets a <code>carried-forward.md</code> row naming the step that rebuilds it. Today the plant actions pass through one level (SimpleView → Room → PlantTile), inside the rule. (Rob, 29 December 2026.)</li>
-<li><strong>The rule is enforced, not review-only (Rob, 29 December 2026).</strong> A new check, <code>client/scripts/check/prop-drilling.mjs</code>, runs in <code>npm run lint</code> (so in <code>lint.sh</code>, lefthook and CI) beside <code>comments.mjs</code> and <code>react-compiler.mjs</code>. It reads the client with the TypeScript compiler, finds each component prop that the component only hands to a child (<code>onEdit={onEditSpace}</code>, or inside a spread such as <code>{...spaceActions}</code> or <code>{...kwargs}</code>), follows it into that child across files, renames included, and fails when a value passes through two components that don't use it. It names the chain (<code>Home → House → RoomLabel → SpaceMenu: onEditSpace</code>). Exempt: <code>components/ui/</code> primitives forwarding <code>...kwargs</code> or a <code>ref</code> to the element they wrap (<code>ActionIcon</code> → <code>Action</code> → <code>button</code>), since that is a wrapper passing HTML attributes, not app data. A single site that must stay takes a comment the check reads, with its reason, as <code>biome-ignore</code> does. The check has its own test under <code>client/tests/</code> (a two-level chain fails, a one-level pass and a ui wrapper pass), and is run against <code>main</code> before the cleanup so the PR lists what it found.</li>
+<li><strong>The rule is enforced, not review-only (Rob, 29 December 2026).</strong> A new check, <code>client/scripts/check/prop-drilling.mjs</code>, runs in <code>npm run lint</code> (so in <code>lint.sh</code>, lefthook and CI) beside <code>comments.mjs</code> and <code>react-compiler.mjs</code>. It reads the client with Babel (TypeScript 7 has no JavaScript API to read it with), finds each component prop that the component only hands to a child (<code>onEdit={onEditSpace}</code>, or inside a spread such as <code>{...spaceActions}</code> or <code>{...kwargs}</code>), follows it into that child across files, renames included, and fails when a value passes through two components that don't use it. It names the chain (<code>Home → House → RoomLabel → SpaceMenu: onEditSpace</code>). Exempt: <code>components/ui/</code> primitives forwarding <code>...kwargs</code> or a <code>ref</code> to the element they wrap (<code>ActionIcon</code> → <code>Action</code> → <code>button</code>), since that is a wrapper passing HTML attributes, not app data. A single site that must stay takes a comment the check reads, with its reason, as <code>biome-ignore</code> does. The check has its own test under <code>client/tests/</code> (a two-level chain fails, a one-level pass and a ui wrapper pass), and is run against <code>main</code> before the cleanup so the PR lists what it found.</li>
 <li>The project <code>CLAUDE.md</code> gains the rule (below), next to "Components", and an "Enforced by tooling" row for <code>check/prop-drilling.mjs</code>; the README's list of custom checks gains it.</li>
 </ol>
 <p><strong>The rule:</strong> <em>Prop drilling.</em> A prop may pass through at most one component that doesn't use it. An action needed two or more levels below where it lives, or in two separate trees, becomes a context in <code>context/</code> whose provider owns the action and anything it opens (as <code>AddSpaceContext</code> and <code>AddPlantContext</code> do), read through a hook in <code>hooks/</code>. Data stays a prop unless several unrelated trees read it. A context serving actions and changing state splits them ("Splitting a context").</p>
@@ -313,7 +313,7 @@ code {
 <li><strong>No visual change.</strong> The prototype needs no update.</li>
 <li>The pattern: <code>context/AddSpaceContext.tsx</code>, <code>hooks/useAddSpace.ts</code>; <code>hooks/useDialogTarget.ts</code> for the dialog target.</li>
 <li><code>CLAUDE.md</code>: "Components", "Memoisation" ("Splitting a context", a provider's <code>value</code>), "Client directory layout" (contexts in <code>context/</code>, hooks in <code>hooks/</code>).</li>
-<li>Implementation plan: written once this ticket is approved.</li>
+<li>Implementation plan: <a href="../../implementation-plans/v3/2026-12-29-space-actions-context.md">2026-12-29-space-actions-context.md</a>, with what changed while building.</li>
 </ul>
 </section>
 
