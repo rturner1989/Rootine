@@ -16,6 +16,10 @@ export type FeedStatus = z.infer<typeof feedStatusSchema>
 export const healthStateSchema = z.enum(['thriving', 'watchful', 'thirsty', 'struggling', 'recovering'])
 export type HealthState = z.infer<typeof healthStateSchema>
 
+// The plant's picture: the person's latest photo of it ("own"), else the
+// species picture ("species"), or null when there is neither.
+export const plantPhotoRefSchema = z.object({ source: z.enum(['own', 'species']), url: z.string() })
+
 export const plantSchema = z.object({
   id: z.number(),
   nickname: z.string(),
@@ -36,6 +40,7 @@ export const plantSchema = z.object({
   last_fed_at: z.string().nullable(),
   acquired_at: z.string().nullable(),
   created_at: z.string(),
+  photo: plantPhotoRefSchema.nullable(),
 })
 
 export type Plant = z.infer<typeof plantSchema>
