@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
-import { type Location, MemoryRouter, useLocation } from 'react-router-dom'
+import { type Location, MemoryRouter, type NavigateFunction, useLocation, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { type HouseViewControl, useHouseView } from '../../src/hooks/useHouseView'
@@ -24,12 +24,12 @@ const days: DayRow[] = [
   },
 ]
 
-type Seen = { control: HouseViewControl; location: Location }
+type Seen = { control: HouseViewControl; location: Location; navigate: NavigateFunction }
 let seen: Seen
 
 function Probe({ isReady }: { isReady: boolean }) {
   const control = useHouseView({ isReady, isPresent: true, plants, rooms: [], days })
-  seen = { control, location: useLocation() }
+  seen = { control, location: useLocation(), navigate: useNavigate() }
   return null
 }
 
@@ -140,5 +140,18 @@ describe('useHouseView', () => {
     act(() => closeTwice())
     expect(seen.location.pathname).toBe('/')
     expect(seen.location.search).toBe('?view=house')
+  })
+
+  it('goes back again from a view reached by Forward after it was closed', () => {
+    setup(['/elsewhere', '/?view=house'])
+    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
+    act(() => seen.control.closeView())
+    act(() => seen.navigate(1))
+    expect(seen.location.search).toBe('?view=house&plant_id=2')
+
+    act(() => seen.control.closeView())
+    expect(seen.location.search).toBe('?view=house')
+    act(() => seen.navigate(1))
+    expect(seen.location.search).toBe('?view=house&plant_id=2')
   })
 })

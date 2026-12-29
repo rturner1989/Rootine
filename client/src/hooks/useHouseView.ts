@@ -60,6 +60,7 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   const viewKey = viewSearch(new URLSearchParams(), view).toString()
   const pushedKeysRef = useRef(new Set<string>())
   const isPushingRef = useRef(false)
+  const closingKeyRef = useRef<string | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const lastPlantIdRef = useRef<number | null>(null)
   const shownBeforeRef = useRef<HouseView>(HOUSE_VIEW)
@@ -79,9 +80,11 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
 
   function closeView() {
     setReturnPlantId(view.kind === 'plant' ? view.plantId : null)
-    // Forgotten once gone back over, so a second click on a fading back chip
-    // replaces the address rather than leaving the house.
-    if (pushedKeysRef.current.delete(location.key)) {
+    // A second click on a fading back chip closes nothing more.
+    if (closingKeyRef.current === location.key) return
+
+    closingKeyRef.current = location.key
+    if (pushedKeysRef.current.has(location.key)) {
       navigate(-1)
       return
     }
@@ -93,7 +96,9 @@ export function useHouseView({ isReady, isPresent, plants, rooms, days }: Option
   })
 
   // The entry an open just pushed, so closing it can go back to the one before.
+  // Reaching a closed entry again (by Forward) lets it close again.
   useEffect(() => {
+    if (closingKeyRef.current === location.key) closingKeyRef.current = null
     if (!isPushingRef.current) return
 
     isPushingRef.current = false

@@ -993,6 +993,36 @@ describe('Home', () => {
       expect(screen.getByRole('complementary', { name: 'This week and milestones' }).closest('[inert]')).not.toBeNull()
     })
 
+    it('moves focus to the heading when a plant drawn only for its visit goes home with focus on it', async () => {
+      giveWebGL2(true)
+      // Five plants later than Resting fill the room's places, so it is drawn
+      // only while it is forward.
+      const later = [3, 4, 5, 6, 7].map((id) =>
+        plantRecord({ id, nickname: `Late ${id}`, space_id: 2, care_due: ['water'], days_until_water: -3 }),
+      )
+      const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
+      serve({ plants: [...later, resting] })
+      renderHome('/?view=house&plant_id=9')
+      await screen.findByRole('img', { name: 'Your house' })
+      const options = (
+        createStage.mock.calls.at(-1) as unknown as [
+          HTMLCanvasElement,
+          { onFirstFrame: () => void; onHeroHome: () => void },
+        ]
+      )[1]
+      act(() => options.onFirstFrame())
+      await screen.findByRole('region', { name: 'Resting' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Resting' })).toBeNull())
+      const restingButton = await screen.findByRole('button', { name: /^Resting,/ })
+      await waitFor(() => expect(restingButton).toHaveFocus())
+
+      act(() => options.onHeroHome())
+      expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    })
+
     it('ignores a plant or a list in the address on the Simple view', async () => {
       renderHome(`/?plant_id=${thirstyMonty.id}&more=day-overdue`)
       await screen.findByRole('heading', { level: 1 })

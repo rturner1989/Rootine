@@ -120,6 +120,19 @@ describe('QuickLook', () => {
     })
   })
 
+  it('holds the other care while one saves, without calling it busy', async () => {
+    careAnswer = () => new Promise(() => {})
+    renderQuickLook(plantRecord({ care_due: ['water'], days_until_water: 0 }))
+
+    await userEvent.click(screen.getByRole('button', { name: /^Water Monty/ }))
+
+    const water = screen.getByRole('button', { name: /^Water Monty/ })
+    const feed = screen.getByRole('button', { name: /^Feed Monty/ })
+    await waitFor(() => expect(water).toHaveAttribute('aria-busy', 'true'))
+    expect(feed).toHaveAttribute('aria-disabled', 'true')
+    expect(feed).not.toHaveAttribute('aria-busy')
+  })
+
   it('leaves the button as it was when the log fails', async () => {
     careAnswer = async () => {
       throw new Error('down')
