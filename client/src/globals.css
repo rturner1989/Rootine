@@ -1059,7 +1059,10 @@ input[type="search"]::-webkit-search-cancel-button {
 @utility house-room-label {
   /* The label in use rises above its neighbours, in this order: holding a
      clicked focus, then lit or with its menu open (what the pointer is on),
-     then keyboard focus. A keyboard-focused plant label (z-40) stays on top. */
+     then keyboard focus, so a resting pointer never covers what the keyboard
+     is on. (A dialog that returns focus by mouse can leave its room's label
+     above a neighbour's until focus moves.) A keyboard-focused plant label
+     (z-40) stays on top. */
   &:focus-within {
     z-index: 35;
   }
