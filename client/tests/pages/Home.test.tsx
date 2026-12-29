@@ -47,6 +47,7 @@ const { createStage } = vi.hoisted(() => ({
     placeLabels: vi.fn(),
     placePlot: vi.fn(),
     hoverPlot: vi.fn(),
+    focus: vi.fn(),
   })),
 }))
 vi.mock('../../src/scene/stage', () => ({ createStage }))
@@ -309,9 +310,9 @@ describe('Home', () => {
 
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Watered Monty'))
       expect(careLogsSent()).toHaveLength(1)
-      expect(careLogsSent()[0][2]).toEqual({
-        method: 'POST',
-        body: JSON.stringify({ care_log: { care_type: 'watering' } }),
+      expect(careLogsSent()[0][2]?.method).toBe('POST')
+      expect(JSON.parse(String(careLogsSent()[0][2]?.body))).toEqual({
+        care_log: { care_type: 'watering', narration: expect.any(String) },
       })
       expect(screen.getByRole('heading', { level: 1, name: 'Nothing needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Monty, thriving, Water in 7 days' })).toHaveFocus()
@@ -594,7 +595,9 @@ describe('Home', () => {
 
       await act(async () => retryFrom(0))
       expect(careLogsSent()).toHaveLength(3)
-      expect(JSON.parse(String(careLogsSent()[2][2]?.body))).toEqual({ care_log: { care_type: 'feeding' } })
+      expect(JSON.parse(String(careLogsSent()[2][2]?.body))).toEqual({
+        care_log: { care_type: 'feeding', narration: expect.any(String) },
+      })
     })
 
     it('is still busy when someone leaves Home and comes back before the save lands', async () => {
@@ -973,6 +976,27 @@ describe('Home', () => {
       )
       const heading = await screen.findByRole('heading', { level: 1, name: /Nobody's moved in/ })
       await waitFor(() => expect(heading).toHaveFocus())
+    })
+
+    it("brings the address's plant forward once the house has drawn, hiding the headline and cards, and the Simple view ignores it", async () => {
+      giveWebGL2(true)
+      renderHome(`/?view=house&plant_id=${thirstyMonty.id}`)
+      await screen.findByRole('img', { name: 'Your house' })
+      expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
+
+      const options = (createStage.mock.calls.at(-1) as unknown as [HTMLCanvasElement, { onFirstFrame: () => void }])[1]
+      act(() => options.onFirstFrame())
+
+      const quickLook = await screen.findByRole('region', { name: 'Monty' })
+      expect(quickLook).toHaveTextContent('Monty')
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
+      expect(screen.getByRole('complementary', { name: 'This week and milestones' }).closest('[inert]')).not.toBeNull()
+    })
+
+    it('ignores a plant or a list in the address on the Simple view', async () => {
+      renderHome(`/?plant_id=${thirstyMonty.id}&more=day-overdue`)
+      await screen.findByRole('heading', { level: 1 })
+      expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
     })
 
     it('keeps the house while sliding out to a page whose address has no view', async () => {

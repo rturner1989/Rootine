@@ -26,10 +26,13 @@ type PlantWriteData = {
 // performed_on is a picked earlier day; the server turns it into a time.
 // A Home tile sends none, so the server stamps now: the device's "today" can be a
 // day off the server's near midnight, and must not decide the log's day.
+// narration is the narrator's reaction to a care from a tile or the quick look,
+// kept apart from notes, which are the person's own words.
 export type CareLogWriteData = {
   care_type: CareType
   performed_on?: string
   notes?: string | null
+  narration?: string
 }
 
 export function usePlants(spaceId?: number | null) {

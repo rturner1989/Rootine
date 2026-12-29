@@ -50,9 +50,14 @@ function signedInId(queryClient: QueryClient): number | undefined {
 // whose function refers to itself. An error toast stays up until it is
 // dismissed, so its Retry may be pressed twice, or long after a press on the
 // tile did the job.
-async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: CareType): Promise<void> {
+async function logWithFeedback(
+  feedback: CareFeedback,
+  plant: Plant,
+  careType: CareType,
+  narration?: string,
+): Promise<boolean> {
   const { queryClient, toast, save, failedToastsRef } = feedback
-  if (isSaving(queryClient, plant, careType)) return
+  if (isSaving(queryClient, plant, careType)) return false
 
   const failedToast = failedToastsRef.current[careType]
   if (failedToast !== undefined) {
@@ -67,18 +72,19 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
   const hasSessionEnded = () => signedInId(queryClient) !== pressedBy
 
   try {
-    await save({ care_type: careType })
-    if (hasSessionEnded()) return
+    await save({ care_type: careType, narration })
+    if (hasSessionEnded()) return false
 
     toast.success(`${past} ${plant.nickname}`)
+    return true
   } catch (error) {
-    if (hasSessionEnded()) return
+    if (hasSessionEnded()) return false
 
     if (error instanceof NotFoundError) {
       queryClient.invalidateQueries({ queryKey: queryKeys.plants.all })
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.all })
       toast.error(`${plant.nickname} has been deleted, so nothing was logged`)
-      return
+      return false
     }
     const failedAt = Date.now()
     const toastId = toast.error(`Couldn't log ${noun} for ${plant.nickname}`, {
@@ -88,15 +94,18 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
           toast.dismiss(toastId)
           if (wasSavedSince(queryClient, plant, careType, failedAt)) return
 
-          logWithFeedback(feedback, plant, careType)
+          logWithFeedback(feedback, plant, careType, narration)
         },
       },
     })
     failedToastsRef.current[careType] = toastId
+    return false
   }
 }
 
-// Care logged from a Home tile. A press lasts until the plants have refreshed,
+// Care logged from a Home tile or the house's quick look. The narrator's
+// reaction goes in the save itself, so a Retry from the toast sends it too.
+// A press lasts until the plants have refreshed,
 // so a second one can't log it twice; if that refresh fails the care is still
 // logged, so its button stays off until a list newer than the save arrives.
 // Both are read from the mutation cache, not the tile: someone can open the
@@ -104,7 +113,7 @@ async function logWithFeedback(feedback: CareFeedback, plant: Plant, careType: C
 //
 // It calls mutateAsync because mutate's own callbacks are dropped when the tile
 // unmounts, and the refresh can move or remove it first.
-export function useTileCare(plant: Plant) {
+export function useCare(plant: Plant) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const failedToastsRef = useRef<Partial<Record<CareType, number>>>({})
@@ -136,10 +145,11 @@ export function useTileCare(plant: Plant) {
     return saves.some(({ variables, savedAt }) => isTodaysCare(variables, careType) && savedAt > dataUpdatedAt)
   }
 
-  async function logCare(careType: CareType): Promise<void> {
-    if (isOff(careType)) return
+  // Resolves true when the care was logged, so a caller can show it done.
+  async function logCare(careType: CareType, narration?: string): Promise<boolean> {
+    if (isOff(careType)) return false
 
-    await logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType)
+    return logWithFeedback({ queryClient, toast, save, failedToastsRef }, plant, careType, narration)
   }
 
   return { logCare, isOff, isLogging }
