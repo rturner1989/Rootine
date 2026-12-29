@@ -598,6 +598,42 @@ Don't mix patterns for the same slot.
 
 **Card slots have no default padding.** Padding lives on the outer container (`<form>`, `<Dialog>`'s Card, `WizardCard`'s SHELL); spacing between slots comes from `gap-*` on the flex parent. `Card.Body` keeps `flex-1 min-h-0 overflow-y-auto` because scroll is the slot's job, but everything else lives on the wrapper. A body that should size to its content instead (a page section, a dialog whose height follows its content) takes `scroll={false}`, never `!flex-none` / `!overflow-visible`.
 
+### Prop drilling — when a prop becomes a context
+
+A prop passed down one level is the clearest thing there is. It becomes a context when any of these
+is true, and it is promoted in the change that makes it true, not later:
+
+| Sign | Example | Caught by |
+|---|---|---|
+| **Too far:** it passes through two components that don't use it | Home → House → RoomLabel → SpaceMenu | `check/prop-drilling.mjs` |
+| **Two routes:** one value reaches the same component by two ways, each through a component that doesn't use it | Home → House → SpaceMenu and Home → Room → SpaceMenu | `check/prop-drilling.mjs` |
+| **Built twice:** two components each hold their own copy of the same action, with its request, dialog and toasts | A second "archive this room" beside the first | Review (the reuse check) |
+
+- **The provider owns the action and everything it opens:** its request, its dialog, its toasts
+  (`SpaceActionsContext`, `UndoRainContext`, `AddSpaceContext`). It lives in `context/`, sits at the
+  lowest component above everyone who needs it, and is read through a hook in `hooks/` that throws
+  outside it.
+- **Its value holds still.** Serve functions, and let the provider draw what they open, so opening it
+  re-renders nobody. State that changes often gets a context of its own ("Memoisation"). Take functions
+  out of the hooks that give them by name (`const { open } = useDialogTarget()`): calling
+  `dialogTarget.open()` ties the value to the whole object, which changes on every opening. The test
+  counts renders (`SpaceActionsContext.test.tsx`, `ToastContext.test.tsx`), because the Compiler does
+  not say when it leaves a value unsteady.
+- **Data stays a prop** unless one of the signs above is true of it.
+- **Using a prop** means calling it with something of your own, reading into it, or putting it on an
+  HTML element or a primitive. Renaming it, spreading it or wrapping it in `(plant) => onEdit(plant)`
+  is still handing it on. `components/ui/` and `components/form/` always count as using it.
+- **Not a context: anything that already has an owner.** Server data is TanStack Query's, a view is
+  the address's, and focus is the browser's (`document.activeElement`). A question or a move that
+  many places share, and that holds nothing, is a function in `utils/` (`utils/focus.ts`). Focus
+  functions follow the signs above like any other: `focusHeading` becomes a context the day it is
+  drilled, not before.
+- **One that must stay** carries `// prop-drilling-ignore <name>: <reason>` above the component that
+  has the prop or value. One without a reason, or that no longer matches anything, fails.
+
+The check reads what the source says and never guesses, so a value hidden in an object that is also
+read gets past it. A clean run is a floor, not proof.
+
 ### Elements through refs, not lookups
 
 A component reaches another element through a ref it owns, a ref or callback it was handed, or a map
@@ -844,7 +880,7 @@ client/src/
 │   ├── wizard/       # multi-step shell shared by onboarding and WizardDialog
 │   ├── <domain>/     # plants/, spaces/, journal/, today/… sub-components by owner
 │   └── *.tsx         # domain components at root
-├── context/          # React contexts + providers (AuthContext, ToastContext)
+├── context/          # React contexts + providers (AuthContext, SpaceActionsContext)
 ├── errors/           # named Error subclasses, one per file (ValidationError…)
 ├── hooks/            # custom hooks (useAuth, useFormSubmit)
 ├── layouts/          # route layout shells
@@ -1023,6 +1059,7 @@ keeps coming back in review.
 | No plain `.ts` files under `components/`, beyond the listed feature configs | `check/test-layout.mjs` |
 | Tests mirror `src/` under `client/tests/` | `check/test-layout.mjs` in `npm run lint` |
 | Every `src/` file with runtime exports has a test | `check/test-layout.mjs`, **warning**, with an allow-list for entry points and Playwright-covered pages |
+| No value handed through two components that don't use it, or to one component by two routes that don't ("Prop drilling"). An action built twice is review-only | `check/prop-drilling.mjs` in `npm run lint` and lefthook |
 | No hand-written memoisation; every component compiles | React Compiler + `check/react-compiler.mjs` in `npm run lint` |
 | PR body has `## Summary`, `## Screenshots`, `## Test plan`; no Claude attribution footer or trailer, and no Claude artifact links, in the body, the PR's commits or its added lines | `pr-hygiene.yml` in CI |
 
@@ -1031,7 +1068,7 @@ GritQL plugins live in `client/biome-plugins/`. Allow-list a single site with a
 point, so write one a reviewer would accept.
 
 **Pre-commit hook.** `lefthook.yml` at the repo root runs Biome on staged client files, the
-test-layout check, and RuboCop (in the `api` container) on staged Ruby files, in well under a
+test-layout, comment and prop-drilling checks, and RuboCop (in the `api` container) on staged Ruby files, in well under a
 second. `npm install` in `client/` installs it; `cd client && npx lefthook install` if it's
 missing. It is a fast first pass, not the gate: `./scripts/lint.sh` still runs last.
 

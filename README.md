@@ -44,7 +44,8 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
   - a layout check (tests mirror `src/`, never colocated; no helper files among the components) and one-way imports from hooks and utils;
   - an unused-code check (Knip: files, exports and packages nothing uses, counting code only a test uses);
   - a React Compiler bail-out check;
-  - a comment check (no comments inside multi-line constructs, no ticket references, banners or unowned TODOs).
+  - a comment check (no comments inside multi-line constructs, no ticket references, banners or unowned TODOs);
+  - a prop-drilling check (a value handed through two components that don't use it, or to one component by two routes, belongs in a context).
 - **CI gate on every PR** — RuboCop, Brakeman, Bundler Audit, Biome, `tsc`, `npm audit`, Minitest, Vitest and Playwright, rolled up into one required `api-ci-passed` and `client-ci-passed` check per workflow, plus a `pr-hygiene` check on the PR itself (required sections, no AI attribution).
 
 ## Stack
@@ -81,14 +82,14 @@ If that install fails, the client container exits. Offline: reconnect, then `doc
 
 A `Gemfile.lock` change needs a rebuild instead, because gems are baked into the image: `docker compose build api sidekiq && docker compose up -d api sidekiq`.
 
-The pre-commit hook (lefthook) runs Biome, the test-layout and comment checks, and RuboCop on staged files. Install it once per clone with `cd client && npx lefthook install`.
+The pre-commit hook (lefthook) runs Biome, the test-layout, comment and prop-drilling checks, and RuboCop on staged files. Install it once per clone with `cd client && npx lefthook install`.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
 | `./scripts/install.sh` | One-shot setup — generates `.env`, builds, migrates, seeds |
-| `./scripts/lint.sh` | Lint and auto-fix (`--write`, the default). `--check` reports without writing and runs exactly what CI runs: RuboCop with the custom cops, Brakeman, Bundler Audit, Biome with the GritQL rules, the layout, React Compiler, comment and unused-code checks, `tsc` and `npm audit` |
+| `./scripts/lint.sh` | Lint and auto-fix (`--write`, the default). `--check` reports without writing and runs exactly what CI runs: RuboCop with the custom cops, Brakeman, Bundler Audit, Biome with the GritQL rules, the layout, React Compiler, comment, prop-drilling and unused-code checks, `tsc` and `npm audit` |
 | `./scripts/run_tests.sh [api\|client]` | Run test suite |
 | `./scripts/reset_db.sh` | Drop, create, migrate, seed |
 | `./scripts/console.sh` | Rails console |

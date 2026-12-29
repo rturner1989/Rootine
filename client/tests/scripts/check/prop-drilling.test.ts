@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import { findPropDrilling, type SourceFile } from '../../../scripts/check/prop-drilling.mjs'
+
+// Each file is one component in components/, importing the others by name.
+function component(name: string, params: string, body: string, { folder = '', above = '' } = {}): SourceFile {
+  const up = folder ? '../' : './'
+  const imports = ['Menu', 'Label', 'House', 'Room']
+    .filter((other) => other !== name && body.includes(`<${other}`))
+    .map((other) => `import ${other} from '${up}${other}'`)
+  return {
+    path: `src/components/${folder}${name}.tsx`,
+    source: `${imports.join('\n')}\n${above}\nexport default function ${name}(${params}) {\n  ${body}\n}\n`,
+  }
+}
+
+const MENU = component('Menu', '{ onEdit }', 'return <button onClick={onEdit}>Edit</button>')
+const LABEL = component('Label', '{ onEdit }', 'return <Menu onEdit={onEdit} />')
+const HOUSE = component('House', '{ onEdit }', 'return <Label onEdit={onEdit} />')
+const ROOM = component('Room', '{ onEdit }', 'return <Menu onEdit={onEdit} />')
+
+function home(jsx: string, above = ''): SourceFile {
+  return component('Home', '', `const edit = () => {}\n  return <>${jsx}</>`, { above })
+}
+
+function messagesFor(...files: SourceFile[]): string[] {
+  return findPropDrilling(files).map(({ message }) => message.replace(/ Give it a context.*/, ''))
+}
+
+const TOO_FAR = ["Home → House → Label → Menu: onEdit passes through House and Label, which don't use it."]
+
+describe('check/prop-drilling', () => {
+  describe('too far', () => {
+    it('fails a prop that passes through two components, naming the chain and where it starts', () => {
+      const [violation, ...others] = findPropDrilling([home('<House onEdit={edit} />'), HOUSE, LABEL, MENU])
+      expect(others).toEqual([])
+      expect(violation.message).toContain(TOO_FAR[0])
+      expect(violation.message).toContain('CLAUDE.md "Prop drilling"')
+      expect(violation).toMatchObject({ filename: 'src/components/House.tsx', line: 3 })
+    })
+
+    it('passes a prop that goes through one', () => {
+      expect(messagesFor(home('<Label onEdit={edit} />'), LABEL, MENU)).toEqual([])
+    })
+
+    it.each([
+      ['renamed', '{ onChange }', 'return <Label onEdit={onChange} />', 'onChange'],
+      ['given a default', '{ onEdit = null }', 'return <Label onEdit={onEdit} />', 'onEdit'],
+      ['wrapped in an arrow that adds nothing', '{ onEdit }', 'return <Label onEdit={(id) => onEdit(id)} />', 'onEdit'],
+      [
+        'put in an object that is only spread',
+        '{ onEdit }',
+        'const actions = { onEdit }\n  return <Label {...actions} />',
+        'onEdit',
+      ],
+      ['spread as an object literal', '{ onEdit }', 'return <Label {...{ onEdit: onEdit }} />', 'onEdit'],
+      ['spread with the rest', '{ ...kwargs }', 'return <Label {...kwargs} />', 'onEdit'],
+    ])('follows a prop %s', (_case, params, body, name) => {
+      const files = [home(`<House ${name}={edit} />`), component('House', params, body), LABEL, MENU]
+      expect(messagesFor(...files)).toEqual([
+        `Home → House → Label → Menu: ${name} passes through House and Label, which don't use it.`,
+      ])
+    })
+
+    it.each([
+      ['calls it with something of its own', 'return <Label onEdit={() => onEdit(7)} />'],
+      ['calls it itself', 'onEdit()\n  return <Label onEdit={onEdit} />'],
+      ['also puts it on an element', 'return <a onClick={onEdit}><Label onEdit={onEdit} /></a>'],
+      ['reads into it', 'return <Label onEdit={onEdit.now} />'],
+    ])('counts a component that %s as using it', (_case, body) => {
+      const files = [home('<House onEdit={edit} />'), component('House', '{ onEdit }', body), LABEL, MENU]
+      expect(messagesFor(...files)).toEqual([])
+    })
+
+    it.each(['ui/', 'form/'])('ends a chain at a primitive in %s', (folder) => {
+      const primitive = component('Label', '{ onEdit }', 'return <Menu onEdit={onEdit} />', { folder })
+      const house = { ...HOUSE, source: HOUSE.source.replace('./Label', `./${folder}Label`) }
+      expect(messagesFor(home('<House onEdit={edit} />'), house, primitive, MENU)).toEqual([])
+    })
+
+    it('does not follow a ref or children', () => {
+      const pass = (name: string, child: string) =>
+        component(name, '{ ref, children }', `return <${child} ref={ref}>{children}</${child}>`)
+      const files = [home('<House ref={edit}>Hi</House>'), pass('House', 'Label'), pass('Label', 'Menu')]
+      expect(
+        messagesFor(...files, component('Menu', '{ ref, children }', 'return <p ref={ref}>{children}</p>')),
+      ).toEqual([])
+    })
+
+    it('finds the parts of a compound component, and one wrapped by React', () => {
+      const compound = {
+        path: 'src/components/Label.tsx',
+        source: `import { memo } from 'react'\nimport Menu from './Menu'\nfunction Label() { return null }\nconst Bar = memo(({ onEdit }) => <Menu onEdit={onEdit} />)\nexport default Object.assign(Label, { Bar })\n`,
+      }
+      const house = component('House', '{ onEdit }', 'return <Label.Bar onEdit={onEdit} />')
+      expect(messagesFor(home('<House onEdit={edit} />'), house, compound, MENU)).toEqual([
+        "Home → House → Bar → Menu: onEdit passes through House and Bar, which don't use it.",
+      ])
+    })
+  })
+
+  describe('two routes', () => {
+    it('fails a value that reaches one component by two, each through a component that hands it on', () => {
+      expect(messagesFor(home('<Label onEdit={edit} /><Room onEdit={edit} />'), LABEL, ROOM, MENU)).toEqual([
+        "Home → Menu: edit gets there through Label and Room, which don't use it.",
+      ])
+    })
+
+    it('passes one handed straight to the component as well as through another', () => {
+      expect(messagesFor(home('<Menu onEdit={edit} /><Room onEdit={edit} />'), ROOM, MENU)).toEqual([])
+    })
+
+    it('passes two uses of the same route', () => {
+      expect(messagesFor(home('<Room onEdit={edit} /><Room onEdit={edit} />'), ROOM, MENU)).toEqual([])
+    })
+  })
+
+  describe('prop-drilling-ignore', () => {
+    const REASON = '// prop-drilling-ignore onEdit: the wizard hands each step its own'
+
+    it('lets a chain stay with a reason above the component it starts at', () => {
+      const house = component('House', '{ onEdit }', 'return <Label onEdit={onEdit} />', { above: REASON })
+      expect(messagesFor(home('<House onEdit={edit} />'), house, LABEL, MENU)).toEqual([])
+    })
+
+    it('lets two routes stay with a reason above the component that has the value', () => {
+      const owner = home('<Label onEdit={edit} /><Room onEdit={edit} />', REASON.replace('onEdit', 'edit'))
+      expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([])
+    })
+
+    it('fails without a reason, and still names the chain', () => {
+      const house = component('House', '{ onEdit }', 'return <Label onEdit={onEdit} />', {
+        above: '// prop-drilling-ignore onEdit',
+      })
+      expect(messagesFor(home('<House onEdit={edit} />'), house, LABEL, MENU)).toEqual([
+        ...TOO_FAR,
+        'prop-drilling-ignore onEdit needs a reason: "prop-drilling-ignore onEdit: <why>"',
+      ])
+    })
+
+    it('fails once there is nothing left to ignore', () => {
+      const label = component('Label', '{ onEdit }', 'return <Menu onEdit={onEdit} />', { above: REASON })
+      expect(messagesFor(home('<Label onEdit={edit} />'), label, MENU)).toEqual([
+        'prop-drilling-ignore onEdit matches nothing that starts here; delete it',
+      ])
+    })
+  })
+})
