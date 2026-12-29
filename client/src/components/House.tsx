@@ -206,8 +206,14 @@ export default function House({
   const goBack = useEffectEvent(() => onCloseView())
   const reportFirstFrame = useEffectEvent(() => onFirstFrame())
   const reportHeroHome = useEffectEvent(() => onHeroHome())
-  const choosePlant = useEffectEvent((plantId: number) => openPlant(plantId))
-  const chooseAddSpace = useEffectEvent(() => addSpaceFromPlot())
+  // Nothing in the drawing is chosen while the display elements leave: the
+  // stage is still on the house, but a plant is already on its way forward.
+  const choosePlant = useEffectEvent((plantId: number) => {
+    if (!isDisplayHidden) openPlant(plantId)
+  })
+  const chooseAddSpace = useEffectEvent(() => {
+    if (!isDisplayHidden) addSpaceFromPlot()
+  })
   const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
 
   function keepRoomLabel(roomId: number, element: HTMLElement | null) {

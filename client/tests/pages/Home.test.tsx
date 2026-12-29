@@ -1032,6 +1032,39 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
     })
 
+    it('starts over when the house goes with a plant forward, so coming back shows the title and cards', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
+      await screen.findByRole('region', { name: 'Monty' })
+
+      await act(() => router.navigate('/'))
+      await act(() => router.navigate('/?view=house'))
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
+    })
+
+    it('lets a plant kept drawn for its visit go when Back comes before the stage moved', async () => {
+      giveWebGL2(true)
+      const later = [3, 4, 5, 6, 7].map((id) =>
+        plantRecord({ id, nickname: `Late ${id}`, space_id: 2, care_due: ['water'], days_until_water: -3 }),
+      )
+      const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
+      serve({ plants: [...later, resting] })
+      const { router } = renderHome('/?view=house')
+      await screen.findByRole('img', { name: 'Your house' })
+      act(() => lastStageOptions().onFirstFrame())
+      expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()
+
+      act(() => lastStageOptions().onChoosePlant(9))
+      await screen.findByRole('button', { name: /^Resting,/ })
+      await act(() => router.navigate(-1))
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull())
+    })
+
     it('moves focus to the heading once a plant drawn only for its visit is home, its button gone', async () => {
       giveWebGL2(true)
       // Five plants later than Resting fill the room's places, so it is drawn

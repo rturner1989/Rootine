@@ -295,8 +295,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     return unionBox(drawnBoxes).getCenter(new Vector3()).setY(0.7)
   }
 
-  // Labels may stand above the canvas (LABEL_HEADROOM_PX), so the house itself
-  // fills it and its top lines up with the cards beside it.
+  // Labels may stand a little above the house's space (LABEL_HEADROOM_PX, into
+  // the title's margin), so the house fills the canvas below the title and its
+  // top lines up with the cards beside it.
   function frameHouse() {
     if (!model || size.x === 0 || size.y === 0) return
 
@@ -529,7 +530,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element.dataset.placed = ''
     element.toggleAttribute(
       'data-off-canvas',
-      isOffCanvas(plant.x, plant.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y }),
+      isOffCanvas(plant.x, plant.y, { leftClear, top: topClear - LABEL_HEADROOM_PX, width: size.x, height: size.y }),
     )
   }
 
@@ -549,7 +550,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     plant: { x: number; top: number; base: number; ringWidth: number },
   ) {
     const isFocused = element.matches(':focus-within')
-    const shownY = isFocused ? Math.min(size.y, Math.max(FOCUSED_TOP, y)) : y
+    const shownY = isFocused ? Math.min(size.y, Math.max(topClear + FOCUSED_TOP, y)) : y
     element.style.setProperty('--ring-width', `${plant.ringWidth}px`)
     element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
     element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
@@ -594,7 +595,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         'data-dimmed',
         litNow.roomId !== null && dim.target === 1 && plant.roomId !== litNow.roomId,
       )
-      const inView = !isOffCanvas(at.x, at.y, { leftClear, top: -LABEL_HEADROOM_PX, width: size.x, height: size.y })
+      const inView = !isOffCanvas(at.x, at.y, {
+        leftClear,
+        top: topClear - LABEL_HEADROOM_PX,
+        width: size.x,
+        height: size.y,
+      })
       const across = inView || element.matches(':focus-within') ? clampAcross(element, at.x) : at.x
       callouts.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
     }

@@ -110,6 +110,13 @@ export default function Home() {
   // display elements return once the stage says the plant is home.
   const askedView = houseView.view
   const askedKey = askedView.kind === 'plant' ? askedView.plantId : 'house'
+  // Without the house (another page, the Simple view, a failed drawing) no
+  // stage will report the plant home, so the sequence starts over.
+  if (!isHouse && (isHeroAway || isDetailsShown || stageView.kind !== 'house')) {
+    setIsHeroAway(false)
+    setIsDetailsShown(false)
+    setStageView(HOUSE_VIEW)
+  }
   const isDisplayHidden = askedView.kind === 'plant' || stageView.kind === 'plant' || isHeroAway
   const [titleHeight, setTitleHeight] = useState(0)
   const titleRef = useRef<HTMLDivElement>(null)
@@ -117,6 +124,7 @@ export default function Home() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the asked view's change is the trigger
   useEffect(() => {
     const toMs = isReducedMotion ? 0 : 1000
+    setIsDetailsShown(false)
     if (askedView.kind === 'plant') {
       const toStage = setTimeout(() => {
         setStageView(askedView)
@@ -128,7 +136,9 @@ export default function Home() {
         clearTimeout(toDetails)
       }
     }
-    setIsDetailsShown(false)
+    // Back before the stage was ever sent forward: no plant comes home, so the
+    // one kept drawn for its visit goes now.
+    if (stageView.kind === 'house' && !isHeroAway) setKeptPlantId(null)
     const toStage = setTimeout(() => setStageView(HOUSE_VIEW), DURATION.standard * toMs)
     return () => clearTimeout(toStage)
   }, [askedKey])

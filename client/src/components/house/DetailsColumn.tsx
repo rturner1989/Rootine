@@ -1,7 +1,7 @@
-import { motion } from 'motion/react'
+import { motion, useReducedMotionConfig } from 'motion/react'
 import { type ReactNode, type Ref, useEffect, useRef } from 'react'
 import { DETAILS_WIDTH_CSS, PLANT_SLOT_CSS } from '../../utils/house/view'
-import { TRANSITION } from '../../utils/motion'
+import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from '../ui/Action'
 
 export type DetailsColumnProps = {
@@ -15,7 +15,17 @@ export type DetailsColumnProps = {
 // the details of the plant brought forward. Escape goes back
 // too, unless something above it (a menu, a dialog) has it first. Focus goes to
 // the back chip as it opens.
+// The details arrive from the right as a page going forward does, and leave the
+// same way; under reduced motion they only fade.
+const SLIDE_IN = {
+  initial: { opacity: 0, x: 24 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: 24, transition: TRANSITION.standardExit },
+  transition: TRANSITION.pageEnter,
+}
+
 export default function DetailsColumn({ ref, label, onClose, children }: DetailsColumnProps) {
+  const isReducedMotion = useReducedMotionConfig() ?? false
   const backRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
 
@@ -52,10 +62,7 @@ export default function DetailsColumn({ ref, label, onClose, children }: Details
         tabIndex={-1}
         className="absolute inset-y-0 right-0 flex items-center pointer-events-none py-2 pr-2 outline-none"
         style={{ width: DETAILS_WIDTH_CSS, paddingLeft: PLANT_SLOT_CSS }}
-        initial={{ opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: 24, transition: TRANSITION.standardExit }}
-        transition={TRANSITION.pageEnter}
+        {...(isReducedMotion ? fadeOnly(SLIDE_IN) : SLIDE_IN)}
       >
         {/* Room on the left for the care buttons' hover shadow, kept inside the
             gap before the words so it covers none of the plant. */}

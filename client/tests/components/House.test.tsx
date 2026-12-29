@@ -346,6 +346,16 @@ describe('House', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
+  it('chooses nothing in the drawing while the display elements leave', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    act(() => setDisplayHidden(true))
+
+    act(() => stageOptions().onChoosePlant(11))
+    expect(onOpenView).not.toHaveBeenCalled()
+  })
+
   it('hides its labels and move buttons with the display elements, before the stage moves', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
