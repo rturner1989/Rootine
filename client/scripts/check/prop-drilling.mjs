@@ -159,32 +159,45 @@ function spreadsOf(object) {
   return uses.length > 0 && uses.every((use) => use.isJSXSpreadAttribute()) ? uses : null
 }
 
+// What a mention sits in, past an arrow that only passes its arguments along.
+function placeOf(reference) {
+  return (plainArrowAround(reference.parentPath, reference) ?? reference).parentPath
+}
+
+// const change = onEdit: the new name's binding, when a mention only renames.
+function renamedAs(reference) {
+  const place = placeOf(reference)
+  if (!place.isVariableDeclarator() || place.node.id.type !== 'Identifier') return null
+  return place.scope.getBinding(place.node.id.name)
+}
+
 // Where one mention of a value hands it: [{ child, prop }], or null when the
 // mention uses it.
-function handedTo(modules, filename, reference) {
+function handedTo(modules, filename, reference, followed = []) {
   const handOver = (attributes, prop) => {
     const targets = attributes.map((attribute) => ({ child: drawnBy(modules, filename, attribute.parent.name), prop }))
     return targets.every(({ child }) => child && !PRIMITIVE.test(child.filename)) ? targets : null
   }
-  const parent = (plainArrowAround(reference.parentPath, reference) ?? reference).parentPath
-  if (parent.isJSXExpressionContainer() && parent.parentPath.isJSXAttribute()) {
-    return handOver([parent.parentPath], parent.parent.name.name)
+  const place = placeOf(reference)
+  if (place.isJSXExpressionContainer() && place.parentPath.isJSXAttribute()) {
+    return handOver([place.parentPath], place.parent.name.name)
   }
-  if (parent.isJSXSpreadAttribute()) return handOver([parent], EVERY_PROP)
-  if (parent.isVariableDeclarator() && parent.node.id.type === 'Identifier') {
-    return handOvers(modules, filename, parent.scope.getBinding(parent.node.id.name))
-  }
-  if (!parent.isObjectProperty() || !parent.parentPath.isObjectExpression()) return null
+  if (place.isJSXSpreadAttribute()) return handOver([place], EVERY_PROP)
 
-  const spreads = spreadsOf(parent.parentPath)
-  return spreads && handOver(spreads, parent.node.key.name)
+  const renamed = renamedAs(reference)
+  if (renamed) return handOvers(modules, filename, renamed, followed)
+  if (!place.isObjectProperty() || !place.parentPath.isObjectExpression()) return null
+
+  const spreads = spreadsOf(place.parentPath)
+  return spreads && handOver(spreads, place.node.key.name)
 }
 
 // The same for every mention of it, or null when any of them uses it.
-function handOvers(modules, filename, binding) {
-  if (!binding?.referenced || binding.constantViolations.length > 0) return null
+// followed: the names already followed, so one that names itself ends there.
+function handOvers(modules, filename, binding, followed = []) {
+  if (!binding?.referenced || binding.constantViolations.length > 0 || followed.includes(binding)) return null
 
-  const mentions = binding.referencePaths.map((reference) => handedTo(modules, filename, reference))
+  const mentions = binding.referencePaths.map((mention) => handedTo(modules, filename, mention, [...followed, binding]))
   return mentions.every(Boolean) ? mentions.flat() : null
 }
 
@@ -223,7 +236,8 @@ function chainsFrom(component, prop, above = []) {
   return targets.flatMap((target) => chainsFrom(target.child, target.prop, chain))
 }
 
-// Who draws each component, and the props they name on it.
+// Who draws each component, the props they name on it, and whether they spread
+// more onto it.
 function readUses(modules, components) {
   const uses = new Map(components.map((component) => [component, []]))
   for (const by of components) {
@@ -231,7 +245,8 @@ function readUses(modules, components) {
       JSXOpeningElement({ node }) {
         const drawn = drawnBy(modules, by.filename, node.name)
         const props = node.attributes.flatMap((attribute) => attribute.name?.name ?? [])
-        if (drawn) uses.get(drawn).push({ by, props })
+        const hasSpread = node.attributes.some((attribute) => attribute.type === 'JSXSpreadAttribute')
+        if (drawn) uses.get(drawn).push({ by, props, hasSpread })
       },
     })
   }
@@ -258,9 +273,10 @@ function listed(names) {
 
 // The components one of an owner's values reaches by two routes or more, each
 // through a component that only hands it on. A route that is too long is
-// reported as that instead.
+// reported as that instead, and a value given another name under that name.
 function sharedRoutes(modules, owner, binding) {
   const routes = binding.referencePaths
+    .filter((reference) => !renamedAs(reference))
     .flatMap((reference) => handedTo(modules, owner.filename, reference) ?? [])
     .flatMap(({ child, prop }) => chainsFrom(child, prop))
     .filter((route) => route.length > 1 && route.length - 1 <= MOST_PASSES)
@@ -279,21 +295,30 @@ export function findPropDrilling(files) {
   const uses = readUses(modules, components)
   const ignores = readIgnores(modules)
 
-  // The props a component names, and those it is given that land in its rest.
-  const propsOf = (component) => {
+  // The names a component hands a child its props under.
+  const handedDown = (by, child, props) =>
+    props.flatMap((name) => targetsOf(by, name) ?? []).flatMap((target) => (target.child === child ? target.prop : []))
+
+  // The props a component names, and those that land in its rest: named where
+  // it is drawn, or passed along by whoever draws it.
+  const propsOf = (component, below = []) => {
+    if (below.includes(component)) return []
+
     const named = [...component.handsOn.keys()].filter((prop) => prop !== EVERY_PROP)
-    const viaRest = component.handsOn.has(EVERY_PROP) ? uses.get(component).flatMap(({ props }) => props) : []
-    return [...new Set([...named, ...viaRest])]
+    if (!component.handsOn.has(EVERY_PROP)) return named
+
+    const given = uses
+      .get(component)
+      .flatMap(({ by, props }) => [...props, ...handedDown(by, component, propsOf(by, [...below, component]))])
+    return [...new Set([...named, ...given])]
   }
 
-  // Whoever draws a component and gives it this prop, and whether they only
-  // hand it on themselves: then the chain is theirs, and starts further up.
+  // Whoever may give a component this prop, and whether they only hand it on
+  // themselves: then the chain is theirs, and starts further up.
   const giversOf = (component, prop) =>
-    uses.get(component).flatMap(({ by, props }) => {
-      const isPassing = propsOf(by).some((name) =>
-        targetsOf(by, name)?.some((target) => target.child === component && target.prop === prop),
-      )
-      return isPassing || props.includes(prop) ? [{ by, isPassing }] : []
+    uses.get(component).flatMap(({ by, props, hasSpread }) => {
+      const isPassing = handedDown(by, component, propsOf(by)).includes(prop)
+      return isPassing || hasSpread || props.includes(prop) ? [{ by, isPassing }] : []
     })
 
   const isIgnored = (component, name) => {

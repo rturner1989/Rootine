@@ -94,6 +94,32 @@ describe('check/prop-drilling', () => {
       ])
     })
 
+    it('names a chain once, from its top, through two components that spread the rest', () => {
+      const house = component('House', '{ ...kwargs }', 'return <Room {...kwargs} />')
+      const room = component('Room', '{ ...kwargs }', 'return <Label {...kwargs} />')
+      expect(messagesFor(home('<House onEdit={edit} />'), house, room, LABEL, MENU)).toEqual([
+        "Home → House → Room → Label → Menu: onEdit passes through House, Room and Label, which don't use it.",
+      ])
+    })
+
+    it('names a second chain that joins the first part way, given in a spread', () => {
+      const other = {
+        path: 'src/components/Other.tsx',
+        source:
+          "import House from './House'\nexport default function Other() {\n  const actions = { onEdit: () => 2 }\n  return <House {...actions} />\n}\n",
+      }
+      const room = component('Room', '{ onEdit }', 'return <House onEdit={onEdit} />')
+      expect(messagesFor(home('<Room onEdit={edit} />'), room, other, HOUSE, LABEL, MENU)).toEqual([
+        "Home → Room → House → Label → Menu: onEdit passes through Room, House and Label, which don't use it.",
+        "Other → House → Label → Menu: onEdit passes through House and Label, which don't use it.",
+      ])
+    })
+
+    it('ends at a value that names itself', () => {
+      const house = component('House', '{ onEdit }', 'const poll = () => poll()\n  return <Label onEdit={poll} />')
+      expect(messagesFor(home('<House onEdit={edit} />'), house, LABEL, MENU)).toEqual([])
+    })
+
     it('names a chain once when something else draws its middle without the prop', () => {
       const files = [home('<House onEdit={edit} /><Label />'), HOUSE, LABEL, MENU]
       const longer = component('Room', '{ onEdit }', 'return <House onEdit={onEdit} />')
@@ -142,6 +168,17 @@ describe('check/prop-drilling', () => {
 
     it('passes one handed straight to the component as well as through another', () => {
       expect(messagesFor(home('<Menu onEdit={edit} /><Room onEdit={edit} />'), ROOM, MENU)).toEqual([])
+    })
+
+    it('reports a value given another name once, under the name that is handed on', () => {
+      const owner = component(
+        'Home',
+        '',
+        'const set = () => {}\n  const edit = (id) => set(id)\n  return <><Label onEdit={edit} /><Room onEdit={edit} /></>',
+      )
+      expect(messagesFor(owner, LABEL, ROOM, MENU)).toEqual([
+        "Home → Menu: edit gets there through Label and Room, which don't use it.",
+      ])
     })
 
     it('passes two uses of the same route', () => {
