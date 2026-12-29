@@ -81,7 +81,7 @@ export default function QuickLook({ plant }: QuickLookProps) {
           <Heading as="h2" variant="display-lg" className="text-ink">
             {plant.nickname}
           </Heading>
-          <p className="m-0 text-[13px] text-ink-soft">{whereLine(plant)}</p>
+          <p className="m-0 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{whereLine(plant)}</p>
         </div>
         {plant.photo && !hasPhotoFailed && (
           <figure className="m-0 flex w-[76px] shrink-0 flex-col items-center gap-1">
