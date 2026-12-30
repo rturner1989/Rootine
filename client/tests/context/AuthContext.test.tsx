@@ -6,9 +6,11 @@ import { refreshAccessToken, request, setAccessToken, type setSessionExpiredHand
 import { queryKeys } from '../../src/api/queryKeys'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { ToastProvider, useToast } from '../../src/context/ToastContext'
+import { VisitProvider } from '../../src/context/VisitContext'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { useAuth } from '../../src/hooks/useAuth'
 import { useProfile } from '../../src/hooks/useProfile'
+import { useVisit } from '../../src/hooks/useVisit'
 import type { AuthResponse } from '../../src/types/auth'
 import { authResponseSchema } from '../../src/types/auth'
 import { type User, userSchema } from '../../src/types/user'
@@ -46,7 +48,9 @@ function wrapper({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <VisitProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </VisitProvider>
       </ToastProvider>
     </QueryClientProvider>
   )
@@ -574,6 +578,66 @@ describe('AuthContext', () => {
 
       expect(result.current.user).toEqual(firstUser)
       expect(mockedRefreshAccessToken).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('arriving', () => {
+    const user = { ...BASE_USER_FIELDS, id: 1, email: 'test@example.com', name: 'Test' }
+
+    async function renderSignedOut() {
+      const { result } = renderHook(() => ({ auth: useAuth(), visit: useVisit() }), { wrapper })
+      await waitFor(() => expect(result.current.auth.loading).toBe(false))
+      return result
+    }
+
+    const logIn = async (result: Awaited<ReturnType<typeof renderSignedOut>>) => {
+      mockedRequest.mockResolvedValueOnce({ access_token: 'token', user } satisfies AuthResponse)
+      await act(async () => {
+        await result.current.auth.login('test@example.com', 'pw')
+      })
+    }
+
+    it('is remembered after logging in, and forgotten on logging out', async () => {
+      const result = await renderSignedOut()
+      expect(result.current.visit.hasJustArrived).toBe(false)
+      await logIn(result)
+      expect(result.current.visit).toMatchObject({ hasJustArrived: true, isHouseOpening: true })
+
+      mockedRequest.mockResolvedValueOnce(undefined)
+      await act(async () => {
+        await result.current.auth.logout()
+      })
+      expect(result.current.visit).toMatchObject({ hasJustArrived: false, isHouseOpening: false })
+    })
+
+    it('is remembered after registering', async () => {
+      const result = await renderSignedOut()
+      mockedRequest.mockResolvedValueOnce({ access_token: 'token', user } satisfies AuthResponse)
+      await act(async () => {
+        await result.current.auth.register('Test', 'test@example.com', 'password', 'password')
+      })
+
+      expect(result.current.visit.hasJustArrived).toBe(true)
+    })
+
+    it('is not a reload, nor a page brought back from memory', async () => {
+      localStorage.setItem(SESSION_HINT_KEY, 'true')
+      mockedRefreshAccessToken.mockImplementation(async () => {
+        mockAccessToken = 'fresh-token'
+        return 'fresh-token'
+      })
+      mockedRequest.mockResolvedValue(user)
+      const result = await renderSignedOut()
+      await waitFor(() => expect(result.current.auth.user).toEqual(user))
+      expect(result.current.visit.hasJustArrived).toBe(false)
+
+      await logIn(result)
+      act(() => {
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+      })
+      await waitFor(() => expect(result.current.auth.loading).toBe(false))
+      expect(result.current.auth.user).toEqual(user)
+      expect(result.current.visit.hasJustArrived).toBe(false)
     })
   })
 

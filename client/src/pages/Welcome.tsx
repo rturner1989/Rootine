@@ -24,6 +24,7 @@ import { useAuth } from '../hooks/useAuth'
 import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { useSpeciesSearch } from '../hooks/useSpecies'
+import { useVisit } from '../hooks/useVisit'
 import type { OnboardingIntent } from '../types/user'
 import { MORPH_HOLD, MORPH_SETTLED, TRANSITION } from '../utils/motion'
 
@@ -63,6 +64,7 @@ export default function Welcome() {
 
   const navigate = useNavigate()
   const { user, updateUser, markOnboarded } = useAuth()
+  const { arrive } = useVisit()
   const toast = useToast()
   const shouldReduceMotion = useReducedMotionConfig()
 
@@ -128,6 +130,8 @@ export default function Welcome() {
     setFinishing(true)
     try {
       await markOnboarded()
+      // Again, for someone who reloaded part-way through setup.
+      arrive()
       localStorage.setItem('plantcare_tour_pending', 'true')
       navigate(route, { replace: true })
       if (completionNote) toast.info(completionNote)

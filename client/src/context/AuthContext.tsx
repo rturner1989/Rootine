@@ -7,6 +7,7 @@ import { writeProfile } from '../api/profileCache'
 import { queryKeys } from '../api/queryKeys'
 import { ResponseShapeError } from '../errors/ResponseShapeError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
+import { useVisit } from '../hooks/useVisit'
 import { type AuthResponse, authResponseSchema } from '../types/auth'
 import { type User, userSchema } from '../types/user'
 import { browserTimeZone } from '../utils/date/input'
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const queryClient = useQueryClient()
   const toast = useToast()
+  const { arrive, forget } = useVisit()
   // Set from the moment a logout or an expiry starts until the next sign-in,
   // so the two can't both tear the session down, and the burst of failing
   // queries an expiry produces signs out once.
@@ -125,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // signs in next.
     toast.dismissAll()
     disconnectCable()
+    forget()
   }
 
   // Any failure (no refresh cookie, network, a drifted response) leaves the
@@ -183,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(access_token)
     seedProfile(signedInUser)
     setSessionHint(true)
+    arrive()
     await syncTimeZone(signedInUser)
     return signedInUser
   }
