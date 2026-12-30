@@ -52,6 +52,15 @@ describe('Skeleton', () => {
     })
   })
 
+  describe('Status', () => {
+    it('announces the load by itself, with nothing to see', () => {
+      render(<Skeleton.Status label="Opening the house…" />)
+
+      expect(screen.getByRole('status')).toHaveTextContent('Opening the house…')
+      expect(screen.getByRole('status')).toHaveClass('sr-only')
+    })
+  })
+
   describe('Region', () => {
     // A load that finishes in a few frames would otherwise flash the
     // placeholders; the reveal utility keeps them invisible for a beat first.

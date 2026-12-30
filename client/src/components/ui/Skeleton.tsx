@@ -74,6 +74,16 @@ function SkeletonCard({ className = '', children }: SkeletonCardProps) {
   )
 }
 
+// What assistive tech hears while shapes stand in, on its own for a page whose
+// loading and loaded states share an element that must not be replaced.
+function Status({ label }: { label: string }) {
+  return (
+    <span role="status" className="sr-only">
+      {label}
+    </span>
+  )
+}
+
 export type SkeletonRegionProps = {
   label: string
   className?: string
@@ -86,9 +96,7 @@ export type SkeletonRegionProps = {
 function Region({ label, className = '', children }: SkeletonRegionProps) {
   return (
     <>
-      <span role="status" className="sr-only">
-        {label}
-      </span>
+      <Status label={label} />
       <div aria-busy="true" className={`skeleton-reveal ${className}`}>
         {children}
       </div>
@@ -96,4 +104,4 @@ function Region({ label, className = '', children }: SkeletonRegionProps) {
   )
 }
 
-export default Object.assign(Skeleton, { Text, Rows, Card: SkeletonCard, Region })
+export default Object.assign(Skeleton, { Text, Rows, Card: SkeletonCard, Region, Status })
