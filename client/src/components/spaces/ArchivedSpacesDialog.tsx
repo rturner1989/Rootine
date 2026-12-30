@@ -75,6 +75,17 @@ export default function ArchivedSpacesDialog({ open, onClose, onRestored }: Arch
     if (open && isEmpty) closeWhenEmpty()
   }, [open, isEmpty])
 
+  // Someone can go back to a restored row before the lists take it away.
+  const leaveRowThatWent = useEffectEvent(() => {
+    const spaceIds = archivedSpaces?.map(({ id }) => id) ?? []
+    const isOnRowThatWent = [...restoreButtons.current].some(
+      ([spaceId, button]) => button === document.activeElement && !spaceIds.includes(spaceId),
+    )
+    if (isOnRowThatWent) doneRef.current?.focus()
+  })
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the list isn't read here, its change is the trigger
+  useEffect(() => leaveRowThatWent(), [archivedSpaces])
+
   // The nearest row that is staying, the ones below first. Another restored row
   // may still be here, waiting for the lists, and would take focus with it.
   function buttonBeside(space: Space) {

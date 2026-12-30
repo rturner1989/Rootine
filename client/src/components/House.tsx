@@ -24,8 +24,9 @@ import TurnButtons from './house/TurnButtons'
 // is Home's map of the plant buttons drawn, to return focus to one.
 // rooms is null until Home's lists are in. standing says what is drawn, and
 // slotRef is the page's place for the shut house, shutRef that place and the words
-// beside it, which may still be fading out as the house opens. besideShut names
-// those words: others move the place. onDrawn: what the drawing shows from now on; onOpened: an opening has finished.
+// beside it, which may still be fading out as the house opens. besideShut says which
+// words those are: when it changes the place may have moved, so it is measured
+// again. onDrawn: what the drawing shows from now on; onOpened: an opening has finished.
 export type HouseProps = {
   rooms: HouseRoom[] | null
   standing: HouseStanding

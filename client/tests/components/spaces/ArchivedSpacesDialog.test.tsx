@@ -107,6 +107,22 @@ describe('ArchivedSpacesDialog', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
   })
 
+  it('takes focus to Done from a restored row someone went back to, as the lists take the row away', async () => {
+    await openDialog()
+    let letListsBack = () => {}
+    vi.mocked(request).mockImplementation(async (_path, _schema, options) => {
+      if (options?.method === 'DELETE') return restore(study.id) as never
+      return new Promise<never>((resolve) => (letListsBack = () => resolve(archived as never)))
+    })
+    await userEvent.click(restoreButton('Study'))
+    await waitFor(() => expect(restoreButton('Hall')).toHaveFocus())
+
+    restoreButton('Study').focus()
+    letListsBack()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus())
+    expect(restoreButton('Hall')).toBeInTheDocument()
+  })
+
   it('closes itself with the last one', async () => {
     archived = [kitchen]
     const { onClose } = await openDialog()
