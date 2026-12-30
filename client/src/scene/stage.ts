@@ -1,28 +1,28 @@
 import {
   Box3,
-  Mesh,
   NoToneMapping,
   type Object3D,
   OrthographicCamera,
   PCFShadowMap,
   Plane,
-  PlaneGeometry,
   Raycaster,
   Scene,
-  ShadowMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three'
 import type { HouseRoom } from '../utils/house/rooms'
+import type { HouseStanding } from '../utils/house/standing'
 import { detailsTextWidth, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
 import { createGlow } from './glow'
 import { buildHouse, type HouseModel } from './house/builder'
 import { createGreying } from './house/greying'
+import { createOpening, type Opening } from './house/opening'
 import { CELL } from './house/plan'
+import { createShutHouse, SHUT_FRAME, SHUT_SHADOW_REACH, type ShutModel } from './house/shut'
 import { isOffCanvas, stackCallouts } from './labels'
-import { createSunnyLight, SUN_DIRECTION, VIEW_DIRECTION } from './light'
+import { aimSunAt, castShadows, createGround, createSunnyLight, VIEW_DIRECTION } from './light'
 import { createTween, HAND, type Tween } from './motion'
 import {
   clampTilt,
@@ -31,10 +31,12 @@ import {
   HOME_TILT,
   isAtLimit,
   isAtTiltLimit,
+  type Slot,
   TILT_STEP,
   TURN_STEP,
   type View,
   viewFor,
+  viewForSlot,
 } from './view'
 
 // Everything that needs a canvas: the renderer, the frames, the size and the
@@ -46,13 +48,14 @@ import {
 const CAMERA_DISTANCE = 500
 const FRAME_MARGIN = 1.06
 const MOST_PIXELS = 2
-const GROUND_SHADOW = 0.13
 const SHADOW_MAP = 2048
 const BIG_SHADOW_MAP = 4096
 // Past this reach (half the house's diagonal, in metres) the shadow map doubles.
 const BIG_HOUSE = 8
 // A press that moves less than this many pixels is a click, not a drag.
 const CLICK_SLOP = 5
+// The ground is the underside of the rooms' floors; the shut house stands on it too.
+const HOUSE_GROUND = -0.2
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 // A room's label sits near its front corner; callouts that would overlap stack
 // this many pixels apart.
@@ -94,8 +97,15 @@ export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTML
 // list in the details column with no plant forward.
 export type FocusView = { kind: 'house' } | { kind: 'plant'; plantId: number }
 
+// What the canvas shows. The shut house takes the rooms' place on it, never
+// stands beside them, but for the length of the opening.
+export type Scenery = 'nothing' | 'shut' | 'house'
+
+// onDrawn: each time what the canvas shows becomes one or the other. onOpened:
+// once for each opening, finished early or not.
 export type StageOptions = {
-  onFirstFrame: () => void
+  onDrawn: (drawn: 'shut' | 'house') => void
+  onOpened: () => void
   onLost: () => void
   onPoint: (pointed: PointedAt) => void
   onChoosePlant: (plantId: number) => void
@@ -106,8 +116,13 @@ export type StageOptions = {
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
 }
 
+// stand says how the house is standing; placeShut where the shut house goes.
+// finishOpening ends an opening at once, and does nothing at any other time.
 export type Stage = {
   show: (rooms: HouseRoom[]) => void
+  stand: (standing: HouseStanding) => void
+  placeShut: (slot: Slot) => void
+  finishOpening: () => void
   clearLeft: (pixels: number) => void
   clearTop: (pixels: number) => void
   light: (roomId: number | null) => void
@@ -137,17 +152,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const scene = new Scene()
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, CAMERA_DISTANCE * 4)
   const { sky, sun } = createSunnyLight()
-  sun.castShadow = true
-  sun.shadow.radius = 1.5
-  sun.shadow.bias = -0.0002
-  sun.shadow.normalBias = 0.03
+  castShadows(sun)
   scene.add(sky, sun, sun.target)
-  const groundMaterial = new ShadowMaterial({ opacity: GROUND_SHADOW })
-  const ground = new Mesh(new PlaneGeometry(400, 400), groundMaterial)
-  ground.rotation.x = -Math.PI / 2
-  ground.position.y = -0.2
-  ground.receiveShadow = true
-  scene.add(ground)
+  const ground = createGround()
+  scene.add(ground.mesh)
   const greying = createGreying()
   const glow = createGlow()
   const raycaster = new Raycaster()
@@ -158,8 +166,27 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let topClear = 0
   let frame: number | null = null
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
-  let pendingRooms: HouseRoom[] | null = null
-  let hasDrawn = false
+  let latestRooms: HouseRoom[] = []
+  let standing: HouseStanding = 'open'
+  let scenery: Scenery = 'nothing'
+  // Whether the canvas has faded in, when it did, and what was last reported.
+  let isVisible = false
+  let visibleSince = 0
+  let reported: Scenery = 'nothing'
+  let shut: ShutModel | null = null
+  let isShutLit = true
+  // Where the page wants the shut house, where it is drawn, and the canvas size
+  // the first was measured on.
+  let shutSlot: Slot | null = null
+  let drawnSlot: Slot | null = null
+  let measuredOn = ''
+  // An opening stands ready, still shut, until the rooms are compiled; its clock
+  // starts with the first frame after that.
+  let opening: Opening | null = null
+  let isOpeningReady = false
+  let openingSince: number | null = null
+  let hasOpened = false
+  let liftTimer: ReturnType<typeof setTimeout> | null = null
   let isLost = false
   let isReduced = false
   let view: View = { centreX: 0, centreY: 0, halfHeight: 1 }
@@ -183,6 +210,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // forward: how far the plant in front has come out of its place.
   const behind = createTween(0)
   const forward = createTween(0)
+  // The plot is not part of the arrival: it fades in once the rooms have landed.
+  const plotShown = createTween(1)
   let focusKind: FocusView['kind'] = 'house'
   let heroId: number | null = null
 
@@ -220,9 +249,86 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   function draw() {
     frame = null
-    if (document.hidden || !model || size.x === 0 || size.y === 0) return
+    if (document.hidden || size.x === 0 || size.y === 0) return
+
+    if (scenery === 'shut') drawShut()
+    if (scenery === 'house') drawHouse()
+    reveal()
+  }
+
+  // The canvas fades in with the first frame of whatever it now holds.
+  function reveal() {
+    if (scenery === 'nothing' || fadeTimer) return
+
+    if (!isVisible) {
+      isVisible = true
+      visibleSince = performance.now()
+      canvas.style.opacity = '1'
+    }
+    if (reported !== scenery) {
+      reported = scenery
+      options.onDrawn(scenery)
+    }
+    if (standing !== 'opening') return
+
+    if (scenery === 'shut') openWhenSeen()
+    else if (!opening) finishOpening()
+  }
+
+  function drawShut() {
+    if (!shut || !drawnSlot) return
+
+    const { half, lookAt } = SHUT_FRAME
+    camera.position.copy(lookAt).add(cameraAt(0, HOME_TILT))
+    camera.lookAt(lookAt)
+    camera.updateMatrixWorld()
+    view = viewForSlot({ minX: -half, maxX: half, minY: -half, maxY: half }, drawnSlot, {
+      width: size.x,
+      height: size.y,
+    })
+    setCameraView()
+    aimSunAt(sun, lookAt, SHUT_SHADOW_REACH)
+    setShadowSize(SHADOW_MAP)
+    renderer.shadowMap.needsUpdate = true
+    renderer.render(scene, camera)
+  }
+
+  // The camera already looks at the open house, so the shut one is resized and
+  // moved along the ground to cover the same part of the page as before.
+  function placeShutInHouse() {
+    if (!shut || !drawnSlot) return
+
+    const metresPerPixel = (view.halfHeight * 2) / size.y
+    const scale = (metresPerPixel * drawnSlot.width) / (SHUT_FRAME.half * 2)
+    const middle = new Vector2(
+      ((drawnSlot.left + drawnSlot.width / 2) / size.x) * 2 - 1,
+      1 - ((drawnSlot.top + drawnSlot.height / 2) / size.y) * 2,
+    )
+    raycaster.setFromCamera(middle, camera)
+    const lookAtHeight = HOUSE_GROUND + SHUT_FRAME.lookAt.y * scale
+    const at = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -lookAtHeight), new Vector3())
+    if (!at) return
+
+    shut.stand.scale.setScalar(scale)
+    shut.stand.position.set(at.x, HOUSE_GROUND, at.z)
+  }
+
+  function poseOpening(now: number) {
+    if (!opening) return
+
+    if (isOpeningReady && openingSince === null) openingSince = now
+    const elapsed = openingSince === null ? 0 : (now - openingSince) / 1000
+    opening.pose(elapsed)
+    renderer.shadowMap.needsUpdate = true
+    if (elapsed >= opening.total) finishOpening()
+  }
+
+  function drawHouse() {
+    if (!model) return
 
     const now = performance.now()
+    poseOpening(now)
+    const isPlotArriving = plotShown.step(now)
     const isTurning = [turn.step(now), tilt.step(now)].some(Boolean)
     const roomsEasing = [...roomLight.values()].map((tween) => tween.step(now))
     const isLighting = [
@@ -255,7 +361,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (shadowKey !== drawnShadows) renderer.shadowMap.needsUpdate = true
     drawnShadows = shadowKey
 
+    model.plot.setShown((1 - behind.value) * plotShown.value)
     aimCamera()
+    if (opening) {
+      placeShutInHouse()
+      aimSun()
+      ground.setShadow(opening.groundShadow())
+    }
     lightRooms()
     renderer.render(scene, camera)
     glow.draw(renderer, scene, camera, glowStrength.value)
@@ -267,7 +379,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const hasViewMoved = angles !== pickedAt
     pickedAt = angles
     // Behind a plant the drawing picks nothing, so a still pointer lights nothing.
-    if (hasViewMoved && lastPointer && !press && focusKind !== 'plant') {
+    if (hasViewMoved && lastPointer && !press && focusKind !== 'plant' && isAnswering()) {
       const underPointer = pick(lastPointer.x, lastPointer.y)
       if (underPointer.roomId !== lastPicked.roomId || underPointer.plantId !== lastPicked.plantId) {
         lastPicked = underPointer
@@ -275,12 +387,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
       showPlotHover({ drawing: underPointer.roomId === null && isOnPlot(lastPointer.x, lastPointer.y) })
     }
-    if (isTurning || isLighting || isPosing || isFocusing) requestFrame()
-    if (hasDrawn) return
+    // Until its rooms are compiled an opening only waits, and asks for no frames.
+    const isOpening = opening !== null && isOpeningReady
+    if (isTurning || isLighting || isPosing || isFocusing || isPlotArriving || isOpening) requestFrame()
+  }
 
-    hasDrawn = true
-    canvas.style.opacity = '1'
-    options.onFirstFrame()
+  // The drawing answers the pointer only while the open house stands in it.
+  function isAnswering(): boolean {
+    return standing === 'open' && scenery === 'house'
   }
 
   function cameraAt(by: number, tiltedTo: number): Vector3 {
@@ -405,7 +519,6 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
     const houseScale = 1 - (1 - HOUSE_BEHIND) * behind.value
     model.object.scale.setScalar(houseScale)
-    model.plot.setShown(1 - behind.value)
     const hero = heroPlant()
     if (!hero) return
 
@@ -431,41 +544,44 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     camera.position.copy(centre).add(cameraAt(turn.value, tilt.value))
     camera.lookAt(centre)
     camera.updateMatrixWorld()
+    setCameraView()
+    aimSun()
+  }
+
+  function setCameraView() {
     const halfWidth = view.halfHeight * (size.x / Math.max(1, size.y))
     camera.left = view.centreX - halfWidth
     camera.right = view.centreX + halfWidth
     camera.top = view.centreY + view.halfHeight
     camera.bottom = view.centreY - view.halfHeight
     camera.updateProjectionMatrix()
-    aimSun()
   }
 
-  // The sun stands over the viewer's shoulder and turns with the view; its
-  // shadow box grows with the house.
+  // The sun turns with the view, and its shadow box grows with the house.
   function aimSun() {
     if (!model) return
 
     const centre = model.bounds.getCenter(new Vector3())
     const reach = model.bounds.getSize(new Vector3()).setY(0).length() / 2 + 3
-    const towardSun = new Vector3(...SUN_DIRECTION).applyAxisAngle(new Vector3(0, 1, 0), turn.value)
-    sun.position.copy(centre).add(towardSun.setLength(reach * 1.6))
-    sun.target.position.copy(centre)
-    sun.target.updateMatrixWorld()
-    const shadow = sun.shadow.camera
-    shadow.left = -reach
-    shadow.right = reach
-    shadow.top = reach
-    shadow.bottom = -reach
-    shadow.near = 1
-    shadow.far = reach * 4
-    shadow.updateProjectionMatrix()
-    const mapSize = reach - 3 > BIG_HOUSE ? BIG_SHADOW_MAP : SHADOW_MAP
-    if (sun.shadow.mapSize.x !== mapSize) {
-      sun.shadow.mapSize.set(mapSize, mapSize)
-      sun.shadow.map?.dispose()
-      sun.shadow.map = null
-      renderer.shadowMap.needsUpdate = true
-    }
+    aimSunAt(sun, centre, Math.max(reach, reachOfShut(centre)), turn.value)
+    setShadowSize(reach - 3 > BIG_HOUSE ? BIG_SHADOW_MAP : SHADOW_MAP)
+  }
+
+  // While it stands among the rooms, the shut house's shadow must fit the sun's box too.
+  function reachOfShut(centre: Vector3): number {
+    if (!opening || !shut) return 0
+
+    const across = shut.stand.position.clone().sub(centre).setY(0).length()
+    return across + SHUT_SHADOW_REACH * shut.stand.scale.x
+  }
+
+  function setShadowSize(mapSize: number) {
+    if (sun.shadow.mapSize.x === mapSize) return
+
+    sun.shadow.mapSize.set(mapSize, mapSize)
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    renderer.shadowMap.needsUpdate = true
   }
 
   // Unlit rooms go grey and dark, their lamps out. Two rooms can be part-lit at
@@ -501,8 +617,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
           outline.max.z + HERO_COLOUR_SPILL,
         )
     }
-    for (const [roomId, room] of model.rooms) {
-      const lit = roomLight.get(roomId)?.value ?? 1
+    for (const [index, [roomId, room]] of [...model.rooms].entries()) {
+      const lit = (roomLight.get(roomId)?.value ?? 1) * (opening?.roomShare(index) ?? 1)
       for (const lamp of room.lamps) lamp.light.intensity = lamp.full * lit
       room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
     }
@@ -723,14 +839,18 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     options.onView(next)
   }
 
+  // A press while the house is opening only ends the opening: it is dropped here,
+  // so its release opens nothing under it.
   function onPointerDown(event: PointerEvent) {
-    if (event.button !== 0) return
+    if (event.button !== 0 || !isAnswering()) return
 
     press = { x: event.clientX, y: event.clientY, turn: turn.value, tilt: tilt.value, isDrag: false }
     canvas.setPointerCapture?.(event.pointerId)
   }
 
   function onPointerMove(event: PointerEvent) {
+    if (!isAnswering()) return
+
     if (press && event.buttons === 0) press = null
     if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= CLICK_SLOP) press.isDrag = true
     // Behind a plant a press is only a click to go back: a drag neither turns
@@ -760,6 +880,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const wasDrag = press?.isDrag
     press = null
     canvas.releasePointerCapture?.(event.pointerId)
+    if (!isAnswering()) return
+
     // A drag picks nothing while it turns the house, so its release asks what
     // is under the pointer; behind a plant nothing is picked at all.
     if (wasDrag && focusKind !== 'plant') {
@@ -808,11 +930,17 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     showPlotHover({ drawing: false })
   }
 
+  function dropModel() {
+    if (!model) return
+
+    glow.setGlowing(null)
+    scene.remove(model.object)
+    model.dispose()
+    model = null
+  }
+
   function setModel(rooms: HouseRoom[]) {
-    if (model) {
-      scene.remove(model.object)
-      model.dispose()
-    }
+    dropModel()
     model = buildHouse(rooms)
     model.object.updateMatrixWorld(true)
     drawnBoxes = [
@@ -851,33 +979,214 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
   }
 
-  // Rooms that arrive while the house fades out are kept, and the newest is the
-  // plan built, so a change undone within the fade still ends on the right house.
-  function replan(rooms: HouseRoom[]) {
-    pendingRooms = rooms
-    canvas.style.opacity = '0'
-    fadeTimer = setTimeout(() => {
-      fadeTimer = null
-      const latest = pendingRooms ?? rooms
-      pendingRooms = null
-      setModel(latest)
-      canvas.style.opacity = '1'
-    }, DURATION.large * 1000)
+  // What the canvas should hold: the shut house until an opening begins, and
+  // nothing for it until the page has a place for it.
+  function wantedScenery(): Scenery {
+    if (standing === 'loading') return 'nothing'
+    if (standing === 'open') return 'house'
+    if (standing === 'opening' && (hasOpened || isReduced || !shutSlot)) return 'house'
+    return shutSlot ? 'shut' : 'nothing'
   }
 
-  function show(rooms: HouseRoom[]) {
-    if (pendingRooms) {
-      pendingRooms = rooms
+  function arrange() {
+    if (fadeTimer || opening) return
+
+    const wanted = wantedScenery()
+    if (wanted === 'house' && latestRooms.length === 0) return
+
+    const isLampRight = wanted !== 'shut' || isShutLit === (standing !== 'shut-unlit')
+    if (wanted === scenery && isLampRight) {
+      if (isVisible) requestFrame()
+      return
+    }
+    swap()
+  }
+
+  // One thing takes another's place on the canvas through a fade. Whatever
+  // changes while it fades out waits, and what is wanted at the end is what
+  // is drawn, so a change undone within the fade still ends on the right house.
+  function swap() {
+    if (!isVisible) {
+      setScenery()
       return
     }
 
-    if (!model) {
-      setModel(rooms)
+    canvas.style.opacity = '0'
+    fadeTimer = setTimeout(() => {
+      fadeTimer = null
+      isVisible = false
+      setScenery()
+    }, DURATION.large * 1000)
+  }
+
+  function setScenery() {
+    const wanted = wantedScenery()
+    scenery = wanted === 'house' && latestRooms.length === 0 ? 'nothing' : wanted
+    if (scenery === 'house') {
+      hideShut()
+      setModel(latestRooms)
+    } else dropModel()
+    if (scenery === 'shut') standShut()
+    if (scenery === 'nothing') hideShut()
+    if (scenery === 'nothing') reported = 'nothing'
+    requestFrame()
+  }
+
+  // The shut house is seen from home, so a turned view is put back unseen.
+  function standShut() {
+    shut ??= createShutHouse()
+    isShutLit = standing !== 'shut-unlit'
+    shut.setLit(isShutLit)
+    drawnSlot = shutSlot
+    shut.stand.position.set(0, 0, 0)
+    shut.stand.scale.setScalar(1)
+    ground.mesh.position.y = 0
+    scene.add(shut.stand)
+    turn.snap(0)
+    tilt.snap(HOME_TILT)
+    reportView()
+  }
+
+  function hideShut() {
+    if (shut) scene.remove(shut.stand)
+    ground.mesh.position.y = HOUSE_GROUND
+  }
+
+  // The shut house stands fully in before it lifts.
+  function openWhenSeen() {
+    if (liftTimer || latestRooms.length === 0) return
+
+    const seenFor = performance.now() - visibleSince
+    liftTimer = setTimeout(
+      () => {
+        liftTimer = null
+        beginOpening()
+      },
+      Math.max(0, DURATION.large * 1000 - seenFor),
+    )
+  }
+
+  // The rooms go in unseen beside the shut house, and everything the opening
+  // draws is compiled while it still stands, so the rooms don't stutter in.
+  function beginOpening() {
+    if (!shut || standing !== 'opening') return
+
+    scenery = 'house'
+    ground.mesh.position.y = HOUSE_GROUND
+    plotShown.snap(0)
+    setModel(latestRooms)
+    if (!model) return
+
+    const ready = [renderer.compileAsync(scene, camera)]
+    const next = createOpening(
+      shut.object,
+      [...model.rooms.values()].map((room) => room.group),
+    )
+    opening = next
+    next.halfShow()
+    ready.push(renderer.compileAsync(scene, camera))
+    next.pose(0)
+    isOpeningReady = false
+    openingSince = null
+    Promise.all(ready).then(() => {
+      if (opening !== next) return
+
+      isOpeningReady = true
+      requestFrame()
+    })
+  }
+
+  // Also how an opening ends by itself, and how one with no motion does: its
+  // rooms have already faded in.
+  function finishOpening() {
+    if (standing !== 'opening' || hasOpened || latestRooms.length === 0) return
+
+    hasOpened = true
+    const wasOpening = opening !== null
+    leaveOpening()
+    if (wasOpening) {
+      if (isReduced) plotShown.snap(1)
+      else plotShown.to(1, DURATION.large)
+    } else if (scenery !== 'house' || fadeTimer) {
+      if (fadeTimer) clearTimeout(fadeTimer)
+      fadeTimer = null
+      setScenery()
+    }
+    renderer.shadowMap.needsUpdate = true
+    requestFrame()
+    options.onOpened()
+  }
+
+  function dropOpening() {
+    opening?.dispose()
+    opening = null
+    ground.setShadow(1)
+    openingSince = null
+    isOpeningReady = false
+  }
+
+  // The house is no longer to open at all, so nothing is reported.
+  function leaveOpening() {
+    if (liftTimer) clearTimeout(liftTimer)
+    liftTimer = null
+    if (!opening) return
+
+    dropOpening()
+    hideShut()
+  }
+
+  function stand(next: HouseStanding) {
+    if (next === standing) return
+
+    if (next === 'open') finishOpening()
+    else leaveOpening()
+    standing = next
+    hasOpened = false
+    arrange()
+  }
+
+  // A new place on the same canvas (its words arriving beside it) is taken
+  // through a fade; on a resized one it only follows the page.
+  function placeShut(slot: Slot) {
+    const canvasSize = `${canvas.clientWidth}:${canvas.clientHeight}`
+    const isSameCanvas = canvasSize === measuredOn
+    const hasMoved = !shutSlot || slot.left !== shutSlot.left || slot.top !== shutSlot.top
+    shutSlot = slot
+    measuredOn = canvasSize
+    if (opening || fadeTimer) return
+    if (scenery === 'shut' && isVisible && isSameCanvas && hasMoved) {
+      swap()
+      return
+    }
+
+    drawnSlot = slot
+    arrange()
+  }
+
+  // Other rooms while an opening still waits to start are simply the ones it
+  // opens on; once it is moving it ends first.
+  function replan() {
+    if (opening && openingSince === null) {
+      dropOpening()
+      beginOpening()
+      return
+    }
+
+    finishOpening()
+    swap()
+  }
+
+  function show(rooms: HouseRoom[]) {
+    latestRooms = rooms
+    if (rooms.length === 0 || fadeTimer) return
+
+    if (scenery !== 'house' || !model) {
+      arrange()
       return
     }
 
     const change = model.update(rooms)
-    if (change === 'replan') replan(rooms)
+    if (change === 'replan') replan()
     if (change !== 'postures') return
 
     // The glow marks only what was in the lit room when it was set.
@@ -892,6 +1201,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // setSize clears the canvas, so the house is drawn again at once rather than
   // on the next frame, which would paint the cleared canvas first.
   function resize(width: number, height: number) {
+    const hasChanged = width !== size.x || height !== size.y
+    if (openingSince !== null && hasChanged) finishOpening()
     size.set(width, height)
     if (width === 0 || height === 0) return
 
@@ -952,6 +1263,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   return {
     show,
+    stand,
+    placeShut,
+    finishOpening,
     clearLeft: (pixels) => {
       leftClear = pixels
       frameHouse()
@@ -975,7 +1289,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         }
         litBefore.share.to(0, DURATION.large)
         litNow.roomId = roomId
-        litNow.share.snap(0)
+        // With nothing dimmed yet it is as bright as it gets: starting dark would flash.
+        litNow.share.snap(dim.value < 0.01 ? 1 : 0)
         litNow.share.to(1, DURATION.large)
       }
       // As in the paper copy, the house dims more slowly than a room lights, so
@@ -997,6 +1312,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     },
     setReducedMotion: (next) => {
       isReduced = next
+      if (isReduced) finishOpening()
     },
     placeLabels: (next) => {
       labels = next
@@ -1054,11 +1370,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       canvas.removeEventListener('pointerenter', onPointerEnter)
       canvas.removeEventListener('pointercancel', onPressLost)
       canvas.removeEventListener('lostpointercapture', onPressLost)
-      model?.dispose()
-      model = null
+      leaveOpening()
+      dropModel()
+      shut?.dispose()
       glow.dispose()
-      ground.geometry.dispose()
-      groundMaterial.dispose()
+      ground.dispose()
       sun.shadow.map?.dispose()
       renderer.dispose()
     },
