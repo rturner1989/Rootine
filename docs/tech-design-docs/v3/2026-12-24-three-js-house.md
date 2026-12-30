@@ -70,7 +70,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **Growth shown as size.** A plant's size comes from its place. Plant level.
 - **The shut house on signed-out pages,** the not-found page and the setup card. Setup and arrival.
 - **Own furniture for hallway, conservatory, patio and greenhouse,** which borrow the nearest set.
-- **Archived spaces on the house.** They stay on the Simple view. Room level.
+- **Archived spaces on a house with rooms.** They stay on the Simple view. Room level. The house with no rooms does offer them (§6.12).
 - **Floors.** Liked, not needed yet: an extension after the house.
 
 ## 5. What we're building
@@ -224,7 +224,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Design:** the prototype's room label, changed here: its bin becomes a ⋮ menu.
 - **What:** A room's label carries "Add a plant" and a ⋮ menu: Edit space, Archive space, Delete space. They are the Simple view's (`client/src/components/home/Room.tsx:101`) and open the same dialogs.
-  - **Archiving** from the house ends in "{Name} archived. Its history is kept.", with no link: Restore stays on the Simple view until the room level brings archived spaces to the house.
+  - **Archiving** from the house ends in "{Name} archived. Its history is kept.", with no link: while the house has rooms, Restore stays on the Simple view until the room level brings archived spaces to the house. Archiving the last room leaves the shut house, which offers them itself (§6.12).
   - **As built (step 4):** a room's label is one bar: while it shows, the whole bar (gaps and name included) belongs to its room, it stays up and takes the pointer for 300ms after its room stops being lit, and pointing at it lights its room again: the way to its + and ⋮ often crosses the next room. A room's coral "+n more" is one pill: at rest it stands centred on the label's point, and as the label shows it slides into its slot in the row on `quick` (it moves at once under reduced motion). The three actions, their dialogs and the archive toast belong to `SpaceActionsProvider`, which Home puts round both views and each ⋮ asks directly (TICKET-148); each view keeps its own rule for where focus lands. The ⋮ is the same small paper disc as Add a plant, the room's name a paper tag badge, cut short past 220px. The plot's dashed outline is drawn in the scene and stays pale while a room is lit, as the prototype's does; its button is placed like a label, and the plot itself answers the pointer by the floor cell it covers. A room added from the plot takes focus once the Add a space dialog closes, and `space_id` waits for the first frame. The gold dot is a mark inside the picked plant's label, beside its ring; in a room that is not lit it dims to 35% and greys rather than fading out.
   - **The empty plot** is a dashed outline labelled "Add a space". It stands in the grid's free cell when there is one, and otherwise beside the back row, outside the grid. It marks the action, not where the next room will land.
 - **Why the menu:** the prototype offered only add and delete, by mouse only, so the most destructive action was the easiest to reach.
@@ -243,6 +243,12 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
   - After signing in, the shut house stands while Home loads, as its picture until the 3D code arrives, and then opens. On any other load, a reload included, the open house simply fades in.
   - The opening lasts about a second and a half at most, however many rooms there are, and any key or press finishes it. With reduced motion it is a fade.
+  - **As built (step 6):**
+    - **How the house stands** is one value Home works out from its lists and hands to the drawing: loading, shut with lights on, shut with lights off, opening or open (`client/src/utils/house/standing.ts`, `client/src/hooks/useHouseStanding.ts`).
+    - **A first room** waits for its dialog, and for Add a plant if that follows, to close before the house opens. Focus then goes to that room's Add a plant, unless it has moved on.
+    - **Archived spaces** are a button, "Archived spaces · 2", beside Add your first space, in one row (at 1024px, next to Home's cards, the picture shrinks to keep it so). It opens a dialog with a Restore for each. The dialog stays open after a restore and closes itself with the last one, and the house opens once it has closed. The Simple view has the same two buttons; once it has rooms, the archived one sits under them.
+    - **An ordinary load** shows skeleton lines for the headline as well as the cards. After signing in the headline's space is kept but empty.
+    - **The words** arrive beside the shut house; the headline and cards fade in as the opening starts, and the labels, plot and move buttons once it has ended.
 - **Why only after signing in:** the opening is the arrival. Played on every load it would stand between a person and their plants.
 
 ### 6.13 Plant pictures on the Simple view
@@ -310,7 +316,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:** Create it on a canvas. Give it the rooms, the plants and what to show. Destroy it, which stops drawing and frees everything it made.
   - **Two layers.** A builder turns data into the model, with no renderer and no page, so it runs in tests. A stage owns the renderer, the loop, the listeners and the size, and is the only part that needs 3D.
   - **React owns what is shown:** loading, open, empty or failed; which room is lit; which plant is forward; how far the house is turned. These are ids and plain values held by the house component or the address, never 3D objects. The scene is told, and moves toward it.
-  - **The scene reports back:** the pointer is over this room or plant, this plant was chosen, the first frame is drawn, the opening has finished, the drawing was lost.
+  - **The scene reports back:** the pointer is over this room or plant, this plant was chosen, what the canvas now shows (the shut house or the rooms), the opening has finished, the drawing was lost.
   - **New data updates in place.** Only a change to which rooms exist, or who stands where, replans the house, keeping the turn and whatever is forward.
   - **One canvas for the whole visit.** The house component is mounted once and stays through loading, the opening, no rooms and failed.
 - **Why:** levels held as ids survive a refetch and a replan, and the room and plant levels add things to show without changing how the scene is driven.
@@ -346,7 +352,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **What:** A script opens a page that exists only in development, renders each picture with the plant models and the light the house uses, and writes the files to `client/public/plants/`.
   - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit.
   - A picture is found from shape, state and nature alone; a test fails if any combination has no file. Every plant is framed the same way, so a droop shows as a droop.
-  - **As built:** WebP at 360 by 420 (a tile draws 90 by 105), about 940 kB for the 168 plant pictures. Every address carries a fingerprint of the files (`?v=`), which the script writes to `client/src/utils/plant/pictureVersion.ts`, so a re-rendered picture gets past the browser's cache. The script is `npm run pictures` (`client/scripts/plant/render-pictures.mjs`); the page it draws is `client/pictures.html`, which also shows the states alone at `?view=states`. It stops without writing if a picture touches its frame.
+  - **As built:** WebP at 360 by 420 (a tile draws 90 by 105), about 940 kB for the 168 plant pictures. Every address carries a fingerprint of the files (`?v=`), which the script writes to `client/src/utils/plant/pictureVersion.ts`, so a re-rendered picture gets past the browser's cache. The script is `npm run pictures` (`client/scripts/plant/render-pictures.mjs`); the page it draws is `client/pictures.html`, which also shows the states alone at `?view=states`. It stops without writing if a picture touches its frame. The shut house's two pictures are 600 square (a page draws them at 300) and are shown alone at `?view=house`; the scene lays its model over the picture from the same frame, `SHUT_FRAME`.
   - It is run when a model changes, in a headless browser that draws in software.
 - **Why by hand, and committed:** pictures change only when a model changes, and a changed picture in a pull request can be looked at.
 
@@ -582,7 +588,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Status:** the skeleton kit's region wraps what it announces and is removed when loading ends, which would take the canvas with it. The status line sits beside the house, not round it.
 - **When the opening plays:** after every sign-in, when a new account finishes setup and reaches Home, and after a first room is added. "Just signed in" is used up the first time Home shows, so an account whose setup ends on another page gets the opening when it first reaches Home. It never plays on a reload, on coming back to Home, or on switching to the house from the menu. The first-run reveal (the fade and welcome toast a new account gets on first reaching Home) must not stack with it.
 - **Checking it in this step:** until step 7 the house shows only when the address asks, and typing an address is a reload, which forgets that someone has just signed in. In this step the opening is checked through a first room being added; after sign-in is checked in step 7.
-- **Empty with archived spaces:** the Simple view lists them under "Nobody's moved in yet". On the house, say how many there are and link to the simple view.
+- **Empty with archived spaces:** both views show the button and its dialog (§6.12). Settled by Rob on 30 December 2026, replacing a list opened in place on the Simple view and a link to it from the house.
 - **Offline at load:** rooms, plants and the 3D code can all fail together. One state shows, "The house would not open", and its Try again retries all three.
 
 ### Step 7: the house becomes Home
