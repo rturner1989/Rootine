@@ -6,11 +6,14 @@ const { archiveSpace, createSpace, onComplete, spaces } = vi.hoisted(() => ({
   archiveSpace: vi.fn(),
   createSpace: vi.fn(),
   onComplete: vi.fn(),
-  spaces: { current: [] as Space[] },
+  spaces: { current: [] as Space[], isLoaded: true },
 }))
 
 vi.mock('../../../src/hooks/useSpaces', () => ({
-  useSpaces: () => ({ data: spaces.current, isSuccess: true }),
+  useSpaces: () => {
+    if (!spaces.isLoaded) return { data: undefined, isSuccess: false }
+    return { data: spaces.current, isSuccess: true }
+  },
   useSpacePresets: () => ({
     data: [
       { name: 'Living Room', icon: 'couch', category: 'indoor', open_to_rain: true },
@@ -54,6 +57,7 @@ describe('Step2Spaces', () => {
     archiveSpace.mockReset().mockImplementation((id: number) => Promise.resolve({ id }))
     createSpace.mockReset().mockImplementation((data: Partial<Space>) => Promise.resolve(data))
     onComplete.mockReset()
+    spaces.isLoaded = true
   })
 
   it('keeps a space that holds plants selected and says why', async () => {
@@ -144,6 +148,35 @@ describe('Step2Spaces', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add space' }))
 
     expect(await screen.findByText(/"Porch" is already in your list/)).toBeInTheDocument()
+  })
+
+  it('keeps a space picked before the saved spaces arrive, beside the saved ones', () => {
+    spaces.current = [buildSpace({ id: 2, name: 'Kitchen', icon: 'kitchen' })]
+    spaces.isLoaded = false
+    const { rerender } = render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Living Room/ }))
+
+    spaces.isLoaded = true
+    rerender(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+
+    expect(screen.getByRole('checkbox', { name: /Living Room/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: /Kitchen/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: /Greenhouse/ })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('button', { name: /Continue/ })).toBeEnabled()
+  })
+
+  it('lists a space once when it was picked early and turns out to be saved', async () => {
+    spaces.current = [buildSpace({ id: 1, name: 'Living Room' })]
+    spaces.isLoaded = false
+    const { rerender } = render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Living Room/ }))
+
+    spaces.isLoaded = true
+    rerender(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith([spaces.current[0]]))
+    expect(createSpace).not.toHaveBeenCalled()
   })
 
   it('shows no reason line when no space holds plants', () => {

@@ -80,7 +80,9 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
   useEffect(() => {
     if (!spacesLoaded || hydrated) return
 
-    setSelectedSpaces(allSpaces.filter((space) => !space.archived_at).map((space) => space.name))
+    const savedNames = allSpaces.filter((space) => !space.archived_at).map((space) => space.name)
+    // Tiles can be picked before the saved spaces arrive, so join the two.
+    setSelectedSpaces((picked) => Array.from(new Set([...savedNames, ...picked])))
     setHydrated(true)
   }, [spacesLoaded, hydrated, allSpaces])
 
