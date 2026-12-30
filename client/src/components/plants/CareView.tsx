@@ -203,12 +203,8 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
             />
           )
         })}
-        <Action
-          to={`/?space_id=${space.id}`}
-          variant="ghost"
-          className="self-start text-[11px] font-bold tracking-[0.04em] uppercase text-emerald mt-3"
-        >
-          Edit in {space.name} →
+        <Action to={`/?space_id=${space.id}`} variant="quiet" size="sm" className="self-start max-w-full mt-3 -ml-3.5">
+          <span className="truncate">Edit in {space.name}</span> →
         </Action>
       </div>
     </SectionCard>

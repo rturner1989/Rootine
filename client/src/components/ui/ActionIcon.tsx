@@ -6,15 +6,14 @@ import Tooltip, { type TooltipPlacement } from './Tooltip'
 
 // Each scheme names its own glyph colour, because two text colours in one
 // class string resolve by stylesheet order, not by which came last.
+//   paper     the default: Action's paper pill, as a circle
 //   overlay   opaque in both states, for controls on top of a photo: a
 //             translucent hover reads as smudged over imagery
 //   clear     no fill until hovered, for a control inside another control
 //   floating  a raised, near-opaque disc over a dimmed backdrop
 const SCHEMES = {
-  neutral: 'text-ink-soft bg-ink/[0.04] hover:bg-ink/[0.08] hover:text-ink',
-  paper: 'text-ink-soft bg-paper-deep hover:bg-mint/60 hover:text-ink',
+  paper: 'text-ink action-paper',
   overlay: 'text-ink-soft bg-paper hover:bg-paper-deep',
-  ink: 'text-ink-soft bg-ink/[0.08] hover:bg-ink/[0.12] hover:text-ink',
   clear: 'text-ink-soft hover:bg-ink/10',
   floating: 'text-ink bg-paper/90 ring-1 ring-ink/10 shadow-warm-sm hover:bg-paper',
 } as const
@@ -46,7 +45,10 @@ type DistributiveOmit<Props, Key extends keyof ActionProps> = Props extends Acti
 //            the accessible name ("Remove" for "Remove Kitchen")
 //   badge    a small mark over the glyph, like an unread count; give it
 //            aria-hidden and say the same in the label
-export type ActionIconProps = DistributiveOmit<ActionProps, 'variant' | 'aria-label' | 'scheme' | 'underline'> & {
+export type ActionIconProps = DistributiveOmit<
+  ActionProps,
+  'variant' | 'size' | 'aria-label' | 'scheme' | 'underline'
+> & {
   icon: IconProp
   label: string
   scheme?: ActionIconScheme
@@ -61,7 +63,7 @@ export default function ActionIcon(props: ActionIconProps) {
   const {
     icon,
     label,
-    scheme = 'neutral',
+    scheme = 'paper',
     size = 'sm',
     glyph = size,
     tooltipPlacement = 'top',
@@ -70,7 +72,7 @@ export default function ActionIcon(props: ActionIconProps) {
     className = '',
     ...kwargs
   } = props
-  const schemeClasses = SCHEMES[scheme] ?? SCHEMES.neutral
+  const schemeClasses = SCHEMES[scheme] ?? SCHEMES.paper
   const sizeRecipe = SIZES[size] ?? SIZES.sm
   const glyphClasses = (SIZES[glyph] ?? sizeRecipe).icon
   const tooltipText = typeof tooltip === 'string' ? tooltip : label
@@ -84,7 +86,7 @@ export default function ActionIcon(props: ActionIconProps) {
       variant="unstyled"
       {...kwargs}
       aria-label={label}
-      className={`relative group ${sizeRecipe.wrapper} rounded-full ${schemeClasses} transition-colors flex items-center justify-center cursor-pointer ${className}`}
+      className={`relative group ${sizeRecipe.wrapper} rounded-full ${schemeClasses} transition-[color,background-color,box-shadow] flex items-center justify-center cursor-pointer ${className}`}
     >
       <FontAwesomeIcon icon={icon} className={glyphClasses} />
       {badge}

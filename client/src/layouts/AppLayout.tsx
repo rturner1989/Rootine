@@ -57,7 +57,7 @@ function renderRouteError({ reset }: { reset: () => void }) {
         <Action key="retry" type="button" variant="primary" onClick={reset}>
           Try again
         </Action>,
-        <Action key="home" variant="secondary" to="/">
+        <Action key="home" to="/">
           Back to Home
         </Action>,
       ]}

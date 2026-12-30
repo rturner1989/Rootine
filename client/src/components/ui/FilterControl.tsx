@@ -22,16 +22,11 @@ type FilterActionsProps = {
 function FilterActions({ onReset, onCancel, onApply }: FilterActionsProps) {
   return (
     <>
-      <Action
-        variant="unstyled"
-        type="button"
-        onClick={onReset}
-        className="text-[11px] font-bold text-ink-softer hover:text-coral-deep transition-colors"
-      >
+      <Action variant="quiet" size="sm" onClick={onReset} className="-ml-3.5">
         Reset
       </Action>
       <div className="flex gap-2">
-        <Action type="button" variant="secondary" onClick={onCancel}>
+        <Action type="button" onClick={onCancel}>
           Cancel
         </Action>
         <Action type="button" variant="primary" onClick={onApply}>
@@ -93,7 +88,6 @@ export default function FilterControl({
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   const activeCount = countActive(filters, schema, hiddenAxisIds)
-  const buttonClass = activeCount > 0 ? 'bg-mint text-emerald' : 'bg-paper-deep text-ink-soft hover:bg-paper-edge'
 
   function commitDraft(draft: FilterDraft) {
     onApply(draft)
@@ -109,13 +103,12 @@ export default function FilterControl({
     <div className="relative flex items-center gap-2 flex-wrap">
       <Action
         ref={buttonRef}
-        variant="unstyled"
-        type="button"
+        size="sm"
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${buttonClass}`}
+        data-on={activeCount > 0 || undefined}
       >
         <FontAwesomeIcon icon={faFilter} className="w-3 h-3" aria-hidden="true" />
         Filters

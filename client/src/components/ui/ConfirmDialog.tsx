@@ -111,7 +111,7 @@ export default function ConfirmDialog({
         </Card.Body>
 
         <Card.Footer divider={false} className="flex justify-end gap-2.5">
-          <Action ref={cancelRef} type="button" variant="secondary" onClick={onClose} disabled={loading}>
+          <Action ref={cancelRef} type="button" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Action>
           <Action

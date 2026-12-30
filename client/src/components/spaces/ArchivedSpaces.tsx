@@ -14,7 +14,7 @@ export default function ArchivedSpaces({ onOpen }: ArchivedSpacesProps) {
     <AnimatePresence initial={false}>
       {archivedSpaces.length > 0 && (
         <motion.div key="archived" {...COLLAPSE}>
-          <Action variant="flat" onClick={onOpen} aria-haspopup="dialog">
+          <Action onClick={onOpen} aria-haspopup="dialog">
             Archived spaces · {archivedSpaces.length}
           </Action>
         </motion.div>

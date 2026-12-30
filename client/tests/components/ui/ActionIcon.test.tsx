@@ -27,17 +27,9 @@ describe('ActionIcon', () => {
     expect(screen.getByRole('button', { name: 'Big' }).className).toMatch(/w-9\b.*h-9/)
   })
 
-  it('applies the paper scheme classes', () => {
-    render(<ActionIcon icon={faXmark} label="Chrome" scheme="paper" />)
-    const button = screen.getByRole('button', { name: 'Chrome' })
-    expect(button.className).toMatch(/bg-paper-deep/)
-    expect(button.className).toMatch(/hover:bg-mint\/60/)
-  })
-
-  it('applies the ink scheme classes', () => {
-    render(<ActionIcon icon={faXmark} label="Drawer" scheme="ink" />)
-    const button = screen.getByRole('button', { name: 'Drawer' })
-    expect(button.className).toMatch(/bg-ink\/\[0\.08\]/)
+  it('is paper unless told otherwise, the same paper as Action', () => {
+    render(<ActionIcon icon={faXmark} label="Chrome" />)
+    expect(screen.getByRole('button', { name: 'Chrome' })).toHaveClass('action-paper', 'rounded-full')
   })
 
   it('forwards ref to the underlying button', () => {

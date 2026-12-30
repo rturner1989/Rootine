@@ -24,7 +24,7 @@ export default function NoRooms({ explanation, headingRef, onOpenArchived }: NoR
       </Heading>
       <p className="text-sm leading-normal text-ink-soft">{explanation}</p>
       <div className="flex flex-wrap items-center gap-2.5">
-        <Action variant="flat-primary" onClick={openAddSpace}>
+        <Action variant="primary" onClick={openAddSpace}>
           Add your first space
         </Action>
         <ArchivedSpaces onOpen={onOpenArchived} />

@@ -165,9 +165,38 @@ describe('Action', () => {
   })
 
   describe('styling', () => {
-    it('applies variant classes by default', () => {
-      render(<Action variant="primary">Hello</Action>)
-      expect(screen.getByRole('button')).toHaveClass('rounded-md')
+    it('is the regular paper pill unless told otherwise', () => {
+      render(<Action>Hello</Action>)
+      expect(screen.getByRole('button')).toHaveClass('rounded-full', 'h-9', 'action-paper', 'text-ink')
+    })
+
+    it.each([
+      ['paper', 'action-paper'],
+      ['paper-danger', 'action-paper'],
+      ['primary', 'bg-[image:var(--gradient-brand)]'],
+      ['danger', 'bg-coral-deep'],
+      ['quiet', 'text-emerald'],
+    ] as const)('keeps one shape at both sizes for %s', (variant, colour) => {
+      render(
+        <>
+          <Action variant={variant}>Regular</Action>
+          <Action variant={variant} size="sm">
+            Small
+          </Action>
+        </>,
+      )
+      expect(screen.getByRole('button', { name: 'Regular' })).toHaveClass('rounded-full', 'h-9', 'px-4', colour)
+      expect(screen.getByRole('button', { name: 'Small' })).toHaveClass('rounded-full', 'h-7', 'px-3.5', colour)
+    })
+
+    it('looks the same as a link and as a button', () => {
+      renderWithRouter(
+        <>
+          <Action>Button</Action>
+          <Action to="/foo">Link</Action>
+        </>,
+      )
+      expect(screen.getByRole('link')).toHaveClass('rounded-full', 'h-9', 'action-paper')
     })
 
     it('merges user-provided className with variant classes', () => {
@@ -176,9 +205,7 @@ describe('Action', () => {
           Save
         </Action>,
       )
-      const button = screen.getByRole('button', { name: 'Test' })
-      expect(button).toHaveClass('extra-class')
-      expect(button.className).toContain('rounded-md')
+      expect(screen.getByRole('button', { name: 'Test' })).toHaveClass('extra-class', 'rounded-full')
     })
 
     it('variant="unstyled" skips variant classes but keeps the focus-visible ring', () => {
@@ -200,7 +227,7 @@ describe('Action', () => {
       render(
         <>
           <Action variant="primary">Save</Action>
-          <Action variant="secondary">Cancel</Action>
+          <Action>Cancel</Action>
         </>,
       )
       expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('focus-visible:ring-paper')
@@ -309,7 +336,7 @@ describe('Action', () => {
 
     it('does not reach the DOM as an attribute', () => {
       render(
-        <Action variant="unstyled" darkFill="forest" onClick={() => {}}>
+        <Action variant="unstyled" darkFill="emerald" onClick={() => {}}>
           Dark
         </Action>,
       )

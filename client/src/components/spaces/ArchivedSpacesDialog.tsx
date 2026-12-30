@@ -48,6 +48,7 @@ function ArchivedRow({ space, onRestored, onButtonElement }: ArchivedRowProps) {
         onClick={restore}
         aria-disabled={isDone}
         aria-label={`Restore ${displayName}`}
+        className="-mr-4"
       >
         Restore
       </Action>
@@ -130,7 +131,7 @@ export default function ArchivedSpacesDialog({ open, onClose, onRestored }: Arch
         </ul>
       </Card.Body>
       <Card.Footer divider={false} className="flex justify-end gap-2.5">
-        <Action ref={doneRef} variant="secondary" onClick={onClose}>
+        <Action ref={doneRef} onClick={onClose}>
           Done
         </Action>
       </Card.Footer>

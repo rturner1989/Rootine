@@ -71,7 +71,7 @@ export default function AchievementSplash() {
             <Heading as="h2" id={`achievement-splash-title-${next.id}`} variant="panel" className="text-ink">
               {next.label}
             </Heading>
-            <Action ref={continueRef} variant="unstyled" onClick={() => markSeen(next.id)} className="mt-2 w-full">
+            <Action ref={continueRef} variant="primary" onClick={() => markSeen(next.id)} className="mt-2">
               Continue
             </Action>
           </motion.div>

@@ -81,7 +81,7 @@ function Trigger({
   className = '',
   tooltipPlacement = 'bottom-end',
   icon = faEllipsisVertical,
-  scheme = 'neutral',
+  scheme = 'paper',
   size = 'sm',
   onElement,
 }: MenuTriggerProps) {

@@ -22,11 +22,11 @@ export default function DangerZone({ onChangePassword, onDeleteAccount }: Danger
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <Action type="button" variant="secondary" onClick={onChangePassword}>
+        <Action type="button" onClick={onChangePassword}>
           <FontAwesomeIcon icon={faKey} className="w-3" />
           Change password
         </Action>
-        <Action type="button" variant="ghost-danger" onClick={onDeleteAccount}>
+        <Action type="button" variant="paper-danger" onClick={onDeleteAccount}>
           <FontAwesomeIcon icon={faTrashCan} className="w-3" />
           Delete account
         </Action>

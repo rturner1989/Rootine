@@ -53,11 +53,7 @@ export default function SpeciesDetail() {
           icon={<span>🪴</span>}
           title="Species not found"
           description="We couldn't find that plant in the encyclopedia."
-          actions={
-            <Action variant="secondary" to="/encyclopedia">
-              Back to browse
-            </Action>
-          }
+          actions={<Action to="/encyclopedia">Back to browse</Action>}
         />
       )
     }
