@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -9,6 +11,8 @@ import Action from '../../../src/components/ui/Action'
 function renderWithRouter(ui: ReactElement) {
   return render(ui, { wrapper: MemoryRouter })
 }
+
+const css = readFileSync(resolve(__dirname, '../../../src/globals.css'), 'utf8')
 
 describe('Action', () => {
   describe('element selection', () => {
@@ -187,6 +191,14 @@ describe('Action', () => {
       )
       expect(screen.getByRole('button', { name: 'Regular' })).toHaveClass('rounded-full', 'h-9', 'px-4', colour)
       expect(screen.getByRole('button', { name: 'Small' })).toHaveClass('rounded-full', 'h-7', 'px-3.5', colour)
+    })
+
+    it('lifts on hover only while it can be used', () => {
+      render(<Action variant="primary">Save</Action>)
+      expect(screen.getByRole('button').className).toContain('hover:not-disabled:not-aria-disabled:shadow-')
+
+      const paper = css.split('@utility action-paper {')[1]?.split('\n}\n')[0] ?? ''
+      expect(paper).toContain('&:hover:not(:where(:disabled, [aria-disabled="true"]))')
     })
 
     it('looks the same as a link and as a button', () => {

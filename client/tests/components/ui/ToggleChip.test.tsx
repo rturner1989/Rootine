@@ -52,6 +52,9 @@ describe('ToggleChip', () => {
     expect(switchedOn?.[1]).toContain('[aria-checked="true"]')
     expect(switchedOn?.[2]).toContain('var(--color-mint)')
     expect(switchedOn?.[2]).toContain('inset 0 0 0 1px var(--color-emerald)')
+
+    const switchedOnHover = paper.match(/\[data-on\]\):hover:not\([^{]*\{([^}]*)\}/)
+    expect(switchedOnHover?.[1]).toContain('inset 0 0 0 1px var(--color-emerald)')
   })
 
   it('hides an emoji icon from the accessible name', () => {

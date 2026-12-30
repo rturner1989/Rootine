@@ -170,7 +170,7 @@ describe('EditPlantDialog', () => {
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: PLANT.id }))
   })
 
-  it('renders the delete-link only when onDeleteRequest is provided', () => {
+  it('renders the delete button only when onDeleteRequest is provided', () => {
     const { rerender } = renderWithProviders(<EditPlantDialog plant={PLANT} open onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /Delete plant/i })).toBeNull()
 
