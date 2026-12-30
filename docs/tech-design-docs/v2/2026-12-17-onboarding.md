@@ -76,7 +76,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - Unselecting archives rather than deletes, so re-selecting brings back the same space (commit 37f0ba5).
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
-  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:128`).
+  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:149`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:46`).
   - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).

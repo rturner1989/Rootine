@@ -94,12 +94,10 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
   const [customDialog, setCustomDialog] = useState({ open: false, key: 0 })
   const toast = useToast()
 
-  const {
-    data: presets = [],
-    error: presetsError,
-    isSuccess: presetsLoaded,
-    isFetched: presetsFetched,
-  } = useSpacePresets()
+  const { data: savedPresets, isError: presetsFailed, refetch: refetchPresets } = useSpacePresets()
+  const presets = savedPresets ?? []
+  // Nothing to pick until both lists are here: the saved spaces decide what a pick means.
+  const isReady = Boolean(savedSpaces && savedPresets)
   const createSpace = useCreateSpace()
   const archiveSpace = useArchiveSpace()
   const unarchiveSpace = useUnarchiveSpace()
@@ -112,12 +110,8 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     setHydrated(true)
   }, [savedSpaces, hydrated])
 
-  useEffect(() => {
-    if (presetsError) toast.error(presetsError.message)
-  }, [presetsError, toast])
-
   const presetsByCategory = groupPresetsByCategory(presets)
-  const customSpaces = presetsLoaded ? customSpaceNames(presets, allSpaces, pendingCustom) : []
+  const customSpaces = customSpaceNames(presets, allSpaces, pendingCustom)
   const customIconByName = iconsByName(allSpaces, pendingCustom)
 
   // Unselected spaces count too: Continue reuses a saved space by name, which
@@ -213,12 +207,16 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     errorMessage: 'Could not save spaces',
   })
 
-  // Nothing to pick until the saved spaces are here: they decide what a pick means.
+  function retryLoading() {
+    if (!savedSpaces) refetchSpaces()
+    if (!savedPresets) refetchPresets()
+  }
+
   function renderBody() {
-    if (!savedSpaces && spacesFailed) {
-      return <WidgetError label="Couldn't load your spaces." onRetry={() => refetchSpaces()} />
+    if (!isReady && (spacesFailed || presetsFailed)) {
+      return <WidgetError label="Couldn't load your spaces." onRetry={retryLoading} />
     }
-    if (!savedSpaces || !presetsFetched) return <SpaceTilesSkeleton />
+    if (!isReady) return <SpaceTilesSkeleton />
 
     return (
       <div className="flex flex-col gap-10">
@@ -302,7 +300,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
 
         <WizardActions
           onBack={onBack}
-          continueDisabled={selectedSpaces.length === 0}
+          continueDisabled={!isReady || selectedSpaces.length === 0}
           submitting={submitting}
           submittingLabel="Creating spaces…"
         />
