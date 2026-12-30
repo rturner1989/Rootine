@@ -15,7 +15,7 @@ const VARIANT_CLASSES = {
   'ghost-danger': `${BASE_BUTTON} ${SIZE_MD} bg-coral/10 text-coral-deep hover:bg-coral/15`,
   flat: 'inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-extrabold text-ink action-flat transition-shadow',
   'flat-primary':
-    'inline-flex items-center justify-center h-9 px-4 rounded-full text-sm font-extrabold text-white bg-[image:var(--gradient-brand)] hover:shadow-[var(--shadow-cta)] transition-shadow',
+    'inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-extrabold text-white bg-[image:var(--gradient-brand)] hover:shadow-[var(--shadow-cta)] transition-shadow',
   'flat-sm':
     'inline-flex items-center gap-1.5 h-7 px-3.5 rounded-full text-xs font-extrabold text-ink action-flat transition-shadow',
   quiet:

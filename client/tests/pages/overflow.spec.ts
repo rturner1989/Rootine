@@ -149,9 +149,15 @@ test('Home with no rooms, and Home that failed, hold together at every width in 
     await expectSoundLayoutAt(page, WIDTHS, `${where} with no rooms`)
 
     await page.setViewportSize({ width: WIDTHS[0] ?? 1024, height: 900 })
-    const add = await page.getByRole('button', { name: 'Add your first space' }).boundingBox()
-    const archived = await page.getByRole('button', { name: 'Archived spaces · 1' }).boundingBox()
-    expect(archived?.y, `${where}: the two buttons share a row`).toBe(add?.y)
+    const sizeOf = async (name: string) => {
+      const button = page.getByRole('button', { name })
+      const box = await button.boundingBox()
+      const fontSize = await button.evaluate((element) => getComputedStyle(element).fontSize)
+      return { top: box?.y, height: box?.height, fontSize }
+    }
+    expect(await sizeOf('Archived spaces · 1'), `${where}: the two buttons share a row and a size`).toEqual(
+      await sizeOf('Add your first space'),
+    )
   }
 
   await page.getByRole('button', { name: 'Archived spaces · 1' }).click()
