@@ -46,7 +46,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ### 4.2 Moving between steps
 
-- **What:** The step comes from the URL, so a refresh stays on it and the browser's back button works. Next moves to the next step the intent doesn't skip, then sends `onboarding_step_reached` without waiting for it, but only when that step is further than the stored one; a failed save shows a toast. Back moves to the previous unskipped step and writes nothing. Steps 2–4 show a skeleton inside the wizard card until spaces have loaded.
+- **What:** The step comes from the URL, so a refresh stays on it and the browser's back button works. Next moves to the next step the intent doesn't skip, then sends `onboarding_step_reached` without waiting for it, but only when that step is further than the stored one; a failed save shows a toast. Back moves to the previous unskipped step and writes nothing. Steps 2–4 show a skeleton inside the wizard card until spaces have loaded. Step 2 also waits for the starter spaces, keeps Continue disabled until both lists are here, and shows an error with Try again in place of the tiles when either fails.
 - **Resume:** `ProtectedRoute` sends an unfinished user to `resumeStep(onboarding_step_reached, intent)`, which moves past any step the intent skips. Opening the bare `/welcome` from outside the wizard does the same; moves inside the wizard carry `fromWizard` router state, so Back to Step 0 isn't bounced forward again.
 - **Why:**
   - Signing back in lands on the saved step, as TICKET-045 and #40 planned (#170). The redirect sat only in `ProtectedRoute` at first, so a bare `/welcome` still showed Step 0 until #172 (`Welcome.tsx:156`).
