@@ -19,7 +19,9 @@ import Tile from '../form/Tile'
 import SpaceFormDialog, { type SpaceFormPayload } from '../spaces/SpaceFormDialog'
 import Card from '../ui/Card'
 import Emphasis from '../ui/Emphasis'
+import WidgetError from '../ui/errors/WidgetError'
 import Heading from '../ui/Heading'
+import Skeleton from '../ui/Skeleton'
 import StepTip from '../wizard/StepTip'
 import WizardActions from '../wizard/WizardActions'
 
@@ -55,6 +57,26 @@ function CategoryFieldset({ emoji, label, children }: CategoryFieldsetProps) {
   )
 }
 
+// How many starter spaces each category has, so the tiles land where the shapes were.
+const SKELETON_TILE_COUNTS = [8, 4]
+
+function SpaceTilesSkeleton() {
+  return (
+    <Skeleton.Region label="Loading spaces…" className="flex flex-col gap-10">
+      {SKELETON_TILE_COUNTS.map((tileCount) => (
+        <div key={tileCount}>
+          <Skeleton variant="line" className="w-20 mb-2.5" />
+          <div className="grid grid-cols-4 gap-2">
+            {Array.from({ length: tileCount }, (_, index) => index + 1).map((tileNumber) => (
+              <Skeleton key={tileNumber} className="h-[47px]" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </Skeleton.Region>
+  )
+}
+
 const TILE_MOTION = {
   initial: { opacity: 0, scale: 0.95 },
   animate: { opacity: 1, scale: 1 },
@@ -64,27 +86,31 @@ const TILE_MOTION = {
 
 export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
   const tileMotion = useReducedMotionConfig() ? fadeOnly(TILE_MOTION) : TILE_MOTION
-  const { data: allSpaces = [], isSuccess: spacesLoaded, isPending: spacesPending } = useSpaces({ scope: 'all' })
+  const { data: savedSpaces, isError: spacesFailed, refetch: refetchSpaces } = useSpaces({ scope: 'all' })
+  const allSpaces = savedSpaces ?? []
   const [selectedSpaces, setSelectedSpaces] = useState<string[]>([])
   const [hydrated, setHydrated] = useState(false)
   const [pendingCustom, setPendingCustom] = useState<PendingCustomSpace[]>([])
   const [customDialog, setCustomDialog] = useState({ open: false, key: 0 })
   const toast = useToast()
 
-  const { data: presets = [], error: presetsError, isSuccess: presetsLoaded } = useSpacePresets()
+  const {
+    data: presets = [],
+    error: presetsError,
+    isSuccess: presetsLoaded,
+    isFetched: presetsFetched,
+  } = useSpacePresets()
   const createSpace = useCreateSpace()
   const archiveSpace = useArchiveSpace()
   const unarchiveSpace = useUnarchiveSpace()
   const deleteSpace = useDeleteSpace()
 
   useEffect(() => {
-    if (!spacesLoaded || hydrated) return
+    if (!savedSpaces || hydrated) return
 
-    const savedNames = allSpaces.filter((space) => !space.archived_at).map((space) => space.name)
-    // After a failed load, tiles can be picked before a refetch brings the saved spaces.
-    setSelectedSpaces((picked) => Array.from(new Set([...savedNames, ...picked])))
+    setSelectedSpaces(savedSpaces.filter((space) => !space.archived_at).map((space) => space.name))
     setHydrated(true)
-  }, [spacesLoaded, hydrated, allSpaces])
+  }, [savedSpaces, hydrated])
 
   useEffect(() => {
     if (presetsError) toast.error(presetsError.message)
@@ -187,6 +213,75 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
     errorMessage: 'Could not save spaces',
   })
 
+  // Nothing to pick until the saved spaces are here: they decide what a pick means.
+  function renderBody() {
+    if (!savedSpaces && spacesFailed) {
+      return <WidgetError label="Couldn't load your spaces." onRetry={() => refetchSpaces()} />
+    }
+    if (!savedSpaces || !presetsFetched) return <SpaceTilesSkeleton />
+
+    return (
+      <div className="flex flex-col gap-10">
+        {CATEGORIES.map((category) => {
+          const categoryPresets = presetsByCategory[category]
+          if (!categoryPresets || categoryPresets.length === 0) return null
+
+          const { emoji, label } = CATEGORY_LABELS[category]
+          return (
+            <CategoryFieldset key={category} emoji={emoji} label={label}>
+              {categoryPresets.map((preset) => (
+                <Tile
+                  key={preset.name}
+                  icon={getSpaceEmoji(preset.icon)}
+                  selected={selectedSpaces.includes(preset.name)}
+                  onClick={() => toggleSpace(preset.name)}
+                  {...lockedTileProps(preset.name)}
+                >
+                  {preset.name}
+                </Tile>
+              ))}
+            </CategoryFieldset>
+          )
+        })}
+
+        {customSpaces.length > 0 && (
+          <CategoryFieldset emoji="✨" label="Custom">
+            <AnimatePresence initial={false}>
+              {customSpaces.map((space) => (
+                <motion.div key={space} {...tileMotion}>
+                  <Tile
+                    icon={getSpaceEmoji(customIconByName.get(space)) ?? '✨'}
+                    selected={selectedSpaces.includes(space)}
+                    onClick={() => toggleSpace(space)}
+                    {...lockedTileProps(space)}
+                    onRemove={canRemoveCustom(space) ? () => handleRemoveCustom(space) : undefined}
+                    removeLabel={`Remove ${space}`}
+                  >
+                    {space}
+                  </Tile>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </CategoryFieldset>
+        )}
+
+        {spaceNamesWithPlants.size > 0 && (
+          <p id={keptSelectedReasonId} className="text-sm text-ink-soft text-center">
+            Spaces that have plants in them stay selected, so those plants keep a home.
+          </p>
+        )}
+
+        <Tile
+          dashed
+          onClick={() => setCustomDialog((prev) => ({ open: true, key: prev.key + 1 }))}
+          className="self-center"
+        >
+          + Name a space of your own
+        </Tile>
+      </div>
+    )
+  }
+
   return (
     <>
       <form ref={formRef} onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 gap-4">
@@ -203,69 +298,7 @@ export default function Step2Spaces({ onBack, onComplete }: Step2SpacesProps) {
           </div>
         </Card.Header>
 
-        <Card.Body className="flex flex-col">
-          {/* Nothing to pick until the saved spaces have answered: they decide what a pick means. */}
-          {!spacesPending && (
-            <div className="flex flex-col gap-10">
-              {CATEGORIES.map((category) => {
-                const categoryPresets = presetsByCategory[category]
-                if (!categoryPresets || categoryPresets.length === 0) return null
-
-                const { emoji, label } = CATEGORY_LABELS[category]
-                return (
-                  <CategoryFieldset key={category} emoji={emoji} label={label}>
-                    {categoryPresets.map((preset) => (
-                      <Tile
-                        key={preset.name}
-                        icon={getSpaceEmoji(preset.icon)}
-                        selected={selectedSpaces.includes(preset.name)}
-                        onClick={() => toggleSpace(preset.name)}
-                        {...lockedTileProps(preset.name)}
-                      >
-                        {preset.name}
-                      </Tile>
-                    ))}
-                  </CategoryFieldset>
-                )
-              })}
-
-              {customSpaces.length > 0 && (
-                <CategoryFieldset emoji="✨" label="Custom">
-                  <AnimatePresence initial={false}>
-                    {customSpaces.map((space) => (
-                      <motion.div key={space} {...tileMotion}>
-                        <Tile
-                          icon={getSpaceEmoji(customIconByName.get(space)) ?? '✨'}
-                          selected={selectedSpaces.includes(space)}
-                          onClick={() => toggleSpace(space)}
-                          {...lockedTileProps(space)}
-                          onRemove={canRemoveCustom(space) ? () => handleRemoveCustom(space) : undefined}
-                          removeLabel={`Remove ${space}`}
-                        >
-                          {space}
-                        </Tile>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </CategoryFieldset>
-              )}
-
-              {spaceNamesWithPlants.size > 0 && (
-                <p id={keptSelectedReasonId} className="text-sm text-ink-soft text-center">
-                  Spaces that have plants in them stay selected, so those plants keep a home.
-                </p>
-              )}
-
-              <Tile
-                dashed
-                onClick={() => setCustomDialog((prev) => ({ open: true, key: prev.key + 1 }))}
-                className="self-center"
-              >
-                + Name a space of your own
-              </Tile>
-            </div>
-          )}
-        </Card.Body>
+        <Card.Body className="flex flex-col">{renderBody()}</Card.Body>
 
         <WizardActions
           onBack={onBack}

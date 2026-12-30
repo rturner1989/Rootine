@@ -2,18 +2,16 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Space } from '../../../src/types/space'
 
-const { archiveSpace, createSpace, onComplete, spaces } = vi.hoisted(() => ({
+const { archiveSpace, createSpace, onComplete, refetchSpaces, spaces } = vi.hoisted(() => ({
   archiveSpace: vi.fn(),
   createSpace: vi.fn(),
   onComplete: vi.fn(),
-  spaces: { current: [] as Space[], status: 'success' },
+  refetchSpaces: vi.fn(),
+  spaces: { current: [] as Space[] | undefined, isError: false },
 }))
 
 vi.mock('../../../src/hooks/useSpaces', () => ({
-  useSpaces: () => {
-    if (spaces.status !== 'success') return { isSuccess: false, isPending: spaces.status === 'pending' }
-    return { data: spaces.current, isSuccess: true, isPending: false }
-  },
+  useSpaces: () => ({ data: spaces.current, isError: spaces.isError, refetch: refetchSpaces }),
   useSpacePresets: () => ({
     data: [
       { name: 'Living Room', icon: 'couch', category: 'indoor', open_to_rain: true },
@@ -22,6 +20,7 @@ vi.mock('../../../src/hooks/useSpaces', () => ({
     ],
     error: null,
     isSuccess: true,
+    isFetched: true,
   }),
   useArchiveSpace: () => ({ mutateAsync: archiveSpace }),
   useUnarchiveSpace: () => ({ mutateAsync: vi.fn() }),
@@ -57,7 +56,8 @@ describe('Step2Spaces', () => {
     archiveSpace.mockReset().mockImplementation((id: number) => Promise.resolve({ id }))
     createSpace.mockReset().mockImplementation((data: Partial<Space>) => Promise.resolve(data))
     onComplete.mockReset()
-    spaces.status = 'success'
+    refetchSpaces.mockReset()
+    spaces.isError = false
   })
 
   it('keeps a space that holds plants selected and says why', async () => {
@@ -150,30 +150,39 @@ describe('Step2Spaces', () => {
     expect(await screen.findByText(/"Porch" is already in your list/)).toBeInTheDocument()
   })
 
-  it('offers nothing to pick until the saved spaces have answered', () => {
-    spaces.current = [buildSpace({ id: 2, name: 'Kitchen', icon: 'kitchen' })]
-    spaces.status = 'pending'
+  it('offers nothing to pick until the saved spaces have arrived', () => {
+    spaces.current = undefined
     const { rerender } = render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+    expect(screen.getByText('Loading spaces…')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Name a space of your own/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue/ })).toBeDisabled()
 
-    spaces.status = 'success'
+    spaces.current = [buildSpace({ id: 2, name: 'Kitchen', icon: 'kitchen' })]
     rerender(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
     expect(screen.getByRole('checkbox', { name: /Kitchen/ })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('checkbox', { name: /Living Room/ })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('keeps what was picked after a failed load when a refetch brings the saved spaces', () => {
-    spaces.current = [buildSpace({ id: 2, name: 'Kitchen', icon: 'kitchen' })]
-    spaces.status = 'error'
+  it('offers a retry, and still nothing to pick, when the saved spaces fail to load', () => {
+    spaces.current = undefined
+    spaces.isError = true
+    render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your spaces.")
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetchSpaces).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the tiles and what was picked when a later refetch fails', () => {
+    spaces.current = []
     const { rerender } = render(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
     fireEvent.click(screen.getByRole('checkbox', { name: /Living Room/ }))
 
-    spaces.status = 'success'
+    spaces.isError = true
     rerender(<Step2Spaces onBack={vi.fn()} onComplete={onComplete} />)
     expect(screen.getByRole('checkbox', { name: /Living Room/ })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('checkbox', { name: /Kitchen/ })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('shows no reason line when no space holds plants', () => {
