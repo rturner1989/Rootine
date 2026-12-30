@@ -197,7 +197,9 @@ test.describe('The house', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
     await expect(hallMenu).toBeFocused()
 
+    // The menu puts focus on its first item a frame after opening.
     await page.keyboard.press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Edit space' })).toBeFocused()
     await page.getByRole('menuitem', { name: 'Archive space' }).press('Enter')
     await expect(page.getByText('Hall archived')).toBeVisible()
     await expect(hallMenu).toHaveCount(0)
