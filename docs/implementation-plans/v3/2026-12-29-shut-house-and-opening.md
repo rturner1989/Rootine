@@ -245,7 +245,7 @@ The rule, first match wins (an opening is *due* after an arrival, or when a know
 - [x] `CLAUDE.md`: "Loading states" gains the status line beside the house and the shut house standing in after a sign-in; the plant pictures paragraph and its tooling row say 170.
 - [x] House doc: §4 and §6.11 (archived spaces on the empty house), §6.12 as built, §9.3, §9.7, §11 step 6. Shell doc §6 (Home's failed and no-rooms states). `carried-forward.md`: the shut-house and archived rows; "Patterns to promote" if the visit context earns one.
 - [x] The ticket: "Where this fits" (133 to 137 done, this one, then 139), "Stack: 1 of 2", the archived-spaces wording, this plan's link.
-- [ ] Gate: tests and typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices` (`/dhh-rails-reviewer` n/a: no Rails), the reuse check, `/browser-check`, `./scripts/lint.sh` last, commits, `/code-review high` and narrow follow-ups until clean, PR with before and after images.
+- [x] Gate: tests and typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices` (`/dhh-rails-reviewer` n/a: no Rails), the reuse check, `/browser-check`, `./scripts/lint.sh` last, commits, `/code-review high` and narrow follow-ups until clean, PR with before and after images.
 
 **Commits:** the plan and ticket; the model and pictures; the stage; the visit; the states in both views; Home and the opening; docs. Each with its tests.
 
