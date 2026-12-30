@@ -126,13 +126,7 @@ export default function Toolbar({
         {view === 'month' && renderLegend()}
         {summaryLine}
         {showRail && (
-          <Action
-            variant="quiet"
-            size="sm"
-            onClick={onRailToggle}
-            aria-pressed={railOpen}
-            className="ml-auto -mr-3.5 shrink-0"
-          >
+          <Action variant="quiet" size="sm" onClick={onRailToggle} className="ml-auto -mr-3.5 shrink-0">
             <FontAwesomeIcon
               icon={railOpen ? faChevronRight : faChevronLeft}
               className="w-2.5 h-2.5"

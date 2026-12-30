@@ -36,7 +36,6 @@ export type ActionVariant = keyof typeof VARIANT_CLASSES
 // keeps the surrounding text's colour until hovered.
 const LINK_SCHEMES = {
   emerald: 'text-emerald',
-  coral: 'text-coral-deep',
   inherit: 'hover:text-emerald',
   muted: 'text-ink-softer hover:text-coral-deep transition-colors',
 } as const

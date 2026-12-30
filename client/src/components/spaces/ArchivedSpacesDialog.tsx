@@ -48,7 +48,6 @@ function ArchivedRow({ space, onRestored, onButtonElement }: ArchivedRowProps) {
         onClick={restore}
         aria-disabled={isDone}
         aria-label={`Restore ${displayName}`}
-        className="-mr-4"
       >
         Restore
       </Action>

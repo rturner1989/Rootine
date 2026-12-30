@@ -699,8 +699,8 @@ Every button with words is `ui/Action`, dialogs included. It is a fully round pi
 | `quiet` (green text, mint on hover) | A lesser action beside other content: Add a plant on a room's heading, Reset, Restore |
 
 - **Two sizes:** `md` (36px high, 13px text, the default) and `sm` (28px, 12px) for chips and toolbars. The caller passes layout classes only (`w-full`, `ml-auto`, `shrink-0`, a margin), never a height, padding, text size, colour, radius or shadow.
-- **Switched on** is mint with a 1px emerald edge. `action-paper` reads it from `aria-pressed`, `aria-checked` or `aria-current="page"`; a button with none of those (a filter trigger with filters on) sets `data-on`.
-- **`quiet` lines its words up** with what is above or beside it by pulling its padding back at the call site (`-ml-3.5` at `sm`, `-ml-4` at `md`).
+- **Switched on** is mint with a 1px emerald edge, and keeps the edge under its hover shadow. `action-paper` reads it from `aria-pressed`, `aria-checked` or `aria-current="page"`; a button with none of those (a filter trigger with filters on) sets `data-on`.
+- **`quiet` lines its words up** with what is above or beside it by pulling its padding back at the call site (`-ml-3.5` at `sm`, `-ml-4` at `md`). Not at the edge of a scrolling `Card.Body`, which would clip its hover.
 - **`unstyled` is for things that aren't button-shaped:** a whole tile, a row, a tab, a picture. A pill drawn by hand on one fails lint (`one-button-look`).
 - **Kept as they are:** the house's labels and callouts, and the photo viewer's controls, which stand over a picture and need a shadow at rest.
 
@@ -730,7 +730,7 @@ Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`,
 
 Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge` and `SearchInput`, and Home's milestone medals.
 
-**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `coral`, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
+**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
 
 **Filter chips are `ui/ToggleChip`:** `pressed`, an optional `icon` (emoji) or `avatar` (round picture), and `role="switch"` for a single on/off setting. It is the small paper button, and owns `aria-pressed`, which is what turns it mint.
 
@@ -839,7 +839,7 @@ Don't mix the two within a single dialog tree.
 
 **Delete confirms wait for the server.** The confirm handler `await`s `mutateAsync` and rethrows on failure, so `ConfirmDialog` stays open with Delete re-enabled and a toast says what failed. No optimistic close. A typed-name guard matches the name as displayed (`formatSpaceName` etc.), because that's what the title and hint show. The field is `components/form/TypedConfirmInput`; each domain owns its dialog (`plants/DeletePlantDialog`, `spaces/DeleteSpaceDialog`) rather than inlining `ConfirmDialog` in a page.
 
-**Footer buttons — fixed convention across every dialog.** Cancel is a plain `<Action>` (paper). Primary action uses `variant="primary"` (green); confirming a permanent delete uses `variant="danger"` (solid red). "Action buttons" has the full list. Footer is `flex justify-end gap-2.5` — primary pinned right; Cancel sits next to it in confirm dialogs, or pushed left by `ml-auto` / a `<div className="flex-1" />` spacer in form dialogs that have a third left-aligned slot (e.g. EditPlantDialog's delete-link). Don't reach for `variant="quiet"` text Cancels — visual drift across surfaces was the original sin.
+**Footer buttons — fixed convention across every dialog.** Cancel is a plain `<Action>` (paper). Primary action uses `variant="primary"` (green); confirming a permanent delete uses `variant="danger"` (solid red). "Action buttons" has the full list. Footer is `flex justify-end gap-2.5` — primary pinned right; Cancel sits next to it in confirm dialogs, or pushed left by `ml-auto` / a `<div className="flex-1" />` spacer in form dialogs that have a third left-aligned slot (e.g. EditPlantDialog's Delete plant). Don't reach for `variant="quiet"` text Cancels — visual drift across surfaces was the original sin.
 
 **File naming — three flavours by suffix:**
 
