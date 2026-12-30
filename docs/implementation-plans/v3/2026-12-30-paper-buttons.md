@@ -42,26 +42,26 @@
 **Interfaces:**
 - Produces: `Action` `variant?: 'paper' | 'primary' | 'danger' | 'paper-danger' | 'quiet' | 'link' | 'unstyled'`, default `paper`; `size?: 'md' | 'sm'`, read by the first five. `ActionIcon` `scheme?: 'paper' | 'overlay' | 'clear' | 'floating'`, default `paper`.
 
-- [ ] `action-flat` becomes `action-paper`: solid paper, no blur; pressed, checked and current are mint with an emerald edge and take their focus as an outline outside it; no hover shadow when disabled.
-- [ ] `Action` and `ActionIcon` as above. Check: typecheck names every caller still on a removed look.
-- [ ] Rename the callers: `secondary`, `flat` → `paper`; `flat-sm` → `paper` + `size="sm"`; `flat-primary` → `primary`; `ghost-danger` → `paper-danger`, except the photo's Retry, which removes nothing and is `paper`; `neutral`, `ink` → `paper`.
+- [x] `action-flat` becomes `action-paper`: solid paper, no blur; pressed, checked and current are mint with an emerald edge and take their focus as an outline outside it; no hover shadow when disabled.
+- [x] `Action` and `ActionIcon` as above. Check: typecheck names every caller still on a removed look.
+- [x] Rename the callers: `secondary`, `flat` → `paper`; `flat-sm` → `paper` + `size="sm"`; `flat-primary` → `primary`; `ghost-danger` → `paper-danger`, except the photo's Retry, which removes nothing and is `paper`; `neutral`, `ink` → `paper`.
 
 ### Task 2: The hand-made ones
 
-- [ ] `ToggleChip`, `FilterControl`'s trigger and Reset, the journal's Today, stats toggle and "Most active" links, the toast's action and dismiss, Continue on an achievement, the two coming-soon sign-ins, Remove photo, "Edit in <room>".
-- [ ] The photo grid stops shrinking on hover and takes the emerald edge, as tiles do. The quick look's tool discs are flat at rest.
-- [ ] Check in Chrome: every screen and dialog that has a button, by mouse and keyboard.
+- [x] `ToggleChip`, `FilterControl`'s trigger and Reset, the journal's Today, stats toggle and "Most active" links, the toast's action and dismiss, Continue on an achievement, the two coming-soon sign-ins, Remove photo, "Edit in <room>".
+- [x] The photo grid stops shrinking on hover and takes the emerald edge, as tiles do. The quick look's tool discs are flat at rest.
+- [x] Check in Chrome: every screen and dialog that has a button, by mouse and keyboard.
 
 ### Task 3: The rule
 
-- [ ] `one-button-look.grit` fails on an unstyled `Action` whose class string draws a filled pill (`rounded-full` with a `px-` and a `bg-`), and on a styled `Action` whose class string sets a height, padding, text size or colour, background, radius or shadow. Exceptions carry a `biome-ignore` with the reason.
-- [ ] `dialog-cancel` asks for `paper`.
-- [ ] Check with a temporary file: each case fails, and layout classes (`w-full`, `ml-auto`, `shrink-0`) pass.
+- [x] `one-button-look.grit` fails on an unstyled `Action` whose class string draws a filled pill (`rounded-full` with a `px-` and a `bg-`), and on a styled `Action` whose class string sets a height, padding, text size or colour, background, radius or shadow. Exceptions carry a `biome-ignore` with the reason.
+- [x] `dialog-cancel` asks for `paper`.
+- [x] Check with a temporary file: each case fails, and layout classes (`w-full`, `ml-auto`, `shrink-0`) pass.
 
 ### Task 4: Tests, gate, docs and PR
 
-- [ ] Tests: the default look and both sizes; each look's focus ring; the old names gone (typecheck); `action-paper`'s inset layer in both states; a pressed chip and an active Filters by ARIA state.
-- [ ] Vitest, typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices`, the reuse check. Rails review: not applicable.
-- [ ] The whole Playwright suite, alone.
-- [ ] Docs: `CLAUDE.md` (v3 design, Colour contrast, Motion, Icon-only buttons, Dialogs' footer, Enforced by tooling), README's plugin count, the `carried-forward.md` row deleted, docs that name an old look.
-- [ ] Lint last, commits, `/code-review high`, follow-ups, PR with before and after images.
+- [x] Tests: the default look and both sizes; each look's focus ring; the old names gone (typecheck); `action-paper`'s inset layer in both states; a pressed chip and an active Filters by ARIA state.
+- [x] Vitest, typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices`, the reuse check. Rails review: not applicable.
+- [x] The whole Playwright suite, alone.
+- [x] Docs: `CLAUDE.md` (v3 design, Colour contrast, Motion, Icon-only buttons, Dialogs' footer, Enforced by tooling), README's plugin count, the `carried-forward.md` row deleted, docs that name an old look.
+- [x] Lint last, commits, `/code-review high`, follow-ups, PR with before and after images.
