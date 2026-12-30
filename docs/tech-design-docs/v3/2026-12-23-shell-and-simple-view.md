@@ -98,7 +98,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The search column shrinks first. Below the app's 1200px breakpoint the weather pill keeps its temperature and drops its words.
   - The logo goes Home. Journal is a link to the current Journal page, shown as pressed while that page is open.
 - **Why:** The house needs the whole width (D6).
-- **Buttons:** Journal, and later search and the weather pill, are flat at rest with a hairline edge and gain a shadow on hover (D34), an option added to `Action`. The menu and bell are plain cream discs, the look `ActionIcon` already has. The looks dialogs use do not change (D32).
+- **Buttons:** Journal, search and the weather pill are paper: flat at rest with a hairline edge, a shadow on hover (D34). The menu and bell are the same paper as circles. This began as an option on `Action`; since 30 December 2026 it is the default for every button in the app, dialogs included, in place of D32's "dialogs keep their looks" (`CLAUDE.md`, "Action buttons").
 
 **Page background:** still, faint garden rows (wavy lines 24px apart) over the green gradient, on every signed-in page (TICKET-129). The `garden-rows` utility sits on `AppLayout`, so no page sets its own, and the rows stay put while a page scrolls or changes. They never move: rain shows in the sky's colour and the weather pill, not in moving lines. Sign-in and onboarding keep the plain gradient.
 
