@@ -86,6 +86,27 @@ describe('ArchivedSpacesDialog', () => {
     expect(done).toHaveFocus()
   })
 
+  it('never moves focus to a row that is itself on its way out', async () => {
+    await openDialog()
+    const letListsBack: (() => void)[] = []
+    vi.mocked(request).mockImplementation(async (path, _schema, options) => {
+      if (options?.method === 'DELETE')
+        return restore(Number(String(path).match(/spaces\/(\d+)\/archive/)?.[1])) as never
+      return new Promise<never>((resolve) => letListsBack.push(() => resolve(archived as never)))
+    })
+    await userEvent.click(restoreButton('Study'))
+    await waitFor(() => expect(restoreButton('Hall')).toHaveFocus())
+
+    restoreButton('Kitchen').focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Restored Kitchen'))
+    expect(restoreButton('Hall')).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Restored Hall'))
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
+  })
+
   it('closes itself with the last one', async () => {
     archived = [kitchen]
     const { onClose } = await openDialog()

@@ -75,15 +75,22 @@ export default function ArchivedSpacesDialog({ open, onClose, onRestored }: Arch
     if (open && isEmpty) closeWhenEmpty()
   }, [open, isEmpty])
 
+  // The nearest row that is staying, the ones below first. Another restored row
+  // may still be here, waiting for the lists, and would take focus with it.
+  function buttonBeside(space: Space) {
+    const spaces = archivedSpaces ?? []
+    const index = spaces.findIndex(({ id }) => id === space.id)
+    const nearestFirst = [...spaces.slice(index + 1), ...spaces.slice(0, index).reverse()]
+    return nearestFirst
+      .map(({ id }) => restoreButtons.current.get(id))
+      .find((button) => button?.getAttribute('aria-disabled') === 'false')
+  }
+
   // The row about to leave holds focus, which moves to its neighbour, unless
   // the person has already moved on to another.
   function handleRestored(space: Space) {
-    const spaces = archivedSpaces ?? []
-    const index = spaces.findIndex(({ id }) => id === space.id)
-    const neighbour = spaces[index + 1] ?? spaces[index - 1]
     if (document.activeElement === restoreButtons.current.get(space.id)) {
-      const next = neighbour && restoreButtons.current.get(neighbour.id)
-      const target = next ?? doneRef.current
+      const target = buttonBeside(space) ?? doneRef.current
       target?.focus()
     }
     onRestored?.(space)

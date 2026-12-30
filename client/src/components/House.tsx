@@ -24,13 +24,14 @@ import TurnButtons from './house/TurnButtons'
 // is Home's map of the plant buttons drawn, to return focus to one.
 // rooms is null until Home's lists are in. standing says what is drawn, and
 // slotRef is the page's place for the shut house, shutRef that place and the words
-// beside it, which may still be fading out as the house opens. onDrawn: what the
-// drawing shows from now on; onOpened: an opening has finished.
+// beside it, which may still be fading out as the house opens. besideShut names
+// those words: others move the place. onDrawn: what the drawing shows from now on; onOpened: an opening has finished.
 export type HouseProps = {
   rooms: HouseRoom[] | null
   standing: HouseStanding
   slotRef: RefObject<HTMLDivElement | null>
   shutRef: RefObject<HTMLDivElement | null>
+  besideShut: string
   dotPlantId: number | null
   dotPulse: number
   clearLeft: number
@@ -90,6 +91,7 @@ export default function House({
   standing,
   slotRef,
   shutRef,
+  besideShut,
   dotPlantId,
   dotPulse,
   clearLeft,
@@ -397,9 +399,9 @@ export default function House({
     if (stageRef.current) placeShut(stageRef.current)
   })
 
-  // Measured before the stage is told how the house stands. The slot keeps its
-  // size, so it only moves when the canvas is resized or the page changes round it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the standing and the cleared strips aren't read here, they move the slot
+  // Measured before the stage is told how the house stands. The slot only moves
+  // when the canvas is resized or the page changes round it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the standing, what is beside the slot and the cleared strips aren't read here, they move it
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -408,7 +410,7 @@ export default function House({
     observer.observe(canvas)
     placeShutNow()
     return () => observer.disconnect()
-  }, [standing, clearLeft, clearTop])
+  }, [standing, besideShut, clearLeft, clearTop])
 
   // Before the rooms: a house left with none is told to shut, not to redraw.
   useEffect(() => {
@@ -466,7 +468,7 @@ export default function House({
       <Link
         to="/"
         state={{ focusHeading: true }}
-        inert={!isOpen}
+        inert={standing !== 'open'}
         className="skip-link absolute top-0 z-20 px-3.5 py-1.5 rounded-full bg-paper text-xs font-extrabold text-emerald no-underline transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
         style={{ left: clearLeft, top: clearTop }}
       >

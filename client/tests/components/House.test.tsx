@@ -65,6 +65,7 @@ function AddSpaceStandIn() {
 // Lets a test hand the house a new room list, as a refetch would.
 let setShownRooms: (rooms: HouseRoom[] | null) => void = () => {}
 let setShownStanding: (standing: HouseStanding) => void = () => {}
+let setShownBeside: (beside: string) => void = () => {}
 let setShownView: (view: HouseView) => void = () => {}
 let setDisplayHidden: (isHidden: boolean) => void = () => {}
 const onOpenView = vi.fn()
@@ -80,8 +81,10 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
   const [standing, setStanding] = useState(initialStanding)
   const slotRef = useRef<HTMLDivElement>(null)
   const shutRef = useRef<HTMLDivElement>(null)
+  const [beside, setBeside] = useState('nothing')
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
   const [isDisplayHidden, setIsDisplayHidden] = useState(false)
+  setShownBeside = setBeside
   setShownView = setView
   setDisplayHidden = setIsDisplayHidden
   setShownRooms = setRooms
@@ -98,6 +101,7 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
         standing={standing}
         slotRef={slotRef}
         shutRef={shutRef}
+        besideShut={beside}
         dotPlantId={null}
         dotPulse={0}
         clearLeft={360}
@@ -513,6 +517,24 @@ describe('House', () => {
       expect(stage.stand).toHaveBeenLastCalledWith('shut-lit')
       expect(stage.placeShut.mock.invocationCallOrder[0]).toBeLessThan(stage.stand.mock.invocationCallOrder[0])
       expect(stage.stand.mock.invocationCallOrder[0]).toBeLessThan(stage.show.mock.invocationCallOrder[0])
+    })
+
+    it('measures that place again when what stands beside it changes, which moves it', async () => {
+      giveWebGL2(true)
+      renderHouse(vi.fn(), [], { standing: 'shut-lit' })
+      await waitFor(() => expect(stage.placeShut).toHaveBeenCalled())
+      stage.placeShut.mockClear()
+
+      act(() => setShownBeside('invitation'))
+      expect(stage.placeShut).toHaveBeenCalledOnce()
+    })
+
+    it('offers the way past an open house whose drawing is still on its way', async () => {
+      giveWebGL2(true)
+      renderHouse(vi.fn(), PLANTED)
+
+      expect(screen.getByRole('link', { name: /^Skip the drawing/ })).not.toHaveAttribute('inert')
+      await waitFor(() => expect(createStage).toHaveBeenCalled())
     })
 
     it('offers nothing of the house until it is open and drawn', async () => {

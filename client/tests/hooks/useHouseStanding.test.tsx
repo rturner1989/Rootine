@@ -107,7 +107,7 @@ describe('useHouseStanding', () => {
   it('goes dark when Home fails, and still opens for the arrival once it has loaded', () => {
     const { show, current } = renderStanding({ roomCount: null }, { hasArrived: true })
     show({ roomCount: null, hasFailed: true })
-    expect(current().house.standing).toBe('shut-unlit')
+    expect(current().house).toMatchObject({ standing: 'shut-unlit', isArrival: false })
     expect(current().visit.isHouseOpening).toBe(false)
 
     show({})

@@ -935,7 +935,7 @@ describe('Home', () => {
 
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith('Kitchen archived', {
-          meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
+          meta: 'Its history is kept. Restore it from Archived spaces.',
         }),
       )
       await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
@@ -1231,7 +1231,7 @@ describe('Home', () => {
     const invitation = () => screen.queryByRole('heading', { level: 1, name: "Nobody's moved in yet" })
 
     function shownStage() {
-      return createStage.mock.results.at(-1)?.value as Record<'stand' | 'show', ReturnType<typeof vi.fn>>
+      return createStage.mock.results.at(-1)?.value as Record<'stand' | 'show' | 'placeShut', ReturnType<typeof vi.fn>>
     }
 
     function serveLater(path: string) {
@@ -1340,6 +1340,54 @@ describe('Home', () => {
       act(() => lastStageOptions().onOpened())
       expect(shownStage().stand).toHaveBeenLastCalledWith('open')
       expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+    })
+
+    it('lines the drawing up again for someone arriving to no rooms, as the words move it', async () => {
+      serve({ plants: [], spaces: [] })
+      const letListsIn = serveLater('GET /api/v1/spaces')
+      renderHome('/login')
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+      await draw('shut')
+      shownStage().placeShut.mockClear()
+
+      await letListsIn()
+      await waitFor(() => expect(invitation()).toBeInTheDocument())
+      expect(shownStage().placeShut).toHaveBeenCalled()
+      expect(shownStage().stand).toHaveBeenLastCalledWith('shut-lit')
+    })
+
+    it('leaves nothing loading beside a failed arrival, and focuses the heading once it has opened', async () => {
+      server['GET /api/v1/spaces'] = () => {
+        throw new ServerError()
+      }
+      renderHome('/login')
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+      await draw('shut')
+      const retry = await screen.findByRole('button', { name: 'Try again' })
+      expect(screen.queryByText('Opening the house…')).not.toBeInTheDocument()
+      await waitFor(() => expect(document.querySelector('aside')).toBeNull())
+      await waitFor(() => expect(retry).toHaveFocus())
+
+      serve({})
+      await userEvent.click(retry)
+      await waitFor(() => expect(shownStage().stand).toHaveBeenLastCalledWith('opening'))
+      await draw('house')
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toHaveFocus(),
+      )
+    })
+
+    it('does not open the archived spaces again for someone who left them open and came back', async () => {
+      serve({ plants: [], spaces: [], archived: [kitchen] })
+      const { router } = renderHome('/?view=house')
+      await userEvent.click(await screen.findByRole('button', { name: 'Archived spaces · 1' }))
+      await screen.findByRole('dialog', { name: 'Archived spaces' })
+
+      await act(() => router.navigate('/'))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await act(() => router.navigate('/?view=house'))
+      await waitFor(() => expect(canvas()).not.toBeNull())
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('opens for a room restored from the archived spaces, once their dialog has closed', async () => {

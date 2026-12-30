@@ -555,7 +555,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
 - **`plant_id`:** the source is stored by type and id; send the id only when the type is a plant, from a method on the model (a choice written inside the hash trips a lint rule). The channel sends the same shape (`api/app/models/achievement.rb:147`). It changes the server test that pins the key list, `tests/fixtures/api/achievements-unseen.json`, and every test that builds a milestone by hand.
 - **Checking it by eye:** development data has no milestone that belongs to a plant.
-- **Archive toast (§6.11):** on the house, "{Name} archived. Its history is kept." with no link; the Simple view keeps "under the rooms" (`client/src/pages/Home.tsx`, `archive`).
+- **Archive toast (§6.11):** on the house, "{Name} archived. Its history is kept." with no link; the Simple view adds "Restore it from Archived spaces." It no longer says "under the rooms": with the last room gone, the button stands beside the shut house instead (`client/src/context/SpaceActionsContext.tsx`).
 - **"+n more":** a count, not a stop in the tab order; the number is in the room's group name. Settled by Rob on 28 December 2026, replacing the link to the Simple view this note first described.
 
 ### Step 5: quick look

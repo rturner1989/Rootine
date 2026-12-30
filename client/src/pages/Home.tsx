@@ -112,6 +112,10 @@ export default function Home() {
     setDrawn('nothing')
     setHasModel(false)
   }
+  // Its dialog goes with the house, and must not be waiting on the way back.
+  if (!isHouse && isArchivedOpen) setIsArchivedOpen(false)
+  const isStillShut = isShut(standing) || (standing === 'opening' && drawn !== 'house')
+  const isLoading = !hasFailed && (!rooms || (isStillShut && isArrival))
   // The page's place for the shut house, which the drawing lines up with.
   const slotRef = useRef<HTMLDivElement>(null)
   const keepSlot = (slot: HTMLDivElement | null) => keepNewest(slotRef, slot)
@@ -221,16 +225,17 @@ export default function Home() {
   }, [location.state])
 
   // Try again goes once it has worked, and hands focus to the page's heading,
-  // unless the person has moved on while it loaded.
+  // unless the person has moved on while it loaded. An arrival has no heading
+  // until its house has started to open.
   const retriedFromRef = useRef<Element | null>(null)
-  const hasLists = rooms !== null
+  const hasHeading = rooms !== null && !isLoading
   useEffect(() => {
     const retriedFrom = retriedFromRef.current
-    if (!hasLists || !retriedFrom) return
+    if (!hasHeading || !retriedFrom) return
 
     retriedFromRef.current = null
     if (isFocusLostOrIn(retriedFrom)) headingRef.current?.focus({ preventScroll: true })
-  }, [hasLists])
+  }, [hasHeading])
 
   function retry() {
     retriedFromRef.current = document.activeElement
@@ -266,9 +271,7 @@ export default function Home() {
   // One tree for every way the house stands, so its canvas is never replaced;
   // what is round it comes and goes (house doc §9.3).
   function renderHouse() {
-    const isStillShut = isShut(standing) || (standing === 'opening' && drawn !== 'house')
     const isAlone = isStillShut && !isArrival
-    const isLoading = !rooms || (isStillShut && isArrival)
     const shownRooms = rooms && plants && spaces ? houseRooms(spaces, plants, keptPlantId) : null
     const drawnPlants = new Map(
       (shownRooms ?? []).flatMap((room) => room.plants.map(({ id, plant }) => [id, plant.nickname] as const)),
@@ -361,6 +364,7 @@ export default function Home() {
           standing={standing}
           slotRef={slotRef}
           shutRef={shutRef}
+          besideShut={beside}
           dotPlantId={dotPlantId}
           dotPulse={medalPick.count}
           clearLeft={cardsWidth}

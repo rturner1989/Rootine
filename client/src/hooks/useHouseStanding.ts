@@ -9,7 +9,7 @@ import { useVisit } from './useVisit'
 type Options = { isHouse: boolean; hasFailed: boolean; roomCount: number | null; isRestoring: boolean }
 
 // isArrival: the opening on its way is for someone who has just arrived, not for
-// a first room. onOpened: the drawing has finished it.
+// a first room, and nothing has failed. onOpened: the drawing has finished it.
 type HouseStandingControl = { standing: HouseStanding; isArrival: boolean; onOpened: () => void }
 
 // How the house is standing, and which opening it is owed (house doc §6.12).
@@ -30,17 +30,16 @@ export function useHouseStanding({ isHouse, hasFailed, roomCount, isRestoring }:
   if (hasJustArrived && canOpen && due !== 'arrival') setDue('arrival')
   if (!canOpen && due !== null) setDue(null)
 
-  const isArrival = due === 'arrival'
+  const isArrival = due === 'arrival' && !hasFailed
   const isHome = roomCount !== null
   useEffect(() => {
     if (isHome && hasJustArrived) spendArrival()
   }, [isHome, hasJustArrived, spendArrival])
 
-  const isArrivalStanding = isArrival && !hasFailed
   useEffect(() => {
-    setHouseOpening(isArrivalStanding)
+    setHouseOpening(isArrival)
     return () => setHouseOpening(false)
-  }, [isArrivalStanding, setHouseOpening])
+  }, [isArrival, setHouseOpening])
 
   const standing = houseStanding({
     hasFailed,

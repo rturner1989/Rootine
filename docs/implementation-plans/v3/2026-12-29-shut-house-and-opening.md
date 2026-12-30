@@ -255,6 +255,8 @@ The rule, first match wins (an opening is *due* after an arrival, or when a know
 - **Archived spaces became a dialog** at Rob's local check (first table).
 - **Two faults the tests found, both fixed.** When the opening ended while the shut house's button was still fading out (reduced motion, or a key), focus was lost with the button instead of going to the new room: `House` is now handed that block (`shutRef`) and treats focus inside it as waiting. And while the cards' skeleton faded out, the page had the cards' landmark twice: the leaving one is hidden from screen readers.
 - **`NoRooms`** (`components/home/`) holds "Nobody's moved in yet" for both views. It and `HomeFailed` are the words alone, inside `ShutHouse`, which Home gives the slot directly. The views had a copy each. Its two buttons stand in one row (Rob, 30 Dec). Where the cards leave little room, the picture shrinks rather than the row breaking.
+- **One size for flat buttons** (Rob, 30 Dec). `flat-primary` was 14px beside `flat`'s and `quiet`'s 13px. It is 13px now, which also takes the tiles' Water and Feed and Home's Try again down a pixel.
+- **What the review found, all fixed with a test each.** Arriving to no rooms left the drawing where it stood while loading, because only the words beside it had changed (`besideShut` now has the place measured again). A failed arrival kept the cards' skeleton and "Opening the house…". The skip link waited for the drawing. The archive message said "under the rooms" when there were none. Two restores at once could drop focus. The archived spaces' dialog opened by itself on coming back to the house.
 
 ## Risks
 
