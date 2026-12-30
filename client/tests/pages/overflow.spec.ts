@@ -97,7 +97,7 @@ test('the house view holds together at every width and never scrolls, with its c
   test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
   await openPage(page, '/?view=house')
-  await expect(page.locator('canvas[data-drawn]')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
   await expectSoundLayoutAt(page, WIDTHS, 'the house view')
 
   await page
@@ -134,6 +134,41 @@ test('the house view holds together at every width and never scrolls, with its c
     .poll(() => main.evaluate((element) => element.scrollHeight - element.clientHeight))
     .toBeLessThanOrEqual(0)
   await expectReachable(page.getByRole('heading', { name: 'Milestones' }))
+})
+
+test('Home with no rooms, and Home that failed, hold together at every width in both views', async ({ page }) => {
+  test.setTimeout(90_000)
+  const email = await signUp(page)
+  runRails(`User.find_by!(email: '${email}').spaces.update_all(archived_at: Time.current, name: '${'w'.repeat(60)}')`)
+  const views = [{ path: '/', where: 'the Simple view' }]
+  if (await hasWebGL2(page)) views.push({ path: '/?view=house', where: 'the house' })
+
+  for (const { path, where } of views) {
+    await openPage(page, path)
+    await expect(page.getByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeVisible()
+    await expectSoundLayoutAt(page, WIDTHS, `${where} with no rooms`)
+
+    await page.setViewportSize({ width: WIDTHS[0] ?? 1024, height: 900 })
+    const add = await page.getByRole('button', { name: 'Add your first space' }).boundingBox()
+    const archived = await page.getByRole('button', { name: 'Archived spaces · 1' }).boundingBox()
+    expect(archived?.y, `${where}: the two buttons share a row`).toBe(add?.y)
+  }
+
+  await page.getByRole('button', { name: 'Archived spaces · 1' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Archived spaces' })
+  await expect(dialog).toBeVisible()
+  await expectSoundLayoutAt(page, NARROWEST_AND_WIDEST, 'the archived spaces', dialog)
+  await page.setViewportSize(SHORT_WINDOW)
+  await expectReachable(dialog.getByRole('button', { name: 'Done' }))
+
+  await page.route('**/api/v1/spaces', (route) => route.fulfill({ status: 500, json: {} }))
+  for (const { path, where } of views) {
+    await openPage(page, path)
+    await expect(page.getByRole('heading', { level: 1, name: 'The house would not open' })).toBeVisible()
+    await expectSoundLayoutAt(page, WIDTHS, `${where} after failing to load`)
+    await page.setViewportSize(SHORT_WINDOW)
+    await expectReachable(page.getByRole('button', { name: 'Try again' }))
+  }
 })
 
 test('onboarding greets a long name without spilling', async ({ page }) => {

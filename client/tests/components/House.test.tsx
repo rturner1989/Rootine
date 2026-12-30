@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import House from '../../src/components/House'
@@ -8,6 +8,7 @@ import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import SpaceActionsContext from '../../src/context/SpaceActionsContext'
 import { useAddSpace } from '../../src/hooks/useAddSpace'
 import type { HouseRoom } from '../../src/utils/house/rooms'
+import type { HouseStanding } from '../../src/utils/house/standing'
 import { HOUSE_VIEW, type HouseView } from '../../src/utils/house/view'
 import { housePlant, houseRoom } from '../helpers/house'
 import { plantRecord } from '../helpers/records'
@@ -16,6 +17,9 @@ import { spaceActionsStub } from '../helpers/spaceActions'
 const { createStage, stage } = vi.hoisted(() => {
   const stage = {
     show: vi.fn(),
+    stand: vi.fn(),
+    placeShut: vi.fn(),
+    finishOpening: vi.fn(),
     clearLeft: vi.fn(),
     clearTop: vi.fn(),
     destroy: vi.fn(),
@@ -59,45 +63,71 @@ function AddSpaceStandIn() {
 }
 
 // Lets a test hand the house a new room list, as a refetch would.
-let setShownRooms: (rooms: HouseRoom[]) => void = () => {}
+let setShownRooms: (rooms: HouseRoom[] | null) => void = () => {}
+let setShownStanding: (standing: HouseStanding) => void = () => {}
 let setShownView: (view: HouseView) => void = () => {}
 let setDisplayHidden: (isHidden: boolean) => void = () => {}
 const onOpenView = vi.fn()
 const onCloseView = vi.fn()
 const focusHeading = vi.fn()
+const onDrawn = vi.fn()
+const onOpened = vi.fn()
 
-function ShownHouse({ initialRooms, onFailed }: { initialRooms: HouseRoom[]; onFailed: () => void }) {
+type ShownHouseProps = { initialRooms: HouseRoom[] | null; initialStanding: HouseStanding; onFailed: () => void }
+
+function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps) {
   const [rooms, setRooms] = useState(initialRooms)
+  const [standing, setStanding] = useState(initialStanding)
+  const slotRef = useRef<HTMLDivElement>(null)
+  const shutRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
   const [isDisplayHidden, setIsDisplayHidden] = useState(false)
   setShownView = setView
   setDisplayHidden = setIsDisplayHidden
   setShownRooms = setRooms
+  setShownStanding = setStanding
   return (
-    <House
-      rooms={rooms}
-      dotPlantId={null}
-      dotPulse={0}
-      clearLeft={360}
-      clearTop={96}
-      isDisplayHidden={isDisplayHidden}
-      onFailed={onFailed}
-      view={view}
-      onOpenView={onOpenView}
-      onCloseView={onCloseView}
-      onFirstFrame={vi.fn()}
-      onHeroHome={vi.fn()}
-      onFocusHeading={focusHeading}
-      plantButtons={{ current: new Map() }}
-    />
+    <>
+      <div ref={shutRef}>
+        <div ref={slotRef} />
+        <button type="button">Add your first space</button>
+      </div>
+      <button type="button">Somewhere else</button>
+      <House
+        rooms={rooms}
+        standing={standing}
+        slotRef={slotRef}
+        shutRef={shutRef}
+        dotPlantId={null}
+        dotPulse={0}
+        clearLeft={360}
+        clearTop={96}
+        isDisplayHidden={isDisplayHidden}
+        onFailed={onFailed}
+        view={view}
+        onOpenView={onOpenView}
+        onCloseView={onCloseView}
+        onDrawn={onDrawn}
+        onOpened={onOpened}
+        onHeroHome={vi.fn()}
+        onFocusHeading={focusHeading}
+        plantButtons={{ current: new Map() }}
+      />
+    </>
   )
 }
 
-function rerenderWith(rooms: HouseRoom[]) {
+function rerenderWith(rooms: HouseRoom[] | null) {
   act(() => setShownRooms(rooms))
 }
 
-function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
+type RenderOptions = { path?: string; standing?: HouseStanding }
+
+function renderHouse(
+  onFailed = vi.fn(),
+  rooms: HouseRoom[] | null = ROOMS,
+  { path = '/', standing = 'open' }: RenderOptions = {},
+) {
   const router = createMemoryRouter(
     [
       {
@@ -107,7 +137,7 @@ function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
             <AddSpaceStandIn />
             <AddPlantProvider>
               <SpaceActionsContext.Provider value={spaceActionsStub()}>
-                <ShownHouse initialRooms={rooms} onFailed={onFailed} />
+                <ShownHouse initialRooms={rooms} initialStanding={standing} onFailed={onFailed} />
               </SpaceActionsContext.Provider>
             </AddPlantProvider>
           </AddSpaceProvider>
@@ -123,7 +153,8 @@ function renderHouse(onFailed = vi.fn(), rooms = ROOMS, path = '/') {
 // The callbacks the house hands its stage; typed here because the test, like the
 // app, may not import from scene/ (the scene-wall rule).
 type StageOptions = {
-  onFirstFrame: () => void
+  onDrawn: (drawn: 'shut' | 'house') => void
+  onOpened: () => void
   onChoosePlot: () => void
   onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
   onChoosePlant: (plantId: number) => void
@@ -133,6 +164,12 @@ type StageOptions = {
 
 function stageOptions(): StageOptions {
   return (createStage.mock.calls[0] as unknown as [HTMLCanvasElement, StageOptions])[1]
+}
+
+// The stage has loaded and the open house stands on the canvas.
+async function drawHouse() {
+  await waitFor(() => expect(createStage).toHaveBeenCalled())
+  act(() => stageOptions().onDrawn('house'))
 }
 
 function giveWebGL2(hasIt: boolean) {
@@ -149,6 +186,8 @@ afterEach(() => {
   for (const method of Object.values(stage)) method.mockClear()
   onOpenView.mockClear()
   onCloseView.mockClear()
+  onDrawn.mockClear()
+  onOpened.mockClear()
 })
 
 describe('House', () => {
@@ -194,9 +233,11 @@ describe('House', () => {
     await waitFor(() => expect(createStage).toHaveBeenCalled())
   })
 
-  it('exposes the drawing as one image that takes no focus, after a skip link to the list', () => {
-    giveWebGL2(false)
+  it('exposes the open house as one image that takes no focus, after a skip link to the list', async () => {
+    giveWebGL2(true)
     renderHouse()
+    expect(screen.queryByRole('img', { name: 'Your house' })).toBeNull()
+    await drawHouse()
 
     const drawing = screen.getByRole('img', { name: 'Your house' })
     expect(drawing.tabIndex).toBe(-1)
@@ -206,7 +247,7 @@ describe('House', () => {
   it('names each drawn plant and groups them by room, leaving an empty room out', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     expect(screen.getByRole('group', { name: 'Living Room, 1 plant needs care' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Monty, struggling, 2 days overdue' })).toBeInTheDocument()
@@ -222,28 +263,28 @@ describe('House', () => {
   it("names a room's group with the plants due that are not drawn", async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), [houseRoom({ id: 1, name: 'Living Room', plants: [housePlant(11)], moreDue: 3 })])
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     expect(screen.getByRole('group', { name: 'Living Room, 4 plants need care, 3 not shown' })).toBeInTheDocument()
   })
 
   it('lights and focuses the room the address names, once the house has drawn', async () => {
     giveWebGL2(true)
-    renderHouse(vi.fn(), PLANTED, '/?space_id=2')
+    renderHouse(vi.fn(), PLANTED, { path: '/?space_id=2' })
     await waitFor(() => expect(createStage).toHaveBeenCalled())
     expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).not.toHaveFocus()
 
-    act(() => stageOptions().onFirstFrame())
+    act(() => stageOptions().onDrawn('house'))
     expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).toHaveFocus()
     expect(stage.light).toHaveBeenLastCalledWith(2)
   })
 
   it('ignores an address naming no room on the house', async () => {
     giveWebGL2(true)
-    renderHouse(vi.fn(), PLANTED, '/?space_id=99')
+    renderHouse(vi.fn(), PLANTED, { path: '/?space_id=99' })
     await waitFor(() => expect(createStage).toHaveBeenCalled())
 
-    act(() => stageOptions().onFirstFrame())
+    act(() => stageOptions().onDrawn('house'))
     expect(document.body).toHaveFocus()
     expect(stage.light).not.toHaveBeenCalledWith(expect.any(Number))
   })
@@ -251,7 +292,7 @@ describe('House', () => {
   it('keeps a room lit while its menu is open, whatever the pointer does', async () => {
     giveWebGL2(true)
     const { container } = renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
     expect(stage.light).toHaveBeenLastCalledWith(2)
@@ -269,7 +310,7 @@ describe('House', () => {
   it('lets a room light again after the room whose menu was open has gone', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
     expect(stage.light).toHaveBeenLastCalledWith(2)
 
@@ -281,7 +322,7 @@ describe('House', () => {
   it('asks Home to focus the page heading when the room holding focus goes, and not for another room', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     screen.getByRole('button', { name: 'Kitchen actions' }).focus()
 
     rerenderWith(PLANTED.filter((room) => room.id !== 1))
@@ -294,7 +335,7 @@ describe('House', () => {
   it('gives a room added from the plot focus once the dialog has closed, and not before', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     act(() => stageOptions().onChoosePlot())
     const done = screen.getByRole('button', { name: 'Done adding' })
@@ -309,7 +350,7 @@ describe('House', () => {
   it('forgets a plot opening that was cancelled, so a later room takes no focus from elsewhere', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     act(() => stageOptions().onChoosePlot())
     fireEvent.click(screen.getByRole('button', { name: 'Done adding' }))
@@ -323,7 +364,7 @@ describe('House', () => {
   it('lights the room the pointer is over, and lets the keyboard take the light from a resting pointer', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     act(() => stageOptions().onPoint({ roomId: 1, plantId: null }))
     expect(stage.light).toHaveBeenLastCalledWith(1)
@@ -338,7 +379,7 @@ describe('House', () => {
   it('brings a plant forward from its button and from a click in the drawing, never leaving the house', async () => {
     giveWebGL2(true)
     const { router } = renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
 
     fireEvent.click(screen.getByRole('button', { name: /Monty/ }))
     act(() => stageOptions().onChoosePlant(11))
@@ -350,7 +391,7 @@ describe('House', () => {
   it('chooses nothing in the drawing while the display elements leave', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     act(() => setDisplayHidden(true))
 
     act(() => stageOptions().onChoosePlant(11))
@@ -362,7 +403,7 @@ describe('House', () => {
   it('clips its labels a little above the house space, below the title', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     const layer = screen.getByRole('button', { name: /Monty/ }).closest('[style*="clip-path"]')
     expect(layer?.getAttribute('style')).toContain('inset(48px 0')
   })
@@ -370,7 +411,7 @@ describe('House', () => {
   it('hides its labels and move buttons with the display elements, before the stage moves', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     stage.focus.mockClear()
     act(() => setDisplayHidden(true))
 
@@ -385,7 +426,7 @@ describe('House', () => {
   it('tells the stage a plant is forward, steps its labels and move buttons aside, and goes back on a click in the drawing', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     act(() => setShownView({ kind: 'plant', plantId: 21 }))
 
     expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'plant', plantId: 21 })
@@ -402,7 +443,7 @@ describe('House', () => {
   it('turns, tilts and resets through the move buttons, marking a limit as unavailable', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     const group = screen.getByRole('group', { name: 'Move the house' })
     expect(screen.queryByRole('button', { name: 'Reset view' })).not.toBeInTheDocument()
 
@@ -440,7 +481,7 @@ describe('House', () => {
       }),
     ]
     const { container } = renderHouse(vi.fn(), rooms)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     const needCare = rooms.flatMap((room) => room.plants).filter(({ plant }) => plant.care_due.length > 0)
 
     expect(container.querySelectorAll('.care-ring')).toHaveLength(needCare.length)
@@ -451,7 +492,7 @@ describe('House', () => {
   it('lights a plant room on hovering its callout without placing the labels again', async () => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED)
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    await drawHouse()
     stage.placeLabels.mockClear()
 
     fireEvent.pointerEnter(screen.getByRole('button', { name: /Monty/ }))
@@ -460,5 +501,75 @@ describe('House', () => {
 
     fireEvent.focus(screen.getByRole('button', { name: /Monty/ }))
     expect(stage.placeLabels).toHaveBeenCalled()
+  })
+
+  describe('while it is shut or opening', () => {
+    it("measures the page's place for the shut house before it says how the house stands", async () => {
+      giveWebGL2(true)
+      renderHouse(vi.fn(), null, { standing: 'shut-lit' })
+      await waitFor(() => expect(stage.show).toHaveBeenCalledWith([]))
+
+      expect(stage.placeShut).toHaveBeenCalledWith({ left: 0, top: 0, width: 0, height: 0 })
+      expect(stage.stand).toHaveBeenLastCalledWith('shut-lit')
+      expect(stage.placeShut.mock.invocationCallOrder[0]).toBeLessThan(stage.stand.mock.invocationCallOrder[0])
+      expect(stage.stand.mock.invocationCallOrder[0]).toBeLessThan(stage.show.mock.invocationCallOrder[0])
+    })
+
+    it('offers nothing of the house until it is open and drawn', async () => {
+      giveWebGL2(true)
+      const { container } = renderHouse(vi.fn(), PLANTED, { standing: 'opening' })
+      await drawHouse()
+      expect(container.querySelector('canvas')).toHaveAttribute('data-drawn', 'house')
+      expect(screen.queryByRole('img', { name: 'Your house' })).toBeNull()
+      expect(screen.getByRole('link', { name: /^Skip the drawing/ })).toHaveAttribute('inert')
+      expect(screen.getByRole('button', { name: /Monty/ }).closest('[inert]')).not.toBeNull()
+
+      act(() => stageOptions().onOpened())
+      expect(onOpened).toHaveBeenCalledOnce()
+      act(() => setShownStanding('open'))
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Monty/ }).closest('[inert]')).toBeNull()
+    })
+
+    it('finishes the opening on any key or press, but not on the one that started it', async () => {
+      giveWebGL2(true)
+      renderHouse(vi.fn(), PLANTED, { standing: 'shut-lit' })
+      await waitFor(() => expect(createStage).toHaveBeenCalled())
+      // Stamped by hand: jsdom's events don't run on the clock of performance.now().
+      const startedIt = new KeyboardEvent('keydown', { key: 'Escape' })
+      Object.defineProperty(startedIt, 'timeStamp', { value: performance.now() })
+      act(() => setShownStanding('opening'))
+      window.dispatchEvent(startedIt)
+      expect(stage.finishOpening).not.toHaveBeenCalled()
+
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      fireEvent.keyDown(document.body, { key: 'a' })
+      expect(stage.finishOpening).toHaveBeenCalledTimes(1)
+      fireEvent.pointerDown(document.body)
+      expect(stage.finishOpening).toHaveBeenCalledTimes(2)
+
+      act(() => setShownStanding('open'))
+      fireEvent.keyDown(document.body, { key: 'a' })
+      expect(stage.finishOpening).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([
+      ['with nothing focused', () => {}, true],
+      ['from the words still fading out', () => screen.getByRole('button', { name: /first space/ }).focus(), true],
+      ['not from elsewhere', () => screen.getByRole('button', { name: 'Somewhere else' }).focus(), false],
+    ])('puts focus on the first room once the house has opened, %s', async (_name, moveFocus, isMoved) => {
+      giveWebGL2(true)
+      renderHouse(vi.fn(), [], { standing: 'shut-lit' })
+      await waitFor(() => expect(createStage).toHaveBeenCalled())
+      moveFocus()
+      rerenderWith(ROOMS)
+      act(() => setShownStanding('opening'))
+      act(() => stageOptions().onDrawn('house'))
+      const addPlant = screen.getByRole('button', { name: 'Add a plant to Room' })
+      expect(addPlant).not.toHaveFocus()
+
+      act(() => setShownStanding('open'))
+      expect(document.activeElement === addPlant).toBe(isMoved)
+    })
   })
 })
