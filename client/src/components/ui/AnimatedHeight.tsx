@@ -2,7 +2,8 @@ import { motion } from 'motion/react'
 import { type ReactNode, useState } from 'react'
 // biome-ignore lint/style/noRestrictedImports: useHeightObserver is app-agnostic; hooks/ owns every hook
 import { useHeightObserver } from '../../hooks/useHeightObserver'
-import { TRANSITION } from '../../utils/motion'
+// biome-ignore lint/style/noRestrictedImports: useHeightTransition is app-agnostic; hooks/ owns every hook
+import { useHeightTransition } from '../../hooks/useHeightTransition'
 
 export type AnimatedHeightProps = {
   children?: ReactNode
@@ -15,12 +16,13 @@ export type AnimatedHeightProps = {
 export default function AnimatedHeight({ children, className = '' }: AnimatedHeightProps) {
   const [height, setHeight] = useState<number | null>(null)
   const measure = useHeightObserver(setHeight)
+  const transition = useHeightTransition()
 
   return (
     <motion.div
       initial={false}
       animate={{ height: height ?? 'auto' }}
-      transition={TRANSITION.standard}
+      transition={transition}
       className={`overflow-clip ${className}`}
     >
       <div ref={measure}>{children}</div>

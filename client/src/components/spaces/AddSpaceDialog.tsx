@@ -19,7 +19,9 @@ import SpaceEnvFields, { initEnv, type SpaceEnv } from './SpaceEnvFields'
 // SpaceFormDialog). Identity → environment → create → optional add-plants
 // hand-off to the global AddPlantDialog. Built on the generic WizardDialog.
 //
-// State resets via remount — AppLayout re-keys this on each open.
+// State resets via remount — AppLayout re-keys this on each open. It asks for the
+// spaces and presets while still closed: Quick add arriving in an open dialog
+// would make it grow.
 export default function AddSpaceDialog() {
   const { isOpen, close } = useAddSpace()
   const { open: openAddPlant } = useAddPlant()
@@ -30,8 +32,8 @@ export default function AddSpaceDialog() {
   const [env, setEnv] = useState<SpaceEnv>(() => initEnv(null))
 
   const createSpace = useCreateSpace()
-  const { data: spaces = [] } = useSpaces({ enabled: isOpen })
-  const { data: presets = [] } = useSpacePresets({ enabled: isOpen })
+  const { data: spaces = [] } = useSpaces()
+  const { data: presets = [] } = useSpacePresets()
   const { openToRain, setOpenToRain } = useOpenToRain({ icon, presets })
   const existingNames = new Set(spaces.map((space) => space.name))
   const trimmed = name.trim()

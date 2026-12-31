@@ -68,9 +68,10 @@ export type DialogPlacement = 'center' | 'right'
 // children are Card.Header / Card.Body / Card.Footer directly: Dialog IS a
 // Card, so consumers never wrap them in another one.
 //
-// A centred dialog follows its content's height smoothly. `animateHeight={false}`
-// is for a fixed-height one (AddPlantDialog), and one whose content already
-// animates its own (WizardDialog), as the two would chase each other.
+// A centred dialog follows its content's height smoothly once it is open.
+// `animateHeight={false}` is for a fixed-height one (AddPlantDialog), and one
+// whose content already animates its own (WizardDialog), as the two would chase
+// each other.
 export type DialogProps = {
   open: boolean
   onClose?: () => void
