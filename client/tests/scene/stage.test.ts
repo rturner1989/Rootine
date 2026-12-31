@@ -546,6 +546,33 @@ describe('createStage', () => {
     stage.destroy()
   })
 
+  it('paints callouts from the highest on screen down, and again once the house has turned', () => {
+    const { stage } = makeStage()
+    const plants = new Map([1, 2, 3, 4].map((id) => [id, document.createElement('div')]))
+    stage.setReducedMotion(true)
+    stage.show([
+      houseRoom({ id: 1, kind: 'living', plants: [housePlant(1), housePlant(2)] }),
+      houseRoom({ id: 2, kind: 'kitchen', plants: [housePlant(3), housePlant(4)] }),
+    ])
+    stage.placeLabels({ rooms: new Map(), plants })
+    resizeTo(800, 600)
+    flushFrames()
+
+    const heightOf = (id: number) => Number(plants.get(id)?.style.transform.match(/, (-?\d+)px/)?.[1])
+    const orderOf = (id: number) => Number(plants.get(id)?.style.getPropertyValue('--paint-order'))
+    const asPainted = () => [...plants.keys()].sort((first, second) => orderOf(first) - orderOf(second))
+    const highestFirst = () => [...plants.keys()].sort((first, second) => heightOf(first) - heightOf(second))
+    const atHome = asPainted()
+    expect(new Set([...plants.keys()].map(orderOf)).size).toBe(plants.size)
+    expect(atHome).toEqual(highestFirst())
+
+    for (let step = 0; step < 2; step++) stage.turnBy(-1)
+    flushFrames()
+    expect(asPainted()).not.toEqual(atHome)
+    expect(asPainted()).toEqual(highestFirst())
+    stage.destroy()
+  })
+
   it('steps the turn and tilt, reports a limit, and resets both', () => {
     const { stage, options } = makeStage()
     stage.setReducedMotion(true)
