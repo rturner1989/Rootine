@@ -2,7 +2,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
 import { VisitProvider } from '../../src/context/VisitContext'
@@ -1251,6 +1251,26 @@ describe('Home', () => {
       act(() => lastStageOptions().onLost())
       await waitFor(() => expect(notice()).toHaveFocus())
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('does not go to the room again when a try ends back on the list, in Strict Mode too', async () => {
+      const draws = createStage.getMockImplementation()
+      onTestFinished(() => void (draws && createStage.mockImplementation(draws)))
+      createStage.mockImplementation(() => {
+        throw new Error('No drawing')
+      })
+      giveWebGL2(false)
+      renderHome('/?space_id=1', { strict: true })
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
+
+      giveWebGL2(true)
+      const before = notice()
+      await userEvent.click(within(before).getByRole('button', { name: 'Try the house again' }))
+      await waitFor(() => expect(before).not.toBeInTheDocument())
+      await waitFor(() => expect(notice()).toBeInTheDocument())
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
     })
 
     it('leaves focus on the heading when a try brings the house back at a room already gone to', async () => {
