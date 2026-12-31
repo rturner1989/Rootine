@@ -9,6 +9,7 @@ import NotificationsTrigger from '../../../src/components/notifications/Notifica
 import { AuthProvider } from '../../../src/context/AuthContext'
 import { NotificationsProvider } from '../../../src/context/NotificationsContext'
 import { ToastProvider } from '../../../src/context/ToastContext'
+import { VisitProvider } from '../../../src/context/VisitContext'
 import type { NotificationsResponse } from '../../../src/types/notification'
 
 vi.mock('../../../src/api/client', (): typeof ApiClientModule => ({
@@ -32,11 +33,13 @@ function renderTrigger() {
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthProvider>
-          <NotificationsProvider>
-            <NotificationsTrigger />
-          </NotificationsProvider>
-        </AuthProvider>
+        <VisitProvider>
+          <AuthProvider>
+            <NotificationsProvider>
+              <NotificationsTrigger />
+            </NotificationsProvider>
+          </AuthProvider>
+        </VisitProvider>
       </ToastProvider>
     </QueryClientProvider>,
   )

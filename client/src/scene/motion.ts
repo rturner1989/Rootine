@@ -31,6 +31,7 @@ export function easeCurve([x1, y1, x2, y2]: Bezier): (progress: number) => numbe
 }
 
 export const ENTER = easeCurve(EASE.enter)
+export const EXIT = easeCurve(EASE.exit)
 
 // step moves to where the tween is at `now`, and says whether it is still moving.
 export type Tween = {

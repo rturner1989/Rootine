@@ -295,6 +295,7 @@
   --scene-wood: #e3cfa6;
   --scene-wood-deep: #c9ae7d;
   --scene-mustard: #ffc766;
+  --scene-window-dark: #d9d2c2;
   --scene-slab: #b9c6b8;
   --scene-sink: #9aa1a6;
   --scene-cut-edge: #cdbf9f;
@@ -636,6 +637,25 @@ input[type="search"]::-webkit-search-cancel-button {
   .skeleton-shimmer {
     animation: none;
     background-image: none;
+  }
+}
+
+/* The bare rooms standing where the house will be: slower and paler than the
+ * shimmer, since they are the drawing's place rather than text on its way. */
+@keyframes bare-room {
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@utility bare-room {
+  opacity: 0.55;
+  animation: bare-room 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bare-room {
+    animation: none;
   }
 }
 

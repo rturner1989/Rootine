@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react'
 import { lazy, useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import VisitContext, { type Visit } from '../../src/context/VisitContext'
 import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
 
@@ -37,6 +38,16 @@ vi.mock('../../src/components/AchievementsListener', () => ({ default: () => nul
 vi.mock('../../src/components/AchievementSplash', () => ({ default: () => null }))
 vi.mock('../../src/components/ui/ProgressBar', () => ({ default: () => null }))
 
+const visitStub = (overrides: Partial<Visit>): Visit => ({
+  hasJustArrived: false,
+  isHouseOpening: false,
+  arrive: vi.fn(),
+  spendArrival: vi.fn(),
+  setHouseOpening: vi.fn(),
+  forget: vi.fn(),
+  ...overrides,
+})
+
 // Stands in for a page whose code chunk hasn't arrived: suspends forever.
 const NeverLoads = lazy(() => new Promise<{ default: () => null }>(() => {}))
 
@@ -48,7 +59,9 @@ function ScrollsItself() {
   return <p>Scrolled page</p>
 }
 
-function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: 'always' | 'never' } = {}) {
+type RenderOptions = { reducedMotion?: 'always' | 'never'; visit?: Partial<Visit> }
+
+function renderAt(path: string, { reducedMotion = 'never', visit = {} }: RenderOptions = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -65,11 +78,15 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
     ],
     { initialEntries: [path] },
   )
-  const { unmount } = render(
+  const tree = (shownVisit: Partial<Visit>) => (
     <MotionConfig reducedMotion={reducedMotion}>
-      <RouterProvider router={router} />
-    </MotionConfig>,
+      <VisitContext.Provider value={visitStub(shownVisit)}>
+        <RouterProvider router={router} />
+      </VisitContext.Provider>
+    </MotionConfig>
   )
+  const { unmount, rerender } = render(tree(visit))
+  const showVisit = (next: Partial<Visit>) => rerender(tree(next))
 
   async function navigate(to: string) {
     await act(async () => {
@@ -77,7 +94,7 @@ function renderAt(path: string, { reducedMotion = 'never' }: { reducedMotion?: '
     })
   }
 
-  return { navigate, unmount }
+  return { navigate, unmount, showVisit }
 }
 
 // Motion may already have advanced a frame when these run, so read where the
@@ -294,13 +311,45 @@ describe('AppLayout skip link', () => {
 })
 
 describe('AppLayout first run', () => {
+  beforeEach(() => {
+    toastInfo.mockClear()
+    firstRun.mockReturnValue({ isFirstRun: true })
+  })
   afterEach(() => firstRun.mockReturnValue({ isFirstRun: false }))
 
   it('fades the page in and sends one welcome toast', () => {
-    firstRun.mockReturnValue({ isFirstRun: true })
     renderAt('/')
 
     expect(opacityOf(screen.getByRole('main'))).toBeLessThan(1)
+    expect(toastInfo).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the reveal to the house when it opens for them, and welcomes them once it has', () => {
+    const { showVisit } = renderAt('/?view=house', { visit: { hasJustArrived: true, isHouseOpening: true } })
+    expect(opacityOf(screen.getByRole('main'))).toBe(1)
+    expect(toastInfo).not.toHaveBeenCalled()
+
+    showVisit({ isHouseOpening: true })
+    expect(toastInfo).not.toHaveBeenCalled()
+
+    showVisit({})
+    expect(toastInfo).toHaveBeenCalledOnce()
+    showVisit({ isHouseOpening: true })
+    showVisit({})
+    expect(toastInfo).toHaveBeenCalledOnce()
+  })
+
+  it('welcomes someone who leaves Home while the house is still opening', async () => {
+    const { navigate } = renderAt('/?view=house', { visit: { isHouseOpening: true } })
+    expect(toastInfo).not.toHaveBeenCalled()
+
+    await navigate('/me')
+    expect(toastInfo).toHaveBeenCalledOnce()
+  })
+
+  it('welcomes someone at once on the Simple view, where no house opens', () => {
+    renderAt('/', { visit: { hasJustArrived: true, isHouseOpening: true } })
+
     expect(toastInfo).toHaveBeenCalledOnce()
   })
 })

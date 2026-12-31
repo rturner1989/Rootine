@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { ToastProvider } from '../../src/context/ToastContext'
+import { VisitProvider } from '../../src/context/VisitContext'
+import { useVisit } from '../../src/hooks/useVisit'
 import Welcome from '../../src/pages/Welcome'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
@@ -26,17 +28,29 @@ vi.mock('../../src/hooks/useAuth', () => ({
   useAuth: () => ({ user: mockUser, updateUser, markOnboarded }),
 }))
 
+function HomeStandIn() {
+  const { hasJustArrived } = useVisit()
+  return (
+    <>
+      <p>Today page</p>
+      {hasJustArrived && <p>Just arrived</p>}
+    </>
+  )
+}
+
 function renderWizardAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <ToastProvider>
-          <Routes>
-            <Route path="/welcome/:step?" element={<Welcome />} />
-            <Route path="/" element={<p>Today page</p>} />
-          </Routes>
-        </ToastProvider>
+        <VisitProvider>
+          <ToastProvider>
+            <Routes>
+              <Route path="/welcome/:step?" element={<Welcome />} />
+              <Route path="/" element={<HomeStandIn />} />
+            </Routes>
+          </ToastProvider>
+        </VisitProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -55,11 +69,13 @@ describe('Welcome loading', () => {
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={['/welcome/species']}>
-          <ToastProvider>
-            <Routes>
-              <Route path="/welcome/:step?" element={<Welcome />} />
-            </Routes>
-          </ToastProvider>
+          <VisitProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/welcome/:step?" element={<Welcome />} />
+              </Routes>
+            </ToastProvider>
+          </VisitProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     )
@@ -117,6 +133,7 @@ describe('Welcome finish', () => {
     expect(await screen.findByText('Today page')).toBeInTheDocument()
     expect(markOnboarded).toHaveBeenCalled()
     expect(screen.getByText(/Plant Doctor is on its way/)).toBeInTheDocument()
+    expect(screen.getByText('Just arrived')).toBeInTheDocument()
   })
 })
 

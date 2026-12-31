@@ -1,8 +1,10 @@
-import { NoToneMapping, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { NoToneMapping, OrthographicCamera, PCFShadowMap, Scene, Vector3, WebGLRenderer } from 'three'
 import { healthStateSchema } from '../types/plant'
 import { personalitySchema } from '../types/species'
+import { SHUT_PICTURE_PX, SHUT_PICTURES } from '../utils/house/shutPictures'
 import { PLANT_LOOKS, type PlantLook, pictureName } from '../utils/plant/pictures'
-import { createSunnyLight, VIEW_DIRECTION } from './light'
+import { createShutHouse, SHUT_FRAME, SHUT_SHADOW_REACH } from './house/shut'
+import { aimSunAt, castShadows, createGround, createSunnyLight, VIEW_DIRECTION } from './light'
 import { createPlantMaterials } from './materials'
 import { postureFor } from './plant/posture'
 import { createPlant, type PlantModel } from './plant/shapes'
@@ -23,7 +25,9 @@ const FRAME_HALF_WIDTH = 0.9
 const LOOK_AT = new Vector3(0, 0.68, 0)
 const PLANT_SIZE = { height: 1, hang: 0.2 }
 
-const shownWidth = Number(new URLSearchParams(window.location.search).get('width')) || WIDTH / 2
+const search = new URLSearchParams(window.location.search)
+const view = search.get('view')
+const shownWidth = Number(search.get('width')) || WIDTH / 2
 
 const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
 renderer.setPixelRatio(PIXEL_RATIO)
@@ -122,9 +126,54 @@ function drawStates() {
   document.body.append(table)
 }
 
+// The shut house, lights on then off, saved square at twice the size a page draws it.
+function drawShutHouse(): Picture[] {
+  const shutScene = new Scene()
+  const light = createSunnyLight()
+  castShadows(light.sun)
+  light.sun.shadow.mapSize.set(2048, 2048)
+  aimSunAt(light.sun, SHUT_FRAME.lookAt, SHUT_SHADOW_REACH)
+  const ground = createGround()
+  const house = createShutHouse()
+  shutScene.add(light.sky, light.sun, light.sun.target, ground.mesh, house.stand)
+  const { half, lookAt } = SHUT_FRAME
+  const shutCamera = new OrthographicCamera(-half, half, half, -half, -50, 200)
+  shutCamera.position.copy(lookAt).add(VIEW_DIRECTION)
+  shutCamera.lookAt(lookAt)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = PCFShadowMap
+  renderer.setSize(SHUT_PICTURE_PX, SHUT_PICTURE_PX)
+
+  const drawn = [SHUT_PICTURES.lit, SHUT_PICTURES.unlit].map((name) => {
+    house.setLit(name === SHUT_PICTURES.lit)
+    renderer.render(shutScene, shutCamera)
+    return { name, picture: renderer.domElement.toDataURL('image/webp', QUALITY), touches: touchesEdge() }
+  })
+  house.dispose()
+  ground.dispose()
+  return drawn
+}
+
+// ?view=house: the shut house alone, large and at the size a page draws it.
+function showShutHouse(drawn: Picture[], sizes: number[]) {
+  const table = document.createElement('table')
+  for (const size of sizes) {
+    const cells = drawn.map(({ name, picture, touches }) => {
+      const cell = document.createElement('td')
+      const image = Object.assign(document.createElement('img'), { src: picture, width: size, height: size, alt: '' })
+      if (touches) image.className = 'touches'
+      cell.append(image, name)
+      return cell
+    })
+    table.append(row(`${size}px`, cells))
+  }
+  document.body.append(table)
+}
+
 const pictures: Picture[] = []
-if (new URLSearchParams(window.location.search).get('view') === 'states') drawStates()
-else
+if (view === 'states') drawStates()
+else if (view === 'house') showShutHouse(drawShutHouse(), [SHUT_PICTURE_PX * 2, SHUT_PICTURE_PX])
+else {
   for (const shape of shapes) {
     const plant = createPlant(shape, materials, PLANT_SIZE)
     scene.add(plant.object)
@@ -152,5 +201,10 @@ else
     scene.remove(plant.object)
     plant.dispose()
   }
+  // Last: it turns shadows on, which the plants' pictures are drawn without.
+  const shutHouse = drawShutHouse()
+  pictures.push(...shutHouse)
+  showShutHouse(shutHouse, [SHUT_PICTURE_PX / 2])
+}
 
 Object.assign(window, { plantPictures: pictures, plantPicturesDone: true })

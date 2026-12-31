@@ -108,7 +108,7 @@ function normalised(geometry: BufferGeometry, mesh: Object3D): BufferGeometry {
 
 // Merges every mesh under `root` into one mesh with a group per material, and
 // their cut edges into one line object. Lamps come out as lights where they stood.
-function merged(root: Object3D): { pieces: Object3D[]; lights: PointLight[] } {
+export function merged(root: Object3D): { pieces: Object3D[]; lights: PointLight[] } {
   root.updateMatrixWorld(true)
   const byMaterial = new Map<Material, BufferGeometry[]>()
   const edges: BufferGeometry[] = []
