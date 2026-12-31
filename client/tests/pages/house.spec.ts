@@ -9,8 +9,9 @@ import { hasWebGL2, withholdWebGL2 } from '../helpers/webgl'
 // passes the usual 30.
 test.describe.configure({ timeout: 60_000 })
 
-// House saved, and four rooms, a few plants each, one with no species, every one
-// due a watering: the house draws only plants that need care.
+// House saved, a Study and a Garden added to the rooms from onboarding, and a few
+// plants in each, one with no species, every one due a watering: the house draws
+// only plants that need care.
 function furnish(email: string): void {
   runRails(`
 user = User.find_by!(email: '${email}')
