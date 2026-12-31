@@ -29,8 +29,8 @@ export type SpaceActionsProviderProps = {
 // What a room's menu can do to it, and the dialogs that takes, for every menu
 // below. Where focus goes when a room leaves is each view's own rule.
 // listsArchived: whether the screen lists archived spaces, for the archive
-// toast to point at. The house lists none; Restore is on the Simple view until
-// the room level brings them here.
+// toast to point at. The house offers them only once it has no rooms left; until
+// the room level brings them here, Restore is otherwise on the Simple view.
 //
 // The dialog's and the mutation's functions are taken out by name: called on
 // their objects, which change as a dialog opens, they would give the context a
@@ -53,7 +53,7 @@ export function SpaceActionsProvider({ listsArchived, children }: SpaceActionsPr
       return
     }
 
-    const whereItWent = listsArchived ? ' Restore it from Archived spaces, under the rooms.' : ''
+    const whereItWent = listsArchived ? ' Restore it from Archived spaces.' : ''
     toast.success(`${displayName} archived`, { meta: `Its history is kept.${whereItWent}` })
   }
 

@@ -25,7 +25,7 @@ export default function TopBar() {
         <div className="flex items-center justify-end gap-3.5">
           <AnimatePresence>{pathname === '/' && <WeatherPill />}</AnimatePresence>
           <nav aria-label="Primary">
-            <Action to="/journal" variant="flat" aria-current={pathname === '/journal' ? 'page' : undefined}>
+            <Action to="/journal" aria-current={pathname === '/journal' ? 'page' : undefined}>
               <FontAwesomeIcon icon={faPenToSquare} className="w-3 h-3 text-emerald" />
               Journal
             </Action>

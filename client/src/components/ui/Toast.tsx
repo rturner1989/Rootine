@@ -1,9 +1,9 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { fadeOnly, TRANSITION } from '../../utils/motion'
 import Action from './Action'
+import ActionIcon from './ActionIcon'
 
 const TOAST_MOTION = {
   initial: { opacity: 0, x: 60 },
@@ -122,7 +122,6 @@ type ToastProps = {
 
 function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps) {
   const dismissable = kind !== 'loading'
-  const isUndo = kind === 'undo'
 
   // CSSProperties doesn't model custom properties; the cast on `style` only
   // satisfies the type, it doesn't bypass any check on the value.
@@ -140,36 +139,14 @@ function Toast({ id, kind, title, meta, action, onDismiss, styles }: ToastProps)
         {meta && <div className="font-display italic text-[12px] text-ink-soft mt-0.5">{meta}</div>}
       </div>
 
-      {action &&
-        (isUndo ? (
-          <Action
-            variant="unstyled"
-            onClick={action.onClick}
-            className="px-3 py-1.5 rounded-full text-[12px] font-extrabold flex-shrink-0 bg-mint hover:bg-mint-2 text-forest transition-colors"
-          >
-            {action.label}
-          </Action>
-        ) : (
-          <Action
-            variant="unstyled"
-            onClick={action.onClick}
-            className="px-3 py-1.5 rounded-full text-[12px] font-extrabold flex-shrink-0 bg-ink/5 hover:bg-ink/10 transition-colors"
-            style={{ color: styles.emColor }}
-          >
-            {action.label}
-          </Action>
-        ))}
+      {action && (
+        <Action size="sm" onClick={action.onClick} className="shrink-0">
+          {action.label}
+        </Action>
+      )}
 
       {dismissable && (
-        // biome-ignore lint/plugin: 24px dismiss sits between ActionIcon xs and sm in the toast's compact chrome
-        <Action
-          variant="unstyled"
-          onClick={() => onDismiss(id)}
-          aria-label="Dismiss"
-          className="w-6 h-6 rounded-full bg-ink/5 hover:bg-ink/10 text-ink-softer hover:text-ink flex items-center justify-center text-[11px] flex-shrink-0 transition-colors p-0"
-        >
-          <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
-        </Action>
+        <ActionIcon icon={faXmark} label="Dismiss" tooltip={false} onClick={() => onDismiss(id)} className="shrink-0" />
       )}
     </div>
   )

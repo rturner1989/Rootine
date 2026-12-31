@@ -81,7 +81,7 @@ export default function Encyclopedia() {
               <Action key="retry" type="button" variant="primary" onClick={() => grouped.refetch()}>
                 Try again
               </Action>,
-              <Action key="home" variant="secondary" to="/">
+              <Action key="home" to="/">
                 Back to Home
               </Action>,
             ]}
@@ -96,11 +96,7 @@ export default function Encyclopedia() {
             icon={<span>🪟</span>}
             title="Add a space to see recommendations"
             description="Once you've set up a space, we'll show which plants suit its light and humidity."
-            actions={
-              <Action variant="secondary" to="/">
-                Go to your spaces
-              </Action>
-            }
+            actions={<Action to="/">Go to your spaces</Action>}
           />
         )
       }
@@ -131,7 +127,7 @@ export default function Encyclopedia() {
             <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
               Try again
             </Action>,
-            <Action key="home" variant="secondary" to="/">
+            <Action key="home" to="/">
               Back to Home
             </Action>,
           ]}
@@ -146,9 +142,7 @@ export default function Encyclopedia() {
           title="No species match those filters"
           description="Try loosening a filter to see more of the catalogue."
           actions={
-            <Action variant="secondary" onClick={() => applyEncyclopediaFilters(setSearchParams, EMPTY_DRAFT)}>
-              Clear filters
-            </Action>
+            <Action onClick={() => applyEncyclopediaFilters(setSearchParams, EMPTY_DRAFT)}>Clear filters</Action>
           }
         />
       )

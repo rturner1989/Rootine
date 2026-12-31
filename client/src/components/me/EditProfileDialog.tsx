@@ -186,11 +186,11 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
                 tabIndex={-1}
                 aria-label="Choose a profile picture"
               />
-              <Action ref={photoButtonRef} type="button" variant="secondary" onClick={() => fileRef.current?.click()}>
+              <Action ref={photoButtonRef} type="button" onClick={() => fileRef.current?.click()}>
                 {shownAvatar ? 'Change photo' : 'Add a photo'}
               </Action>
               {shownAvatar && (
-                <Action type="button" variant="ghost" onClick={handleRemove} className="text-xs hover:text-coral-deep">
+                <Action type="button" variant="paper-danger" onClick={handleRemove}>
                   Remove photo
                 </Action>
               )}
@@ -203,7 +203,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
                 {avatarFailureMessage(avatarFailure, Boolean(pickedFile))}
               </p>
               {avatarFailure.retryable && (
-                <Action type="button" variant="ghost-danger" onClick={retryAvatar} disabled={retryingAvatar}>
+                <Action type="button" onClick={retryAvatar} disabled={retryingAvatar}>
                   {retryingAvatar ? 'Retrying…' : 'Retry'}
                 </Action>
               )}
@@ -244,7 +244,7 @@ export default function EditProfileDialog({ open, onClose, profile }: EditProfil
         </Card.Body>
 
         <Card.Footer divider={false} className="flex justify-end gap-2.5">
-          <Action type="button" variant="secondary" onClick={onClose}>
+          <Action type="button" onClick={onClose}>
             Cancel
           </Action>
           <Action type="submit" variant="primary" disabled={submitting || (emailChanged && !currentPassword)}>

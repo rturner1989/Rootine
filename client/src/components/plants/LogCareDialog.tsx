@@ -115,7 +115,7 @@ export default function LogCareDialog({ plant, open, onClose, defaultCareType = 
         </Card.Body>
 
         <Card.Footer divider={false} className="flex gap-2.5">
-          <Action type="button" variant="secondary" onClick={onClose} disabled={submitting}>
+          <Action type="button" onClick={onClose} disabled={submitting}>
             Cancel
           </Action>
           <Action type="submit" variant="primary" disabled={submitting} className="ml-auto">

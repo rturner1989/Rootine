@@ -116,7 +116,8 @@ test.describe('Home', () => {
     await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeFocused()
 
     await page.getByRole('button', { name: 'Archived spaces · 1' }).click()
-    await page.getByRole('button', { name: 'Restore Sunroom' }).click()
+    await page.getByRole('dialog', { name: 'Archived spaces' }).getByRole('button', { name: 'Restore Sunroom' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(sunroom).toBeFocused()
     await expect(page.getByRole('button', { name: /Archived spaces/ })).toHaveCount(0)
   })

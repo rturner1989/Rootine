@@ -20,7 +20,9 @@ import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
 import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { useSearchDialog } from '../hooks/useSearchDialog'
+import { useVisit } from '../hooks/useVisit'
 import { preloadAppPages } from '../pages/appPages'
+import { asksForHouse } from '../utils/house/view'
 import { isSearchShortcut } from '../utils/keyboardShortcut'
 import { TRANSITION } from '../utils/motion'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
@@ -55,7 +57,7 @@ function renderRouteError({ reset }: { reset: () => void }) {
         <Action key="retry" type="button" variant="primary" onClick={reset}>
           Try again
         </Action>,
-        <Action key="home" variant="secondary" to="/">
+        <Action key="home" to="/">
           Back to Home
         </Action>,
       ]}
@@ -160,7 +162,13 @@ export default function AppLayout() {
   const { open: openSearch, close: closeSearch } = useSearchDialog()
   const toast = useToast()
   const reduceMotion = useReducedMotionConfig()
-  const animateMain = isFirstRun && !reduceMotion
+  const { hasJustArrived, isHouseOpening } = useVisit()
+  // Arriving straight at the house, its opening is the reveal: the page does not
+  // fade in under it, and the welcome waits until the house has opened.
+  const isOnHouse = location.pathname === '/' && asksForHouse(new URLSearchParams(location.search))
+  const [arrivedAtHouse] = useState(hasJustArrived && isOnHouse)
+  const isWelcomeWaiting = isOnHouse && isHouseOpening
+  const animateMain = isFirstRun && !reduceMotion && !arrivedAtHouse
   // Strict Mode double-invokes the toast effect in dev; the ref guard
   // keeps a single welcome toast regardless of how many times the effect
   // fires against the same mount.
@@ -219,11 +227,11 @@ export default function AppLayout() {
   }, [location.pathname])
 
   useEffect(() => {
-    if (!isFirstRun || !user || welcomeToastFiredRef.current) return
+    if (!isFirstRun || !user || isWelcomeWaiting || welcomeToastFiredRef.current) return
     welcomeToastFiredRef.current = true
     const firstName = user.name.split(' ')[0]
     toast.info(`Welcome, ${firstName} 🌿`)
-  }, [isFirstRun, user, toast])
+  }, [isFirstRun, user, toast, isWelcomeWaiting])
 
   return (
     <div className="garden-rows h-dvh flex flex-col">

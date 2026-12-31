@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { detailsTextWidth, HOUSE_VIEW, judgeView, readView, viewSearch } from '../../../src/utils/house/view'
+import {
+  asksForHouse,
+  detailsTextWidth,
+  HOUSE_VIEW,
+  judgeView,
+  readView,
+  viewSearch,
+} from '../../../src/utils/house/view'
 import { plantRecord } from '../../helpers/records'
 
 function search(query: string) {
   return new URLSearchParams(query)
 }
+
+describe('asksForHouse', () => {
+  it('is only the address that names the house', () => {
+    expect(asksForHouse(search('view=house&plant_id=3'))).toBe(true)
+    expect(asksForHouse(search(''))).toBe(false)
+    expect(asksForHouse(search('view=list'))).toBe(false)
+  })
+})
 
 describe('readView', () => {
   it.each([

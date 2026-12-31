@@ -16,13 +16,13 @@ import Menu from '../ui/Menu'
 import Spinner from '../ui/Spinner'
 import PlantPicture from './PlantPicture'
 
-type TileAction = { careType: CareType; label: string; variant: 'flat-primary' | 'quiet' }
+type TileAction = { careType: CareType; label: string; variant: 'primary' | 'quiet' }
 
 // A held watering is not due, but the person may know better than the forecast.
 function tileActions(plant: Plant): TileAction[] {
   const actions: TileAction[] = []
-  if (plant.care_due.includes('water')) actions.push({ careType: 'watering', label: 'Water', variant: 'flat-primary' })
-  if (plant.care_due.includes('feed')) actions.push({ careType: 'feeding', label: 'Feed', variant: 'flat-primary' })
+  if (plant.care_due.includes('water')) actions.push({ careType: 'watering', label: 'Water', variant: 'primary' })
+  if (plant.care_due.includes('feed')) actions.push({ careType: 'feeding', label: 'Feed', variant: 'primary' })
   if (plant.left_to_rain) actions.push({ careType: 'watering', label: 'Water anyway', variant: 'quiet' })
   return actions
 }

@@ -43,7 +43,7 @@ export default function WeatherPill() {
   function renderPill(weather: NonNullable<typeof today>) {
     if (isDefaultLocation) {
       return (
-        <Action to="/me" variant="flat">
+        <Action to="/me">
           <FontAwesomeIcon icon={faLocationDot} className="w-3 h-3 text-emerald" aria-hidden="true" />
           Add your location
         </Action>

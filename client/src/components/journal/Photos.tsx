@@ -65,7 +65,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
   }
 
   const uploadButton = plantId ? (
-    <Action type="button" variant="secondary" onClick={openPicker} disabled={isUploading}>
+    <Action type="button" onClick={openPicker} disabled={isUploading}>
       {isUploading ? 'Uploading…' : 'Add photo'}
     </Action>
   ) : null
@@ -96,7 +96,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
             <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
               Try again
             </Action>,
-            <Action key="home" variant="secondary" to="/">
+            <Action key="home" to="/">
               Back to Home
             </Action>,
           ]}
@@ -142,7 +142,7 @@ export default function Photos({ plantId = null, fill = false }: PhotosProps) {
               type="button"
               aria-label={`View ${photo.caption || `photo of ${photo.plant.nickname}`}`}
               onClick={() => setActiveIndex(index)}
-              className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-md border border-paper-edge cursor-pointer transition-transform hover:scale-[0.99]"
+              className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-md border border-paper-edge cursor-pointer transition-colors hover:border-emerald"
             >
               <img src={photo.image_url ?? undefined} alt="" loading="lazy" className="w-full block" />
             </Action>

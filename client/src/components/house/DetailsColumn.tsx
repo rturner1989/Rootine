@@ -52,7 +52,7 @@ export default function DetailsColumn({ ref, label, onClose, children }: Details
         exit={{ opacity: 0, transition: TRANSITION.standardExit }}
         transition={TRANSITION.standard}
       >
-        <Action ref={backRef} variant="flat-sm" onClick={onClose}>
+        <Action ref={backRef} size="sm" onClick={onClose}>
           <span aria-hidden="true">←</span> Back to the house
         </Action>
       </motion.div>

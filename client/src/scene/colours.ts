@@ -31,6 +31,7 @@ export const COLOURS = {
   wood: '#e3cfa6',
   woodDeep: '#c9ae7d',
   mustard: '#ffc766',
+  windowDark: '#d9d2c2',
   slab: '#b9c6b8',
   sink: '#9aa1a6',
   cutEdge: '#cdbf9f',

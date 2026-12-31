@@ -1,11 +1,12 @@
 import { useReducedMotionConfig } from 'motion/react'
-import { Fragment, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Fragment, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { FocusView, Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
 import type { HouseRoom } from '../utils/house/rooms'
+import type { HouseStanding } from '../utils/house/standing'
 import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { keepElement } from '../utils/keepElement'
 import { pluralize } from '../utils/pluralize'
@@ -21,8 +22,17 @@ import TurnButtons from './house/TurnButtons'
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
 // puts focus on the page heading, when a room that held it goes; plantButtons
 // is Home's map of the plant buttons drawn, to return focus to one.
+// rooms is null until Home's lists are in. standing says what is drawn, and
+// slotRef is the page's place for the shut house, shutRef that place and the words
+// beside it, which may still be fading out as the house opens. besideShut says which
+// words those are: when it changes the place may have moved, so it is measured
+// again. onDrawn: what the drawing shows from now on; onOpened: an opening has finished.
 export type HouseProps = {
-  rooms: HouseRoom[]
+  rooms: HouseRoom[] | null
+  standing: HouseStanding
+  slotRef: RefObject<HTMLDivElement | null>
+  shutRef: RefObject<HTMLDivElement | null>
+  besideShut: string
   dotPlantId: number | null
   dotPulse: number
   clearLeft: number
@@ -32,7 +42,8 @@ export type HouseProps = {
   view: HouseView
   onOpenView: (view: HouseView) => void
   onCloseView: () => void
-  onFirstFrame: () => void
+  onDrawn: (drawn: 'shut' | 'house') => void
+  onOpened: () => void
   onHeroHome: () => void
   onFocusHeading: () => void
   plantButtons: RefObject<Map<number, HTMLElement>>
@@ -52,6 +63,8 @@ function needCareLabel(room: HouseRoom): string {
 
   return `${needCare}, ${room.moreDue} not shown`
 }
+
+const NO_ROOMS: HouseRoom[] = []
 
 // The React Compiler can't compile import() inside a component, so it lives here.
 const loadStage = () => import('../scene/stage')
@@ -75,7 +88,11 @@ export function preloadStage() {
 // new rooms and decides what to redraw. It is loaded with import(), not
 // React.lazy, which remembers a failed import for good (house doc §9.6).
 export default function House({
-  rooms,
+  rooms: knownRooms,
+  standing,
+  slotRef,
+  shutRef,
+  besideShut,
   dotPlantId,
   dotPulse,
   clearLeft,
@@ -85,11 +102,13 @@ export default function House({
   view: shownView,
   onOpenView,
   onCloseView,
-  onFirstFrame,
+  onDrawn,
+  onOpened,
   onHeroHome,
   onFocusHeading,
   plantButtons,
 }: HouseProps) {
+  const rooms = knownRooms ?? NO_ROOMS
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
@@ -106,8 +125,12 @@ export default function House({
   // labels, so leaving the house or the label for it must not take the light.
   const [menuRoomId, setMenuRoomId] = useState<number | null>(null)
   const menuRoomRef = useRef<number | null>(null)
-  const [hasDrawn, setHasDrawn] = useState(false)
-  const isPlantForward = shownView.kind === 'plant' || isDisplayHidden
+  // A room that arrives while the house is still shut waits here for its label.
+  const roomToFocusRef = useRef<number | null>(null)
+  const [drawn, setDrawn] = useState<'nothing' | 'shut' | 'house'>('nothing')
+  // Labels, plot and buttons belong to the open house, once it stands there.
+  const isOpen = standing === 'open' && drawn === 'house'
+  const areControlsHidden = !isOpen || shownView.kind === 'plant' || isDisplayHidden
   const [view, setView] = useState<ViewState>({
     turned: false,
     atLeft: false,
@@ -177,11 +200,28 @@ export default function House({
     if (!isAddSpaceOpen) finishAddingFromPlot()
   }, [isAddSpaceOpen])
 
+  // Where the page keeps a place for the shut house, as the canvas sees it. The
+  // stage remembers it once the page has let the place go, to open from there.
+  function placeShut(stage: Stage) {
+    const slot = slotRef.current?.getBoundingClientRect()
+    const canvas = canvasRef.current?.getBoundingClientRect()
+    if (!slot || !canvas) return
+
+    stage.placeShut({
+      left: slot.left - canvas.left,
+      top: slot.top - canvas.top,
+      width: slot.width,
+      height: slot.height,
+    })
+  }
+
   const fail = useEffectEvent(() => onFailed())
   const showLatest = useEffectEvent((stage: Stage) => {
     stage.setReducedMotion(isReducedMotion)
     stage.clearLeft(clearLeft)
     stage.clearTop(clearTop)
+    placeShut(stage)
+    stage.stand(standing)
     stage.show(rooms)
     stage.placeLabels(labelElements.current)
     stage.placePlot(plotElementRef.current)
@@ -189,7 +229,11 @@ export default function House({
     stage.focus(focusOf(shownView))
   })
   const goBack = useEffectEvent(() => onCloseView())
-  const reportFirstFrame = useEffectEvent(() => onFirstFrame())
+  const reportDrawn = useEffectEvent((next: 'shut' | 'house') => {
+    setDrawn(next)
+    onDrawn(next)
+  })
+  const reportOpened = useEffectEvent(() => onOpened())
   const reportHeroHome = useEffectEvent(() => onHeroHome())
   // Nothing in the drawing is chosen while the display elements leave: the
   // stage is still on the house, but a plant is already on its way forward.
@@ -257,45 +301,60 @@ export default function House({
 
   // Once per navigation, as on the Simple view: an address naming a room on
   // the house lights it and puts focus on it; any other id does nothing. It
-  // waits for the first frame, when the labels have their places, so the
+  // waits for the open house, when the labels have their places, so the
   // button's tooltip opens beside it.
   // Every navigation already handled: Back from a quick look returns to one.
   const arrivedAtRef = useRef(new Set<string>())
   const arriveAtRoom = useEffectEvent(() => {
-    if (!hasDrawn || arrivedAtRef.current.has(location.key)) return
+    if (!isOpen || arrivedAtRef.current.has(location.key)) return
 
     arrivedAtRef.current.add(location.key)
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.id === wanted)) goToRoom(wanted)
   })
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the navigation and the first frame aren't read here, their change is the trigger
-  useEffect(() => arriveAtRoom(), [location.key, hasDrawn])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the navigation and the house opening aren't read here, their change is the trigger
+  useEffect(() => arriveAtRoom(), [location.key, isOpen])
 
   // A room that went (archived, deleted) took the focused control with it:
   // focus goes to the page's heading. A room that arrived takes focus when
   // nothing else has it; one added from the plot takes it once its dialog
   // has handed focus back to the plot.
-  useRoomChanges(
-    rooms.map((room) => room.id),
-    ({ added, removed }) => {
-      // An unmounting menu never says it closed, so a room that went with its
-      // menu open would otherwise hold the light for good.
-      if (menuRoomRef.current !== null && removed.includes(menuRoomRef.current)) {
-        menuRoomRef.current = null
-        setMenuRoomId(null)
-      }
-      if (removed.length > 0 && isFocusLostOrIn()) onFocusHeading()
-      const [newest] = added.slice(-1)
-      if (newest === undefined) return
+  useRoomChanges(knownRooms?.map((room) => room.id) ?? null, ({ added, removed }) => {
+    // An unmounting menu never says it closed, so a room that went with its
+    // menu open would otherwise hold the light for good.
+    if (menuRoomRef.current !== null && removed.includes(menuRoomRef.current)) {
+      menuRoomRef.current = null
+      setMenuRoomId(null)
+    }
+    if (removed.length > 0 && isFocusLostOrIn()) onFocusHeading()
+    const [newest] = added.slice(-1)
+    if (newest === undefined) return
 
-      if (isAddingFromPlotRef.current && isAddSpaceOpen) {
-        roomFromPlotRef.current = newest
-        return
-      }
-      if (isFocusLostOrIn(plotButtonRef.current)) goToRoom(newest)
-    },
-  )
+    if (!isOpen) {
+      roomToFocusRef.current = newest
+      return
+    }
+    if (isAddingFromPlotRef.current && isAddSpaceOpen) {
+      roomFromPlotRef.current = newest
+      return
+    }
+    if (isFocusLostOrIn(plotButtonRef.current)) goToRoom(newest)
+  })
+
+  // The room the house opened for takes focus, as one added from the plot does,
+  // unless the person has moved on meanwhile. Focus still on the button that led
+  // here, on its way out with the shut house, has not.
+  const focusFirstRoom = useEffectEvent(() => {
+    const roomId = roomToFocusRef.current
+    if (!isOpen || roomId === null) return
+
+    roomToFocusRef.current = null
+    if (isFocusWaitingIn(shutRef.current)) goToRoom(roomId)
+  })
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opening isn't read here, its change is the trigger
+  useEffect(() => focusFirstRoom(), [isOpen])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -313,10 +372,8 @@ export default function House({
         if (isCancelled) return
 
         const stage = createStage(canvas, {
-          onFirstFrame: () => {
-            setHasDrawn(true)
-            reportFirstFrame()
-          },
+          onDrawn: reportDrawn,
+          onOpened: reportOpened,
           onLost: fail,
           onPoint: pointAt,
           onChoosePlant: choosePlant,
@@ -339,6 +396,46 @@ export default function House({
     }
   }, [])
 
+  const placeShutNow = useEffectEvent(() => {
+    if (stageRef.current) placeShut(stageRef.current)
+  })
+
+  // Measured before the stage is told how the house stands. The slot only moves
+  // when the canvas is resized or the page changes round it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the standing, what is beside the slot and the cleared strips aren't read here, they move it
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const observer = new ResizeObserver(() => placeShutNow())
+    observer.observe(canvas)
+    placeShutNow()
+    return () => observer.disconnect()
+  }, [standing, besideShut, clearLeft, clearTop])
+
+  // Before the rooms: a house left with none is told to shut, not to redraw.
+  useEffect(() => {
+    stageRef.current?.stand(standing)
+  }, [standing])
+
+  // Any key or press finishes the opening, and still does whatever else it does.
+  // Not the one that started it: Escape closing the dialog is still on its way
+  // up to the window as this starts to listen.
+  useEffect(() => {
+    if (standing !== 'opening') return
+
+    const listeningSince = performance.now()
+    const finish = (event: Event) => {
+      if (event.timeStamp > listeningSince) stageRef.current?.finishOpening()
+    }
+    window.addEventListener('keydown', finish)
+    window.addEventListener('pointerdown', finish)
+    return () => {
+      window.removeEventListener('keydown', finish)
+      window.removeEventListener('pointerdown', finish)
+    }
+  }, [standing])
+
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
@@ -353,7 +450,7 @@ export default function House({
 
   const showView = useEffectEvent(() => {
     stageRef.current?.focus(focusOf(shownView))
-    if (isPlantForward) lightRoom(null)
+    if (shownView.kind === 'plant' || isDisplayHidden) lightRoom(null)
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the view isn't read here, its change is the trigger
@@ -372,6 +469,7 @@ export default function House({
       <Link
         to="/"
         state={{ focusHeading: true }}
+        inert={standing !== 'open'}
         className="skip-link absolute top-0 z-20 px-3.5 py-1.5 rounded-full bg-paper text-xs font-extrabold text-emerald no-underline transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
         style={{ left: clearLeft, top: clearTop }}
       >
@@ -381,13 +479,14 @@ export default function House({
         ref={canvasRef}
         role="img"
         aria-label="Your house"
-        data-drawn={hasDrawn || undefined}
+        aria-hidden={!isOpen || undefined}
+        data-drawn={drawn === 'nothing' ? undefined : drawn}
         className="block w-full h-full"
       />
       <div
         ref={labelsRef}
-        inert={isPlantForward}
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-quick ease-enter ${isPlantForward ? 'opacity-0' : ''}`}
+        inert={areControlsHidden}
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-quick ease-enter ${areControlsHidden ? 'opacity-0' : ''}`}
         style={{ clipPath: `inset(${Math.max(0, clearTop - LABEL_HEADROOM_PX)}px 0 0 0)` }}
       >
         {rooms.map((room) => (
@@ -435,7 +534,7 @@ export default function House({
         />
       </div>
       <TurnButtons
-        isHidden={isPlantForward}
+        isHidden={areControlsHidden}
         {...view}
         onTurn={(direction) => stageRef.current?.turnBy(direction)}
         onTilt={(direction) => stageRef.current?.tiltBy(direction)}

@@ -12,6 +12,7 @@ import { AuthProvider } from './context/AuthContext'
 import { NotificationsProvider } from './context/NotificationsContext'
 import { SearchDialogProvider } from './context/SearchDialogContext'
 import { ToastProvider } from './context/ToastContext'
+import { VisitProvider } from './context/VisitContext'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import OnboardingLayout from './layouts/OnboardingLayout'
@@ -63,51 +64,53 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <MinWidthNotice />
         <ToastProvider>
-          <AuthProvider>
-            <NotificationsProvider>
-              <AddPlantProvider>
-                <AddSpaceProvider>
-                  <SearchDialogProvider>
-                    <BrowserRouter>
-                      <Suspense fallback={<RouteFallback />}>
-                        <Routes>
-                          <Route element={<AuthLayout />}>
-                            <Route path="/login" element={<Login />} />
-                            <Route path="/register" element={<Register />} />
-                            <Route path="/forgot-password" element={<ForgotPassword />} />
-                            <Route path="/reset-password/:token" element={<ResetPassword />} />
-                          </Route>
+          <VisitProvider>
+            <AuthProvider>
+              <NotificationsProvider>
+                <AddPlantProvider>
+                  <AddSpaceProvider>
+                    <SearchDialogProvider>
+                      <BrowserRouter>
+                        <Suspense fallback={<RouteFallback />}>
+                          <Routes>
+                            <Route element={<AuthLayout />}>
+                              <Route path="/login" element={<Login />} />
+                              <Route path="/register" element={<Register />} />
+                              <Route path="/forgot-password" element={<ForgotPassword />} />
+                              <Route path="/reset-password/:token" element={<ResetPassword />} />
+                            </Route>
 
-                          <Route element={<OnboardingLayout />}>
-                            <Route
-                              path="/welcome/:step?"
-                              element={
-                                <ProtectedRoute requireOnboarded={false}>
-                                  <Welcome />
-                                </ProtectedRoute>
-                              }
-                            />
-                          </Route>
+                            <Route element={<OnboardingLayout />}>
+                              <Route
+                                path="/welcome/:step?"
+                                element={
+                                  <ProtectedRoute requireOnboarded={false}>
+                                    <Welcome />
+                                  </ProtectedRoute>
+                                }
+                              />
+                            </Route>
 
-                          <Route element={<ProtectedAppLayout />}>
-                            <Route index element={<Home />} />
-                            <Route path="plants/:id" element={<Plant />} />
-                            <Route path="journal" element={<Journal />} />
-                            <Route path="encyclopedia" element={<Encyclopedia />} />
-                            <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
-                            <Route path="me" element={<Me />} />
-                          </Route>
+                            <Route element={<ProtectedAppLayout />}>
+                              <Route index element={<Home />} />
+                              <Route path="plants/:id" element={<Plant />} />
+                              <Route path="journal" element={<Journal />} />
+                              <Route path="encyclopedia" element={<Encyclopedia />} />
+                              <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />
+                              <Route path="me" element={<Me />} />
+                            </Route>
 
-                          <Route path="/house" element={<HouseRedirect />} />
-                          <Route path="*" element={<NotFound />} />
-                        </Routes>
-                      </Suspense>
-                    </BrowserRouter>
-                  </SearchDialogProvider>
-                </AddSpaceProvider>
-              </AddPlantProvider>
-            </NotificationsProvider>
-          </AuthProvider>
+                            <Route path="/house" element={<HouseRedirect />} />
+                            <Route path="*" element={<NotFound />} />
+                          </Routes>
+                        </Suspense>
+                      </BrowserRouter>
+                    </SearchDialogProvider>
+                  </AddSpaceProvider>
+                </AddPlantProvider>
+              </NotificationsProvider>
+            </AuthProvider>
+          </VisitProvider>
         </ToastProvider>
       </MotionConfig>
     </QueryClientProvider>

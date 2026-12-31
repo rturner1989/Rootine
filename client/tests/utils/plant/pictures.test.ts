@@ -3,12 +3,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pictureDigest } from '../../../scripts/plant/picture-digest.mjs'
+import { SHUT_PICTURES } from '../../../src/utils/house/shutPictures'
 import { PLANT_LOOKS, pictureName, pictureUrl } from '../../../src/utils/plant/pictures'
 import { PICTURE_VERSION } from '../../../src/utils/plant/pictureVersion'
 import { plantRecord, speciesRecord } from '../../helpers/records'
 
 const pictureFolder = resolve(__dirname, '../../../public/plants')
 const names = PLANT_LOOKS.map(pictureName)
+// The shut house is rendered with the plants, and shares their folder and fingerprint.
+const allNames = [...names, ...Object.values(SHUT_PICTURES)]
 
 describe('plant pictures', () => {
   it('has 168 looks, each with its own name', () => {
@@ -41,17 +44,18 @@ describe('plant pictures', () => {
     )
   })
 
-  it('has a file for every look and none left over', () => {
-    const missing = names.filter((name) => !existsSync(resolve(pictureFolder, `${name}.webp`)))
+  it('has 170 files: one for every look, the shut house lit and unlit, and none left over', () => {
+    const missing = allNames.filter((name) => !existsSync(resolve(pictureFolder, `${name}.webp`)))
     const files = readdirSync(pictureFolder).filter((file) => file.endsWith('.webp'))
-    const extra = files.filter((file) => !names.includes(file.replace(/\.webp$/, '')))
+    const extra = files.filter((file) => !allNames.includes(file.replace(/\.webp$/, '')))
 
     expect(missing, 'missing pictures: run npm run pictures').toEqual([])
-    expect(extra, 'pictures no look uses').toEqual([])
+    expect(extra, 'pictures nothing uses').toEqual([])
+    expect(files).toHaveLength(170)
   })
 
   it('has no two pictures alike, so every look shows', () => {
-    const hashes = names.map((name) =>
+    const hashes = allNames.map((name) =>
       createHash('sha256')
         .update(readFileSync(resolve(pictureFolder, `${name}.webp`)))
         .digest('hex'),

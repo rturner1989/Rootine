@@ -10,6 +10,8 @@ export type Extent = { minX: number; maxX: number; minY: number; maxY: number }
 // leftClear: the cards' strip; rightClear: the details column, when one is open.
 export type Canvas = { width: number; height: number; leftClear: number; rightClear?: number; topClear?: number }
 export type View = { centreX: number; centreY: number; halfHeight: number }
+// A square on the page, in pixels from the canvas's top left corner.
+export type Slot = { left: number; top: number; width: number; height: number }
 
 // Tilt is the camera's angle from straight down, as the paper copy limits it:
 // from a steep view over the house to a little lower than home. Home is where
@@ -50,6 +52,18 @@ export function viewFor(content: Extent, canvas: Canvas): View {
   return {
     centreX: (content.minX + content.maxX) / 2 - ((canvas.leftClear - rightClear) / 2) * metresPerPixel,
     centreY: (content.minY + content.maxY) / 2 + (topClear / 2) * metresPerPixel,
+    halfHeight: (canvas.height / 2) * metresPerPixel,
+  }
+}
+
+// The view that lays a piece of the world, `frame`, exactly on the slot.
+export function viewForSlot(frame: Extent, slot: Slot, canvas: { width: number; height: number }): View {
+  const metresPerPixel = (frame.maxX - frame.minX) / slot.width
+  const fromMiddleX = slot.left + slot.width / 2 - canvas.width / 2
+  const fromMiddleY = slot.top + slot.height / 2 - canvas.height / 2
+  return {
+    centreX: (frame.minX + frame.maxX) / 2 - fromMiddleX * metresPerPixel,
+    centreY: (frame.minY + frame.maxY) / 2 + fromMiddleY * metresPerPixel,
     halfHeight: (canvas.height / 2) * metresPerPixel,
   }
 }

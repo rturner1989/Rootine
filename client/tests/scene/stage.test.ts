@@ -48,6 +48,7 @@ function standInRenderer() {
     toneMapping: 0,
     shadowMap: { enabled: false, type: 0, autoUpdate: true, needsUpdate: false },
     info: { render: { calls: 0 } },
+    compileAsync: vi.fn(() => Promise.resolve()),
   }
 }
 
@@ -55,7 +56,8 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
   const canvas = document.createElement('canvas')
   const renderer = standInRenderer()
   const options = {
-    onFirstFrame: vi.fn(),
+    onDrawn: vi.fn(),
+    onOpened: vi.fn(),
     onLost: vi.fn(),
     onPoint: vi.fn(),
     onChoosePlant: vi.fn(),
@@ -169,14 +171,14 @@ function spotARoomMovesUnder(moveView: (stage: ReturnType<typeof makeStage>['sta
 }
 
 describe('createStage', () => {
-  it('draws once, reports its first frame, then draws nothing more while still', () => {
+  it('draws once, reports the house, then draws nothing more while still', () => {
     const { renderer, stage, options } = makeStage()
     stage.show(ROOMS)
     resizeTo(800, 600)
     flushFrames()
 
     expect(renderer.render).toHaveBeenCalledTimes(1)
-    expect(options.onFirstFrame).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(options.onDrawn).mock.calls).toEqual([['house']])
     flushFrames()
     flushFrames()
     expect(renderer.render).toHaveBeenCalledTimes(1)
@@ -255,6 +257,7 @@ describe('createStage', () => {
     stage.show([...ROOMS, houseRoom({ id: 2, kind: 'kitchen' })])
     stage.show(ROOMS)
     vi.runAllTimers()
+    flushFrames()
     expect(canvas.style.opacity).toBe('1')
 
     stage.show(ROOMS)
@@ -316,7 +319,8 @@ describe('createStage', () => {
     }
 
     const again = createStage(canvas, {
-      onFirstFrame: vi.fn(),
+      onDrawn: vi.fn(),
+      onOpened: vi.fn(),
       onLost: vi.fn(),
       onPoint: vi.fn(),
       onChoosePlant: vi.fn(),
@@ -704,5 +708,195 @@ describe('createStage', () => {
     stage.show(thirsty)
     expect(renderer.shadowMap.needsUpdate).toBe(true)
     stage.destroy()
+  })
+
+  describe('the shut house and its opening', () => {
+    const SLOT = { left: 250, top: 150, width: 300, height: 300 }
+    let now = 1000
+
+    beforeEach(() => {
+      now = 1000
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+
+    function shutStage(standing: 'shut-lit' | 'opening', rooms: HouseRoom[]) {
+      const made = makeStage()
+      made.stage.placeShut(SLOT)
+      made.stage.stand(standing)
+      made.stage.show(rooms)
+      resizeTo(800, 600)
+      return made
+    }
+
+    // The shut house has faded in, the rooms are compiled, and the first frame
+    // of the opening has been drawn.
+    async function startOpening(rooms = ROOMS) {
+      const made = shutStage('opening', rooms)
+      now += 300
+      await vi.advanceTimersByTimeAsync(300)
+      flushFrames()
+      flushFrames()
+      return made
+    }
+
+    function runFor(milliseconds: number) {
+      for (let passed = 0; passed < milliseconds; passed += 50) {
+        now += 50
+        flushFrames()
+      }
+    }
+
+    function materialsOf(renderer: ReturnType<typeof standInRenderer>) {
+      const worn = new Set<Material>()
+      houseSceneOf(renderer).traverse((child) => {
+        if (child instanceof Mesh) for (const material of [child.material].flat()) worn.add(material)
+      })
+      const looks = [...worn].map(({ type, transparent, opacity }) => `${type}:${transparent}:${opacity}`)
+      return looks.sort()
+    }
+
+    it('draws nothing while loading', () => {
+      const { renderer, stage, options } = makeStage()
+      stage.placeShut(SLOT)
+      stage.stand('loading')
+      stage.show([])
+      resizeTo(800, 600)
+      flushFrames()
+
+      expect(renderer.render).not.toHaveBeenCalled()
+      expect(options.onDrawn).not.toHaveBeenCalled()
+      stage.destroy()
+    })
+
+    it('draws the shut house once, then no frames while it stands still', () => {
+      const { renderer, stage, options } = shutStage('shut-lit', [])
+      flushFrames()
+      const drawn = renderer.render.mock.calls.length
+      flushFrames()
+
+      expect(vi.mocked(options.onDrawn).mock.calls).toEqual([['shut']])
+      expect(renderer.render).toHaveBeenCalledTimes(drawn)
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('answers no pointer while the house is shut', () => {
+      const { canvas, stage, options } = shutStage('shut-lit', [])
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 400, clientY: 300, button: 0, buttons: 1 }))
+      canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 400, clientY: 300, button: 0 }))
+
+      expect(options.onChoosePlot).not.toHaveBeenCalled()
+      stage.destroy()
+    })
+
+    it('opens from the shut house to the rooms, reports it once, and leaves the house as if never opened', async () => {
+      const { renderer, stage, options } = await startOpening()
+      expect(vi.mocked(options.onDrawn).mock.calls).toEqual([['shut'], ['house']])
+      expect(options.onOpened).not.toHaveBeenCalled()
+
+      runFor(2000)
+      expect(options.onOpened).toHaveBeenCalledOnce()
+      stage.stand('open')
+      runFor(500)
+      expect(options.onOpened).toHaveBeenCalledOnce()
+      expect(pendingFrames.size).toBe(0)
+
+      const plain = makeStage()
+      plain.stage.show(ROOMS)
+      resizeTo(800, 600)
+      expect(materialsOf(renderer)).toEqual(materialsOf(plain.renderer))
+      stage.destroy()
+      plain.stage.destroy()
+    })
+
+    it('stands still, asking for no frames, until its rooms are compiled', async () => {
+      const made = makeStage()
+      made.renderer.compileAsync.mockReturnValue(new Promise(() => {}))
+      made.stage.placeShut(SLOT)
+      made.stage.stand('opening')
+      made.stage.show(ROOMS)
+      resizeTo(800, 600)
+      now += 300
+      await vi.advanceTimersByTimeAsync(300)
+      runFor(3000)
+
+      expect(pendingFrames.size).toBe(0)
+      expect(made.options.onOpened).not.toHaveBeenCalled()
+      made.stage.destroy()
+    })
+
+    it('ends at once when asked, and reports that once too', async () => {
+      const { stage, options } = await startOpening()
+      runFor(200)
+      stage.finishOpening()
+      stage.finishOpening()
+      runFor(2000)
+
+      expect(options.onOpened).toHaveBeenCalledOnce()
+      stage.destroy()
+    })
+
+    it('ends before it takes in a new plan, reporting it once', async () => {
+      const { stage, options } = await startOpening()
+      runFor(200)
+      stage.show([...ROOMS, houseRoom({ id: 2, kind: 'kitchen' })])
+      await vi.runAllTimersAsync()
+      runFor(2000)
+
+      expect(options.onOpened).toHaveBeenCalledOnce()
+      stage.destroy()
+    })
+
+    it('says nothing of an opening the house no longer needs', async () => {
+      const { stage, options } = await startOpening()
+      runFor(200)
+      stage.stand('shut-unlit')
+      await vi.runAllTimersAsync()
+      runFor(2000)
+
+      expect(options.onOpened).not.toHaveBeenCalled()
+      expect(vi.mocked(options.onDrawn).mock.lastCall).toEqual(['shut'])
+      stage.destroy()
+    })
+
+    it('chooses nothing by the press that ended it', async () => {
+      const { canvas, stage, options } = await startOpening()
+      vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+      const at = { clientX: 400, clientY: 300, button: 0 }
+      const pressAndRelease = (between = () => {}) => {
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }))
+        between()
+        canvas.dispatchEvent(new PointerEvent('pointerup', at))
+      }
+      stage.focus({ kind: 'plant', plantId: 1 })
+
+      pressAndRelease(() => {
+        stage.finishOpening()
+        stage.stand('open')
+      })
+      expect(options.onChooseBack).not.toHaveBeenCalled()
+
+      pressAndRelease()
+      expect(options.onChooseBack).toHaveBeenCalledOnce()
+      stage.destroy()
+    })
+
+    it('moves nothing under reduced motion: the rooms are simply there, and it is reported', () => {
+      const { renderer, stage, options } = makeStage()
+      stage.setReducedMotion(true)
+      stage.placeShut(SLOT)
+      stage.stand('opening')
+      stage.show(ROOMS)
+      resizeTo(800, 600)
+      flushFrames()
+
+      expect(vi.mocked(options.onDrawn).mock.calls).toEqual([['house']])
+      expect(options.onOpened).toHaveBeenCalledOnce()
+      expect(renderer.compileAsync).not.toHaveBeenCalled()
+      flushFrames()
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
   })
 })

@@ -15,6 +15,7 @@ const SURFACES = {
   woodDeep: 'woodDeep',
   cream: 'paperDeep',
   mustard: 'mustard',
+  roof: 'mint',
   rug: 'mint',
   rugInner: 'paper',
   frame: 'controlEdge',

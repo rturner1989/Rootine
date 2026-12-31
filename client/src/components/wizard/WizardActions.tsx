@@ -27,7 +27,7 @@ export default function WizardActions({
     <Card.Footer divider={false} className={`pt-2 ${children ? 'flex flex-col gap-3' : ''}`}>
       <div className="flex gap-2.5">
         {onBack && (
-          <Action variant="secondary" onClick={onBack} disabled={submitting}>
+          <Action onClick={onBack} disabled={submitting}>
             {backLabel}
           </Action>
         )}

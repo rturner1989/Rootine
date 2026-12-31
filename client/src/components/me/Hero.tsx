@@ -55,7 +55,7 @@ export default function Hero({ profile, onEdit }: HeroProps) {
         meta={meta}
         className="flex-1 w-full"
         actions={
-          <Action variant="ghost-danger" onClick={handleLogout}>
+          <Action variant="paper-danger" onClick={handleLogout}>
             <FontAwesomeIcon icon={faRightFromBracket} className="w-3" />
             Log out
           </Action>

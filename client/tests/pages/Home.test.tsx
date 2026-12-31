@@ -1,21 +1,24 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { queryKeys } from '../../src/api/queryKeys'
+import { VisitProvider } from '../../src/context/VisitContext'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { ValidationError } from '../../src/errors/ValidationError'
 import { useLogCare } from '../../src/hooks/usePlants'
+import { useVisit } from '../../src/hooks/useVisit'
 import Home from '../../src/pages/Home'
 import type { Plant } from '../../src/types/plant'
 import type { Space } from '../../src/types/space'
 import { plantRecord, spaceRecord } from '../helpers/records'
 
-const { toast, openAddPlant, openAddSpace } = vi.hoisted(() => ({
+const { toast, openAddPlant, openAddSpace, openDialogs } = vi.hoisted(() => ({
+  openDialogs: { addPlant: false, addSpace: false },
   toast: { success: vi.fn(), error: vi.fn((..._args: unknown[]) => 42), dismiss: vi.fn() },
   openAddPlant: vi.fn(),
   openAddSpace: vi.fn(),
@@ -25,8 +28,12 @@ vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => toast }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob', timezone: 'UTC' } }) }))
 vi.mock('../../src/hooks/useProfile', () => ({ useProfile: () => ({ data: undefined }) }))
-vi.mock('../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
-vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ open: openAddSpace }) }))
+vi.mock('../../src/hooks/useAddPlant', () => ({
+  useAddPlant: () => ({ open: openAddPlant, isOpen: openDialogs.addPlant }),
+}))
+vi.mock('../../src/hooks/useAddSpace', () => ({
+  useAddSpace: () => ({ open: openAddSpace, isOpen: openDialogs.addSpace }),
+}))
 
 const { isPresent } = vi.hoisted(() => ({ isPresent: { value: true } }))
 vi.mock('motion/react', async (importOriginal) => ({
@@ -37,6 +44,9 @@ vi.mock('motion/react', async (importOriginal) => ({
 const { createStage } = vi.hoisted(() => ({
   createStage: vi.fn(() => ({
     show: vi.fn(),
+    stand: vi.fn(),
+    placeShut: vi.fn(),
+    finishOpening: vi.fn(),
     clearLeft: vi.fn(),
     clearTop: vi.fn(),
     destroy: vi.fn(),
@@ -59,9 +69,20 @@ function lastStageOptions() {
   return (
     createStage.mock.calls.at(-1) as unknown as [
       HTMLCanvasElement,
-      { onFirstFrame: () => void; onHeroHome: () => void; onChoosePlant: (plantId: number) => void },
+      {
+        onDrawn: (drawn: 'shut' | 'house') => void
+        onOpened: () => void
+        onHeroHome: () => void
+        onChoosePlant: (plantId: number) => void
+      },
     ]
   )[1]
+}
+
+// The 3D code has loaded and the stage reports what the canvas shows.
+async function draw(drawn: 'shut' | 'house' = 'house') {
+  await waitFor(() => expect(createStage).toHaveBeenCalled())
+  act(() => lastStageOptions().onDrawn(drawn))
 }
 
 function giveWebGL2(hasIt: boolean) {
@@ -114,6 +135,21 @@ function LogFromPlantPage() {
   )
 }
 
+// Signing in happens on another page, which then sends the person Home.
+function SignIn() {
+  const { arrive } = useVisit()
+  const navigate = useNavigate()
+  const signIn = () => {
+    arrive()
+    navigate('/?view=house')
+  }
+  return (
+    <button type="button" onClick={signIn}>
+      Sign in
+    </button>
+  )
+}
+
 function renderHome(address = '/', { strict = false, prepare = (_client: QueryClient) => {} } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 120_000 }, mutations: { retry: false } },
@@ -130,13 +166,16 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
         ),
       },
       { path: '/me', element: <p>Me page</p> },
+      { path: '/login', element: <SignIn /> },
       { path: '/plants/1', element: <LogFromPlantPage /> },
     ],
     { initialEntries: [address] },
   )
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <VisitProvider>
+        <RouterProvider router={router} />
+      </VisitProvider>
     </QueryClientProvider>,
     { reactStrictMode: strict },
   )
@@ -896,7 +935,7 @@ describe('Home', () => {
 
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith('Kitchen archived', {
-          meta: 'Its history is kept. Restore it from Archived spaces, under the rooms.',
+          meta: 'Its history is kept. Restore it from Archived spaces.',
         }),
       )
       await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
@@ -942,7 +981,7 @@ describe('Home', () => {
       await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
     })
 
-    it('restores a room and moves focus to its heading', async () => {
+    it('restores a room from the dialog, which closes with the last one, and moves focus to its heading', async () => {
       serve({ spaces: [balcony], archived: [kitchen] })
       renderHome()
       await userEvent.click(await screen.findByRole('button', { name: 'Archived spaces · 1' }))
@@ -950,9 +989,12 @@ describe('Home', () => {
         serve({})
         return kitchen
       }
-      await userEvent.click(screen.getByRole('button', { name: 'Restore Kitchen' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Archived spaces' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Restore Kitchen' }))
 
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Archived spaces/ })).not.toBeInTheDocument())
     })
   })
 
@@ -987,7 +1029,7 @@ describe('Home', () => {
       giveWebGL2(true)
       serve({ spaces: [kitchen] })
       renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
       server['POST /api/v1/spaces/1/archive'] = () => {
         serve({ spaces: [], plants: [], archived: [kitchen] })
         return kitchen
@@ -1004,11 +1046,8 @@ describe('Home', () => {
     it("brings the address's plant forward once the house has drawn, hiding the headline and cards, and the Simple view ignores it", async () => {
       giveWebGL2(true)
       renderHome(`/?view=house&plant_id=${thirstyMonty.id}`)
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
       expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
-
-      const options = lastStageOptions()
-      act(() => options.onFirstFrame())
 
       const quickLook = await screen.findByRole('region', { name: 'Monty' })
       expect(quickLook).toHaveTextContent('Monty')
@@ -1019,10 +1058,9 @@ describe('Home', () => {
     it('brings a plant forward in order: the display elements leave, then the stage moves, then the details arrive; and back the other way', async () => {
       giveWebGL2(true)
       renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
       const options = lastStageOptions()
       const shownStage = createStage.mock.results.at(-1)?.value as { focus: ReturnType<typeof vi.fn> }
-      act(() => options.onFirstFrame())
 
       act(() => options.onChoosePlant(thirstyMonty.id))
       expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).not.toBeNull()
@@ -1046,8 +1084,7 @@ describe('Home', () => {
     it("shows a second plant's details only after its own move, going straight from one plant to another", async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
-      act(() => lastStageOptions().onFirstFrame())
+      await draw()
       act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
       await screen.findByRole('region', { name: 'Monty' })
 
@@ -1059,15 +1096,13 @@ describe('Home', () => {
     it('starts over when the house goes with a plant forward, so coming back shows the title and cards', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
-      act(() => lastStageOptions().onFirstFrame())
+      await draw()
       act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
       await screen.findByRole('region', { name: 'Monty' })
 
       await act(() => router.navigate('/'))
       await act(() => router.navigate('/?view=house'))
-      await screen.findByRole('img', { name: 'Your house' })
-      act(() => lastStageOptions().onFirstFrame())
+      await draw()
       expect(screen.getByRole('heading', { level: 1 }).closest('[inert]')).toBeNull()
     })
 
@@ -1079,8 +1114,7 @@ describe('Home', () => {
       const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
       serve({ plants: [...later, resting] })
       const { router } = renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
-      act(() => lastStageOptions().onFirstFrame())
+      await draw()
       expect(screen.queryByRole('button', { name: /^Resting,/ })).toBeNull()
 
       act(() => lastStageOptions().onChoosePlant(9))
@@ -1099,9 +1133,8 @@ describe('Home', () => {
       const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
       serve({ plants: [...later, resting] })
       renderHome('/?view=house&plant_id=9')
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
       const options = lastStageOptions()
-      act(() => options.onFirstFrame())
       await screen.findByRole('region', { name: 'Resting' })
 
       fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
@@ -1124,7 +1157,7 @@ describe('Home', () => {
     it('keeps the house while sliding out to a page whose address has no view', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
 
       isPresent.value = false
       await act(() => router.navigate('/'))
@@ -1147,7 +1180,8 @@ describe('Home', () => {
       giveWebGL2(true)
       renderHome('/?view=house')
 
-      expect(await screen.findByRole('img', { name: 'Your house' })).toBeInTheDocument()
+      await draw()
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
       expect(screen.getByRole('complementary', { name: 'This week and milestones' })).toBeInTheDocument()
       expect(screen.queryAllByRole('region')).toHaveLength(0)
@@ -1177,12 +1211,208 @@ describe('Home', () => {
     it('puts focus on the heading after the skip link', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=house')
-      await screen.findByRole('img', { name: 'Your house' })
+      await draw()
 
       await userEvent.click(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }))
       await waitFor(() => expect(router.state.location.search).toBe(''))
       await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
       expect(screen.getAllByRole('region')).toHaveLength(2)
+    })
+  })
+
+  describe('the shut house', () => {
+    beforeEach(() => giveWebGL2(true))
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    const canvas = () => document.querySelector('canvas')
+    const picture = () => document.querySelector('img[src*="/plants/house-"]')
+    const invitation = () => screen.queryByRole('heading', { level: 1, name: "Nobody's moved in yet" })
+
+    function shownStage() {
+      return createStage.mock.results.at(-1)?.value as Record<'stand' | 'show' | 'placeShut', ReturnType<typeof vi.fn>>
+    }
+
+    function serveLater(path: string) {
+      const answer = server[path]
+      let release = () => {}
+      const gate = new Promise<void>((resolve) => (release = resolve))
+      server[path] = () => gate.then(answer)
+      return () => act(async () => release())
+    }
+
+    it('keeps one canvas from loading to open, and to shut once the last room goes', async () => {
+      serve({ plants: [], spaces: [kitchen] })
+      const letListsIn = serveLater('GET /api/v1/spaces')
+      renderHome('/?view=house')
+      const loadingCanvas = canvas()
+      expect(loadingCanvas).not.toBeNull()
+      expect(screen.getByText('Opening the house…')).toHaveAttribute('role', 'status')
+      expect(screen.getByText('Opening the house…')).not.toContainElement(loadingCanvas)
+
+      await letListsIn()
+      await draw()
+      await waitFor(() => expect(screen.queryByText('Opening the house…')).not.toBeInTheDocument())
+      expect(canvas()).toBe(loadingCanvas)
+
+      server['POST /api/v1/spaces/1/archive'] = () => {
+        serve({ spaces: [], plants: [], archived: [kitchen] })
+        return kitchen
+      }
+      await chooseFromMenu('Kitchen', 'Archive space')
+      await waitFor(() => expect(invitation()).toBeInTheDocument())
+      expect(shownStage().stand).toHaveBeenLastCalledWith('shut-lit')
+      expect(canvas()).toBe(loadingCanvas)
+      expect(createStage).toHaveBeenCalledTimes(1)
+    })
+
+    it('stands dark when the lists fail, and one Try again asks for both, on the same canvas', async () => {
+      server['GET /api/v1/plants'] = () => {
+        throw new ServerError()
+      }
+      server['GET /api/v1/spaces'] = () => {
+        throw new ServerError()
+      }
+      renderHome('/?view=house')
+      expect(await screen.findByRole('heading', { level: 1, name: 'The house would not open' })).toBeInTheDocument()
+      expect(picture()).toHaveAttribute('src', expect.stringContaining('house-unlit'))
+      await draw('shut')
+      expect(shownStage().stand).toHaveBeenLastCalledWith('shut-unlit')
+      const failedCanvas = canvas()
+      const retry = screen.getByRole('button', { name: 'Try again' })
+      await waitFor(() => expect(retry).toHaveFocus())
+
+      serve({})
+      vi.mocked(request).mockClear()
+      await userEvent.click(retry)
+      await waitFor(() => expect(shownStage().stand).toHaveBeenLastCalledWith('open'))
+      const asked = vi.mocked(request).mock.calls.map(([path]) => path)
+      expect(asked).toEqual(expect.arrayContaining(['/api/v1/plants', '/api/v1/spaces']))
+      expect(canvas()).toBe(failedCanvas)
+      await draw()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Monty needs you today.' })).toHaveFocus()
+    })
+
+    it('asks for the drawing again too, when that had failed as well as the lists', async () => {
+      giveWebGL2(false)
+      server['GET /api/v1/plants'] = () => {
+        throw new ServerError()
+      }
+      renderHome('/?view=house')
+      const retry = await screen.findByRole('button', { name: 'Try again' })
+      await waitFor(() => expect(canvas()).toBeNull())
+
+      serve({})
+      giveWebGL2(true)
+      await userEvent.click(retry)
+      await draw()
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+    })
+
+    it('shows the picture until the drawing has faded in over it', async () => {
+      serve({ plants: [], spaces: [] })
+      renderHome('/?view=house')
+      await waitFor(() => expect(invitation()).toBeInTheDocument())
+      expect(picture()).toHaveAttribute('src', expect.stringContaining('house-lit'))
+
+      await draw('shut')
+      expect(picture()).not.toBeNull()
+      await waitFor(() => expect(picture()).toBeNull())
+      expect(invitation()).toBeInTheDocument()
+    })
+
+    it('opens for someone who has just signed in, only once the lists are in', async () => {
+      const letListsIn = serveLater('GET /api/v1/plants')
+      renderHome('/login')
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+      await draw('shut')
+      expect(shownStage().stand).toHaveBeenLastCalledWith('shut-lit')
+      expect(screen.getByText('Opening the house…')).toBeInTheDocument()
+      expect(invitation()).not.toBeInTheDocument()
+
+      await letListsIn()
+      await waitFor(() => expect(shownStage().stand).toHaveBeenLastCalledWith('opening'))
+      await draw('house')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Monty needs you today.' })).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: 'Your house' })).not.toBeInTheDocument()
+
+      act(() => lastStageOptions().onOpened())
+      expect(shownStage().stand).toHaveBeenLastCalledWith('open')
+      expect(screen.getByRole('img', { name: 'Your house' })).toBeInTheDocument()
+    })
+
+    it('lines the drawing up again for someone arriving to no rooms, as the words move it', async () => {
+      serve({ plants: [], spaces: [] })
+      const letListsIn = serveLater('GET /api/v1/spaces')
+      renderHome('/login')
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+      await draw('shut')
+      shownStage().placeShut.mockClear()
+
+      await letListsIn()
+      await waitFor(() => expect(invitation()).toBeInTheDocument())
+      expect(shownStage().placeShut).toHaveBeenCalled()
+      expect(shownStage().stand).toHaveBeenLastCalledWith('shut-lit')
+    })
+
+    it('leaves nothing loading beside a failed arrival, and focuses the heading once it has opened', async () => {
+      server['GET /api/v1/spaces'] = () => {
+        throw new ServerError()
+      }
+      renderHome('/login')
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+      await draw('shut')
+      const retry = await screen.findByRole('button', { name: 'Try again' })
+      expect(screen.queryByText('Opening the house…')).not.toBeInTheDocument()
+      await waitFor(() => expect(document.querySelector('aside')).toBeNull())
+      await waitFor(() => expect(retry).toHaveFocus())
+
+      serve({})
+      await userEvent.click(retry)
+      await waitFor(() => expect(shownStage().stand).toHaveBeenLastCalledWith('opening'))
+      await draw('house')
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 1, name: 'Monty needs you today.' })).toHaveFocus(),
+      )
+    })
+
+    it('does not open the archived spaces again for someone who left them open and came back', async () => {
+      serve({ plants: [], spaces: [], archived: [kitchen] })
+      const { router } = renderHome('/?view=house')
+      await userEvent.click(await screen.findByRole('button', { name: 'Archived spaces · 1' }))
+      await screen.findByRole('dialog', { name: 'Archived spaces' })
+
+      await act(() => router.navigate('/'))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await act(() => router.navigate('/?view=house'))
+      await waitFor(() => expect(canvas()).not.toBeNull())
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('opens for a room restored from the archived spaces, once their dialog has closed', async () => {
+      const study = spaceRecord({ id: 3, name: 'Study' })
+      serve({ plants: [], spaces: [], archived: [kitchen, study] })
+      renderHome('/?view=house')
+      await draw('shut')
+      await userEvent.click(await screen.findByRole('button', { name: 'Archived spaces · 2' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Archived spaces' })
+      server['DELETE /api/v1/spaces/1/archive'] = () => {
+        serve({ plants: [], spaces: [kitchen], archived: [study] })
+        return kitchen
+      }
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Restore Kitchen' }))
+      await waitFor(() => expect(shownStage().show.mock.lastCall?.[0]).toHaveLength(1))
+      expect(dialog).toBeInTheDocument()
+      expect(shownStage().stand).not.toHaveBeenCalledWith('opening')
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+      await waitFor(() => expect(shownStage().stand).toHaveBeenLastCalledWith('opening'))
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      await draw('house')
+      act(() => lastStageOptions().onOpened())
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).toHaveFocus())
     })
   })
 })

@@ -90,23 +90,12 @@ export default function Toolbar({
 
     return (
       <>
-        <ActionIcon
-          icon={faChevronLeft}
-          label={isWeek ? 'Previous week' : 'Previous month'}
-          scheme="paper"
-          onClick={onPrev}
-        />
+        <ActionIcon icon={faChevronLeft} label={isWeek ? 'Previous week' : 'Previous month'} onClick={onPrev} />
         <Heading as="div" variant="panel" aria-live="polite" className="text-ink">
           {periodLabel}
         </Heading>
-        <ActionIcon icon={faChevronRight} label={isWeek ? 'Next week' : 'Next month'} scheme="paper" onClick={onNext} />
-        <Action
-          variant="unstyled"
-          type="button"
-          onClick={onToday}
-          disabled={isCurrentPeriod}
-          className="rounded-full bg-paper-deep px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-paper-edge disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <ActionIcon icon={faChevronRight} label={isWeek ? 'Next week' : 'Next month'} onClick={onNext} />
+        <Action size="sm" onClick={onToday} disabled={isCurrentPeriod}>
           Today
         </Action>
         {/* Date filter is a no-op here (the window is the date range), so hide its chip. */}
@@ -137,13 +126,7 @@ export default function Toolbar({
         {view === 'month' && renderLegend()}
         {summaryLine}
         {showRail && (
-          <Action
-            variant="unstyled"
-            type="button"
-            onClick={onRailToggle}
-            aria-pressed={railOpen}
-            className="ml-auto inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold text-ink-soft hover:text-ink transition-colors"
-          >
+          <Action variant="quiet" size="sm" onClick={onRailToggle} className="ml-auto -mr-3.5 shrink-0">
             <FontAwesomeIcon
               icon={railOpen ? faChevronRight : faChevronLeft}
               className="w-2.5 h-2.5"

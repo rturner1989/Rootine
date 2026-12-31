@@ -56,12 +56,12 @@ export default function LocationCard({ profile }: LocationCardProps) {
       </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Action ref={useMyLocationRef} type="button" variant="secondary" onClick={saveCurrentLocation} disabled={busy}>
+        <Action ref={useMyLocationRef} type="button" onClick={saveCurrentLocation} disabled={busy}>
           <FontAwesomeIcon icon={faLocationCrosshairs} className="w-3" />
           {locating ? 'Locating…' : 'Use my location'}
         </Action>
         {!isDefault && (
-          <Action type="button" variant="ghost-danger" onClick={handleClear} disabled={busy}>
+          <Action type="button" variant="paper-danger" onClick={handleClear} disabled={busy}>
             <FontAwesomeIcon icon={faXmark} className="w-3" />
             Clear location
           </Action>

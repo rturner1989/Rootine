@@ -53,7 +53,6 @@ export default function TurnButtons({
         icon={faRotateLeft}
         label="Turn left"
         size="md"
-        scheme="paper"
         className={AT_LIMIT}
         aria-disabled={atLeft || undefined}
         onClick={() => !atLeft && onTurn(-1)}
@@ -62,7 +61,6 @@ export default function TurnButtons({
         icon={faRotateRight}
         label="Turn right"
         size="md"
-        scheme="paper"
         className={AT_LIMIT}
         aria-disabled={atRight || undefined}
         onClick={() => !atRight && onTurn(1)}
@@ -71,7 +69,6 @@ export default function TurnButtons({
         icon={faAngleUp}
         label="Tilt to look from above"
         size="md"
-        scheme="paper"
         className={AT_LIMIT}
         aria-disabled={atAbove || undefined}
         onClick={() => !atAbove && onTilt(-1)}
@@ -80,7 +77,6 @@ export default function TurnButtons({
         icon={faAngleDown}
         label="Tilt to look from the side"
         size="md"
-        scheme="paper"
         className={AT_LIMIT}
         aria-disabled={atLevel || undefined}
         onClick={() => !atLevel && onTilt(1)}
@@ -88,7 +84,7 @@ export default function TurnButtons({
       <AnimatePresence initial={false}>
         {turned && (
           <motion.div key="reset" {...FADE}>
-            <ActionIcon icon={faHouse} label="Reset view" size="md" scheme="paper" onClick={reset} />
+            <ActionIcon icon={faHouse} label="Reset view" size="md" onClick={reset} />
           </motion.div>
         )}
       </AnimatePresence>

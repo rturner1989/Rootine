@@ -114,9 +114,7 @@ export default function AddSpaceDialog() {
       )}
       completionActions={(space) => (
         <>
-          <Action variant="secondary" onClick={close}>
-            Done
-          </Action>
+          <Action onClick={close}>Done</Action>
           <Action
             variant="primary"
             className="ml-auto"

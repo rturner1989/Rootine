@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ToggleChip from '../../../src/components/ui/ToggleChip'
+
+const css = readFileSync(resolve(__dirname, '../../../src/globals.css'), 'utf8')
 
 describe('ToggleChip', () => {
   it('announces whether it is pressed', () => {
@@ -34,25 +38,23 @@ describe('ToggleChip', () => {
     expect(onClick).toHaveBeenCalledTimes(2)
   })
 
-  it('takes the dark-fill focus ring only when pressed', () => {
-    const { rerender } = render(
+  it('is the small paper button, so its look follows what it announces', () => {
+    render(
       <ToggleChip pressed onClick={() => {}}>
         Water
       </ToggleChip>,
     )
-    const pressed = screen.getByRole('button', { name: 'Water' })
-    expect(pressed.className).toMatch(/bg-emerald/)
-    expect(pressed.className).toMatch(/focus-visible:ring-paper/)
-    expect(pressed.className).toMatch(/focus-visible:ring-offset-emerald/)
+    expect(screen.getByRole('button', { name: 'Water' })).toHaveClass('action-paper', 'h-7')
 
-    rerender(
-      <ToggleChip pressed={false} onClick={() => {}}>
-        Water
-      </ToggleChip>,
-    )
-    const idle = screen.getByRole('button', { name: 'Water' })
-    expect(idle.className).toMatch(/focus-visible:ring-emerald/)
-    expect(idle.className).not.toMatch(/ring-paper/)
+    const paper = css.split('@utility action-paper {')[1]?.split('\n}\n')[0] ?? ''
+    const switchedOn = paper.match(/&:is\(([^)]*)\) \{([^}]*)\}/)
+    expect(switchedOn?.[1]).toContain('[aria-pressed="true"]')
+    expect(switchedOn?.[1]).toContain('[aria-checked="true"]')
+    expect(switchedOn?.[2]).toContain('var(--color-mint)')
+    expect(switchedOn?.[2]).toContain('inset 0 0 0 1px var(--color-emerald)')
+
+    const switchedOnHover = paper.match(/\[data-on\]\):hover:not\([^{]*\{([^}]*)\}/)
+    expect(switchedOnHover?.[1]).toContain('inset 0 0 0 1px var(--color-emerald)')
   })
 
   it('hides an emoji icon from the accessible name', () => {
@@ -64,13 +66,13 @@ describe('ToggleChip', () => {
     expect(screen.getByRole('button', { name: 'Water' })).toBeInTheDocument()
   })
 
-  it('sits an avatar nearer the edge than an icon', () => {
+  it('sits a round picture nearer the edge, beside the name', () => {
     render(
       <ToggleChip pressed={false} onClick={() => {}} avatar={<img alt="" src="/rosie.jpg" />}>
         Rosie
       </ToggleChip>,
     )
-    expect(screen.getByRole('button', { name: 'Rosie' }).className).toMatch(/gap-1\.5 pl-1/)
+    expect(screen.getByRole('button', { name: 'Rosie' }).firstElementChild).toHaveClass('-ml-2.5')
   })
 
   it('reads as a switch when it is a single on/off setting', () => {

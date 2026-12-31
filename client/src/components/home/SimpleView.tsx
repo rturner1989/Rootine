@@ -8,17 +8,17 @@ import { useDialogTarget } from '../../hooks/useDialogTarget'
 import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
-import { PAGE_HEADING_ID } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { keepElement } from '../../utils/keepElement'
 import { COLLAPSE } from '../../utils/motion'
 import DeletePlantDialog from '../plants/DeletePlantDialog'
 import EditPlantDialog from '../plants/EditPlantDialog'
 import ArchivedSpaces from '../spaces/ArchivedSpaces'
+import ArchivedSpacesDialog from '../spaces/ArchivedSpacesDialog'
 import Action from '../ui/Action'
-import Emphasis from '../ui/Emphasis'
-import Heading from '../ui/Heading'
+import NoRooms from './NoRooms'
 import Room from './Room'
+import ShutHouse from './ShutHouse'
 
 type PlantDialog = { kind: 'edit-plant' | 'delete-plant'; plant: Plant }
 
@@ -49,6 +49,7 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
   const plantDialog = useDialogTarget<PlantDialog>()
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false)
   const restoredIdRef = useRef<number | null>(null)
   const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
   const roomElements = useRef(new Map<number, HTMLElement>())
@@ -66,16 +67,17 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
   useEffect(() => arriveAtRoom(), [location.key])
 
   // Restoring, archiving and deleting all remove the control that held focus.
-  // It follows a restored room to its heading; for one that has gone it goes
-  // to the page's heading, unless it has moved on by itself. A room leaving is
-  // still fading out, so its element is still there to ask.
+  // It follows a restored room to its heading, the last one restored, once their
+  // dialog has closed; for one that has gone it goes to the page's heading, unless
+  // it has moved on by itself. A room leaving is still fading out, so its element
+  // is still there to ask.
   useEffect(() => {
     const restoredId = restoredIdRef.current
-    if (!restoredId || !rooms.some((room) => room.space.id === restoredId)) return
+    if (isArchivedOpen || !restoredId || !rooms.some((room) => room.space.id === restoredId)) return
 
     goTo(roomHeadings.current.get(restoredId))
     restoredIdRef.current = null
-  }, [rooms])
+  }, [rooms, isArchivedOpen])
 
   useRoomChanges(
     rooms.map((room) => room.space.id),
@@ -133,19 +135,17 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
     keepElement(plantMenus.current, tileKey(plant.space_id, plant.id), element)
   }
 
+  const openArchived = () => setIsArchivedOpen(true)
+
   function renderEmpty() {
     return (
-      <div className="flex flex-col items-start gap-2.5 max-w-[520px] pb-7">
-        <Heading ref={headingRef} id={PAGE_HEADING_ID} tabIndex={-1} className="text-ink">
-          Nobody's moved in <Emphasis>yet</Emphasis>
-        </Heading>
-        <p className="text-sm leading-normal text-ink-soft">
-          Add your first space, then the plants that live in it. Every space you add is listed here with its plants.
-        </p>
-        <Action variant="flat-primary" onClick={openAddSpace}>
-          Add your first space
-        </Action>
-      </div>
+      <ShutHouse isLit>
+        <NoRooms
+          headingRef={headingRef}
+          onOpenArchived={openArchived}
+          explanation="Add your first space, then the plants that live in it. Every space you add is listed here with its plants."
+        />
+      </ShutHouse>
     )
   }
 
@@ -220,7 +220,10 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
     <div className="flex flex-col min-w-0">
       {rooms.length === 0 ? renderEmpty() : renderRooms()}
 
-      <ArchivedSpaces
+      {rooms.length > 0 && <ArchivedSpaces onOpen={openArchived} />}
+      <ArchivedSpacesDialog
+        open={isArchivedOpen}
+        onClose={() => setIsArchivedOpen(false)}
         onRestored={(space) => {
           restoredIdRef.current = space.id
         }}

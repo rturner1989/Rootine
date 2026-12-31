@@ -42,7 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
-- **Buttons are flat at rest and gain a shadow on hover. Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
+- **Buttons are paper, flat at rest, and gain a shadow on hover; colour is the only thing that changes between them** ("Action buttons"). **Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
 - **No emoji in v3 screens.** The "Icon source" rules below describe v2 code.
@@ -353,6 +353,8 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 
 - **Widget cards:** `<DialogCard loading>` keeps the real header and shimmers the body by default. Pass `skeleton` for a body shape closer to the loaded one, and `loadingLabel` for the status.
 - **Pages and lists:** a sibling `*Skeleton` component mirrors the loaded layout (`HomeSkeleton`, `SpeciesGridSkeleton`, `EntrySkeleton`). Same box sizes as the real thing, so nothing jumps when data lands.
+- **Beside, not round, when something must outlast the loading.** `Skeleton.Region` leaves the page with its label once loading ends, and takes what it wraps with it. The house's canvas stays mounted throughout, so its `HouseSkeleton` pieces sit beside it with a `Skeleton.Status` of their own.
+- **Straight after signing in, the shut house stands in for the skeleton of the rooms** on Home's house view (`ShutHouse`), then opens. The cards still show as skeletons. Any other load shows the skeleton.
 - **Spinners** are for actions in progress (a submitting button), "loading more" at the foot of an infinite list, and the app's first boot before any layout exists (`App.tsx` `RouteFallback`). Not for a card or page's data on its way.
 
 ### Adding a page
@@ -548,7 +550,7 @@ The 3D scene can't read the stylesheet, so `scene/colours.ts` names every colour
 - **Edge where the colour is the only signal.** The invalid-field border, the edge of a plant's tile that needs care, the overdue portrait ring, the unread notification ring and the care dots on the journal month grid take the edge colour. Coral stays as the fill: dots, badges, tints, the soft glow.
 - **Care dots** (`utils/care/dots.ts`): a logged dot is its fill with a 1px `DOT_EDGE` rim; a scheduled dot is a hollow ring in the edge colour. A legend or filter swatch sits beside its text label, so it's exempt and may use the bare fill.
 - **Text on a fill** isn't an edge: a solid coral Badge or the "N new" pill reads by its text, so its fill edge needs no 3:1.
-- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `flat-primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`, `forest`) for the same ring, as `ToggleChip` does when pressed. On a `coral` fill paper is only 2.7:1, so `darkFill="coral"` draws an `on-coral` ring at the edge instead (7.6:1), as the house's overdue callouts do; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
+- **Focus indicators are solid, 3:1 against what they sit on.** `Action` draws a 2px inset ring: `emerald` on light fills; on the dark ones (`primary`, `danger`) a `paper` ring set 2px in behind a band of the fill colour (`ring-offset-<fill>`), because a paper ring at the edge merges with the page. An `unstyled` Action that paints its own dark fill passes `darkFill="emerald"` (or `coral-deep`) for the same ring. A paper button that is switched on already has a 1px emerald edge, which an inset ring would run into, so `action-paper` draws its focus ring outside, 2px off. On a `coral` fill paper is only 2.7:1, so `darkFill="coral"` draws an `on-coral` ring at the edge instead (7.6:1), as the house's overdue callouts do; never hand-write `focus-visible:!ring-paper`. A control whose fill would hide an inset ring moves it outside on a wrapper or label (`Toggle`, `SegmentedControl`). A hidden-radio card keeps it inset, since Card.Body's scroll clips anything outside (the onboarding intent cards; `IconPicker` uses a 4px forest ring so it reads on the checked swatch). Never a translucent `ring-emerald/40`.
 
 ### Motion — tokens, never literal timings
 
@@ -563,7 +565,7 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 | `enter` / `exit` | `cubic-bezier(0.33, 1, 0.68, 1)` / `(0.32, 0, 0.67, 0)` | exits also run one duration shorter |
 
 - **Motion:** `transition={TRANSITION.standard}`, and the faster exit inside the target: `exit={{ opacity: 0, transition: TRANSITION.standardExit }}`. **Classes:** `duration-quick|standard|large|expressive`, `ease-enter|exit`; Tailwind's stock easings are cleared.
-- **Shadows that change on hover keep the same layers in the same order.** A browser can't animate an inset shadow into an outer one, or the reverse: the change jumps, whatever the `transition` says. Keep the inset edge first in both states and make it `transparent` where it shouldn't show (`action-flat`, `plant-tile`).
+- **Shadows that change on hover keep the same layers in the same order.** A browser can't animate an inset shadow into an outer one, or the reverse: the change jumps, whatever the `transition` says. Keep the inset edge first in both states and make it `transparent` where it shouldn't show (`action-paper`, `plant-tile`).
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
 - **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
@@ -684,6 +686,24 @@ Two exceptions. A section that may not exist at all (Home's archived spaces, its
 
 **Coming:** TICKET-108 moves `DialogCard` to Suspense + an error boundary, so loading and error become automatic and card bodies only render with data. Until then, the prop is the rule.
 
+### Action buttons — one paper pill, colour is the only change
+
+Every button with words is `ui/Action`, dialogs included. It is a fully round pill with 800-weight text, paper with a hairline edge, flat at rest with a shadow on hover. Pick the variant by what the button does:
+
+| Variant | For |
+|---|---|
+| `paper` (default) | Everything else: Cancel, Edit, Add a space, Journal |
+| `primary` (green) | The one main action on a screen or dialog |
+| `paper-danger` (paper, red text) | Leaves, clears or opens a delete: Log out, Clear location, Remove photo, Delete account |
+| `danger` (solid red) | Confirms a permanent delete, in the dialog that asks |
+| `quiet` (green text, mint on hover) | A lesser action beside other content: Add a plant on a room's heading, Reset, Restore |
+
+- **Two sizes:** `md` (36px high, 13px text, the default) and `sm` (28px, 12px) for chips and toolbars. The caller passes layout classes only (`w-full`, `ml-auto`, `shrink-0`, a margin), never a height, padding, text size, colour, radius or shadow.
+- **Switched on** is mint with a 1px emerald edge, and keeps the edge under its hover shadow. `action-paper` reads it from `aria-pressed`, `aria-checked` or `aria-current="page"`; a button with none of those (a filter trigger with filters on) sets `data-on`.
+- **`quiet` lines its words up** with what is above or beside it by pulling its padding back at the call site (`-ml-3.5` at `sm`, `-ml-4` at `md`). Not at the edge of a scrolling `Card.Body`, which would clip its hover.
+- **`unstyled` is for things that aren't button-shaped:** a whole tile, a row, a tab, a picture. A pill drawn by hand on one fails lint (`one-button-look`).
+- **Kept as they are:** the house's labels and callouts, and the photo viewer's controls, which stand over a picture and need a shadow at rest.
+
 ### Icon-only buttons — `ActionIcon` is the primitive
 
 Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`, whatever its classes. Use `components/ui/ActionIcon.tsx`.
@@ -693,7 +713,6 @@ Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`,
   icon={faXmark}
   label="Close"
   onClick={handleClose}
-  scheme="neutral"
   size="sm"
   tooltipPlacement="top"
 />
@@ -701,7 +720,7 @@ Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`,
 
 `ref` and `...kwargs` forward to underlying `<Action>` so popover anchors and arbitrary aria attrs work.
 
-**Schemes** (pick by role, not colour): `neutral` (default chrome), `paper` (top bar chrome, the bell), `overlay` (on top of imagery/scrims), `ink` (in-card chip dismiss, drawer back/close), `clear` (no fill until hovered, a control inside another control: a tile's remove button), `floating` (a raised near-opaque disc over a dimmed backdrop: the photo viewer). Each scheme names its own glyph colour, since two text colours in one class string resolve by stylesheet order. Add a scheme when a second control needs a look; the unused `warning`, `danger`, `ghost` and `ghost-danger` were removed.
+**Schemes** (pick by role, not colour): `paper` (the default: the same paper as `Action`, as a circle), `overlay` (on top of a photo), `clear` (no fill until hovered, a control inside another control: a tile's remove button), `floating` (a raised near-opaque disc over a dimmed backdrop: the photo viewer). Each scheme names its own glyph colour, since two text colours in one class string resolve by stylesheet order. Add a scheme when a second control needs a look; don't add one that repeats `paper` in another tint.
 
 **Sizes:** `xs` (20/10px, chip-internal close), `sm` (28/12px, default), `md` (36/16px, prominent chrome), `lg` (40/16px, the photo viewer's arrows). `glyph` draws the glyph at another size's scale (a tile's remove button: `sm` with an `xs` glyph).
 
@@ -709,11 +728,11 @@ Don't hand-roll `<Action variant="unstyled">` around a lone `<FontAwesomeIcon>`,
 
 **Every dismiss reaches a 24px hit area** (WCAG 2.5.8). Below 24px drawn, a `before:absolute before:-inset-*` pseudo-element pads the target without growing the glyph or the chip: `xs` does it, and so do the hand-rolled clears in `Badge` (16 and 20px) and `SearchInput` (20px).
 
-Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge`, `Toast` and `SearchInput`, and Home's milestone medals.
+Hand-roll only when: genuinely unique chrome no scheme matches AND no future repeat (rare — add a scheme instead if reused), or a decorative non-interactive icon badge. Each hand-rolled one carries a `biome-ignore` with the reason: the clears in `Badge` and `SearchInput`, and Home's milestone medals.
 
-**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `coral`, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
+**Text links are `<Action variant="link">`.** `scheme` picks the colour (`emerald` default, `inherit` for the surrounding text with an emerald hover, `muted` for ink-softer with a coral-deep hover) and `underline` the line (`hover` default, `always`, `dotted`); size and weight stay at the call site. Like `unstyled`, it keeps the emerald focus ring and skips the disabled dim.
 
-**Filter chips are `ui/ToggleChip`:** `pressed`, an optional `icon` (emoji) or `avatar` (round picture), and `role="switch"` for a single on/off setting. It owns `aria-pressed` and the dark-fill focus ring.
+**Filter chips are `ui/ToggleChip`:** `pressed`, an optional `icon` (emoji) or `avatar` (round picture), and `role="switch"` for a single on/off setting. It is the small paper button, and owns `aria-pressed`, which is what turns it mint.
 
 **Canonical icon-glyph size scale — `w-2.5 / w-3 / w-4 / w-5` (10 / 12 / 16 / 20px).** Mirrors ActionIcon's `xs / sm / md` glyph sizes plus `w-5` for large add-tile glyphs. Every FontAwesome glyph — inside ActionIcon or hand-rolled in chrome/content — sizes to one of these. **No off-scale values** (`w-2`/8px, `w-3.5`/14px, arbitrary `w-[14px]`). Pick by role: chip-internal/badge dismiss `w-2.5`; default chrome + dense desktop nav + breadcrumb chevron `w-3`; prominent buttons / care-row glyph / list-row CTA `w-4`; add-tile plus `w-5`. Genuine context tiers are fine **as long as both land on the scale**; a glyph rendered at a non-scale size is the bug. When source-branching (FA-or-emoji in one slot, e.g. CareView), size the FA glyph to match the emoji's rendered size so the slot doesn't jump by source.
 
@@ -820,7 +839,7 @@ Don't mix the two within a single dialog tree.
 
 **Delete confirms wait for the server.** The confirm handler `await`s `mutateAsync` and rethrows on failure, so `ConfirmDialog` stays open with Delete re-enabled and a toast says what failed. No optimistic close. A typed-name guard matches the name as displayed (`formatSpaceName` etc.), because that's what the title and hint show. The field is `components/form/TypedConfirmInput`; each domain owns its dialog (`plants/DeletePlantDialog`, `spaces/DeleteSpaceDialog`) rather than inlining `ConfirmDialog` in a page.
 
-**Footer buttons — fixed convention across every dialog.** Cancel uses `<Action variant="secondary">` (mint pill). Primary action uses `variant="primary"` (emerald gradient pill); destructive primary uses `variant="danger"` (coral-deep pill). Footer is `flex justify-end gap-2.5` — primary pinned right; Cancel sits next to it in confirm dialogs, or pushed left by `ml-auto` / a `<div className="flex-1" />` spacer in form dialogs that have a third left-aligned slot (e.g. EditPlantDialog's delete-link). Don't reach for `variant="ghost"` text-link Cancels — visual drift across surfaces was the original sin.
+**Footer buttons — fixed convention across every dialog.** Cancel is a plain `<Action>` (paper). Primary action uses `variant="primary"` (green); confirming a permanent delete uses `variant="danger"` (solid red). "Action buttons" has the full list. Footer is `flex justify-end gap-2.5` — primary pinned right; Cancel sits next to it in confirm dialogs, or pushed left by `ml-auto` / a `<div className="flex-1" />` spacer in form dialogs that have a third left-aligned slot (e.g. EditPlantDialog's Delete plant). Don't reach for `variant="quiet"` text Cancels — visual drift across surfaces was the original sin.
 
 **File naming — three flavours by suffix:**
 
@@ -905,7 +924,7 @@ Rules: contexts in `context/` not `components/`; errors in `errors/` named after
 
 **3D code lives in `scene/` and nowhere else.** It is plain TypeScript, the only code that imports three.js (about 160 kB compressed), and it imports no React, components, hooks or API code. It is reached through three doors: the house component, `components/House.tsx`, by a dynamic `import()` and `import type` only, the development-only picture page (`client/pictures.html`), and its own tests in `tests/scene/`. The GritQL rule `scene-wall` fails any other import of three.js or of a `scene/` file, type-only imports included. A scene object makes its materials and geometry when asked, never when a file is imported, and frees them in `dispose`. Rules both sides need (a picture's name, later the order of rooms) are plain functions in `utils/`.
 
-**Plant pictures are rendered by hand and committed.** `npm run pictures` (`scripts/plant/render-pictures.mjs`) draws the 168 plant pictures from `scene/` in headless Chromium and writes them to `client/public/plants/`, with their fingerprint in `utils/plant/pictureVersion.ts`, which every picture address carries (`?v=`) so a browser drops its old copy. Run it after any change to a plant model, a posture or the light, and commit the pictures with it; `tests/utils/plant/pictures.test.ts` fails on a missing or extra file and on a stale fingerprint, but no test compares pixels, so a model changed without re-rendering goes unseen. Look the pictures over at `/pictures.html` (`?view=states` for the states alone).
+**Plant pictures are rendered by hand and committed.** `npm run pictures` (`scripts/plant/render-pictures.mjs`) draws the 168 plant pictures and the shut house's two (lights on and off) from `scene/` in headless Chromium and writes them to `client/public/plants/`, with their fingerprint in `utils/plant/pictureVersion.ts`, which every picture address carries (`?v=`) so a browser drops its old copy. Run it after any change to a plant model, a posture, the shut house or the light, and commit the pictures with it; `tests/utils/plant/pictures.test.ts` fails on a missing or extra file and on a stale fingerprint, but no test compares pixels, so a model changed without re-rendering goes unseen. Look the pictures over at `/pictures.html` (`?view=states` for the states alone, `?view=house` for the shut house).
 
 **In `utils/` and `scripts/`, a subject with two or more files gets a folder,** and the file names drop the word, as sub-component files do under their parent: `utils/care/status.ts`, not `careStatus.ts`; `scripts/check/comments.mjs`, not `check-comments.mjs`. A general helper (`motion`, `pluralize`) or the only file on its subject (`spaceIcons`) stays at the root; the second file on a subject makes the folder and moves the first. Exported names keep the full word (`careLine`, `plantAgeLabel`), so a call site still reads by itself. The repo-root `scripts/*.sh` are commands and stay flat.
 
@@ -1049,14 +1068,15 @@ keeps coming back in review.
 | No all-literal `style={{…}}` | GritQL `no-literal-inline-style` |
 | FontAwesome glyphs on the `w-2.5 / 3 / 4 / 5` scale | GritQL `glyph-scale` |
 | Hand-rolled eyebrow (`text-[10px]` + `font-extrabold` + `uppercase` + `tracking-[0.14em]`) → `eyebrow-label` | GritQL `eyebrow-label` |
-| Dialog Cancel is `variant="secondary"`, never `ghost` | GritQL `dialog-cancel` |
+| Dialog Cancel is the paper button, never quiet, green or red | GritQL `dialog-cancel` |
+| No pill drawn by hand on an unstyled `Action` (`rounded-full` + `px-` + `bg-`), and no height, padding, text, colour, radius, border or shadow class on a styled one. Reads the classes written in the tag: a class string kept in a constant is review-only | GritQL `one-button-look` |
 | Rest parameters are `...kwargs`, never `...rest` | GritQL `no-rest-name` |
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, through `document.body` or `ownerDocument` too, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
 | three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
-| A plant picture exists for every shape, state and nature, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
+| A plant picture exists for every shape, state and nature, and the shut house's two, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
 | No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it; `src/scene/picturePage.ts` is a production entry because `pictures.html` loads it and Knip reads only `index.html` | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |

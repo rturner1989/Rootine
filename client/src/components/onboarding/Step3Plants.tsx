@@ -126,7 +126,6 @@ export default function Step3Plants({ availableSpaces = [], onBack, onComplete }
                     icon={faXmark}
                     label={`Remove ${plant.nickname}`}
                     onClick={() => handleRemove(plant.id)}
-                    scheme="ink"
                     size="xs"
                     tooltip={false}
                   />

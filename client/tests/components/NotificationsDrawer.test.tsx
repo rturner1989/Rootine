@@ -11,6 +11,7 @@ import NotificationsDrawer from '../../src/components/NotificationsDrawer'
 import { AuthProvider } from '../../src/context/AuthContext'
 import { NotificationsProvider } from '../../src/context/NotificationsContext'
 import { ToastProvider } from '../../src/context/ToastContext'
+import { VisitProvider } from '../../src/context/VisitContext'
 import { useNotificationsContext } from '../../src/hooks/useNotificationsContext'
 import type { NotificationsResponse } from '../../src/types/notification'
 
@@ -63,13 +64,15 @@ function renderDrawer() {
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthProvider>
-          <NotificationsProvider>
-            <MemoryRouter>
-              <Harness />
-            </MemoryRouter>
-          </NotificationsProvider>
-        </AuthProvider>
+        <VisitProvider>
+          <AuthProvider>
+            <NotificationsProvider>
+              <MemoryRouter>
+                <Harness />
+              </MemoryRouter>
+            </NotificationsProvider>
+          </AuthProvider>
+        </VisitProvider>
       </ToastProvider>
     </QueryClientProvider>,
   )

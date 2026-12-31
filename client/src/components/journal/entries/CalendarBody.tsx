@@ -60,7 +60,7 @@ export default function CalendarBody({
           <Action key="retry" type="button" variant="primary" onClick={() => query.refetch()}>
             Try again
           </Action>,
-          <Action key="home" variant="secondary" to="/">
+          <Action key="home" to="/">
             Back to Home
           </Action>,
         ]}

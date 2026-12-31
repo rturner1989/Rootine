@@ -9,6 +9,7 @@ import {
   TILT_MOST_LEVEL,
   TURN_LIMIT,
   viewFor,
+  viewForSlot,
 } from '../../src/scene/view'
 
 describe('turn and tilt limits', () => {
@@ -50,5 +51,26 @@ describe('viewFor', () => {
     const covered = viewFor(house, { width: 1000, height: 500, leftClear: 400 })
     expect(open.centreX).toBe(0)
     expect(covered.centreX).toBeLessThan(0)
+  })
+})
+
+describe('viewForSlot', () => {
+  it("lays the frame's corners on the slot's", () => {
+    const frame = { minX: -3, maxX: 3, minY: -3, maxY: 3 }
+    const slot = { left: 120, top: 80, width: 300, height: 300 }
+    const canvas = { width: 1000, height: 600 }
+    const view = viewForSlot(frame, slot, canvas)
+    const pixelsPerMetre = canvas.height / (view.halfHeight * 2)
+    const onPage = (x: number, y: number) => ({
+      x: canvas.width / 2 + (x - view.centreX) * pixelsPerMetre,
+      y: canvas.height / 2 - (y - view.centreY) * pixelsPerMetre,
+    })
+
+    const topLeft = onPage(frame.minX, frame.maxY)
+    const bottomRight = onPage(frame.maxX, frame.minY)
+    expect(topLeft.x).toBeCloseTo(120)
+    expect(topLeft.y).toBeCloseTo(80)
+    expect(bottomRight.x).toBeCloseTo(420)
+    expect(bottomRight.y).toBeCloseTo(380)
   })
 })

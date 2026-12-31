@@ -98,7 +98,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - The search column shrinks first. Below the app's 1200px breakpoint the weather pill keeps its temperature and drops its words.
   - The logo goes Home. Journal is a link to the current Journal page, shown as pressed while that page is open.
 - **Why:** The house needs the whole width (D6).
-- **Buttons:** Journal, and later search and the weather pill, are flat at rest with a hairline edge and gain a shadow on hover (D34), an option added to `Action`. The menu and bell are plain cream discs, the look `ActionIcon` already has. The looks dialogs use do not change (D32).
+- **Buttons:** Journal, search and the weather pill are paper: flat at rest with a hairline edge, a shadow on hover (D34). The menu and bell are the same paper as circles. This began as an option on `Action`; since 30 December 2026 it is the default for every button in the app, dialogs included, in place of D32's "dialogs keep their looks" (`CLAUDE.md`, "Action buttons").
 
 **Page background:** still, faint garden rows (wavy lines 24px apart) over the green gradient, on every signed-in page (TICKET-129). The `garden-rows` utility sits on `AppLayout`, so no page sets its own, and the rows stay put while a page scrolls or changes. They never move: rain shows in the sky's colour and the weather pill, not in moving lines. Sign-in and onboarding keep the plain gradient.
 
@@ -145,8 +145,8 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **Since the house's second step:** `/?view=house` draws the house for anyone with a room, whatever their saved view; without it Home is still the Simple view. The house doc's step 7 replaces the address with the rule above.
   - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
-  - **Failed:** if plants or rooms fail, "The house would not open", with Try again.
-  - **No rooms:** "Nobody's moved in yet" and Add your first space. No headline and no cards. Archived spaces still follow when there are any: this is the only place to restore one.
+  - **Failed:** if plants or rooms fail, "The house would not open", with Try again, beside a picture of the shut house with its lights off (house doc §6.12).
+  - **No rooms:** "Nobody's moved in yet" and Add your first space, beside a picture of the shut house with its lights on. No headline and no cards. The Archived spaces button stands beside Add your first space when there are any.
 - **Why:** An unbuilt house, and later a failed 3D visit, both show the Simple view without changing what the person chose (D44).
 
 ### 6.6 Headline
@@ -192,7 +192,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   - **A tile** shows the plant's name, health state in a word, and a line saying what is due and how late, or the nearer care coming up. Its picture, above the name, came with the house's first step (§6.11). A plant that needs you has a coral edge. Hover is an emerald edge.
   - The tile opens the plant; the care buttons sit apart from that link.
   - **Its menu** (⋮, top right): Edit plant, which also moves it to another room, and Delete plant, with the plant page's own dialogs. Deleting stays on Home. Focus goes to the room's heading after a delete, and to the plant's menu in its new room after a move. The picture sits beside the ⋮ and the name below it keeps the tile's full width; a tile is at least 248px high (house doc §6.13).
-- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). In the house view the headline leaves its button out (`hasAddSpace`); the house's empty plot takes that job (house doc §6.11). Archived spaces sit in a closed section under the rooms, each with Restore.
+- **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). In the house view the headline leaves its button out (`hasAddSpace`); the house's empty plot takes that job (house doc §6.11). Archived spaces are a button under the rooms, "Archived spaces · 2", which opens a dialog with a Restore for each (since the house's step 6; it was a section that opened in place).
   - They open the space and plant dialogs the app already had. Since the house's room actions (house doc §6.11), the space dialogs and archiving are shared by both views, through a context Home provides (`SpaceActionsContext`, TICKET-148); the Simple view keeps its plant dialogs and its own rules for where focus lands. It reaches the headings and menu buttons through refs its rooms and tiles hand up, never by searching the page (TICKET-147).
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
   - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.

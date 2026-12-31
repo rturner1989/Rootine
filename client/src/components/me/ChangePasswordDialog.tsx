@@ -83,7 +83,7 @@ export default function ChangePasswordDialog({ open, onClose }: ChangePasswordDi
         </Card.Body>
 
         <Card.Footer divider={false} className="flex justify-end gap-2.5">
-          <Action type="button" variant="secondary" onClick={onClose}>
+          <Action type="button" onClick={onClose}>
             Cancel
           </Action>
           <Action type="submit" variant="primary" disabled={submitting}>
