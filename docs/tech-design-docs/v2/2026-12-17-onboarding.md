@@ -46,7 +46,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 
 ### 4.2 Moving between steps
 
-- **What:** The step comes from the URL, so a refresh stays on it and the browser's back button works. Next moves to the next step the intent doesn't skip, then sends `onboarding_step_reached` without waiting for it, but only when that step is further than the stored one; a failed save shows a toast. Back moves to the previous unskipped step and writes nothing. Steps 2–4 show a skeleton inside the wizard card until spaces have loaded.
+- **What:** The step comes from the URL, so a refresh stays on it and the browser's back button works. Next moves to the next step the intent doesn't skip, then sends `onboarding_step_reached` without waiting for it, but only when that step is further than the stored one; a failed save shows a toast. Back moves to the previous unskipped step and writes nothing. Steps 2–4 show a skeleton inside the wizard card until spaces have loaded. Step 2 also waits for the starter spaces, keeps Continue disabled until both lists are here, and shows an error with Try again in place of the tiles when either fails.
 - **Resume:** `ProtectedRoute` sends an unfinished user to `resumeStep(onboarding_step_reached, intent)`, which moves past any step the intent skips. Opening the bare `/welcome` from outside the wizard does the same; moves inside the wizard carry `fromWizard` router state, so Back to Step 0 isn't bounced forward again.
 - **Why:**
   - Signing back in lands on the saved step, as TICKET-045 and #40 planned (#170). The redirect sat only in `ProtectedRoute` at first, so a bare `/welcome` still showed Step 0 until #172 (`Welcome.tsx:156`).
@@ -76,7 +76,7 @@ is a house rule: see CLAUDE.md "Onboarding wizard structure".
 - **Why:**
   - Unselecting archives rather than deletes, so re-selecting brings back the same space (commit 37f0ba5).
   - The server refuses to archive a space with plants, so the wizard never offers it, and the plants always keep a home (TICKET-087, #124).
-  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:128`).
+  - Deleting a space cascades to its plants, so a custom space with plants can't be removed (`Step2Spaces.tsx:149`).
   - Environment is asked per space in Step 4, so asking here too would be redundant (`SpaceFormDialog.tsx:46`).
   - Saving on Continue rather than on each tap: tapping presets on and off is quick and reversible, so batching avoids a create or archive request per tap; resume-safety comes from saving on Continue (confirmed 2026-12-17). This is a deliberate change from TICKET-045, which planned to commit each space on add ("no batch-on-Continue", in both What you're building and Requirements); Rob chose on 17 Dec to keep batch-on-Continue. The v2 spec's persistence table already commits Step 2 on advance, one record per chip (`docs/tech-design-docs/v2/2026-04-23-plantcare-design-v2.md` §3.1k).
   - Requiring at least one space while allowing zero plants: every plant lives in a space, so the plant step can't work without one, and plants themselves are optional because some people are only browsing (confirmed 2026-12-17).
