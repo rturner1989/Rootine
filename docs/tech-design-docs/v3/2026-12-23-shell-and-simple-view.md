@@ -38,7 +38,7 @@
 | Needs you | A plant whose care due is not empty. |
 | Left to the rain | `left_to_rain` on a plant: its watering is due, but rain is forecast on its outdoor space, so `water` is left out of care due (`plant.rb:193`). The hold is on the watering only: the plant can still need feeding, and can still be watered. |
 | Health state | `health_state` on a plant: `thriving`, `watchful`, `thirsty`, `struggling` or `recovering` (`plant.rb:170`). It ignores the rain hold. |
-| Home view | `home_view` on the user: `house` (the default) or `simple`. Stored today; nothing reads or sets it. |
+| Home view | `home_view` on the user: `house` (the default) or `simple`. Set from the menu (§6.2), and read by Home (§6.5). |
 | Shape | One of eight forms a species' plants will be shown in: `leafy`, `trailing`, `rosette`, `strappy`, `tree`, `fern`, `cactus`, `bushy`. New here; nothing draws it until the house. |
 | Plant database | Perenual, the outside service species are looked up in. 100 calls a day for all users together. |
 
@@ -106,7 +106,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Design:** the prototype's menu, without its "Prototype:" entries.
 - **What:** Home, Find a plant, Me, the view switch, then Log out, set apart. The page you are on is marked, visibly and for screen readers.
-  - The view switch reads "Switch to simple view" or "Switch to house view" from the saved home view, and saves the other (§8.7). Until the house exists the page does not change.
+  - The view switch reads "Switch to simple view" or "Switch to house view" from the saved home view, and saves the other (§8.7). On Home the page follows at once. While the house has failed to show, "Try the house again" stands under it (house doc §6.1).
   - Built on the existing `Menu`, which gains link items and a current-page mark (`client/src/components/ui/Menu.tsx`).
 - **Why:** Log out was in the sidebar and on Me; the menu keeps it one click from every page. After it, the browser's Back can bring a page back from memory still signed in, so such a page starts its session over. The switch saves from day one so the choice is already made when the house ships (D54).
 
@@ -141,9 +141,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Design:** the prototype's Home in the Simple view, with its loading and error states.
 - **What:** Home lives at `/`: the headline, the view, and a column of two cards.
-  - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. Until the house is built it cannot, so everyone gets the Simple view, with no notice.
-  - **Since the house's second step:** `/?view=house` draws the house for anyone with a room, whatever their saved view; without it Home is still the Simple view. The house doc's step 7 replaces the address with the rule above.
-  - **The house's place:** only the view changes, in `pages/Home.tsx`. The second fact, and a notice above the rooms, are added with the house: nothing would read them before (settled with TICKET-126's plan).
+  - **Which view** is decided in one place from two facts: the saved home view, and whether the house can be shown. The house doc's §6.1 holds the rule, and the notice for when the Simple view stands in.
   - **Loading:** a skeleton in the Simple view's shape until plants, rooms and milestones have each answered or failed. It waits on pending, not loading, so offline never reads as an empty home.
   - **Failed:** if plants or rooms fail, "The house would not open", with Try again, beside a picture of the shut house with its lights off (house doc §6.12).
   - **No rooms:** "Nobody's moved in yet" and Add your first space, beside a picture of the shut house with its lights on. No headline and no cards. The Archived spaces button stands beside Add your first space when there are any.
@@ -241,7 +239,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 **Existing data and users**
 
-- **Everyone sees the Simple view.** All eight development users have `home_view` at its default, `house`; it is left alone.
+- **Everyone saw the Simple view** until the house's last step (TICKET-139). `home_view` was left at its default, `house`, so from then on those who had not switched get the house.
 - **Species:** shape needs no backfill (§8.1). `family` and `plant_type` are empty on existing species and fill only for those whose details are fetched again.
 - **The popular-species cache** holds serialised species, so its key moves to `v3` (`api/app/models/species.rb:102`).
 
@@ -310,7 +308,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 ### 8.7 The home view is set from the menu
 
 - **What:** The switch saves `home_view` through the existing profile update and writes the answer into the cached profile, as every profile change does. Nothing new on the server.
-- **It says what it did:** "Saved. Home will open as the simple view.", or, until the house is built, "Saved. Home will open as the house once it's ready." Without that the press would seem to do nothing (settled with TICKET-126's plan).
+- **It says what it did:** "Saved. Home will open as the simple view.", "Saved. Home will open as the house.", or, where it can't be drawn, "Saved. The house will open when it can be drawn." Away from Home the press would otherwise seem to do nothing.
 
 ### 8.8 Release order
 

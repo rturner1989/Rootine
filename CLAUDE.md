@@ -39,7 +39,7 @@ The v3 design was signed off on 20 December 2026 in the private prototype (link 
 
 Rules for new v3 screens, from the prototype's decision log:
 
-- **The house page never scrolls.** The mouse moves the 3D model; the wheel steps house → rooms → plants.
+- **The house page never scrolls.** The mouse moves the 3D model. The wheel is kept for stepping house → rooms → plants, and does nothing on the house until the room level is built.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
 - **Buttons are paper, flat at rest, and gain a shadow on hover; colour is the only thing that changes between them** ("Action buttons"). **Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
@@ -568,7 +568,8 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 - **Shadows that change on hover keep the same layers in the same order.** A browser can't animate an inset shadow into an outer one, or the reverse: the change jumps, whatever the `transition` says. Keep the inset edge first in both states and make it `transparent` where it shouldn't show (`action-paper`, `plant-tile`).
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
-- **Instant on purpose:** switches between same-depth pages, query-string changes, the leaving page.
+- **Instant on purpose:** switches between same-depth pages, query-string changes (Home's two views aside), the leaving page.
+- **Home's two views change places in steps,** through the browser's view transition (`utils/viewTransition.ts`, the `::view-transition` block in `globals.css`): what only the old view has fades out, the cards travel, what only the new view has fades in, each `large`. What both views have stays in sight throughout. `:only-child` is the one pseudo-class a `::view-transition-*` selector takes: a rule with `:not(:only-child)` is dropped whole, without a word, so write the base rule and override it.
 - **The 3D scene:** every timed move in `scene/` (the light, the glow, a turn or tilt step, a posture change) is a tween in `scene/motion.ts`, which works the curve out from `EASE` and takes its duration from `DURATION`, so a move has an end and the stage stops drawing. Motion that follows the hand (a drag) has named rates in `HAND` there. `motion-tokens` checks `duration`/`ease` keys and classes in `scene/` like the rest; a tween's seconds (`tween.to(value, DURATION.large)`) are review-only, since the rule can't tell a token from a literal there.
 - **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse, the house's callout bob and care ring) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` in `App.tsx`. Transforms, sizes and layout snap; opacity still fades. Snapping happens a frame late, so anything visible that starts or ends somewhere else reads `useReducedMotionConfig` (it follows the root config): a surface that moves on exit swaps to `fadeOnly(preset)`, the arriving page starts in place, and the first-run reveal is skipped. RadialWheel also drops the orbit, pulse and magnify, and Welcome stops waiting for the morph. CSS that moves or loops gets `motion-reduce:` or a `prefers-reduced-motion` block.
@@ -1032,6 +1033,11 @@ captured payloads for the routes Rails proxies to Open-Meteo and Perenual and bl
 other origin, so CI never depends on a third party. The global teardown deletes the
 `test-<uuid>@example.com` users `registerUser` creates.
 
+**A spec that reaches Home has the Simple view saved, unless it is about the house.** A new account
+gets the house, which draws in software in CI and has no list to read. `registerUser` saves the
+Simple view by itself; a spec about the house passes `{ homeView: 'house' }`, and skips where the
+browser gives no WebGL2 (`tests/helpers/webgl.ts`).
+
 ### Extract as you go
 
 First use: inline. Second use: extract — that's the signal. Don't wait for three. Name for the job, not the shape (`useFormSubmit`, not `useAsyncHandler`). Extraction is part of the current ticket — not a followup.
@@ -1079,6 +1085,7 @@ keeps coming back in review.
 | A plant picture exists for every shape, state and nature, and the shut house's two, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |
 | Motion timings from the tokens: no literal `duration` / `ease` / `stiffness` / `damping` values in object literals, no `duration-<n>`, `duration-[…]` or `ease-in` / `ease-out` / `ease-linear` / `ease-[…]` classes. `utils/motion.ts` and `tests/` are exempt | GritQL `motion-tokens` |
 | Pages, menus and dialogs hold together at 1024 to 2560px: nothing too wide, no overlapping controls, no text cut off by accident, dialog buttons reachable in a 600px-tall window. Only the screens listed in the spec | Playwright `overflow.spec.ts` (`tests/helpers/layout.ts`) |
+| Home's cards and title stay in sight while its two views change places | Playwright `house.spec.ts` |
 | No unused files, exports or packages, and no package used without being listed. Code only a test uses is unused; an export used in its own file, and types, pass. Exceptions go in `client/knip.json`, with the reason here: `lefthook` runs from the git hook, which CI doesn't install, so nothing there points to it; `src/scene/picturePage.ts` is a production entry because `pictures.html` loads it and Knip reads only `index.html` | Knip (`lint:unused` in `npm run lint`): once over everything, once over the app without its tests |
 | `hooks/` and `utils/` import nothing from `components/` | Biome `noRestrictedImports` override |
 | No plain `.ts` files under `components/`, beyond the listed feature configs | `check/test-layout.mjs` |
