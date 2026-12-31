@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { expectArrival } from '../helpers/arrival'
 import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { test } from '../helpers/test'
@@ -15,11 +16,11 @@ test.describe('Top bar', () => {
     await expect(journal).toHaveAttribute('aria-current', 'page')
 
     await openFromMenu(page, 'Find a plant')
-    await expect(page).toHaveURL(/\/encyclopedia$/)
+    await expectArrival(page, /\/encyclopedia$/)
     await expect(journal).not.toHaveAttribute('aria-current')
 
     await openFromMenu(page, 'Me')
-    await expect(page).toHaveURL(/\/me$/)
+    await expectArrival(page, /\/me$/)
 
     await openFromMenu(page, 'Home')
     await expect(page).toHaveURL(/\/$/)
@@ -52,7 +53,7 @@ test.describe('Top bar', () => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
     await openFromMenu(page, 'Me')
-    await expect(page).toHaveURL(/\/me$/)
+    await expectArrival(page, /\/me$/)
 
     await openFromMenu(page, 'Log out')
     await expect(page).toHaveURL(/\/login$/)

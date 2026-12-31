@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { expectArrival } from '../helpers/arrival'
 import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser, saveHomeView } from '../helpers/onboarding'
 import { runRails } from '../helpers/rails'
@@ -297,7 +298,7 @@ test.describe('Home when the house cannot stand', () => {
 
     await page.unroute('**/src/scene/**')
     await page.getByRole('link', { name: 'Journal' }).click()
-    await expect(page).toHaveURL(/\/journal$/)
+    await expectArrival(page, /\/journal$/)
     await openFromMenu(page, 'Try the house again')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
     await expect(page).toHaveURL('/')
