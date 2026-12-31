@@ -154,7 +154,7 @@ function drawShutHouse(): Picture[] {
   return drawn
 }
 
-// ?view=house: the shut house alone, large and at the size a page draws it.
+// view "house": the shut house alone, large and at the size a page draws it.
 function showShutHouse(drawn: Picture[], sizes: number[]) {
   const table = document.createElement('table')
   for (const size of sizes) {
