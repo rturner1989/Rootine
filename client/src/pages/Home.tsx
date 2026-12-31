@@ -55,6 +55,9 @@ export default function Home() {
   // last one may still be fading out), which focus returns to and leaves from.
   const plantButtons = useRef(new Map<number, HTMLElement>())
   const detailsColumns = useRef(new Set<HTMLElement>())
+  // The navigations whose room (space_id) has been gone to. Here, above both
+  // views, so neither changing view nor Back from a quick look goes there again.
+  const arrivals = useRef(new Set<string>())
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
   const [medalPick, setMedalPick] = useState<{ id: number | null; count: number }>({ id: null, count: 0 })
@@ -269,6 +272,8 @@ export default function Home() {
       )
     }
 
+    // Drawn here, so held in sight as the views change places.
+    const isShared = !isDisplayHidden && !isAlone
     const stage = isLoading ? 'loading' : 'loaded'
     // Someone arriving sees it beside the cards on their way; otherwise it is alone.
     const shutLeft = isArrival ? cardsWidth : 0
@@ -281,7 +286,7 @@ export default function Home() {
         <div
           ref={titleRef}
           inert={isDisplayHidden}
-          className={`relative z-10 pointer-events-none transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : 'home-title'}`}
+          className={`relative z-10 pointer-events-none transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''} ${isShared ? 'home-title' : ''}`}
         >
           <Swap name={isAlone ? null : stage}>
             <div className="pb-6">{renderTitle()}</div>
@@ -292,7 +297,7 @@ export default function Home() {
             inert={isDisplayHidden}
             className={`pointer-events-auto absolute inset-y-0 left-0 flex transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''}`}
           >
-            <div ref={cardsRef} className={`-my-4 -ml-4 ${isDisplayHidden ? '' : 'home-cards'}`}>
+            <div ref={cardsRef} className={`-my-4 -ml-4 ${isShared ? 'home-cards' : ''}`}>
               <Swap name={isAlone ? null : stage}>
                 <aside
                   aria-label="This week and milestones"
@@ -344,6 +349,7 @@ export default function Home() {
           onFailed={failHouse}
           onFocusHeading={focusHeading}
           plantButtons={plantButtons}
+          arrivals={arrivals}
           view={stageView}
           onOpenView={houseView.openView}
           onCloseView={houseView.closeView}
@@ -411,6 +417,7 @@ export default function Home() {
               notice={
                 standIn && <StandInNotice ref={noticeRef} reason={standIn} isTrying={isTryingHouse} onTry={tryHouse} />
               }
+              arrivals={arrivals}
               rooms={rooms}
               headingRef={keepHeading}
               focusHeading={focusHeading}

@@ -1,7 +1,7 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, type Ref, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAddSpace } from '../../hooks/useAddSpace'
 import { useDialogTarget } from '../../hooks/useDialogTarget'
@@ -39,15 +39,17 @@ function tileKey(spaceId: number, plantId: number): string {
 // view keeps its plant dialogs and its own rules for where focus lands.
 // headingRef: Home's hold on the page heading, which this view draws when it
 // has no rooms; focusHeading puts focus on the page heading wherever it is drawn.
-// notice: why this view is standing in for the house, if it is.
+// notice: why this view is standing in for the house, if it is. arrivals: the
+// navigations whose room has been gone to, in either view.
 export type SimpleViewProps = {
   notice: ReactNode
+  arrivals: RefObject<Set<string>>
   rooms: HomeRoom[]
   headingRef: Ref<HTMLHeadingElement>
   focusHeading: () => void
 }
 
-export default function SimpleView({ notice, rooms, headingRef, focusHeading }: SimpleViewProps) {
+export default function SimpleView({ notice, arrivals, rooms, headingRef, focusHeading }: SimpleViewProps) {
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
   const plantDialog = useDialogTarget<PlantDialog>()
@@ -61,6 +63,9 @@ export default function SimpleView({ notice, rooms, headingRef, focusHeading }: 
   // Once per navigation, so a later refresh doesn't pull the page back. An
   // address naming no room listed here does nothing.
   const arriveAtRoom = useEffectEvent(() => {
+    if (arrivals.current.has(location.key)) return
+
+    arrivals.current.add(location.key)
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.space.id === wanted)) goTo(roomHeadings.current.get(wanted))
   })
@@ -220,7 +225,13 @@ export default function SimpleView({ notice, rooms, headingRef, focusHeading }: 
 
   return (
     <div className="flex flex-col min-w-0">
-      {notice}
+      <AnimatePresence initial={false}>
+        {notice && (
+          <motion.div key="notice" {...COLLAPSE}>
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {rooms.length === 0 ? renderEmpty() : renderRooms()}
 
       {rooms.length > 0 && <ArchivedSpaces onOpen={openArchived} />}

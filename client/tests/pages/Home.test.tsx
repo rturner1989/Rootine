@@ -1239,6 +1239,40 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     })
 
+    it('goes to the room an address names once, not again as the view changes', async () => {
+      giveWebGL2(true)
+      renderHome('/?space_id=1')
+      await draw()
+      const roomButton = screen.getByRole('button', { name: 'Add a plant to Kitchen' })
+      await waitFor(() => expect(roomButton).toHaveFocus())
+
+      act(() => lastStageOptions().onLost())
+      await waitFor(() => expect(notice()).toHaveFocus())
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('closes the notice up, rather than dropping it, once the Simple view is the one saved', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=simple')
+      await screen.findAllByRole('region')
+      const shown = notice()
+
+      account.home_view = 'simple'
+      await act(() => router.navigate('/?view=simple&again=1'))
+      expect(shown).toBeInTheDocument()
+      await waitFor(() => expect(shown).not.toBeInTheDocument())
+    })
+
+    it('counts the title and cards as shared by both views only where they are drawn', async () => {
+      giveWebGL2(true)
+      serve({ plants: [], spaces: [] })
+      renderHome('/')
+      await screen.findByRole('heading', { level: 1, name: "Nobody's moved in yet" })
+
+      expect(document.querySelector('.home-cards')).toBeNull()
+      expect(document.querySelector('.home-title')).toBeNull()
+    })
+
     it('has nothing to say on the Simple view for someone who saved it', async () => {
       account.home_view = 'simple'
       giveWebGL2(false)

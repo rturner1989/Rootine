@@ -24,6 +24,7 @@ import TurnButtons from './house/TurnButtons'
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
 // puts focus on the page heading, when a room that held it goes; plantButtons
 // is Home's map of the plant buttons drawn, to return focus to one.
+// arrivals: the navigations whose room has been gone to, in either view.
 // rooms is null until Home's lists are in. standing says what is drawn, and
 // slotRef is the page's place for the shut house, shutRef that place and the words
 // beside it, which may still be fading out as the house opens. besideShut says which
@@ -41,6 +42,7 @@ export type HouseProps = {
   clearTop: number
   isDisplayHidden: boolean
   onFailed: (reason: HouseFailure) => void
+  arrivals: RefObject<Set<string>>
   view: HouseView
   onOpenView: (view: HouseView) => void
   onCloseView: () => void
@@ -106,6 +108,7 @@ export default function House({
   onHeroHome,
   onFocusHeading,
   plantButtons,
+  arrivals,
 }: HouseProps) {
   const rooms = knownRooms ?? NO_ROOMS
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -302,12 +305,10 @@ export default function House({
   // the house lights it and puts focus on it; any other id does nothing. It
   // waits for the open house, when the labels have their places, so the
   // button's tooltip opens beside it.
-  // Every navigation already handled: Back from a quick look returns to one.
-  const arrivedAtRef = useRef(new Set<string>())
   const arriveAtRoom = useEffectEvent(() => {
-    if (!isOpen || arrivedAtRef.current.has(location.key)) return
+    if (!isOpen || arrivals.current.has(location.key)) return
 
-    arrivedAtRef.current.add(location.key)
+    arrivals.current.add(location.key)
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.id === wanted)) goToRoom(wanted)
   })

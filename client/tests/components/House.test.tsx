@@ -85,6 +85,7 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
   const [rooms, setRooms] = useState(initialRooms)
   const [standing, setStanding] = useState(initialStanding)
   const slotRef = useRef<HTMLDivElement>(null)
+  const arrivals = useRef(new Set<string>())
   const shutRef = useRef<HTMLDivElement>(null)
   const [beside, setBeside] = useState('nothing')
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
@@ -121,6 +122,7 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
         onHeroHome={vi.fn()}
         onFocusHeading={focusHeading}
         plantButtons={{ current: new Map() }}
+        arrivals={arrivals}
       />
     </>
   )
