@@ -170,7 +170,7 @@ export default function StepDetails({ species, defaultSpaceId = null, onBack, on
       </Card.Body>
 
       <Card.Footer divider={false} className="flex gap-2.5">
-        <Action variant="secondary" onClick={onBack} disabled={submitting} type="button">
+        <Action onClick={onBack} disabled={submitting} type="button">
           Back
         </Action>
         <Action variant="primary" type="submit" disabled={!nickname.trim() || submitting} className="ml-auto">

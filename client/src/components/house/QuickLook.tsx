@@ -41,11 +41,10 @@ function toolName(tool: Tool, nickname: string, isDone: boolean): string {
 }
 
 // A done care keeps its rim; only a button that can still be pressed lifts on hover.
-function discLook(isDone: boolean, isHeld: boolean, isDue: boolean): string {
+function discLook(isDone: boolean, isDue: boolean): string {
   if (isDone) return 'care-tool-done'
 
-  const lift = isHeld ? '' : 'group-hover:shadow-warm-md'
-  return isDue ? `care-tool-due ${lift}` : lift
+  return isDue ? 'care-tool-due' : ''
 }
 
 function photoCaption(plant: Plant): string {
@@ -115,7 +114,7 @@ export default function QuickLook({ plant }: QuickLookProps) {
               onClick={() => !isDone && !isHeld && care(tool.careType)}
               className="group flex w-[84px] flex-col items-center gap-2 rounded-md"
             >
-              <span className={`care-tool-disc ${discLook(isDone, isHeld, Boolean(tool.flag))}`}>
+              <span className={`care-tool-disc ${discLook(isDone, Boolean(tool.flag))}`}>
                 <FontAwesomeIcon icon={tool.icon} className="w-5 h-5" aria-hidden="true" />
                 {!isDone && tool.flag && <span className="care-flag">{tool.flag}</span>}
               </span>

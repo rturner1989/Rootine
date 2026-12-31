@@ -49,7 +49,7 @@ const DASHED =
 // ButtonHTMLAttributes copy that could drift from Action's own type.
 type ActionButtonProps = Extract<ActionProps, { to?: never; href?: never }>
 
-export type TileProps = Omit<ActionButtonProps, 'variant' | 'onClick' | 'className' | 'children'> & {
+export type TileProps = Omit<ActionButtonProps, 'variant' | 'size' | 'onClick' | 'className' | 'children'> & {
   icon?: ReactNode
   selected?: boolean
   dashed?: boolean

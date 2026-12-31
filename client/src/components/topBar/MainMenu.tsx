@@ -42,7 +42,7 @@ export default function MainMenu() {
 
   return (
     <Menu label="Menu">
-      <Menu.Trigger icon={faBars} scheme="paper" size="md" tooltipPlacement="bottom" />
+      <Menu.Trigger icon={faBars} size="md" tooltipPlacement="bottom" />
       <Menu.Items placement="bottom-left" className="w-[230px]">
         {MENU_PAGES.map(({ to, label }) => (
           <Menu.Item key={to} to={to} current={isCurrentPage(to, pathname)} className="min-h-10">

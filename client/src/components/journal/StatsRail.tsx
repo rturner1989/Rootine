@@ -97,15 +97,13 @@ function SummaryBlocks({ summary }: { summary: JournalCalendarSummary }) {
               <li key={plant.id}>
                 <Action
                   to={`/plants/${plant.id}`}
-                  variant="unstyled"
+                  size="sm"
                   aria-label={`${plant.nickname}, ${pluralize(plant.count, 'entry', 'entries')}`}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-full bg-paper shadow-warm-sm text-[11px] font-bold text-ink transition-colors hover:bg-mint"
+                  className="w-full"
                 >
                   <PlantThumb src={plant.image_url} />
                   <span className="truncate">{plant.nickname}</span>
-                  <span className="ml-auto font-display italic font-normal text-[11px] text-ink-soft">
-                    {plant.count}
-                  </span>
+                  <span className="ml-auto font-display italic font-normal text-ink-soft">{plant.count}</span>
                 </Action>
               </li>
             ))}

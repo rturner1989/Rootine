@@ -39,7 +39,7 @@ export default function ForgotPassword() {
         showProviders={false}
         showSwitch={false}
       >
-        <Action to="/login" variant="secondary" className="w-full">
+        <Action to="/login" className="w-full">
           Back to login
         </Action>
       </AuthBody>

@@ -51,7 +51,7 @@ export default function Timeline({ filters, hasActiveFilter, fill = false }: Tim
             <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
               Try again
             </Action>,
-            <Action key="home" variant="secondary" to="/">
+            <Action key="home" to="/">
               Back to Home
             </Action>,
           ]}

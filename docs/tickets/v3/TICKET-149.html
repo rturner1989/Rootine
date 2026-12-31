@@ -1,0 +1,342 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-149: One paper button</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-149</div><h1>One paper button</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>Action buttons look different from screen to screen: mint blocks, paper pills, raised green blocks, tinted red ones, and about a dozen drawn by hand. On 30 December 2026 Rob asked for a check of them all, chose the paper button as the default, and approved the look in the private prototype ("i think that should be the default, and then we adjust for the other colours").</p>
+<p>In one sentence: <strong>every action button is the same paper pill, and colour is the only thing that changes.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">142</span>Buttons and links share primitives</div>
+<div class="plan-step done"><span class="num">138</span>Shut house</div>
+<div class="plan-step current"><span class="num">149</span>One paper button</div>
+<div class="plan-step"><span class="num">139</span>House becomes Home</div>
+</div>
+<p><strong>What came before:</strong> TICKET-142 put icon buttons, text links and chips onto shared primitives with no change in look. TICKET-138 made the flat buttons one size.</p>
+<p><strong>What this unlocks:</strong> TICKET-139 and the room level start with the right buttons. It closes the "Flat at rest, shadow on hover" row in <code>carried-forward.md</code>.</p>
+<p>Stacked on TICKET-138, which changed several of the same buttons.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/Action.tsx</span><div class="role">One pill, in five looks and two sizes. Paper is the default; <code>secondary</code>, <code>flat</code>, <code>flat-sm</code>, <code>flat-primary</code>, <code>ghost</code> and <code>ghost-danger</code> go.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/ActionIcon.tsx</span><div class="role">The same paper in a circle. <code>neutral</code> and <code>ink</code> become <code>paper</code>.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/ui/ToggleChip.tsx, FilterControl.tsx, Toast.tsx</span><div class="role">Built from the same pill; switched on is mint with a green edge.</div></div>
+<div class="artifact"><span class="kind util">lint rule</span><span class="name">client/biome-plugins/one-button-look.grit</span><div class="role">Fails on a pill drawn by hand, and on a caller that restyles the shared one.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<table class="rails-map"><tr><th>Look</th><th>Used for</th><th>At rest, then hover</th></tr>
+<tr><td>Paper (default)</td><td>Cancel, Back, Archived spaces, Today, Filters, Change photo</td><td>Paper with a hairline edge; the edge gives way to a soft shadow</td></tr>
+<tr><td>Green</td><td>The one main action on a screen or dialog</td><td>Flat green; green shadow</td></tr>
+<tr><td>Paper, red text</td><td>Log out, Clear location, Remove photo, opening a delete</td><td>As paper</td></tr>
+<tr><td>Solid red</td><td>Confirming a permanent delete</td><td>Flat red; red shadow</td></tr>
+<tr><td>Quiet</td><td>Add a plant in a room, Restore, Reset, Hide stats</td><td>Green text alone; mint fill</td></tr>
+<tr><td>Switched on</td><td>A chosen filter, a pressed toggle, the page you are on</td><td>Mint with a green edge</td></tr></table>
+<ul style="margin-top:16px">
+<li>Two sizes: 36px tall (13px text, 16px sides) and 28px (12px text, 14px sides) for tight rows. Nothing else changes size or shape from the outside.</li>
+<li>Icon buttons are the same paper in a circle, with the icon centred.</li>
+<li>Dialogs follow it too. Cancel is paper; the main action is green.</li>
+<li>Nothing moves on hover or on press.</li>
+<li><strong>Exceptions:</strong> labels standing on the house and the photo viewer's buttons keep a shadow, because they stand on a picture. An icon button on a photo keeps its plain paper disc. Tiles, menu rows, tabs and the care wheel are not action buttons.</li>
+<li>Keyboard focus stays visible at 3:1 on every look, switched on included.</li>
+<li>The rule is enforced by lint, with the reason beside each exception.</li>
+</ul>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Every action button in the app is one of the looks above, at 36px or 28px. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A dialog shows a paper Cancel beside a green main action, or a solid red one for a permanent delete. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A chosen filter chip, and Filters with something applied, are mint with a green edge. <em>(UI) (test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Each look has a visible keyboard focus ring, and a disabled button gains no shadow on hover. <em>(UI) (test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Icons sit in the exact centre of their circle. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Nothing overflows, overlaps or is cut off at 1024 to 2560px (<code>overflow.spec.ts</code>). <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>npm run lint</code> fails on a hand-drawn pill and on a restyled <code>Action</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The private prototype, v3 page (link held locally): decision log entry "One paper button; colour is the only change". It already shows this look, so no further visual decisions are open.</li>
+<li><code>CLAUDE.md</code>: "v3 design", "Icon-only buttons", "Dialogs" (footer buttons), "Colour contrast" (focus), "Motion" (shadows that change on hover).</li>
+<li>Implementation plan: <a class="plan-link" href="../../implementation-plans/v3/2026-12-30-paper-buttons.md">2026-12-30-paper-buttons.md</a></li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>One primitive, few variants.</strong> A look that lives in one component changes everywhere at once. A caller that adds its own padding or colour starts a new look without meaning to.</div>
+<div class="learn"><strong>State as an attribute.</strong> "Switched on" is read from <code>aria-pressed</code> or <code>aria-checked</code>, so what a screen reader hears and what the eye sees can't disagree.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr>
+<tr><td>A <code>button_classes(:primary)</code> helper every view calls</td><td><code>&lt;Action variant="primary"&gt;</code></td><td>One place to change</td></tr>
+<tr><td>A RuboCop cop for a house rule</td><td>A GritQL rule in <code>client/biome-plugins/</code></td><td>Fails the build, not the review</td></tr></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/ui/{Action,ActionIcon,ToggleChip,FilterControl,Toast,Menu}.tsx, globals.css <span class="action">extend</span></li>
+<li>every caller of a removed variant or scheme (about 45 files, the name only) <span class="action">rename</span></li>
+<li>client/biome-plugins/one-button-look.grit, dialog-cancel.grit, client/biome.json <span class="action">create, extend</span></li>
+<li>CLAUDE.md, README.md, docs/tech-design-docs/v3/carried-forward.md, the docs that name an old look <span class="action">sync</span></li>
+</ul>
+<p style="margin-top:12px">This is a shape hint, not a spec.</p>
+</section>
+</div></body></html>

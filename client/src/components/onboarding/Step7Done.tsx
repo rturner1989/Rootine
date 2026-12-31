@@ -61,7 +61,7 @@ export default function Step7Done({ createdPlants = [], onFinish, finishing = fa
       </Card.Body>
 
       <Card.Footer divider={false} className="pt-2">
-        <Action type="submit" variant="primary" disabled={finishing} className="w-full justify-center">
+        <Action type="submit" variant="primary" disabled={finishing} className="w-full">
           {finishing ? 'Finishing up…' : `${completionCta} →`}
         </Action>
       </Card.Footer>

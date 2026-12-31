@@ -18,7 +18,7 @@ export default function WidgetError({
       </span>
       <p className="text-sm text-ink-soft leading-snug">{label}</p>
       {onRetry && (
-        <Action variant="secondary" onClick={onRetry} type="button">
+        <Action onClick={onRetry} type="button">
           Try again
         </Action>
       )}

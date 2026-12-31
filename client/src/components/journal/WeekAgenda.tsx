@@ -78,7 +78,7 @@ export default function WeekAgenda({ weekStart, scheduled = [], filters, today, 
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
         <p className="text-sm text-ink-soft">Couldn't load this week.</p>
-        <Action type="button" variant="secondary" onClick={() => refetch()}>
+        <Action type="button" onClick={() => refetch()}>
           Try again
         </Action>
       </div>

@@ -1,0 +1,24 @@
+language js
+
+// Two ways a second button look starts: a pill drawn by hand on an unstyled
+// Action, and a caller restyling the shared one.
+or {
+  JsxOpeningElement() as $element,
+  JsxSelfClosingElement() as $element
+} where {
+  or {
+    and {
+      $element <: r"(?s)<Action\s.*variant=\"unstyled\".*",
+      $element <: r"(?s).*[\s\"'`]rounded-full[\s\"'`].*",
+      $element <: r"(?s).*[\s\"'`]px-[\d\[].*",
+      $element <: r"(?s).*[\s\"'`]bg-.*",
+      register_diagnostic(span=$element, message="A pill drawn by hand: use Action's own look and size (CLAUDE.md Action buttons)", severity="error")
+    },
+    and {
+      $element <: r"(?s)<Action[\s>].*",
+      ! $element <: r"(?s).*variant=\"(?:unstyled|link)\".*",
+      $element <: r"(?s).*className=(?:\"|\{`)(?:[^\"`]*[\s])?!?(?:[\w-]+:)*!?(?:h-|p[xytrbl]?-|text-|bg-|font-|rounded|shadow|ring|border|gap-).*",
+      register_diagnostic(span=$element, message="Action's look is its own: pick a variant and size, and pass only layout classes (CLAUDE.md Action buttons)", severity="error")
+    }
+  }
+}

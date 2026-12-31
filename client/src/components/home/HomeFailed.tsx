@@ -28,7 +28,7 @@ export default function HomeFailed({ onRetry, headingRef }: HomeFailedProps) {
       <p className="text-sm leading-normal text-ink-soft">
         We could not load your rooms and plants. Nothing is lost. Try again in a moment.
       </p>
-      <Action ref={retryRef} variant="flat-primary" onClick={onRetry}>
+      <Action ref={retryRef} variant="primary" onClick={onRetry}>
         Try again
       </Action>
     </>

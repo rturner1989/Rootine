@@ -54,7 +54,6 @@
 
   /* Green axis */
   --color-mint: #dff2e2;
-  --color-mint-2: #c7ecca;
   --color-lime: #86db65;
   --color-leaf: #32c456;
   /* Leaf is a fill (2.3:1 under white text). leaf-deep is a darker leaf
@@ -191,7 +190,6 @@
 
   /* Green axis */
   --mint: #dff2e2;
-  --mint-2: #c7ecca;
   --lime: #86db65;
   --leaf: #32c456;
   --leaf-deep: #188633;
@@ -830,28 +828,38 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 0.25rem;
 }
 
-/* Flat at rest with a hairline edge; hover trades the edge for a shadow. Both
- * states list the inset edge first: a browser can't animate an inset shadow into
- * an outer one, so without it the change jumps. The current page wears the focus colour as its edge, so its keyboard focus is an
- * outline outside the button instead of the usual inset ring. */
-@utility action-flat {
-  background: rgba(251, 248, 241, 0.82);
-  backdrop-filter: blur(var(--blur-primary));
-  -webkit-backdrop-filter: blur(var(--blur-primary));
+/* The paper every action button is made of. Flat at rest with a hairline edge;
+ * hover trades the edge for a shadow. Both states list the inset edge first: a
+ * browser can't animate an inset shadow into an outer one, so without it the
+ * change jumps. A button that is switched on (pressed, checked, the current page,
+ * or data-on where no ARIA state says so) wears the focus colour as its edge, so
+ * its keyboard focus is an outline outside the button instead of the usual inset
+ * ring. :where() keeps the hover from outranking the focus ring. */
+@utility action-paper {
+  background-color: var(--color-paper);
   box-shadow: inset 0 0 0 1px var(--color-paper-edge);
 
-  &:hover {
+  &:hover:not(:where(:disabled, [aria-disabled="true"])) {
     box-shadow:
       inset 0 0 0 1px transparent,
       var(--shadow-warm-sm);
   }
 
-  &[aria-current="page"] {
-    background: var(--color-mint);
-    box-shadow: inset 0 0 0 2px var(--color-emerald);
+  &:is([aria-current="page"], [aria-pressed="true"], [aria-checked="true"], [data-on]) {
+    background-color: var(--color-mint);
+    color: var(--color-emerald);
+    box-shadow: inset 0 0 0 1px var(--color-emerald);
   }
 
-  &[aria-current="page"]:focus-visible {
+  &:is([aria-current="page"], [aria-pressed="true"], [aria-checked="true"], [data-on]):hover:not(
+      :where(:disabled, [aria-disabled="true"])
+    ) {
+    box-shadow:
+      inset 0 0 0 1px var(--color-emerald),
+      var(--shadow-warm-sm);
+  }
+
+  &:is([aria-current="page"], [aria-pressed="true"], [aria-checked="true"], [data-on]):focus-visible {
     outline: 2px solid var(--color-emerald);
     outline-offset: 2px;
   }
@@ -1185,13 +1193,20 @@ input[type="search"]::-webkit-search-cancel-button {
   border-radius: 999px;
   background: var(--color-paper);
   color: var(--color-emerald);
-  box-shadow: var(--shadow-warm-sm);
+  box-shadow: inset 0 0 0 1px var(--color-paper-edge);
   transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
+
+  .group:hover:not([aria-disabled]) & {
+    box-shadow:
+      inset 0 0 0 1px transparent,
+      var(--shadow-warm-sm);
+  }
 }
 
 @utility care-tool-due {
   background: var(--gradient-brand);
   color: white;
+  box-shadow: inset 0 0 0 1px transparent;
 }
 
 @utility care-tool-done {

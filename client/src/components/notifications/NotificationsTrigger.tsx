@@ -39,7 +39,6 @@ export default function NotificationsTrigger({ tooltipPlacement = 'bottom' }: No
       icon={faBell}
       label={notificationsLabel(isError, unread)}
       onClick={openDrawer}
-      scheme="paper"
       size="md"
       tooltip={isError ? 'Notifications unavailable' : 'Notifications'}
       tooltipPlacement={tooltipPlacement}

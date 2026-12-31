@@ -134,11 +134,11 @@ export default function EditPlantDialog({ plant, open, onClose, onDeleteRequest,
 
         <Card.Footer divider={false} className="flex items-center gap-2.5">
           {onDeleteRequest && (
-            <Action type="button" variant="link" scheme="coral" onClick={onDeleteRequest} className="text-sm font-bold">
+            <Action type="button" variant="paper-danger" onClick={onDeleteRequest}>
               <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" className="w-3 h-3" /> Delete plant
             </Action>
           )}
-          <Action type="button" variant="secondary" onClick={onClose} disabled={submitting} className="ml-auto">
+          <Action type="button" onClick={onClose} disabled={submitting} className="ml-auto">
             Cancel
           </Action>
           <Action type="submit" variant="primary" disabled={!dirty || submitting}>

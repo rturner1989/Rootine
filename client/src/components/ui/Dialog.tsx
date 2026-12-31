@@ -198,7 +198,6 @@ export default function Dialog({
                   icon={faXmark}
                   label={title ? `Close ${title}` : 'Close'}
                   onClick={requestClose}
-                  scheme="ink"
                   tooltip={false}
                 />
               </div>

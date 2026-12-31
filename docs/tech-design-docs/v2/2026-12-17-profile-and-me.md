@@ -50,7 +50,7 @@ Sign-in, logout and the password rules live in the auth doc (`2026-11-12-auth-an
 
 ### 4.2 Hero and stats
 
-- **What:** The hero is `Card` + `Medallion` + `PageHeader`, with a `ghost-danger` Log out. Stats: Streak, Greenhouse, Care logged, Vitality.
+- **What:** The hero is `Card` + `Medallion` + `PageHeader`, with a `paper-danger` Log out. Stats: Streak, Greenhouse, Care logged, Vitality.
 - **Why:**
   - PageHeader's slots already matched mockup 24, keeping Me consistent with Today, House and Plant Detail (commit cb0e148).
   - Log out is a quiet button rather than competing with the danger zone (commit cb0e148). The copy is "Log out", not the mockup's "Sign out" (memory: project_me_page_scope).

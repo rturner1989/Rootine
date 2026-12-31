@@ -32,12 +32,12 @@ function renderControl(props: Partial<FilterControlProps> = {}) {
 describe('FilterControl', () => {
   it('shows no count badge when nothing is active', () => {
     renderControl()
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-on')
   })
 
-  it('labels the trigger with the active count', () => {
+  it('labels the trigger with the active count, and looks switched on', () => {
     renderControl({ filters: { kinds: ['water', 'feed'], petSafe: true } })
-    expect(screen.getByRole('button', { name: 'Filters, 3 active' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filters, 3 active' })).toHaveAttribute('data-on')
   })
 
   it('excludes hidden axes from the active count', () => {

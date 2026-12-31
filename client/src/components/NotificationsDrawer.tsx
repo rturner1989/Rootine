@@ -256,7 +256,6 @@ export default function NotificationsDrawer() {
                   icon={faArrowLeft}
                   label="Back to all notifications"
                   onClick={() => setViewKey(null)}
-                  scheme="ink"
                   className="shrink-0"
                 />
               </motion.div>

@@ -149,7 +149,7 @@ export default function Plant() {
           <Action key="retry" type="button" variant="primary" onClick={() => refetch()}>
             Try again
           </Action>,
-          <Action key="home" variant="secondary" to="/">
+          <Action key="home" to="/">
             Back to Home
           </Action>,
         ]}
