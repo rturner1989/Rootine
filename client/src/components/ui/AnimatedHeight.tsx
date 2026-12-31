@@ -13,6 +13,7 @@ export type AnimatedHeightProps = {
 // Follows its content's height smoothly as the content grows and shrinks. It
 // animates the height itself: Motion's `layout` scales, which squashes text.
 // Clip, not hidden: focusing a field below the edge must not scroll the box.
+// For its first 300ms, in a dialog or not, it takes each height at once.
 export default function AnimatedHeight({ children, className = '' }: AnimatedHeightProps) {
   const [height, setHeight] = useState<number | null>(null)
   const measure = useHeightObserver(setHeight)
