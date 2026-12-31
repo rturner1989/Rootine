@@ -21,7 +21,7 @@ import { createGreying } from './house/greying'
 import { createOpening, type Opening } from './house/opening'
 import { CELL } from './house/plan'
 import { createShutHouse, SHUT_FRAME, SHUT_SHADOW_REACH, type ShutModel } from './house/shut'
-import { isOffCanvas, stackCallouts } from './labels'
+import { isOffCanvas, paintOrder, stackCallouts } from './labels'
 import { aimSunAt, castShadows, createGround, createSunnyLight, VIEW_DIRECTION } from './light'
 import { createTween, HAND, type Tween } from './motion'
 import { createPace, DRAWN_SHARES, waitForDrawing } from './pace'
@@ -745,11 +745,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       callouts.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
     }
     const stacked = stackCallouts(callouts, CALLOUT_RISE)
+    const order = paintOrder(stacked)
     for (const callout of callouts) {
       const element = labels.plants.get(callout.id)
       const plant = tops.get(callout.id)
       if (!element || !plant) continue
 
+      element.style.setProperty('--paint-order', `${order.get(callout.id) ?? 0}`)
       placePlantLabel(element, callout.x, stacked.get(callout.id) ?? callout.y, plant)
     }
   }

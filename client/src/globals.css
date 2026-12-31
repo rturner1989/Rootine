@@ -1199,28 +1199,43 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* The order the labels paint in, which stays inside their own layer: its clip
+   boxes it in, so the turn buttons and the quick look are always above. Plant
+   labels take 20 and up, one each in the stage's --paint-order, so a stem or a
+   shadow never lands on a callout below it. Room labels start at 1000 to clear
+   any number of them. Keyboard focus lifts a plant's label above it all. */
+@utility house-plant-label {
+  z-index: calc(20 + var(--paint-order, 0));
+
+  &:has(:focus-visible) {
+    z-index: 1010;
+  }
+}
+
 /* A room's label shows while its room is lit, while anything in it has focus
    and while its menu is open; hidden parts keep their place in the tab order
    but not the pointer. The rest of the time only the part marked
    data-stands-alone shows (a coral "+n more", centred on the label's point). */
 @utility house-room-label {
+  z-index: 1000;
+
   /* The label in use rises above its neighbours, in this order: holding a
      clicked focus, then lit or with its menu open (what the pointer is on),
      then keyboard focus, so a resting pointer never covers what the keyboard
      is on. (A dialog that returns focus by mouse can leave its room's label
      above a neighbour's until focus moves.) A keyboard-focused plant label
-     (z-40) stays on top. */
+     stays on top. */
   &:focus-within {
-    z-index: 35;
+    z-index: 1001;
   }
 
   &[data-lit],
   &[data-menu-open] {
-    z-index: 36;
+    z-index: 1002;
   }
 
   &:has(:focus-visible) {
-    z-index: 37;
+    z-index: 1003;
   }
 
   /* One fade for every part, the buttons included: their own colour

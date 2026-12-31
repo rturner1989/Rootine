@@ -76,7 +76,7 @@ export default function RoomLabel({
         return () => onElement(room.id, null)
       }}
       data-menu-open={isMenuOpen || undefined}
-      className="house-label house-room-label z-30"
+      className="house-label house-room-label"
       onFocus={() => onFocus(room.id)}
       onPointerEnter={() => onPoint(room.id)}
       onBlur={onBlur}
