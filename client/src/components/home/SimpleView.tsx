@@ -1,7 +1,7 @@
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
-import { type Ref, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAddSpace } from '../../hooks/useAddSpace'
 import { useDialogTarget } from '../../hooks/useDialogTarget'
@@ -39,13 +39,17 @@ function tileKey(spaceId: number, plantId: number): string {
 // view keeps its plant dialogs and its own rules for where focus lands.
 // headingRef: Home's hold on the page heading, which this view draws when it
 // has no rooms; focusHeading puts focus on the page heading wherever it is drawn.
+// notice: why this view is standing in for the house, if it is. arrivals: the
+// navigations whose room has been gone to, in either view.
 export type SimpleViewProps = {
+  notice: ReactNode
+  arrivals: RefObject<Set<string>>
   rooms: HomeRoom[]
   headingRef: Ref<HTMLHeadingElement>
   focusHeading: () => void
 }
 
-export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleViewProps) {
+export default function SimpleView({ notice, arrivals, rooms, headingRef, focusHeading }: SimpleViewProps) {
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
   const plantDialog = useDialogTarget<PlantDialog>()
@@ -57,8 +61,18 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
   const plantMenus = useRef(new Map<string, HTMLElement>())
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
-  // address naming no room listed here does nothing.
+  // address naming no room listed here does nothing, and nor does one already
+  // gone to when this view takes the house's place. Back to an earlier room goes
+  // there. The key is kept, not a flag, for Strict Mode's second run of the effect.
+  const seenKeyRef = useRef<string | null>(null)
   const arriveAtRoom = useEffectEvent(() => {
+    if (seenKeyRef.current === location.key) return
+
+    const wasGoneTo = seenKeyRef.current === null && arrivals.current.has(location.key)
+    seenKeyRef.current = location.key
+    arrivals.current.add(location.key)
+    if (wasGoneTo) return
+
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.space.id === wanted)) goTo(roomHeadings.current.get(wanted))
   })
@@ -218,6 +232,13 @@ export default function SimpleView({ rooms, headingRef, focusHeading }: SimpleVi
 
   return (
     <div className="flex flex-col min-w-0">
+      <AnimatePresence initial={false}>
+        {notice && (
+          <motion.div key="notice" {...COLLAPSE}>
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {rooms.length === 0 ? renderEmpty() : renderRooms()}
 
       {rooms.length > 0 && <ArchivedSpaces onOpen={openArchived} />}

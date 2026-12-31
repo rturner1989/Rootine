@@ -99,7 +99,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 ### 6.1 Which view Home shows
 
 - **Design:** the prototype's "Prototype: 3D unavailable" mode, its skip link and its "Back to the house" line.
-- **What:** One rule, in `pages/Home.tsx`, which always shows the Simple view today (`client/src/pages/Home.tsx:38`). The first row that matches decides:
+- **What:** One rule, `homeShows` (`client/src/utils/home/view.ts`), which Home and the page layout both ask through `useHomeView`. The first row that matches decides:
 
   | Saved view | This visit | Home shows |
   |---|---|---|
@@ -110,8 +110,9 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
   - **The list, when asked for,** lives in the address, so browser Back returns to the house. The skip link goes there; nothing else on the house does (Rob, 28 December 2026: the Simple view is the other way of seeing Home, not where the house sends someone for more).
   - **A failure** is remembered until a reload, signing out, or "Try the house again" working, so Home does not retry on every visit.
+  - **Changing view on an open page** goes in steps, so what both views share never leaves (Rob, 31 December 2026): what only the old view has fades out, the cards travel to their side, what only the new view has fades in, 300 ms each, and the house's labels and turn buttons follow 150 ms behind. It is the browser's own view transition; one without it changes over at once. The shut house does not close or open for it.
   - **The notice** is one line above the rooms: what happened, that the home view is still House, and the button. Its wording and the finer rules are in §11.
-- **Menu:** the view entry reads and saves as today. While a failure stands, "Try the house again" is added under it, so a browser that never has 3D can still save the Simple view.
+- **Menu:** the view entry reads and saves as today. While a failure stands and House is the saved view, "Try the house again" is added under it, so a browser that never has 3D can still save the Simple view.
 - **Why:** The view is the person's setting; nothing changes it for them. One slot serves every reason.
 
 ### 6.2 The page
@@ -264,7 +265,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   | Move | Token |
   |---|---|
   | hover dimming; labels and callouts fading | `quick` |
-  | the house fading in, or to a new plan | `large` |
+  | the house fading in, or to a new plan; its labels and turn buttons following it in; each step as Home's views change places (§6.1) | `large` |
   | a plant coming forward, the house shrinking back, a posture change, a turn step, reset view, the shut house lifting away | `expressive` |
   | a room dropping in | `expressive`, each room after the one before (§6.12) |
 
@@ -287,7 +288,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 **Existing data and users**
 
-- **Everyone whose saved view is House gets the house** when the last ticket merges: seven of eight development users, and every new account.
+- **Everyone whose saved view is House gets the house** with the last ticket: seven of eight development users, and every new account.
 - **Browser tests that reach Home** sign up a new account, which would land on the house, so they save the Simple view first.
 
 ## 8. Open questions
@@ -336,13 +337,15 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **Built and measured for** twelve rooms and two outdoor spaces with every place filled, 112 plants. A bigger house opens; it is not measured.
   - **As built in step 3:** on the full house (14 rooms, 115 plants) a turn step and a crossfade between rooms held 120 frames a second; the first room lighting held 114, with one 26 ms frame. Picking costs well under a millisecond a pointer move.
   - **Target:** 60 frames a second while something moves on that house.
-  - **When frames run slow** the drawn resolution steps down, twice, then shadows go. The app never switches to the Simple view for slowness.
+  - **When frames run slow** the drawn resolution steps down, twice (to 75%, then 50%), then shadows go. The app never switches to the Simple view for slowness, and never steps back up while that house stands.
+  - **Slow, as built in step 7** (`client/src/scene/pace.ts`): over 30 moving frames the middle wait is over 20 ms, and then the middle of five drawings, timed until the graphics card has finished, is over a sixtieth of a second. The waits alone would blame a browser that holds every page at 30 frames a second to save power.
+  - **As measured in step 7** on the full house (14 rooms, 112 plants all overdue, 70 drawn; an M4 Pro laptop on battery, 120 Hz): turning 119 frames a second, pointing from room to room 119, opening the quick look 120, closing it 117; the longest frame was 35 ms, pointing.
   - **Download:** about 180 kB compressed, three.js included.
 - **Why:** the 3D test held 120 frames a second at twelve rooms and 52 plants on one fast laptop with little to spare, drawing over 1,700 pieces on every frame. Soft contact shading cost several frames' worth by itself and stays off.
 
 ### 9.6 Loading the 3D code, and losing it
 
-- **What:** Home asks the house component for the 3D code as soon as it knows the view is House and 3D is available, beside its data.
+- **What:** The house component is on the page from Home's first render, and asks for the 3D code then, beside Home's data. A retry is asked for by Home (`client/src/hooks/useHouseRetry.ts`), which changes view only once the code is in.
   - **Three failures** end at the Simple view standing in (§6.1): no 3D; the code fails to arrive or to start; the drawing is lost.
   - **What Home and the menu both read** (the failure, and that the person has just signed in) is state in one place above the pages, cleared on signing out.
 - **Why not React's lazy loading:** it remembers a failed import, so a retry would need a reload.
@@ -373,13 +376,13 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **Without a browser:** the shared rules of §9.1, posture numbers, which view Home shows; on the server, `plant_id`.
   - **The scene without a graphics card:** the builder makes a house from sample data, and is checked for what is in it, for updating in place and for the cap on pieces. The stage runs with a stand-in renderer, to show that destroying it leaves nothing behind.
   - **CI draws the house.** Its headless Chromium gives WebGL2 and draws in software: `house.spec.ts` ran there on TICKET-134's pull request with none of its tests skipped, so the house's browser tests run in CI, not only on a developer's machine.
-  - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the drawing lost mid-visit. The layout check gains the house and the quick look.
+  - **In a browser, through the buttons over the canvas:** keyboard to a plant, quick look, Water, the callout goes; the turn buttons; no 3D; the code blocked, then let through; the drawing lost mid-visit; the cards staying in sight while the views change places. The layout check gains the house and the quick look.
   - **By hand, with Rob:** the look at each ticket, with before and after pictures; speed, measured on the full house, numbers in the pull request; one pass with a screen reader at the labels ticket.
 - **No picture-comparison tests.** CI draws in software and a laptop on its graphics card; the two never match.
 
 ### 9.11 Release order
 
-- **What:** Seven tickets, one stack. Until the last, Home stays the Simple view unless the address asks for the house (`view=house`, removed in step 7). Steps 1 and 6 change the Simple view on purpose. A step that changes a standard lands that change in `CLAUDE.md` with it (§9.13).
+- **What:** Seven tickets. Until the last, Home stayed the Simple view unless the address asked for the house (`view=house`, removed in step 7). Steps 1 and 6 change the Simple view on purpose. A step that changes a standard lands that change in `CLAUDE.md` with it (§9.13).
   1. **Plant models and pictures.** The `scene/` folder and its lint rule, colours, the paper materials, the eight shapes with postures, the picture script and files, the picture on tiles.
   2. **The house, standing still.** The scene object; rooms and plants from real data; drawing on change; the page.
   3. **Pointing, labels and moving the view.** Hover and focus, labels, callouts, turning, the big house, keyboard order.
@@ -602,12 +605,13 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
   | Drawing lost | "**The house stopped drawing.** This is the simple view for now." | Try the house again |
   | Asked for | "**This is the simple view for now.**" | Back to the house |
 
+- **As built:** `view=house` is gone and means nothing. The sections above are what shipped, with these details.
 - **The finer rules of §6.1:** "asked for" lasts while the address carries `view=simple`: "Back to the house", the logo and every other link to Home leave it. Try the house again checks for 3D and loads the code afresh; when it works, `view` leaves the address; pressed from another page, it goes Home first. No notice shows while rooms and plants are loading or have failed to load; that state's own Try again retries the 3D code too.
-- **The notice** is announced when it appears, and takes focus when the drawing is lost mid-visit. Try the house again shows it is busy, and says so when it fails again. "Back to the house" is a link to Home, never history back.
-- **Retrying a failed load:** a browser may keep a failed fetch of the same file for the life of the page. If it does, Try the house again reloads the page.
-- **Menu toast:** `client/src/components/topBar/MainMenu.tsx:15`. Saving House now says "Saved. Home will open as the house." Where the house cannot be drawn, saving House cannot promise it: "Saved. The house will open when it can be drawn." That is judged when the switch is pressed, by running the check for 3D there and then, not only from a remembered failure: someone on the Simple view has had no check, and a reload forgets a failure.
-- **Tests:** browser tests sign up through `tests/helpers/onboarding.ts:9` and get `house` from the column's default. The test fixture's default is `house` too (`tests/helpers/user.ts:31`), and Home's own unit test gives no home view at all.
+- **The notice** is announced when it appears, and takes focus when the drawing is lost mid-visit. Try the house again shows it is busy, and a toast says so when it fails again: "The house still can't be drawn here." or "The house still would not load." "Back to the house" is a link to Home, never history back.
+- **Retrying a failed load:** Chromium asks for the file again. Safari keeps a failed fetch for the life of the page, so the second toast carries a "Reload" button. The page is never reloaded unasked: offline, that would swap a working list for the browser's error page (Rob, 31 December 2026).
+- **Menu toast** (`client/src/components/topBar/MainMenu.tsx`): saving House now says "Saved. Home will open as the house." Where the house cannot be drawn, saving House cannot promise it: "Saved. The house will open when it can be drawn." That is judged when the switch is pressed, by running the check for 3D there and then, not only from a remembered failure: someone on the Simple view has had no check, and a reload forgets a failure.
+- **Tests:** a new account gets `house` from the column's default, so `registerUser` (`client/tests/helpers/onboarding.ts`) saves the Simple view unless a spec asks for the house.
 - **Losing the drawing:** the test reloaded the page. Here the scene reports it and Home shows the Simple view.
-- **Focus after a change of view:** the skip link, "Back to the house" and a retry that works all swap what is on the page, and focus goes to the page's heading. A lost drawing is the exception: focus goes to the notice.
+- **Focus after a change of view:** the skip link, "Back to the house" and a retry that works all swap what is on the page, and focus goes to the page's heading. A lost drawing is the exception: focus goes to the notice. Focus that is still somewhere of its own, in a dialog say, is left alone.
 - **Content security policy:** the app has none yet. The house needs nothing beyond its own scripts and images.
 - **Me:** the current Me page does not show the home view. Its note for a visit without 3D is that page's own step.

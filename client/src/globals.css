@@ -1028,6 +1028,125 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 12px;
 }
 
+/* What stands over the 3D house, its labels and its turn buttons. They follow
+   the drawing in: the pause (a plain number) lets the rooms show first. While
+   they are away they are inert, and they leave quickly. */
+@utility house-overlay {
+  transition: opacity var(--transition-duration-large) var(--ease-enter) 150ms;
+
+  &[inert] {
+    opacity: 0;
+    transition: opacity var(--transition-duration-quick) var(--ease-enter);
+  }
+}
+
+/* Home's two views change places through a view transition
+   (utils/viewTransition.ts), one step after another:
+
+     0      what the old view alone has fades out         large
+     300ms  the cards travel to their side                large
+     600ms  what the new view alone has fades in          large
+     750ms  the house's labels and turn buttons follow    large
+
+   The page behind and the title hold still. Under reduced motion the cards
+   change side at once. The names stand only during a transition: a name makes
+   a stacking context, and the house's labels stack among the title and cards. */
+:root:active-view-transition {
+  & .top-bar {
+    view-transition-name: top-bar;
+  }
+
+  & .home-list {
+    view-transition-name: home-list;
+  }
+
+  & .home-house {
+    view-transition-name: home-house;
+  }
+
+  & .home-title {
+    view-transition-name: home-title;
+  }
+
+  & .home-add-space {
+    view-transition-name: home-add-space;
+  }
+
+  & .home-cards {
+    view-transition-name: home-cards;
+  }
+
+  & .house-labels {
+    view-transition-name: house-labels;
+  }
+
+  & .house-turn {
+    view-transition-name: house-turn;
+  }
+}
+
+/* The page underneath is live from the start, so it takes the pointer. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-delay: var(--transition-duration-large);
+  animation-duration: var(--transition-duration-large);
+  animation-timing-function: var(--ease-enter);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 0s;
+  }
+}
+
+::view-transition-old(*) {
+  animation-delay: 0s;
+  animation-duration: var(--transition-duration-large);
+  animation-timing-function: var(--ease-exit);
+}
+
+::view-transition-new(*) {
+  animation-delay: calc(2 * var(--transition-duration-large));
+  animation-duration: var(--transition-duration-large);
+}
+
+::view-transition-new(house-labels),
+::view-transition-new(house-turn) {
+  animation-delay: calc(2 * var(--transition-duration-large) + var(--transition-duration-quick));
+}
+
+/* In both views, so in sight throughout: the new picture takes over from the old
+   at once. */
+::view-transition-old(root),
+::view-transition-old(top-bar),
+::view-transition-old(home-title),
+::view-transition-old(home-cards) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-new(top-bar),
+::view-transition-new(home-title),
+::view-transition-new(home-cards) {
+  animation-delay: 0s;
+  animation-duration: 0s;
+}
+
+/* A title or cards that only one view has fade like the rest of it. Written this
+   way round because :only-child is the one pseudo-class these take: a rule with
+   :not(:only-child) is dropped whole. */
+::view-transition-old(home-title):only-child,
+::view-transition-old(home-cards):only-child {
+  display: block;
+}
+
+::view-transition-new(home-title):only-child,
+::view-transition-new(home-cards):only-child {
+  animation-delay: calc(2 * var(--transition-duration-large));
+  animation-duration: var(--transition-duration-large);
+}
+
 /* A label over the 3D house. The stage writes where it sits as it draws, and
    marks it: data-placed once it has a place, data-off-canvas when its plant is
    out of sight (still focusable: focus shows it, kept inside the drawing), data-dimmed while

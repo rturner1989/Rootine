@@ -5,3 +5,13 @@ import type { Page } from '@playwright/test'
 export async function hasWebGL2(page: Page): Promise<boolean> {
   return page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))
 }
+
+// A browser that gives no WebGL2, from the next page load on. Other canvases still work.
+export async function withholdWebGL2(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...kwargs: unknown[]) {
+      return kind === 'webgl2' ? null : Reflect.apply(getContext, this, [kind, ...kwargs])
+    } as typeof getContext
+  })
+}

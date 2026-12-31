@@ -24,6 +24,7 @@ import { createShutHouse, SHUT_FRAME, SHUT_SHADOW_REACH, type ShutModel } from '
 import { isOffCanvas, stackCallouts } from './labels'
 import { aimSunAt, castShadows, createGround, createSunnyLight, VIEW_DIRECTION } from './light'
 import { createTween, HAND, type Tween } from './motion'
+import { createPace, DRAWN_SHARES, waitForDrawing } from './pace'
 import {
   clampTilt,
   clampTurn,
@@ -114,6 +115,7 @@ export type StageOptions = {
   onHeroHome: () => void
   onView: (view: ViewState) => void
   createRenderer?: (canvas: HTMLCanvasElement) => WebGLRenderer
+  whenDrawn?: () => Promise<void>
 }
 
 // stand says how the house is standing; placeShut where the shut house goes.
@@ -237,6 +239,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let pickedAt = ''
   let wasPosing = false
   let wasFocusing = false
+  // Whether the last frame asked for the next, and how much of the full drawing
+  // this machine has had to give up so far. It is never given back: going up
+  // and down would flicker.
+  let isMoving = false
+  let stepsDown = 0
+  const pace = createPace({
+    whenDrawn: options.whenDrawn ?? (() => waitForDrawing(renderer.getContext() as WebGL2RenderingContext)),
+    onSlow: drawLess,
+  })
 
   canvas.style.opacity = '0'
   canvas.style.transition = `opacity ${DURATION.large}s var(--ease-enter)`
@@ -389,7 +400,22 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
     // Until its rooms are compiled an opening only waits, and asks for no frames.
     const isOpening = opening !== null && isOpeningReady
-    if (isTurning || isLighting || isPosing || isFocusing || isPlotArriving || isOpening) requestFrame()
+    pace.drew(now, isMoving)
+    isMoving = isTurning || isLighting || isPosing || isFocusing || isPlotArriving || isOpening
+    if (isMoving) requestFrame()
+  }
+
+  function drawLess() {
+    if (isLost || !sun.castShadow) return
+
+    stepsDown += 1
+    if (stepsDown < DRAWN_SHARES.length) {
+      resize(size.x, size.y)
+      return
+    }
+
+    sun.castShadow = false
+    requestFrame()
   }
 
   // The drawing answers the pointer only while the open house stands in it.
@@ -1206,7 +1232,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     size.set(width, height)
     if (width === 0 || height === 0) return
 
-    const pixelRatio = Math.min(window.devicePixelRatio, MOST_PIXELS)
+    pace.forget()
+    const share = DRAWN_SHARES[Math.min(stepsDown, DRAWN_SHARES.length - 1)]
+    const pixelRatio = Math.min(window.devicePixelRatio, MOST_PIXELS) * share
     if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width, height, false)
     glow.resize(renderer)
@@ -1235,6 +1263,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   watchPixelRatio()
 
   function onVisibility() {
+    pace.forget()
     if (!document.hidden) requestFrame()
   }
   function onLost(event: Event) {
@@ -1357,6 +1386,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     },
     hoverPlot: (isHovered) => showPlotHover({ button: isHovered }),
     destroy: () => {
+      pace.forget()
       if (frame !== null) cancelAnimationFrame(frame)
       if (fadeTimer) clearTimeout(fadeTimer)
       observer.disconnect()

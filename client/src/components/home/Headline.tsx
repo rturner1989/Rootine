@@ -43,7 +43,7 @@ export default function Headline({ rooms, hasAddSpace = true, headingRef }: Head
       meta={<span className="text-sm">{detail}</span>}
       actions={
         hasAddSpace && (
-          <Action onClick={openAddSpace}>
+          <Action onClick={openAddSpace} className="home-add-space">
             <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-emerald" aria-hidden="true" />
             Add a space
           </Action>

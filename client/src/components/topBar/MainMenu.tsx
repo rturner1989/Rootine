@@ -1,20 +1,25 @@
 import { faBars } from '@fortawesome/free-solid-svg-icons'
-import { matchPath, useLocation } from 'react-router-dom'
+import { matchPath, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { useUpdateProfile } from '../../hooks/useProfile'
 import { useSignOut } from '../../hooks/useSignOut'
+import { useVisit } from '../../hooks/useVisit'
 import type { HomeView } from '../../types/user'
+import { withoutView } from '../../utils/home/view'
+import { canDrawHouse } from '../../utils/house/canDraw'
 import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
 
 const MENU_PAGES = [PAGES.home, PAGES.findAPlant, PAGES.me]
 
-// Home shows the simple view whichever is saved until the house is built, so
-// the toast says what the choice did.
-const SAVED_COPY: Record<HomeView, string> = {
-  house: "Saved. Home will open as the house once it's ready.",
-  simple: 'Saved. Home will open as the simple view.',
+// The house is only promised where it can be drawn, asked as the switch is
+// pressed: on the simple view nothing has needed to find out before.
+function savedCopy(saved: HomeView, hasFailed: boolean): string {
+  if (saved === 'simple') return 'Saved. Home will open as the simple view.'
+  if (hasFailed || !canDrawHouse()) return 'Saved. The house will open when it can be drawn.'
+
+  return 'Saved. Home will open as the house.'
 }
 
 // A page covers everything under its address, except Home: every address is
@@ -27,17 +32,29 @@ export default function MainMenu() {
   const { pathname } = useLocation()
   const signOut = useSignOut()
   const toast = useToast()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { houseFailure, tryHouse } = useVisit()
   const { user } = useAuth()
   const updateProfile = useUpdateProfile()
   const otherView: HomeView = user?.home_view === 'simple' ? 'house' : 'simple'
 
   async function switchHomeView() {
+    // While the simple view is saved the address's ask for the list means
+    // nothing. Left there, it would keep the list up once the house is saved.
+    const isListAskedFor = pathname === '/' && searchParams.has('view')
+    if (otherView === 'house' && isListAskedFor) setSearchParams(withoutView(searchParams), { replace: true })
     try {
       await updateProfile.mutateAsync({ home_view: otherView })
-      toast.success(SAVED_COPY[otherView])
+      toast.success(savedCopy(otherView, houseFailure !== null))
     } catch {
       toast.error("Couldn't switch the view")
     }
+  }
+
+  function tryHouseAgain() {
+    if (pathname !== '/') navigate('/')
+    tryHouse()
   }
 
   return (
@@ -52,6 +69,11 @@ export default function MainMenu() {
         <Menu.Item onClick={switchHomeView} className="min-h-10">
           Switch to {otherView} view
         </Menu.Item>
+        {houseFailure && otherView === 'simple' && (
+          <Menu.Item onClick={tryHouseAgain} className="min-h-10">
+            Try the house again
+          </Menu.Item>
+        )}
         <Menu.Divider />
         <Menu.Item variant="danger" onClick={signOut} className="min-h-10">
           Log out

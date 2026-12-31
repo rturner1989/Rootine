@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactElement } from 'react'
+import type { FormEvent, ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import Action from '../../../src/components/ui/Action'
@@ -50,6 +50,41 @@ describe('Action', () => {
       await userEvent.click(screen.getByRole('button'))
       expect(handleClick).toHaveBeenCalledOnce()
     })
+  })
+
+  describe('busy', () => {
+    it('keeps its name and focus, says it is busy, and does nothing on a press', async () => {
+      const handleClick = vi.fn()
+      const { rerender } = render(<Action onClick={handleClick}>Try again</Action>)
+      const button = screen.getByRole('button', { name: 'Try again' })
+      button.focus()
+
+      rerender(
+        <Action onClick={handleClick} busy>
+          Try again
+        </Action>,
+      )
+      expect(button).toHaveFocus()
+      expect(button).toHaveAccessibleName('Try again')
+      expect(button).toHaveAttribute('aria-busy', 'true')
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      await userEvent.click(button)
+      expect(handleClick).not.toHaveBeenCalled()
+    })
+  })
+
+  it('submits nothing while a submit button is busy', async () => {
+    const handleSubmit = vi.fn((event: FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={handleSubmit}>
+        <Action type="submit" busy>
+          Save
+        </Action>
+      </form>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(handleSubmit).not.toHaveBeenCalled()
   })
 
   describe('external links', () => {

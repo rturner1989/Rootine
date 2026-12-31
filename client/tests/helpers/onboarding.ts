@@ -1,4 +1,8 @@
 import { expect, type Page } from '@playwright/test'
+import type { User } from '../../src/types/user'
+import { runRails } from './rails'
+
+export type HomeView = User['home_view']
 
 // Shared Playwright helpers for the v2 onboarding wizard. Most specs
 // need to register a fresh user
@@ -6,6 +10,9 @@ import { expect, type Page } from '@playwright/test'
 // in one place — when the wizard changes again, only this file needs
 // touching.
 
+// The Simple view is saved for them: a list of rooms and plants is what most
+// specs read, and drawing the house needs WebGL2. A spec about the house saves
+// it with saveHomeView once onboarding is done, so none is drawn on the way.
 export async function registerUser(page: Page, name = 'Test User'): Promise<{ email: string; password: string }> {
   const email = `test-${crypto.randomUUID()}@example.com`
   const password = 'greenthumb99'
@@ -14,9 +21,21 @@ export async function registerUser(page: Page, name = 'Test User'): Promise<{ em
   await page.getByLabel('Email').fill(email)
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password)
   await page.getByLabel('Confirm password').fill(password)
+  const signedUp = page.waitForResponse((response) => response.url().endsWith('/api/v1/registration'))
   await page.getByRole('button', { name: /Create account/i }).click()
+  const { access_token: token } = await (await signedUp).json()
   await expect(page).toHaveURL('/welcome')
+  const saved = await page.request.patch('/api/v1/profile', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { user: { home_view: 'simple' satisfies HomeView } },
+  })
+  expect(saved.ok()).toBe(true)
   return { email, password }
+}
+
+// The page shows it from its next load.
+export function saveHomeView(email: string, view: HomeView): void {
+  runRails(`User.find_by!(email: '${email}').update!(home_view: '${view}')`)
 }
 
 // Walks Step 0 → Step 7 in the shortest path that still produces a

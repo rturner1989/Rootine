@@ -18,11 +18,11 @@ import { useToast } from '../context/ToastContext'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useAuth } from '../hooks/useAuth'
 import { useFirstRunReveal } from '../hooks/useFirstRunReveal'
+import { useHomeView } from '../hooks/useHomeView'
 import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { useSearchDialog } from '../hooks/useSearchDialog'
 import { useVisit } from '../hooks/useVisit'
 import { preloadAppPages } from '../pages/appPages'
-import { asksForHouse } from '../utils/house/view'
 import { isSearchShortcut } from '../utils/keyboardShortcut'
 import { TRANSITION } from '../utils/motion'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
@@ -165,7 +165,8 @@ export default function AppLayout() {
   const { hasJustArrived, isHouseOpening } = useVisit()
   // Arriving straight at the house, its opening is the reveal: the page does not
   // fade in under it, and the welcome waits until the house has opened.
-  const isOnHouse = location.pathname === '/' && asksForHouse(new URLSearchParams(location.search))
+  const { view: homeView } = useHomeView()
+  const isOnHouse = location.pathname === '/' && homeView === 'house'
   const [arrivedAtHouse] = useState(hasJustArrived && isOnHouse)
   const isWelcomeWaiting = isOnHouse && isHouseOpening
   const animateMain = isFirstRun && !reduceMotion && !arrivedAtHouse

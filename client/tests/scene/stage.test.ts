@@ -225,6 +225,76 @@ describe('createStage', () => {
     stage.destroy()
   })
 
+  describe('on a slow machine', () => {
+    // Turns the house back and forth, each frame `gap` ms after the last and
+    // `drawing` ms on the graphics card.
+    function setUpMachine({ gap, drawing }: { gap: number; drawing: number }) {
+      let now = 1000
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+      const made = makeStage({
+        whenDrawn: async () => {
+          now += drawing
+        },
+      })
+      made.renderer.setPixelRatio.mockImplementation((ratio: number) =>
+        made.renderer.getPixelRatio.mockReturnValue(ratio),
+      )
+      made.stage.show(ROOMS)
+      resizeTo(800, 600)
+      flushFrames()
+
+      let direction: 1 | -1 = 1
+      async function turn(frames: number) {
+        for (let frame = 0; frame < frames; frame++) {
+          if (pendingFrames.size === 0) {
+            made.stage.turnBy(direction)
+            direction = direction === 1 ? -1 : 1
+          }
+          now += gap
+          flushFrames()
+          await Promise.resolve()
+          await Promise.resolve()
+        }
+      }
+      return { ...made, turn }
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    const shares = (renderer: ReturnType<typeof standInRenderer>) =>
+      renderer.setPixelRatio.mock.calls.map(([ratio]) => ratio)
+    const castsShadows = (renderer: ReturnType<typeof standInRenderer>) =>
+      houseSceneOf(renderer).children.some((child) => 'isDirectionalLight' in child && child.castShadow)
+
+    it('gives up sharpness twice, then shadows, then nothing more', async () => {
+      const { renderer, stage, turn } = setUpMachine({ gap: 40, drawing: 30 })
+      expect(castsShadows(renderer)).toBe(true)
+
+      await turn(900)
+      expect(shares(renderer)).toEqual([0.75, 0.5])
+      expect(castsShadows(renderer)).toBe(false)
+      stage.destroy()
+    })
+
+    it('keeps the full drawing where the browser only holds its frames back', async () => {
+      const { renderer, stage, turn } = setUpMachine({ gap: 33, drawing: 5 })
+
+      await turn(300)
+      expect(shares(renderer)).toEqual([])
+      expect(castsShadows(renderer)).toBe(true)
+      stage.destroy()
+    })
+
+    it('keeps what it gave up through a resize', async () => {
+      const { renderer, stage, turn } = setUpMachine({ gap: 40, drawing: 30 })
+      await turn(50)
+      expect(shares(renderer)).toEqual([0.75])
+
+      resizeTo(1000, 700)
+      expect(shares(renderer)).toEqual([0.75])
+      stage.destroy()
+    })
+  })
+
   it('redraws for a new posture, and fades to a new plan', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const { canvas, renderer, stage } = makeStage()

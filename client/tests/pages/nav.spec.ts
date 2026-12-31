@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { expectArrival } from '../helpers/arrival'
 import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { test } from '../helpers/test'
@@ -15,14 +16,14 @@ test.describe('Top bar', () => {
     await expect(journal).toHaveAttribute('aria-current', 'page')
 
     await openFromMenu(page, 'Find a plant')
-    await expect(page).toHaveURL(/\/encyclopedia$/)
+    await expectArrival(page, /\/encyclopedia$/)
     await expect(journal).not.toHaveAttribute('aria-current')
 
     await openFromMenu(page, 'Me')
-    await expect(page).toHaveURL(/\/me$/)
+    await expectArrival(page, /\/me$/)
 
     await openFromMenu(page, 'Home')
-    await expect(page).toHaveURL(/\/$/)
+    await expectArrival(page, /\/$/)
 
     await page.getByRole('button', { name: /^Notifications/ }).click()
     await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
@@ -44,15 +45,14 @@ test.describe('Top bar', () => {
     await expect(page.getByRole('menuitem', { name: 'Home' })).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/encyclopedia$/)
-    await expect(page.getByRole('main')).toBeFocused()
+    await expectArrival(page, /\/encyclopedia$/)
   })
 
   test('Back after logging out does not show the app', async ({ page }) => {
     await registerUser(page, 'Robin')
     await completeOnboarding(page)
     await openFromMenu(page, 'Me')
-    await expect(page).toHaveURL(/\/me$/)
+    await expectArrival(page, /\/me$/)
 
     await openFromMenu(page, 'Log out')
     await expect(page).toHaveURL(/\/login$/)

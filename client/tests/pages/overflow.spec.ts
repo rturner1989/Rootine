@@ -1,11 +1,11 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import weather from '../fixtures/api/weather.json' with { type: 'json' }
 import { expectReachable, expectSoundLayout, expectSoundLayoutAt, WIDTHS } from '../helpers/layout'
-import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { completeOnboarding, type HomeView, registerUser, saveHomeView } from '../helpers/onboarding'
 import { addPlantAndOpen } from '../helpers/plants'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
-import { hasWebGL2 } from '../helpers/webgl'
+import { hasWebGL2, withholdWebGL2 } from '../helpers/webgl'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
@@ -96,7 +96,8 @@ test('the house view holds together at every width and never scrolls, with its c
   fillWithLongNames(email)
   test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-  await openPage(page, '/?view=house')
+  saveHomeView(email, 'house')
+  await openPage(page, '/')
   await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
   await expectSoundLayoutAt(page, WIDTHS, 'the house view')
 
@@ -136,15 +137,33 @@ test('the house view holds together at every width and never scrolls, with its c
   await expectReachable(page.getByRole('heading', { name: 'Milestones' }))
 })
 
+test('the reasons the list stands in for the house hold together at every width', async ({ page }) => {
+  await withholdWebGL2(page)
+  const email = await signUp(page)
+  saveHomeView(email, 'house')
+
+  // No 3D has the longest words; a list asked for has the shortest and a link.
+  for (const { path, control } of [
+    { path: '/', control: page.getByRole('button', { name: 'Try the house again' }) },
+    { path: '/?view=simple', control: page.getByRole('link', { name: 'Back to the house' }) },
+  ]) {
+    await openPage(page, path)
+    await expect(page.getByText(/Your home view is still set to House\./)).toBeVisible()
+    await expectSoundLayoutAt(page, WIDTHS, `the notice at ${path}`)
+    await expectReachable(control)
+  }
+})
+
 test('Home with no rooms, and Home that failed, hold together at every width in both views', async ({ page }) => {
   test.setTimeout(90_000)
   const email = await signUp(page)
   runRails(`User.find_by!(email: '${email}').spaces.update_all(archived_at: Time.current, name: '${'w'.repeat(60)}')`)
-  const views = [{ path: '/', where: 'the Simple view' }]
-  if (await hasWebGL2(page)) views.push({ path: '/?view=house', where: 'the house' })
+  const views: { saved: HomeView; where: string }[] = [{ saved: 'simple', where: 'the Simple view' }]
+  if (await hasWebGL2(page)) views.push({ saved: 'house', where: 'the house' })
 
-  for (const { path, where } of views) {
-    await openPage(page, path)
+  for (const { saved, where } of views) {
+    saveHomeView(email, saved)
+    await openPage(page, '/')
     await expect(page.getByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeVisible()
     await expectSoundLayoutAt(page, WIDTHS, `${where} with no rooms`)
 
@@ -168,8 +187,9 @@ test('Home with no rooms, and Home that failed, hold together at every width in 
   await expectReachable(dialog.getByRole('button', { name: 'Done' }))
 
   await page.route('**/api/v1/spaces', (route) => route.fulfill({ status: 500, json: {} }))
-  for (const { path, where } of views) {
-    await openPage(page, path)
+  for (const { saved, where } of views) {
+    saveHomeView(email, saved)
+    await openPage(page, '/')
     await expect(page.getByRole('heading', { level: 1, name: 'The house would not open' })).toBeVisible()
     await expectSoundLayoutAt(page, WIDTHS, `${where} after failing to load`)
     await page.setViewportSize(SHORT_WINDOW)

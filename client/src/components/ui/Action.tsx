@@ -1,5 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link, type LinkProps, type To } from 'react-router-dom'
+import Spinner from './Spinner'
 
 // One pill for every action, and colour is the only thing that changes.
 const PILL =
@@ -125,6 +126,7 @@ type ActionBaseProps = {
 type ActionLinkProps = ActionBaseProps &
   Omit<LinkProps, 'to' | 'className' | 'children'> & {
     ref?: Ref<HTMLAnchorElement>
+    busy?: never
     to: To
     href?: never
     external?: never
@@ -133,14 +135,18 @@ type ActionLinkProps = ActionBaseProps &
 type ActionAnchorProps = ActionBaseProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className' | 'children'> & {
     ref?: Ref<HTMLAnchorElement>
+    busy?: never
     href: string
     to?: never
     external?: boolean
   }
 
+// busy: what the button started is still on its way. It keeps its size and its
+// focus, and a press does nothing.
 type ActionButtonProps = ActionBaseProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'> & {
     ref?: Ref<HTMLButtonElement>
+    busy?: boolean
     to?: never
     href?: never
     external?: never
@@ -283,6 +289,8 @@ export default function Action(props: ActionProps) {
     darkFill,
     className = '',
     disabled = false,
+    busy,
+    'aria-disabled': ariaDisabled,
     children,
     'aria-label': ariaLabel,
     external: _external,
@@ -309,13 +317,27 @@ export default function Action(props: ActionProps) {
     <button
       ref={ref}
       type={type ?? 'button'}
-      onClick={onClick}
+      onClick={busy ? (event) => event.preventDefault() : onClick}
       disabled={disabled}
-      className={classes}
+      aria-disabled={busy || ariaDisabled}
+      aria-busy={busy}
+      className={busy ? `relative ${classes}` : classes}
       aria-label={ariaLabel}
       {...kwargs}
     >
-      {children}
+      {busy ? <BusyWords>{children}</BusyWords> : children}
     </button>
+  )
+}
+
+// See-through rather than hidden: hidden words would take the button's name away.
+function BusyWords({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="opacity-0">{children}</span>
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+        <Spinner size="sm" scheme="current" />
+      </span>
+    </>
   )
 }

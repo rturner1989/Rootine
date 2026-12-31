@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { expectArrival } from '../helpers/arrival'
 import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { test } from '../helpers/test'
@@ -19,7 +20,7 @@ test.describe('First-run wizard → Home reveal', () => {
     await expect(page.getByText(/Welcome, Reveal/i)).toHaveCount(0)
 
     await openFromMenu(page, 'Find a plant')
-    await expect(page).toHaveURL(/\/encyclopedia$/)
+    await expectArrival(page, /\/encyclopedia$/)
     await openFromMenu(page, 'Home')
     await expect(page).toHaveURL('/')
     await expect(page.getByText(/Welcome, Reveal/i)).toHaveCount(0)
