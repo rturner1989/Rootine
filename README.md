@@ -8,6 +8,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 
 ## What it does
 
+- **Your home, in 3D** — the front page is a cutaway house built from the user's own rooms. Point at a room to light it, bring a plant forward for a quick look and its care, and see at a glance which ones need water. A simple view lists the same rooms and plants, for anyone who prefers it or whose browser can't draw the house.
 - **Environment-aware scheduling** — each plant's watering and feeding cadence is derived from its species' base needs, adjusted by the light, temperature, and humidity of the space it lives in. Users answer environment questions once *per room*, not per plant. Change a room's conditions and every plant in it reschedules automatically.
 - **Space-aware recommendations** — the species encyclopedia matches plants to the user's actual rooms by light and humidity ("great for your bedroom"), turning the catalogue into buying advice.
 - **Plant personality** — species carry traits (`dramatic`, `prickly`, `chill`, `needy`, `stoic`) that drive emotes, colour accents, and status copy, for a warmer, less clinical UI.
@@ -18,13 +19,17 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 
 ## Screenshots
 
+**Home** — the house, with the plants that need care today called out, the week's care, your milestones and the weather.
+
+![Home: the house in 3D, the next few days and milestones](docs/screenshots/home.jpg)
+
+| Pointing at a room | The simple view |
+|---|---|
+| ![The Living Room lit, with its actions](docs/screenshots/home-room.jpg) | ![The same rooms and plants as a list](docs/screenshots/home-simple.jpg) |
+
 **Plant detail** — a radial care wheel, personality-driven copy, and a schedule the server computes from species data × the plant's environment.
 
 ![Plant detail](docs/screenshots/plant-detail.jpg)
-
-**Home** — what needs you today, room by room, with one-press care on every plant, the week's care, your milestones and the weather.
-
-![Home: rooms and plants, the next few days and milestones](docs/screenshots/home.jpg)
 
 | Encyclopedia — recommendations by space | Journal |
 |---|---|
@@ -37,6 +42,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 - **Custom JWT auth** — a short-lived access token held in memory plus a refresh token in an httpOnly cookie, with server-side revocation.
 - **Typed to the boundary** — the client is TypeScript under `strict`, with Zod schemas parsing every API response. Field names mirror `as_json` exactly rather than being transformed, so a Rails change that breaks the contract throws at the boundary with the offending value instead of surfacing as an undefined three components away.
 - **Considered React data layer** — TanStack Query with a single source-of-truth query-key registry and deliberate cache-invalidation rules per mutation. Memoisation is left to the React Compiler; hand-written `useMemo`/`useCallback` need a measured reason.
+- **3D that stays out of the way** — three.js lives behind one folder and loads only when the house is shown. The drawing stops when nothing moves, lowers its own detail on a machine that can't keep up, and hands over to the simple view if the graphics card gives out.
 - **User time zones** — the browser's zone is saved on sign-in and the server computes "today" in it, so schedules, streaks and the daily sweep follow the user's calendar day rather than UTC.
 - **Standards enforced by tooling, not memory** — conventions that used to live only in review are lint rules:
   - twenty GritQL plugins for Biome (one button look, 3D code kept behind its own wall, elements reached through refs and not page lookups, no `!` overrides on `Heading`, `Card.Body` or `FileTabs.Panel` where the primitive has an option, registry-only query keys, no phone breakpoints, coral edges at 3:1, no "Loading…" text, `ActionIcon` over hand-rolled icon buttons, the icon glyph scale, no single-letter names, no ternaries inside object or array literals or hidden inside another ternary, motion timings from shared tokens, and more);
@@ -51,7 +57,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 ## Stack
 
 - **Backend** — Rails 8 (API-only), PostgreSQL 17, Redis, Sidekiq, custom JWT auth
-- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`), three.js for the plant models
+- **Frontend** — React 19 with the React Compiler, TypeScript (strict), Vite, TanStack Query, Zod, React Router, Tailwind v4, Biome (Node 24.24.0, pinned in `.nvmrc`), three.js for the house and its plants
 - **Tests** — Minitest + fixtures (API), Vitest + Playwright (client)
 - **External** — Perenual API for species data (cached, 100/day free tier)
 - **Dev** — Docker Compose, host UID/GID volume mounts, lefthook pre-commit hooks
@@ -143,9 +149,9 @@ Conventions live in [`CLAUDE.md`](CLAUDE.md) and are largely enforced by the lin
 
 Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. Every plant on Home is drawn as a picture rendered from its 3D model, in the posture of its health and its nature, and Home opens as the house in 3D: rooms to point at, their actions, any plant brought forward in place for a quick look and its care, and a shut house, lights on or off, for when there is nothing to show, which opens as the first room arrives. A browser that can't draw it, or anyone who prefers a list, gets the same rooms and plants as the simple view. The web app is desktop-only (1024px and up, with one top bar across every page; mobile will be a separate app), and every transition runs on one shared set of motion timings.
 
-A baseline pass has just landed: the bugs and gaps found while documenting every shipped feature are fixed, and the standards above are enforced in CI. Next up:
-- a clickable design prototype;
-- the remaining Phase 1 features.
+The app is part-way through its third design. Home, search and the top bar are on it; the other pages still wear the second. Next up:
+- the room and plant levels, reached by stepping in from the house;
+- the journal, species and account pages in the new design.
 
 A public beta follows.
 
