@@ -202,10 +202,10 @@ whenDrawn?: () => Promise<void>                 // a stand-in for tests, as crea
 
 ### Task 7: Docs, gate, PR
 
-- [ ] `CLAUDE.md`: "v3 design" (the wheel does nothing on the house until the room level); "Tests" (a spec that reaches Home has the Simple view saved, which `registerUser` does, unless it tests the house).
-- [ ] House doc: §6.1 and §9.5 as built, §9.10, §9.11, §11 step 7. Shell doc: the Home view definition, §6.2, §6.5, "Everyone sees the Simple view". `carried-forward.md`: the `home_view` row keeps only Me's part. README's status.
-- [ ] The ticket: the stale rows above, its place (a plain PR), this plan's link.
-- [ ] Gate: Vitest, typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices` (`/dhh-rails-reviewer` n/a: no Rails), the reuse check, the whole Playwright suite, `./scripts/lint.sh` last, commits, `/code-review high` and narrow follow-ups until clean, PR with before and after images.
+- [x] `CLAUDE.md`: "v3 design" (the wheel does nothing on the house until the room level); "Tests" (a spec that reaches Home has the Simple view saved, which `registerUser` does, unless it tests the house).
+- [x] House doc: §6.1 and §9.5 as built, §9.10, §9.11, §11 step 7. Shell doc: the Home view definition, §6.2, §6.5, "Everyone sees the Simple view". `carried-forward.md`: the `home_view` row keeps only Me's part. README's status.
+- [x] The ticket: the stale rows above, its place (a plain PR), this plan's link.
+- [x] Gate: Vitest, typecheck, `/comment-audit`, `/accessibility`, `/react-best-practices` (`/dhh-rails-reviewer` n/a: no Rails), the reuse check, the whole Playwright suite, `./scripts/lint.sh` last, commits, `/code-review high` and narrow follow-ups until clean, PR with before and after images.
 
 **Commits:** the plan and ticket; the rule and the visit; Home, the notice and the menu; slow frames; docs. Each with its tests.
 
@@ -218,9 +218,11 @@ whenDrawn?: () => Promise<void>                 // a stand-in for tests, as crea
 - **The notice's button is 36px,** as in the prototype.
 - **The two views change places in steps** (Rob, 31 December), where the plan had the new one fade in and the old one cut: what only the old view has fades out (300 ms), the cards travel to their side (300 ms), what only the new view has fades in (300 ms), and the house's labels and turn buttons follow 150 ms behind. The page behind, the top bar and the title hold still. `utils/viewTransition.ts` uses the browser's own view transition, called from `useHomeSwitch`, and the steps are CSS (`globals.css`, `::view-transition`). One view is on the page throughout, so there is still one page heading. A browser without view transitions changes over at once. The house does not play its opening backwards: that is 1.5 seconds each time, and a shut house already means no rooms or a failure.
 - **The house's labels and turn buttons follow the rooms in** (the same look): `house-overlay`, 300 ms after a 150 ms pause. The drawing itself never faded in before: the canvas started visible and empty, so its fade was cut short. It now starts transparent.
-
 - **Tests the plan did not list:** `utils/viewTransition`, and a browser test that the cards and title stay in sight while the views change places. It fails on the rule that hid them during the build.
 - **A busy button keeps its words see-through, not hidden** (`opacity-0`): hidden words take the button's name away from a screen reader, which the tile's button escaped only by having a label of its own. A busy submit button also submits nothing.
+- **From the review:** the navigations whose room (`space_id`) has been gone to are kept by Home (`arrivals`), above both views, so changing view at such an address doesn't take focus and scroll there again. The empty wrappers beside the shut house no longer count as cards and a title in both views, and the notice opens and closes rather than blinking.
+- **Left as it was:** on the house, browser Back to an earlier room's address does not go to that room, where the Simple view does. The house skips every address it has handled, so that closing a quick look doesn't light the room again.
+- **The README** (Rob, 31 December): the house in what the app does, new pictures of Home, and what comes next.
 
 ## Measured, 31 December 2026
 

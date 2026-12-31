@@ -8,7 +8,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 
 ## What it does
 
-- **Your home, in 3D** — the front page is a cutaway house built from the user's own rooms. Point at a room to light it, bring a plant forward for a quick look and its care, and see at a glance which ones need water. A simple view lists the same rooms and plants, for anyone who prefers it or whose browser can't draw the house.
+- **Your home, in 3D** — the front page is a cutaway house built from the user's own rooms. The plants standing in it are the ones that need care today: bring one forward for a quick look and its care, or point at a room to light it. A simple view lists every room and plant, for anyone who prefers it or whose browser can't draw the house.
 - **Environment-aware scheduling** — each plant's watering and feeding cadence is derived from its species' base needs, adjusted by the light, temperature, and humidity of the space it lives in. Users answer environment questions once *per room*, not per plant. Change a room's conditions and every plant in it reschedules automatically.
 - **Space-aware recommendations** — the species encyclopedia matches plants to the user's actual rooms by light and humidity ("great for your bedroom"), turning the catalogue into buying advice.
 - **Plant personality** — species carry traits (`dramatic`, `prickly`, `chill`, `needy`, `stoic`) that drive emotes, colour accents, and status copy, for a warmer, less clinical UI.
@@ -25,7 +25,7 @@ Rails 8 API + React SPA in a monorepo. Actively developed toward a public beta.
 
 | Pointing at a room | The simple view |
 |---|---|
-| ![The Living Room lit, with its actions](docs/screenshots/home-room.jpg) | ![The same rooms and plants as a list](docs/screenshots/home-simple.jpg) |
+| ![The Living Room lit, with its actions](docs/screenshots/home-room.jpg) | ![Every room and plant as a list](docs/screenshots/home-simple.jpg) |
 
 **Plant detail** — a radial care wheel, personality-driven copy, and a schedule the server computes from species data × the plant's environment.
 
@@ -147,7 +147,7 @@ Conventions live in [`CLAUDE.md`](CLAUDE.md) and are largely enforced by the lin
 
 ## Status
 
-Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. Every plant on Home is drawn as a picture rendered from its 3D model, in the posture of its health and its nature, and Home opens as the house in 3D: rooms to point at, their actions, any plant brought forward in place for a quick look and its care, and a shut house, lights on or off, for when there is nothing to show, which opens as the first room arrives. A browser that can't draw it, or anyone who prefers a list, gets the same rooms and plants as the simple view. The web app is desktop-only (1024px and up, with one top bar across every page; mobile will be a separate app), and every transition runs on one shared set of motion timings.
+Work in progress. The backend is feature-rich and fully tested. On the frontend, onboarding, care scheduling, the journal, notifications, achievements and the species encyclopedia (with space-aware recommendations) have all shipped, and the client is fully TypeScript. Home opens as the house in 3D: rooms to point at, their actions, the plants that need care today, a plant brought forward in place for a quick look and its care, and a shut house, lights on or off, for when there is nothing to show, which opens as the first room arrives. A browser that can't draw it, or anyone who prefers a list, gets the simple view: every room and plant, each plant a picture rendered from its 3D model, in the posture of its health and its nature. The web app is desktop-only (1024px and up, with one top bar across every page; mobile will be a separate app), and every transition runs on one shared set of motion timings.
 
 The app is part-way through its third design. Home, search and the top bar are on it; the other pages still wear the second. Next up:
 - the room and plant levels, reached by stepping in from the house;
