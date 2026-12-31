@@ -13,7 +13,6 @@ import { TRANSITION } from '../../utils/motion'
 import { HEALTH_LOOK } from '../../utils/plant/health'
 import Action from '../ui/Action'
 import Menu from '../ui/Menu'
-import Spinner from '../ui/Spinner'
 import PlantPicture from './PlantPicture'
 
 type TileAction = { careType: CareType; label: string; variant: 'primary' | 'quiet' }
@@ -135,21 +134,16 @@ export default function PlantTile({ plant, roomHeadingRef, onEdit, onDelete, onM
                   variant={variant}
                   aria-label={`${label} ${plant.nickname}`}
                   aria-disabled={isBlocked}
-                  aria-busy={isBusy}
+                  busy={isBusy}
                   onClick={(event) => {
                     if (isBlocked) return
 
                     pressedRef.current = event.currentTarget
                     logCare(careType, reactionLine(plant, careType))
                   }}
-                  className={`relative ${isBlocked ? 'cursor-default' : ''} ${isBlocked && !isBusy ? 'opacity-60' : ''}`}
+                  className={`${isBlocked ? 'cursor-default' : ''} ${isBlocked && !isBusy ? 'opacity-60' : ''}`}
                 >
-                  <span className={isBusy ? 'invisible' : undefined}>{label}</span>
-                  {isBusy && (
-                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-                      <Spinner size="sm" scheme="current" />
-                    </span>
-                  )}
+                  {label}
                 </Action>
               </motion.div>
             )
