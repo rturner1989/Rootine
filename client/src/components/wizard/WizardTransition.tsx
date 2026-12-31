@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useHeightObserver } from '../../hooks/useHeightObserver'
-import { FADE, TRANSITION } from '../../utils/motion'
+import { useHeightTransition } from '../../hooks/useHeightTransition'
+import { FADE } from '../../utils/motion'
 
 // The animated step swap shared by the modal wizards (WizardDialog → AddSpace,
 // and AddPlantDialog). Crossfades `children` on `currentKey` change and
@@ -29,6 +30,7 @@ export type WizardTransitionProps = {
 export default function WizardTransition({ currentKey, children, animateHeight = true }: WizardTransitionProps) {
   const heightsRef = useRef<Record<string | number, number>>({})
   const [height, setHeight] = useState<number | null>(null)
+  const transition = useHeightTransition()
 
   // Start animating toward the new key's cached height right away (during the
   // outgoing fade); the callback ref confirms the exact height on mount.
@@ -55,8 +57,9 @@ export default function WizardTransition({ currentKey, children, animateHeight =
 
   return (
     <motion.div
+      initial={false}
       animate={{ height: height ?? 'auto' }}
-      transition={TRANSITION.standard}
+      transition={transition}
       className="shrink-0 overflow-hidden"
     >
       <AnimatePresence mode="wait" initial={false}>

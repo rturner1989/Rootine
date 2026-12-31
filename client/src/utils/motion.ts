@@ -20,6 +20,9 @@ export const EASE = {
 // as unset and falls back to its default, so a leaving page lingered ~150ms.
 export const INSTANT_EXIT = 0.01
 
+// No animation at all: Motion sets the value without measuring where it was.
+export const INSTANT = { type: false } as const
+
 // Each exit runs one duration shorter than its entry, so a closing surface
 // gets out of the way faster than it arrived.
 //

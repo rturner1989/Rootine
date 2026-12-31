@@ -40,7 +40,7 @@ How the environment turns into a schedule is in the scheduling doc
 - **Model:** `Space` (`api/app/models/space.rb`): vocabulary constants, environment modifiers, archive, and the reschedule callback. §5
 - **API:** `SpacesController` CRUD, `Spaces::ArchivesController` (POST archives, DELETE unarchives), `Spaces::PresetsController`. §7
 - **Home** (`client/src/components/home/SimpleView.tsx`, `Room.tsx`): every space with its plants, Add a plant, each space's menu (Edit, Archive, Delete), and the archived list (`client/src/components/spaces/ArchivedSpaces.tsx`). §4
-- **Create:** the `AddSpaceDialog` wizard (from any page: the layout mounts it, `useAddSpace()` opens it), and onboarding Step 2 then Step 4. §4.2
+- **Create:** the `AddSpaceDialog` wizard (from any page: the layout mounts it and it loads the spaces and presets while closed, so it opens at its full height; `useAddSpace()` opens it), and onboarding Step 2 then Step 4. §4.2
 - **Edit:** the flat `SpaceFormDialog`. §4.3
 - **Delete:** `DeleteSpaceDialog` (`client/src/components/spaces/DeleteSpaceDialog.tsx`). §4.4
 
