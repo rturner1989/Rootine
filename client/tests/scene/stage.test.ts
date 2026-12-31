@@ -558,20 +558,18 @@ describe('createStage', () => {
     resizeTo(800, 600)
     flushFrames()
 
-    const heightOf = (element: HTMLElement) => Number(element.style.transform.match(/, (-?\d+)px/)?.[1])
-    function heightsAsPainted() {
-      const orderOf = (element: HTMLElement) => Number(element.style.getPropertyValue('--paint-order'))
-      return [...plants.values()].sort((first, second) => orderOf(first) - orderOf(second)).map(heightOf)
-    }
-    const atHome = heightsAsPainted()
-    expect(atHome).toEqual([...atHome].sort((first, second) => first - second))
-    expect(new Set([...plants.values()].map((element) => element.style.getPropertyValue('--paint-order'))).size).toBe(4)
+    const heightOf = (id: number) => Number(plants.get(id)?.style.transform.match(/, (-?\d+)px/)?.[1])
+    const orderOf = (id: number) => Number(plants.get(id)?.style.getPropertyValue('--paint-order'))
+    const asPainted = () => [...plants.keys()].sort((first, second) => orderOf(first) - orderOf(second))
+    const highestFirst = () => [...plants.keys()].sort((first, second) => heightOf(first) - heightOf(second))
+    const atHome = asPainted()
+    expect(new Set([...plants.keys()].map(orderOf)).size).toBe(plants.size)
+    expect(atHome).toEqual(highestFirst())
 
-    stage.turnBy(1)
+    for (let step = 0; step < 2; step++) stage.turnBy(-1)
     flushFrames()
-    const turned = heightsAsPainted()
-    expect(turned).not.toEqual(atHome)
-    expect(turned).toEqual([...turned].sort((first, second) => first - second))
+    expect(asPainted()).not.toEqual(atHome)
+    expect(asPainted()).toEqual(highestFirst())
     stage.destroy()
   })
 
