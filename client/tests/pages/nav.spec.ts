@@ -23,7 +23,7 @@ test.describe('Top bar', () => {
     await expectArrival(page, /\/me$/)
 
     await openFromMenu(page, 'Home')
-    await expect(page).toHaveURL(/\/$/)
+    await expectArrival(page, /\/$/)
 
     await page.getByRole('button', { name: /^Notifications/ }).click()
     await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
@@ -45,8 +45,7 @@ test.describe('Top bar', () => {
     await expect(page.getByRole('menuitem', { name: 'Home' })).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/encyclopedia$/)
-    await expect(page.getByRole('main')).toBeFocused()
+    await expectArrival(page, /\/encyclopedia$/)
   })
 
   test('Back after logging out does not show the app', async ({ page }) => {
