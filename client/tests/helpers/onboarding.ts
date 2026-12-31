@@ -1,4 +1,7 @@
 import { expect, type Page } from '@playwright/test'
+import type { User } from '../../src/types/user'
+
+export type HomeView = User['home_view']
 
 // Shared Playwright helpers for the v2 onboarding wizard. Most specs
 // need to register a fresh user
@@ -6,7 +9,13 @@ import { expect, type Page } from '@playwright/test'
 // in one place — when the wizard changes again, only this file needs
 // touching.
 
-export async function registerUser(page: Page, name = 'Test User'): Promise<{ email: string; password: string }> {
+// The Simple view is saved for them unless a spec is about the house: a list of
+// rooms and plants is what most specs read, and drawing the house needs WebGL2.
+export async function registerUser(
+  page: Page,
+  name = 'Test User',
+  { homeView = 'simple' }: { homeView?: HomeView } = {},
+): Promise<{ email: string; password: string }> {
   const email = `test-${crypto.randomUUID()}@example.com`
   const password = 'greenthumb99'
   await page.goto('/register')
@@ -14,8 +23,15 @@ export async function registerUser(page: Page, name = 'Test User'): Promise<{ em
   await page.getByLabel('Email').fill(email)
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password)
   await page.getByLabel('Confirm password').fill(password)
+  const signedUp = page.waitForResponse((response) => response.url().endsWith('/api/v1/registration'))
   await page.getByRole('button', { name: /Create account/i }).click()
+  const { access_token: token } = await (await signedUp).json()
   await expect(page).toHaveURL('/welcome')
+  const saved = await page.request.patch('/api/v1/profile', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { user: { home_view: homeView } },
+  })
+  expect(saved.ok()).toBe(true)
   return { email, password }
 }
 

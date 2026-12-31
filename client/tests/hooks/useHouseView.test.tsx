@@ -197,48 +197,48 @@ describe('useHouseView', () => {
   })
 
   it('goes back only over entries it pushed, so a reloaded view closes in place', () => {
-    setup(['/elsewhere', '/?view=house&plant_id=2'])
+    setup(['/elsewhere', '/?plant_id=2'])
     expect(seen.control.view).toEqual({ kind: 'plant', plantId: 2 })
 
     act(() => seen.control.closeView())
     expect(seen.location.pathname).toBe('/')
-    expect(seen.location.search).toBe('?view=house')
+    expect(seen.location.search).toBe('')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
 
   it('does nothing on a second close of the same view, rather than going back twice', () => {
-    setup(['/elsewhere', '/?view=house'])
+    setup(['/elsewhere', '/'])
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     const closeTwice = seen.control.closeView
 
     act(() => closeTwice())
     act(() => closeTwice())
     expect(seen.location.pathname).toBe('/')
-    expect(seen.location.search).toBe('?view=house')
+    expect(seen.location.search).toBe('')
   })
 
   it('goes back again from a view reached by Forward after it was closed', () => {
-    setup(['/elsewhere', '/?view=house'])
+    setup(['/elsewhere', '/'])
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     act(() => seen.control.closeView())
     act(() => seen.navigate(1))
-    expect(seen.location.search).toBe('?view=house&plant_id=2')
+    expect(seen.location.search).toBe('?plant_id=2')
 
     act(() => seen.control.closeView())
-    expect(seen.location.search).toBe('?view=house')
+    expect(seen.location.search).toBe('')
     act(() => seen.navigate(1))
-    expect(seen.location.search).toBe('?view=house&plant_id=2')
+    expect(seen.location.search).toBe('?plant_id=2')
   })
 
   it('opens once when pressed again before the house has drawn', () => {
-    const { setReady } = setup(['/elsewhere', '/?view=house'], false)
+    const { setReady } = setup(['/elsewhere', '/'], false)
 
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     setReady(true)
     act(() => seen.control.closeView())
 
-    expect(seen.location.search).toBe('?view=house')
+    expect(seen.location.search).toBe('')
     act(() => seen.navigate(-1))
     expect(seen.location.pathname).toBe('/elsewhere')
   })

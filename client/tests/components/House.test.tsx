@@ -7,6 +7,7 @@ import { AddPlantProvider } from '../../src/context/AddPlantContext'
 import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import SpaceActionsContext from '../../src/context/SpaceActionsContext'
 import { useAddSpace } from '../../src/hooks/useAddSpace'
+import type { HouseFailure } from '../../src/utils/home/view'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import type { HouseStanding } from '../../src/utils/house/standing'
 import { HOUSE_VIEW, type HouseView } from '../../src/utils/house/view'
@@ -74,7 +75,11 @@ const focusHeading = vi.fn()
 const onDrawn = vi.fn()
 const onOpened = vi.fn()
 
-type ShownHouseProps = { initialRooms: HouseRoom[] | null; initialStanding: HouseStanding; onFailed: () => void }
+type ShownHouseProps = {
+  initialRooms: HouseRoom[] | null
+  initialStanding: HouseStanding
+  onFailed: (reason: HouseFailure) => void
+}
 
 function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps) {
   const [rooms, setRooms] = useState(initialRooms)
@@ -199,7 +204,7 @@ describe('House', () => {
     giveWebGL2(false)
     const { onFailed } = renderHouse()
 
-    expect(onFailed).toHaveBeenCalledTimes(1)
+    expect(onFailed.mock.calls).toEqual([['no-3d']])
     expect(createStage).not.toHaveBeenCalled()
   })
 
@@ -222,7 +227,24 @@ describe('House', () => {
     })
     const { onFailed } = renderHouse()
 
-    await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onFailed.mock.calls).toEqual([['not-loaded']]))
+  })
+
+  it('reports a drawing the browser took away', async () => {
+    giveWebGL2(true)
+    const { onFailed } = renderHouse()
+    await drawHouse()
+    const [, options] = createStage.mock.lastCall as unknown as [HTMLCanvasElement, { onLost: () => void }]
+    act(() => options.onLost())
+
+    expect(onFailed.mock.calls).toEqual([['lost']])
+  })
+
+  it('starts its canvas out of sight, so the first drawing fades in whole', () => {
+    giveWebGL2(true)
+    renderHouse()
+
+    expect(document.querySelector('canvas')).toHaveClass('opacity-0')
   })
 
   it('lets go of the context it checked 3D with', async () => {
@@ -245,7 +267,10 @@ describe('House', () => {
 
     const drawing = screen.getByRole('img', { name: 'Your house' })
     expect(drawing.tabIndex).toBe(-1)
-    expect(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Skip the drawing: list rooms and plants' })).toHaveAttribute(
+      'href',
+      '/?view=simple',
+    )
   })
 
   it('names each drawn plant and groups them by room, leaving an empty room out', async () => {

@@ -1,7 +1,6 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig } from 'motion/react'
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
-import House, { preloadStage } from '../components/House'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import House, { loadHouse } from '../components/House'
 import Headline from '../components/home/Headline'
 import HomeFailed from '../components/home/HomeFailed'
 import HomeSkeleton from '../components/home/HomeSkeleton'
@@ -11,49 +10,35 @@ import NextFewDays from '../components/home/NextFewDays'
 import NoRooms from '../components/home/NoRooms'
 import ShutHouse from '../components/home/ShutHouse'
 import SimpleView from '../components/home/SimpleView'
+import StandInNotice from '../components/home/StandInNotice'
+import Swap from '../components/home/Swap'
 import DetailsColumn from '../components/house/DetailsColumn'
 import QuickLook from '../components/house/QuickLook'
 import ArchivedSpacesDialog from '../components/spaces/ArchivedSpacesDialog'
 import Skeleton from '../components/ui/Skeleton'
 import { SpaceActionsProvider } from '../context/SpaceActionsContext'
 import { useAchievements } from '../hooks/useAchievements'
+import { useHomeSwitch } from '../hooks/useHomeSwitch'
+import { useHouseRetry } from '../hooks/useHouseRetry'
 import { useHouseStanding } from '../hooks/useHouseStanding'
 import { useHouseView } from '../hooks/useHouseView'
 import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
+import { useVisit } from '../hooks/useVisit'
 import type { Plant } from '../types/plant'
 import { isFocusLostOrIn } from '../utils/focus'
 import { pickedMilestone } from '../utils/home/milestones'
 import { homeRooms } from '../utils/home/rooms'
 import { houseRooms } from '../utils/house/rooms'
 import { isShut } from '../utils/house/standing'
-import { asksForHouse, HOUSE_VIEW, type HouseView } from '../utils/house/view'
+import { HOUSE_VIEW, type HouseView } from '../utils/house/view'
 import { keepNewest } from '../utils/keepElement'
 import { DURATION, FADE } from '../utils/motion'
-
-// One thing taking another's place in the same spot: both stand there while they
-// cross, so nothing below them jumps. A name of null is nothing at all.
-function Swap({ name, children }: { name: string | null; children: ReactNode }) {
-  return (
-    <div className="grid grid-rows-[minmax(0,1fr)] [&>*]:col-start-1 [&>*]:row-start-1 h-full">
-      <AnimatePresence initial={false}>
-        {name && (
-          <motion.div key={name} {...FADE} className="flex flex-col min-w-0 min-h-0">
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
   const { data: spaces, isPending: spacesPending, refetch: refetchSpaces } = useSpaces()
   const milestones = useAchievements()
-  const [searchParams] = useSearchParams()
-  const location = useLocation()
-  const [hasHouseFailed, setHasHouseFailed] = useState(false)
   const cardsRef = useRef<HTMLDivElement>(null)
   const [cardsWidth, setCardsWidth] = useState(0)
   // The page heading, drawn by the headline or beside the shut house. As one
@@ -61,6 +46,11 @@ export default function Home() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const keepHeading = (heading: HTMLHeadingElement | null) => keepNewest(headingRef, heading)
   const focusHeading = () => headingRef.current?.focus()
+  const noticeRef = useRef<HTMLDivElement>(null)
+  const { view: homeView, standIn } = useHomeSwitch({ noticeRef, focusHeading })
+  const isHouse = homeView === 'house'
+  const { isTryingHouse, failHouse, tryHouse, restoreHouse } = useVisit()
+  useHouseRetry(loadHouse)
   // The plant buttons on the house and the details columns in front of it (the
   // last one may still be fading out), which focus returns to and leaves from.
   const plantButtons = useRef(new Map<number, HTMLElement>())
@@ -83,16 +73,8 @@ export default function Home() {
   const isReady = Boolean(plants && spaces) && (hasOpened || !waitForMilestones)
   if (isReady && !hasOpened) setHasOpened(true)
 
-  // Until the house becomes Home only the address asks for it, and
-  // any failure to draw it shows the Simple view instead, with no notice yet.
   const rooms = plants && spaces && isReady ? homeRooms(spaces, plants) : null
-  // A Home sliding out still reads the next page's address, which has no view,
-  // so it keeps the view it had rather than swapping to the list mid-exit.
   const isPresent = useIsPresent()
-  const isHouseAsked = asksForHouse(searchParams)
-  const [wantsHouse, setWantsHouse] = useState(isHouseAsked)
-  if (isPresent && isHouseAsked !== wantsHouse) setWantsHouse(isHouseAsked)
-  const isHouse = wantsHouse && !hasHouseFailed
   // Not isLoading: a first load paused offline is pending without fetching.
   const hasFailed = !rooms && !plantsPending && !spacesPending && !(plants && spaces)
   const roomCount = rooms ? rooms.length : null
@@ -205,10 +187,6 @@ export default function Home() {
     return () => observer.disconnect()
   }, [isHouse])
 
-  useEffect(() => {
-    if (wantsHouse) preloadStage()
-  }, [wantsHouse])
-
   // The picture stands in until the drawing has faded in over it.
   useEffect(() => {
     if (drawn === 'nothing') return
@@ -216,13 +194,6 @@ export default function Home() {
     const covered = setTimeout(() => setHasModel(true), DURATION.large * 1000)
     return () => clearTimeout(covered)
   }, [drawn])
-
-  // The skip link changes only the query string, which the layout's focus move
-  // ignores, so Home puts focus on its heading itself.
-  useEffect(() => {
-    const state = location.state as { focusHeading?: boolean } | null
-    if (state?.focusHeading) headingRef.current?.focus()
-  }, [location.state])
 
   // Try again goes once it has worked, and hands focus to the page's heading,
   // unless the person has moved on while it loaded. An arrival has no heading
@@ -242,7 +213,7 @@ export default function Home() {
     refetchPlants()
     refetchSpaces()
     // The Simple view may be standing in for a house whose code failed as well.
-    setHasHouseFailed(false)
+    restoreHouse()
   }
 
   // What stands beside the shut house: nothing for someone who has just arrived,
@@ -310,7 +281,7 @@ export default function Home() {
         <div
           ref={titleRef}
           inert={isDisplayHidden}
-          className={`relative z-10 pointer-events-none transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''}`}
+          className={`relative z-10 pointer-events-none transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : 'home-title'}`}
         >
           <Swap name={isAlone ? null : stage}>
             <div className="pb-6">{renderTitle()}</div>
@@ -321,12 +292,12 @@ export default function Home() {
             inert={isDisplayHidden}
             className={`pointer-events-auto absolute inset-y-0 left-0 flex transition-opacity duration-standard ease-enter ${isDisplayHidden ? 'opacity-0' : ''}`}
           >
-            <div ref={cardsRef} className="-ml-4">
+            <div ref={cardsRef} className={`-my-4 -ml-4 ${isDisplayHidden ? '' : 'home-cards'}`}>
               <Swap name={isAlone ? null : stage}>
                 <aside
                   aria-label="This week and milestones"
                   aria-hidden={isLoading || undefined}
-                  className="home-column flex-1 min-h-0 !max-h-none !static !mx-0"
+                  className="home-column flex-1 min-h-0 !max-h-none !static !m-0"
                 >
                   {renderCards()}
                 </aside>
@@ -370,7 +341,7 @@ export default function Home() {
           clearLeft={cardsWidth}
           clearTop={titleHeight}
           isDisplayHidden={isDisplayHidden}
-          onFailed={() => setHasHouseFailed(true)}
+          onFailed={failHouse}
           onFocusHeading={focusHeading}
           plantButtons={plantButtons}
           view={stageView}
@@ -429,12 +400,23 @@ export default function Home() {
 
     return (
       <>
-        {rooms.length > 0 && <Headline rooms={rooms} headingRef={keepHeading} />}
+        {rooms.length > 0 && (
+          <div className="home-title">
+            <Headline rooms={rooms} headingRef={keepHeading} />
+          </div>
+        )}
         <div className="flex items-start gap-7">
           <div className="flex-1 min-w-0">
-            <SimpleView rooms={rooms} headingRef={keepHeading} focusHeading={focusHeading} />
+            <SimpleView
+              notice={
+                standIn && <StandInNotice ref={noticeRef} reason={standIn} isTrying={isTryingHouse} onTry={tryHouse} />
+              }
+              rooms={rooms}
+              headingRef={keepHeading}
+              focusHeading={focusHeading}
+            />
           </div>
-          <aside aria-label="This week and milestones" className="home-column">
+          <aside aria-label="This week and milestones" className="home-column home-cards">
             <NextFewDays plants={plants} />
             <Milestones hasPlants={plants.length > 0} {...milestoneProps} />
           </aside>
@@ -445,7 +427,9 @@ export default function Home() {
 
   return (
     <SpaceActionsProvider listsArchived={!isHouse}>
-      <div className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'min-h-0' : ''}`}>{renderBody()}</div>
+      <div key={homeView} className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'home-house min-h-0' : 'home-list'}`}>
+        {renderBody()}
+      </div>
     </SpaceActionsProvider>
   )
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TopBar from '../../src/components/TopBar'
+import { VisitProvider } from '../../src/context/VisitContext'
 
 const { openSearch } = vi.hoisted(() => ({ openSearch: vi.fn() }))
 vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
@@ -24,7 +25,9 @@ beforeEach(() => {
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <TopBar />
+      <VisitProvider>
+        <TopBar />
+      </VisitProvider>
     </MemoryRouter>,
   )
 }

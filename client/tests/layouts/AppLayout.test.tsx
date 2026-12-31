@@ -8,7 +8,8 @@ import VisitContext, { type Visit } from '../../src/context/VisitContext'
 import { useRefreshOnNewDay } from '../../src/hooks/useRefreshOnNewDay'
 import AppLayout from '../../src/layouts/AppLayout'
 
-const { firstRun, toastInfo, openSearch, closeSearch, closeAddSpace } = vi.hoisted(() => ({
+const { account, firstRun, toastInfo, openSearch, closeSearch, closeAddSpace } = vi.hoisted(() => ({
+  account: { name: 'Rob Turner', home_view: 'house' },
   closeAddSpace: vi.fn(),
   closeSearch: vi.fn(),
   openSearch: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock('../../src/hooks/useAddSpace', () => ({ useAddSpace: () => ({ openKey: 0
 vi.mock('../../src/hooks/useSearchDialog', () => ({
   useSearchDialog: () => ({ open: openSearch, close: closeSearch }),
 }))
-vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Rob Turner' } }) }))
+vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: account }) }))
 vi.mock('../../src/hooks/useFirstRunReveal', () => ({ useFirstRunReveal: () => firstRun() }))
 vi.mock('../../src/hooks/useRefreshOnNewDay', () => ({ useRefreshOnNewDay: vi.fn() }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ info: toastInfo }) }))
@@ -44,6 +45,11 @@ const visitStub = (overrides: Partial<Visit>): Visit => ({
   arrive: vi.fn(),
   spendArrival: vi.fn(),
   setHouseOpening: vi.fn(),
+  houseFailure: null,
+  isTryingHouse: false,
+  failHouse: vi.fn(),
+  tryHouse: vi.fn(),
+  restoreHouse: vi.fn(),
   forget: vi.fn(),
   ...overrides,
 })
@@ -315,7 +321,10 @@ describe('AppLayout first run', () => {
     toastInfo.mockClear()
     firstRun.mockReturnValue({ isFirstRun: true })
   })
-  afterEach(() => firstRun.mockReturnValue({ isFirstRun: false }))
+  afterEach(() => {
+    firstRun.mockReturnValue({ isFirstRun: false })
+    account.home_view = 'house'
+  })
 
   it('fades the page in and sends one welcome toast', () => {
     renderAt('/')
@@ -325,7 +334,7 @@ describe('AppLayout first run', () => {
   })
 
   it('leaves the reveal to the house when it opens for them, and welcomes them once it has', () => {
-    const { showVisit } = renderAt('/?view=house', { visit: { hasJustArrived: true, isHouseOpening: true } })
+    const { showVisit } = renderAt('/', { visit: { hasJustArrived: true, isHouseOpening: true } })
     expect(opacityOf(screen.getByRole('main'))).toBe(1)
     expect(toastInfo).not.toHaveBeenCalled()
 
@@ -340,15 +349,20 @@ describe('AppLayout first run', () => {
   })
 
   it('welcomes someone who leaves Home while the house is still opening', async () => {
-    const { navigate } = renderAt('/?view=house', { visit: { isHouseOpening: true } })
+    const { navigate } = renderAt('/', { visit: { isHouseOpening: true } })
     expect(toastInfo).not.toHaveBeenCalled()
 
     await navigate('/me')
     expect(toastInfo).toHaveBeenCalledOnce()
   })
 
-  it('welcomes someone at once on the Simple view, where no house opens', () => {
-    renderAt('/', { visit: { hasJustArrived: true, isHouseOpening: true } })
+  it.each([
+    ['saved', 'simple', '/', {}],
+    ['asked for', 'house', '/?view=simple', {}],
+    ['standing in for a house that failed', 'house', '/', { houseFailure: 'no-3d' as const }],
+  ])('welcomes someone at once on the Simple view, %s, where no house opens', (_why, saved, path, trouble) => {
+    account.home_view = saved
+    renderAt(path, { visit: { hasJustArrived: true, isHouseOpening: true, ...trouble } })
 
     expect(toastInfo).toHaveBeenCalledOnce()
   })

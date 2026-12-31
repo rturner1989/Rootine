@@ -1,36 +1,47 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MainMenu from '../../../src/components/topBar/MainMenu'
+import VisitContext, { type Visit } from '../../../src/context/VisitContext'
 
-const { signOut, account, updateProfile, toastSuccess, toastError } = vi.hoisted(() => ({
-  signOut: vi.fn(),
-  account: { home_view: 'house' },
-  updateProfile: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}))
+const { signOut, account, trouble, tryHouse, canDrawHouse, updateProfile, toastSuccess, toastError } = vi.hoisted(
+  () => ({
+    trouble: { houseFailure: null as string | null },
+    tryHouse: vi.fn(),
+    canDrawHouse: vi.fn(),
+    signOut: vi.fn(),
+    account: { home_view: 'house' },
+    updateProfile: vi.fn(),
+    toastSuccess: vi.fn(),
+    toastError: vi.fn(),
+  }),
+)
 vi.mock('../../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: account }) }))
 vi.mock('../../../src/hooks/useProfile', () => ({ useUpdateProfile: () => ({ mutateAsync: updateProfile }) }))
 vi.mock('../../../src/context/ToastContext', () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }))
+vi.mock('../../../src/utils/house/canDraw', () => ({ canDrawHouse }))
 vi.mock('../../../src/hooks/useSignOut', () => ({ useSignOut: () => signOut }))
 
 async function openMenuAt(path: string) {
+  const router = createMemoryRouter([{ path: '*', element: <MainMenu /> }], { initialEntries: [path] })
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <MainMenu />
-    </MemoryRouter>,
+    <VisitContext.Provider value={{ ...trouble, tryHouse } as unknown as Visit}>
+      <RouterProvider router={router} />
+    </VisitContext.Provider>,
   )
   await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+  return router
 }
 
 describe('MainMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     account.home_view = 'house'
+    trouble.houseFailure = null
+    canDrawHouse.mockReturnValue(true)
     updateProfile.mockResolvedValue({})
   })
 
@@ -63,7 +74,7 @@ describe('MainMenu', () => {
 
   it.each([
     ['house', 'simple', 'Saved. Home will open as the simple view.'],
-    ['simple', 'house', "Saved. Home will open as the house once it's ready."],
+    ['simple', 'house', 'Saved. Home will open as the house.'],
   ])('from the %s view, saves the %s view and says what that did', async (saved, other, message) => {
     account.home_view = saved
     await openMenuAt('/')
@@ -72,6 +83,54 @@ describe('MainMenu', () => {
     expect(updateProfile).toHaveBeenCalledWith({ home_view: other })
     expect(toastSuccess).toHaveBeenCalledWith(message)
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus()
+  })
+
+  it.each([
+    ['has failed this visit', 'lost', true],
+    ['cannot be drawn in this browser', null, false],
+  ])('promises no house where it %s', async (_why, failure, canDraw) => {
+    account.home_view = 'simple'
+    trouble.houseFailure = failure
+    canDrawHouse.mockReturnValue(canDraw)
+    await openMenuAt('/')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to house view' }))
+
+    expect(toastSuccess).toHaveBeenCalledWith('Saved. The house will open when it can be drawn.')
+  })
+
+  it('drops the ask for the list as the house is saved, and keeps the rest of the address', async () => {
+    account.home_view = 'simple'
+    const router = await openMenuAt('/?view=simple&space_id=2')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to house view' }))
+
+    expect(router.state.location.search).toBe('?space_id=2')
+  })
+
+  it('leaves the address of another page alone', async () => {
+    account.home_view = 'simple'
+    const router = await openMenuAt('/journal?view=month')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to house view' }))
+
+    expect(router.state.location.search).toBe('?view=month')
+  })
+
+  it.each(['/', '/me'])('tries the house again from %s, on Home, under the switch', async (path) => {
+    trouble.houseFailure = 'not-loaded'
+    const router = await openMenuAt(path)
+    const items = screen.getAllByRole('menuitem').map((item) => item.textContent)
+    expect(items.slice(3)).toEqual(['Switch to simple view', 'Try the house again', 'Log out'])
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Try the house again' }))
+    expect(tryHouse).toHaveBeenCalledOnce()
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('has no house to try for someone who saved the simple view', async () => {
+    account.home_view = 'simple'
+    trouble.houseFailure = 'lost'
+    await openMenuAt('/')
+
+    expect(screen.queryByRole('menuitem', { name: 'Try the house again' })).not.toBeInTheDocument()
   })
 
   it('says so when the view could not be saved', async () => {

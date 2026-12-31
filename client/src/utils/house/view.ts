@@ -10,11 +10,6 @@ export const LABEL_HEADROOM_PX = 48
 
 export const HOUSE_VIEW: HouseView = { kind: 'house' }
 
-// Whether Home's address asks for the house rather than the Simple view.
-export function asksForHouse(search: URLSearchParams): boolean {
-  return search.get('view') === 'house'
-}
-
 // The details column takes the right 54% of the house, as the prototype's
 // does, with its words after a gap at its left. The scene stands the plant
 // forward against the words, with the house behind it. The column and the

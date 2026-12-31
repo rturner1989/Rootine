@@ -46,7 +46,7 @@ export default function TurnButtons({
       role="group"
       aria-label="Move the house"
       inert={isHidden}
-      className={`absolute right-4 bottom-4 z-30 flex items-center gap-2 transition-opacity duration-quick ease-enter ${isHidden ? 'opacity-0' : ''}`}
+      className="house-overlay house-turn absolute right-4 bottom-4 z-30 flex items-center gap-2"
     >
       <ActionIcon
         ref={turnLeftRef}

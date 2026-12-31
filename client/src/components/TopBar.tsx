@@ -13,7 +13,7 @@ export default function TopBar() {
   const { pathname } = useLocation()
 
   return (
-    <header className="relative z-40 shrink-0">
+    <header className="top-bar relative z-40 shrink-0">
       <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(120px,380px)_minmax(max-content,1fr)] items-center gap-3.5 w-full max-w-[1600px] mx-auto px-6 py-3">
         <div className="flex items-center gap-3.5">
           <MainMenu />

@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import {
-  asksForHouse,
-  detailsTextWidth,
-  HOUSE_VIEW,
-  judgeView,
-  readView,
-  viewSearch,
-} from '../../../src/utils/house/view'
+import { detailsTextWidth, HOUSE_VIEW, judgeView, readView, viewSearch } from '../../../src/utils/house/view'
 import { plantRecord } from '../../helpers/records'
 
 function search(query: string) {
   return new URLSearchParams(query)
 }
-
-describe('asksForHouse', () => {
-  it('is only the address that names the house', () => {
-    expect(asksForHouse(search('view=house&plant_id=3'))).toBe(true)
-    expect(asksForHouse(search(''))).toBe(false)
-    expect(asksForHouse(search('view=list'))).toBe(false)
-  })
-})
 
 describe('readView', () => {
   it.each([
@@ -34,13 +19,13 @@ describe('readView', () => {
 
 describe('viewSearch', () => {
   it('drops space_id and keeps the rest', () => {
-    const next = viewSearch(search('view=house&space_id=4'), { kind: 'plant', plantId: 9 })
+    const next = viewSearch(search('view=simple&space_id=4'), { kind: 'plant', plantId: 9 })
 
-    expect(next.toString()).toBe('view=house&plant_id=9')
+    expect(next.toString()).toBe('view=simple&plant_id=9')
   })
 
   it('writes the house as no view at all', () => {
-    expect(viewSearch(search('view=house&plant_id=9'), HOUSE_VIEW).toString()).toBe('view=house')
+    expect(viewSearch(search('view=simple&plant_id=9'), HOUSE_VIEW).toString()).toBe('view=simple')
   })
 
   it('leaves the search it was given alone', () => {

@@ -5,6 +5,8 @@ import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { FocusView, Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../utils/focus'
+import { type HouseFailure, LIST_FOR_NOW } from '../utils/home/view'
+import { canDrawHouse } from '../utils/house/canDraw'
 import type { HouseRoom } from '../utils/house/rooms'
 import type { HouseStanding } from '../utils/house/standing'
 import { type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
@@ -38,7 +40,7 @@ export type HouseProps = {
   clearLeft: number
   clearTop: number
   isDisplayHidden: boolean
-  onFailed: () => void
+  onFailed: (reason: HouseFailure) => void
   view: HouseView
   onOpenView: (view: HouseView) => void
   onCloseView: () => void
@@ -69,18 +71,15 @@ const NO_ROOMS: HouseRoom[] = []
 // The React Compiler can't compile import() inside a component, so it lives here.
 const loadStage = () => import('../scene/stage')
 
-// Checked on a throwaway canvas whose context is let go at once, so a browser
-// without 3D never loads the 3D code and checks never pile up contexts.
-function hasWebGL2(): boolean {
-  const context = document.createElement('canvas').getContext('webgl2')
-  context?.getExtension('WEBGL_lose_context')?.loseContext()
-  return Boolean(context)
-}
+// Finds out whether the house could be drawn now, before Home swaps to it: why
+// not, or null. The house's own import() then has the code at once.
+export function loadHouse(): Promise<HouseFailure | null> {
+  if (!canDrawHouse()) return Promise.resolve('no-3d')
 
-// Starts the 3D code downloading beside Home's data, rather than after it. The
-// house's own import() later joins this one; a failure is left for it to report.
-export function preloadStage() {
-  if (hasWebGL2()) loadStage().catch(() => {})
+  return loadStage().then(
+    () => null,
+    () => 'not-loaded',
+  )
 }
 
 // The one door from React into scene/. The canvas and its stage are made once for
@@ -215,7 +214,7 @@ export default function House({
     })
   }
 
-  const fail = useEffectEvent(() => onFailed())
+  const fail = useEffectEvent((reason: HouseFailure) => onFailed(reason))
   const showLatest = useEffectEvent((stage: Stage) => {
     stage.setReducedMotion(isReducedMotion)
     stage.clearLeft(clearLeft)
@@ -360,8 +359,8 @@ export default function House({
     const canvas = canvasRef.current
     if (!canvas) return
 
-    if (!hasWebGL2()) {
-      fail()
+    if (!canDrawHouse()) {
+      fail('no-3d')
       return
     }
 
@@ -374,7 +373,7 @@ export default function House({
         const stage = createStage(canvas, {
           onDrawn: reportDrawn,
           onOpened: reportOpened,
-          onLost: fail,
+          onLost: () => fail('lost'),
           onPoint: pointAt,
           onChoosePlant: choosePlant,
           onChoosePlot: chooseAddSpace,
@@ -386,7 +385,7 @@ export default function House({
         showLatest(stage)
       })
       .catch(() => {
-        if (!isCancelled) fail()
+        if (!isCancelled) fail('not-loaded')
       })
     return () => {
       isCancelled = true
@@ -467,8 +466,7 @@ export default function House({
   return (
     <div className="absolute inset-0" onPointerLeave={() => lightRoom(null)} data-view={shownView.kind}>
       <Link
-        to="/"
-        state={{ focusHeading: true }}
+        to={LIST_FOR_NOW}
         inert={standing !== 'open'}
         className="skip-link absolute top-0 z-20 px-3.5 py-1.5 rounded-full bg-paper text-xs font-extrabold text-emerald no-underline transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald"
         style={{ left: clearLeft, top: clearTop }}
@@ -481,12 +479,12 @@ export default function House({
         aria-label="Your house"
         aria-hidden={!isOpen || undefined}
         data-drawn={drawn === 'nothing' ? undefined : drawn}
-        className="block w-full h-full"
+        className="block w-full h-full opacity-0"
       />
       <div
         ref={labelsRef}
         inert={areControlsHidden}
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-quick ease-enter ${areControlsHidden ? 'opacity-0' : ''}`}
+        className="house-overlay house-labels absolute inset-0 pointer-events-none"
         style={{ clipPath: `inset(${Math.max(0, clearTop - LABEL_HEADROOM_PX)}px 0 0 0)` }}
       >
         {rooms.map((room) => (

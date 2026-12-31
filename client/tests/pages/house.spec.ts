@@ -1,8 +1,9 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { openFromMenu } from '../helpers/menu'
 import { completeOnboarding, registerUser } from '../helpers/onboarding'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
-import { hasWebGL2 } from '../helpers/webgl'
+import { hasWebGL2, withholdWebGL2 } from '../helpers/webgl'
 
 // Four rooms, a few plants each, one with no species, every one due a watering:
 // the house draws only plants that need care.
@@ -20,9 +21,18 @@ Plant.where(space_id: user.spaces.select(:id)).update_all(last_watered_at: 60.da
 }
 
 async function moveInNobody(page: Page): Promise<void> {
-  const { email } = await registerUser(page, 'Robin')
+  const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
   await completeOnboarding(page, { spaces: ['Living Room'] })
   runRails(`User.find_by!(email: '${email}').spaces.destroy_all`)
+}
+
+function savedHomeView(email: string): string {
+  return runRails(`puts "saved=#{User.find_by!(email: '${email}').home_view}"`).match(/saved=(\w+)/)?.[1] ?? ''
+}
+
+// Why the list is standing in for the house someone saved.
+function standInNotice(page: Page): Locator {
+  return page.getByRole('status').filter({ hasText: 'Your home view is still set to House.' })
 }
 
 async function addFirstSpace(page: Page, name: string): Promise<void> {
@@ -38,7 +48,7 @@ test.describe('The house', () => {
   test('stands shut with no rooms, and opens for the first one once its dialog closes', async ({ page }) => {
     await moveInNobody(page)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="shut"]')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('heading', { level: 1, name: "Nobody's moved in yet" })).toBeVisible()
 
@@ -55,7 +65,7 @@ test.describe('The house', () => {
   test('any key finishes the opening at once', async ({ page }) => {
     await moveInNobody(page)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="shut"]')).toBeVisible({ timeout: 15_000 })
     await addFirstSpace(page, 'Sunroom')
 
@@ -83,29 +93,33 @@ test.describe('The house', () => {
     expect(await openedAfter).toBeLessThan(500)
   })
 
-  test('draws its first frame behind ?view=house, and only there', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin')
+  test('is Home for someone who saved it, whatever the address calls it, and the list only when asked for', async ({
+    page,
+  }) => {
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-    await page.goto('/')
+    await page.goto('/?view=simple')
     await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
     await expect(page.getByRole('img', { name: 'Your house' })).toHaveCount(0)
 
-    await page.goto('/?view=house')
-    await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('img', { name: 'Your house' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Living Room' })).toHaveCount(0)
+    for (const address of ['/', `/?${new URLSearchParams({ view: 'house' })}`]) {
+      await page.goto(address)
+      await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('img', { name: 'Your house' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Living Room' })).toHaveCount(0)
+    }
   })
 
   test('the skip link follows the cards, and lands on the list with focus on the heading', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin')
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
     const cards = page.getByRole('complementary', { name: 'This week and milestones' })
     await cards.getByRole('link').or(cards.getByRole('button')).last().focus()
@@ -115,7 +129,7 @@ test.describe('The house', () => {
     await expect(skip).toBeFocused()
     await expect(skip).toBeVisible()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL('/')
+    await expect(page).toHaveURL('/?view=simple')
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
     await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
   })
@@ -123,12 +137,12 @@ test.describe('The house', () => {
   test("Tab goes room by room, each room's actions then its plants, then the plot and the move buttons", async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin')
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
     await page.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }).focus()
 
@@ -153,7 +167,7 @@ test.describe('The house', () => {
     const firstRoom = page.getByRole('group', { name: /^Living Room, \d+ plants? needs? care$/ })
     await firstRoom.getByRole('button').first().focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\?view=house&plant_id=\d+$/)
+    await expect(page).toHaveURL(/\/\?plant_id=\d+$/)
 
     await page.goBack()
     await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
@@ -162,12 +176,12 @@ test.describe('The house', () => {
   })
 
   test('turns and tilts by its buttons, marks a limit and resets', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin')
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
     const move = page.getByRole('group', { name: 'Move the house' })
     const turnRight = move.getByRole('button', { name: 'Turn right' })
@@ -182,13 +196,13 @@ test.describe('The house', () => {
   test("a room's menu works by keyboard: Cancel returns to it, and archiving an empty room sends focus to the heading", async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin')
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Hall', icon: 'hallway')`)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
     const hallMenu = page.getByRole('button', { name: 'Hall actions' })
     await hallMenu.focus()
@@ -209,11 +223,11 @@ test.describe('The house', () => {
   test('a plant comes forward and back by keyboard, its care logged in place, and the address keeps it', async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin')
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
     await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
-    await page.goto('/?view=house')
+    await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
 
     await page.getByRole('button', { name: /^Plant 00,/ }).focus()
@@ -230,8 +244,142 @@ test.describe('The house', () => {
     await expect(page.getByRole('region', { name: 'Plant 00' })).toBeVisible({ timeout: 15_000 })
     await page.keyboard.press('Tab')
     await page.getByRole('button', { name: 'Back to the house' }).click()
-    await expect(page).toHaveURL(/\?view=house$/)
+    await expect(page).toHaveURL('/')
     await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Plant 00,/ })).toHaveCount(0)
   })
+})
+
+test.describe('Home when the house cannot stand', () => {
+  test('without 3D, lists the rooms, says why, and keeps House saved', async ({ page }) => {
+    await withholdWebGL2(page)
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+
+    await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
+    await expect(standInNotice(page)).toContainText("The house can't be drawn here.")
+    await page.getByRole('button', { name: 'Try the house again' }).click()
+    await expect(page.getByText("The house still can't be drawn here.")).toBeVisible()
+    expect(savedHomeView(email)).toBe('house')
+  })
+
+  test('when its code would not load, a try from the menu on another page opens it', async ({ page }) => {
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    furnish(email)
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+
+    await page.route('**/src/scene/**', (route) => route.abort())
+    await page.goto('/')
+    await expect(standInNotice(page)).toContainText('The house would not load.')
+    expect(savedHomeView(email)).toBe('house')
+
+    // A try still on its way keeps the button's name, focus and place.
+    let letItFail = () => {}
+    const held = new Promise<void>((resolve) => (letItFail = resolve))
+    await page.unroute('**/src/scene/**')
+    await page.route('**/src/scene/**', (route) => held.then(() => route.abort()))
+    const tryAgain = standInNotice(page).getByRole('button', { name: 'Try the house again' })
+    await tryAgain.click()
+    await expect(tryAgain).toHaveAttribute('aria-busy', 'true')
+    await expect(tryAgain).toBeFocused()
+    letItFail()
+    await expect(page.getByText('The house still would not load.')).toBeVisible()
+    await expect(tryAgain).toBeFocused()
+
+    await page.unroute('**/src/scene/**')
+    await page.getByRole('link', { name: 'Journal' }).click()
+    await expect(page).toHaveURL(/\/journal$/)
+    await openFromMenu(page, 'Try the house again')
+    await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveURL('/')
+    await expect(standInNotice(page)).toHaveCount(0)
+  })
+
+  test('when its drawing is lost, focus goes to the reason, and a try brings it back', async ({ page }) => {
+    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    furnish(email)
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+    await page.goto('/')
+    const canvas = page.locator('canvas[data-drawn="house"]')
+    await expect(canvas).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Turn left' }).focus()
+
+    await canvas.evaluate((element: HTMLCanvasElement) => {
+      element.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+    })
+    const notice = standInNotice(page)
+    await expect(notice).toContainText('The house stopped drawing.')
+    await expect(notice).toBeFocused()
+
+    await notice.getByRole('button', { name: 'Try the house again' }).click()
+    await expect(canvas).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    expect(savedHomeView(email)).toBe('house')
+  })
+
+  test('asks for none of the 3D code for someone who saved the Simple view', async ({ page }) => {
+    const asked: string[] = []
+    page.on('request', (request) => {
+      if (/\/src\/scene\/|three/.test(new URL(request.url()).pathname)) asked.push(request.url())
+    })
+    await registerUser(page, 'Robin')
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+
+    await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
+    await expect(page.getByText('Your home view is still set to House.')).toHaveCount(0)
+    for (const path of ['/', '/journal', '/encyclopedia', '/me']) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+    }
+    expect(asked).toEqual([])
+  })
+})
+
+// The browser draws pictures of the page while the views change places, so
+// what a person sees is on those and not on the elements themselves.
+test('the cards and the title stay in sight while the house and the list change places', async ({ page }) => {
+  const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+  await completeOnboarding(page, { spaces: ['Living Room'] })
+  furnish(email)
+  test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+  await page.goto('/')
+  await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
+
+  const watchSwap = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ cards: number[]; title: number[]; leaving: number[] }>((resolve) => {
+          const seen = { cards: [] as number[], title: [] as number[], leaving: [] as number[] }
+          const picture = (name: string) => getComputedStyle(document.documentElement, `::view-transition-${name}`)
+          const opacityOf = (name: string) => {
+            const { display, opacity } = picture(name)
+            return display === 'none' ? 0 : Number(opacity)
+          }
+          const wasHouse = Boolean(document.querySelector('.home-house'))
+          const look = () => {
+            const isRunning = document.documentElement.matches(':active-view-transition')
+            const hasChanged = wasHouse !== Boolean(document.querySelector('.home-house'))
+            if (isRunning && hasChanged) {
+              seen.cards.push(opacityOf('new(home-cards)'))
+              seen.title.push(opacityOf('new(home-title)'))
+              seen.leaving.push(opacityOf(wasHouse ? 'old(home-house)' : 'old(home-list)'))
+            }
+            if (!isRunning && seen.cards.length > 0) resolve(seen)
+            else requestAnimationFrame(look)
+          }
+          look()
+        }),
+    )
+
+  for (const link of ['Skip the drawing: list rooms and plants', 'Back to the house']) {
+    const swap = watchSwap()
+    await page.getByRole('link', { name: link }).press('Enter')
+    const { cards, title, leaving } = await swap
+
+    expect(Math.min(...cards), `the cards, after "${link}"`).toBe(1)
+    expect(Math.min(...title), `the title, after "${link}"`).toBe(1)
+    expect(leaving.at(-1), `what is leaving, after "${link}"`).toBe(0)
+  }
 })
