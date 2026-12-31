@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import weather from '../fixtures/api/weather.json' with { type: 'json' }
 import { expectReachable, expectSoundLayout, expectSoundLayoutAt, WIDTHS } from '../helpers/layout'
-import { completeOnboarding, type HomeView, registerUser } from '../helpers/onboarding'
+import { completeOnboarding, type HomeView, registerUser, saveHomeView } from '../helpers/onboarding'
 import { addPlantAndOpen } from '../helpers/plants'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
@@ -37,10 +37,6 @@ user.update_columns(name: '${LONG_NAME}')
 user.spaces.each { |space| 3.times { |index| space.plants.create!(nickname: "P#{index}#{'m' * 58}", species: Species.first!) } }
 Plant.where(space: user.spaces).update_all(last_watered_at: 60.days.ago)
 `)
-}
-
-function saveHomeView(email: string, view: HomeView): void {
-  runRails(`User.find_by!(email: '${email}').update!(home_view: '${view}')`)
 }
 
 async function expectNameBesideLogOut(page: Page): Promise<void> {

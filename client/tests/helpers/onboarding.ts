@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import type { User } from '../../src/types/user'
+import { runRails } from './rails'
 
 export type HomeView = User['home_view']
 
@@ -9,13 +10,10 @@ export type HomeView = User['home_view']
 // in one place — when the wizard changes again, only this file needs
 // touching.
 
-// The Simple view is saved for them unless a spec is about the house: a list of
-// rooms and plants is what most specs read, and drawing the house needs WebGL2.
-export async function registerUser(
-  page: Page,
-  name = 'Test User',
-  { homeView = 'simple' }: { homeView?: HomeView } = {},
-): Promise<{ email: string; password: string }> {
+// The Simple view is saved for them: a list of rooms and plants is what most
+// specs read, and drawing the house needs WebGL2. A spec about the house saves
+// it with saveHomeView once onboarding is done, so none is drawn on the way.
+export async function registerUser(page: Page, name = 'Test User'): Promise<{ email: string; password: string }> {
   const email = `test-${crypto.randomUUID()}@example.com`
   const password = 'greenthumb99'
   await page.goto('/register')
@@ -29,10 +27,15 @@ export async function registerUser(
   await expect(page).toHaveURL('/welcome')
   const saved = await page.request.patch('/api/v1/profile', {
     headers: { Authorization: `Bearer ${token}` },
-    data: { user: { home_view: homeView } },
+    data: { user: { home_view: 'simple' satisfies HomeView } },
   })
   expect(saved.ok()).toBe(true)
   return { email, password }
+}
+
+// The page shows it from its next load.
+export function saveHomeView(email: string, view: HomeView): void {
+  runRails(`User.find_by!(email: '${email}').update!(home_view: '${view}')`)
 }
 
 // Walks Step 0 → Step 7 in the shortest path that still produces a

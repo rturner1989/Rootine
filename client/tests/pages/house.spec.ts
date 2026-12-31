@@ -1,15 +1,20 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { openFromMenu } from '../helpers/menu'
-import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { completeOnboarding, registerUser, saveHomeView } from '../helpers/onboarding'
 import { runRails } from '../helpers/rails'
 import { test } from '../helpers/test'
 import { hasWebGL2, withholdWebGL2 } from '../helpers/webgl'
 
-// Four rooms, a few plants each, one with no species, every one due a watering:
-// the house draws only plants that need care.
+// CI draws in software, where one house takes seconds and a slow run of these
+// passes the usual 30.
+test.describe.configure({ timeout: 60_000 })
+
+// House saved, and four rooms, a few plants each, one with no species, every one
+// due a watering: the house draws only plants that need care.
 function furnish(email: string): void {
   runRails(`
 user = User.find_by!(email: '${email}')
+user.update!(home_view: 'house')
 user.spaces.create!(name: 'Study', icon: 'desk')
 user.spaces.create!(name: 'Garden', icon: 'garden_bed', category: 'outdoor')
 user.spaces.each_with_index do |space, index|
@@ -21,9 +26,9 @@ Plant.where(space_id: user.spaces.select(:id)).update_all(last_watered_at: 60.da
 }
 
 async function moveInNobody(page: Page): Promise<void> {
-  const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+  const { email } = await registerUser(page, 'Robin')
   await completeOnboarding(page, { spaces: ['Living Room'] })
-  runRails(`User.find_by!(email: '${email}').spaces.destroy_all`)
+  runRails(`User.find_by!(email: '${email}').tap { |user| user.update!(home_view: 'house') }.spaces.destroy_all`)
 }
 
 function savedHomeView(email: string): string {
@@ -96,7 +101,7 @@ test.describe('The house', () => {
   test('is Home for someone who saved it, whatever the address calls it, and the list only when asked for', async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -114,7 +119,7 @@ test.describe('The house', () => {
   })
 
   test('the skip link follows the cards, and lands on the list with focus on the heading', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -137,7 +142,7 @@ test.describe('The house', () => {
   test("Tab goes room by room, each room's actions then its plants, then the plot and the move buttons", async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -176,7 +181,7 @@ test.describe('The house', () => {
   })
 
   test('turns and tilts by its buttons, marks a limit and resets', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -196,7 +201,7 @@ test.describe('The house', () => {
   test("a room's menu works by keyboard: Cancel returns to it, and archiving an empty room sends focus to the heading", async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Hall', icon: 'hallway')`)
@@ -223,7 +228,7 @@ test.describe('The house', () => {
   test('a plant comes forward and back by keyboard, its care logged in place, and the address keeps it', async ({
     page,
   }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -245,7 +250,7 @@ test.describe('The house', () => {
     await page.keyboard.press('Tab')
     await page.getByRole('button', { name: 'Back to the house' }).click()
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0, { timeout: 15_000 })
     await expect(page.getByRole('button', { name: /^Plant 00,/ })).toHaveCount(0)
   })
 })
@@ -253,8 +258,10 @@ test.describe('The house', () => {
 test.describe('Home when the house cannot stand', () => {
   test('without 3D, lists the rooms, says why, and keeps House saved', async ({ page }) => {
     await withholdWebGL2(page)
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
+    saveHomeView(email, 'house')
+    await page.goto('/')
 
     await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
     await expect(standInNotice(page)).toContainText("The house can't be drawn here.")
@@ -264,7 +271,7 @@ test.describe('Home when the house cannot stand', () => {
   })
 
   test('when its code would not load, a try from the menu on another page opens it', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -297,7 +304,7 @@ test.describe('Home when the house cannot stand', () => {
   })
 
   test('when its drawing is lost, focus goes to the reason, and a try brings it back', async ({ page }) => {
-    const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+    const { email } = await registerUser(page, 'Robin')
     await completeOnboarding(page, { spaces: ['Living Room'] })
     furnish(email)
     test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
@@ -340,7 +347,7 @@ test.describe('Home when the house cannot stand', () => {
 // The browser draws pictures of the page while the views change places, so
 // what a person sees is on those and not on the elements themselves.
 test('the cards and the title stay in sight while the house and the list change places', async ({ page }) => {
-  const { email } = await registerUser(page, 'Robin', { homeView: 'house' })
+  const { email } = await registerUser(page, 'Robin')
   await completeOnboarding(page, { spaces: ['Living Room'] })
   furnish(email)
   test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")

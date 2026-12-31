@@ -1035,7 +1035,8 @@ other origin, so CI never depends on a third party. The global teardown deletes 
 
 **A spec that reaches Home has the Simple view saved, unless it is about the house.** A new account
 gets the house, which draws in software in CI and has no list to read. `registerUser` saves the
-Simple view by itself; a spec about the house passes `{ homeView: 'house' }`, and skips where the
+Simple view by itself; a spec about the house saves House once onboarding is done (`saveHomeView`,
+or in the script that adds its rooms), so no house is drawn on the way, and skips where the
 browser gives no WebGL2 (`tests/helpers/webgl.ts`).
 
 ### Extract as you go
