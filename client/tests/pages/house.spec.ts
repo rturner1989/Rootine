@@ -42,6 +42,21 @@ function standInNotice(page: Page): Locator {
   return page.getByRole('status').filter({ hasText: 'Your home view is still set to House.' })
 }
 
+// A stem hangs from its callout, so each callout is painted over the ones above it.
+async function expectCalloutsPaintedDownwards(page: Page): Promise<void> {
+  await expect(async () => {
+    const layers = await page.locator('.house-plant-label').evaluateAll((labels) =>
+      labels
+        .map((label) => ({ top: label.getBoundingClientRect().top, layer: Number(getComputedStyle(label).zIndex) }))
+        .sort((first, second) => first.top - second.top || first.layer - second.layer)
+        .map(({ layer }) => layer),
+    )
+    expect(layers.length).toBeGreaterThan(2)
+    expect(new Set(layers).size).toBe(layers.length)
+    expect(layers).toEqual([...layers].sort((first, second) => first - second))
+  }).toPass({ timeout: 15_000 })
+}
+
 async function addFirstSpace(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Add your first space' }).click()
   const dialog = page.getByRole('dialog')
@@ -190,10 +205,12 @@ test.describe('The house', () => {
 
     await page.goto('/')
     await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
+    await expectCalloutsPaintedDownwards(page)
     const move = page.getByRole('group', { name: 'Move the house' })
     const turnRight = move.getByRole('button', { name: 'Turn right' })
     for (let step = 0; step < 2; step++) await turnRight.click()
     await expect(turnRight).toHaveAttribute('aria-disabled', 'true')
+    await expectCalloutsPaintedDownwards(page)
 
     await move.getByRole('button', { name: 'Reset view' }).click()
     await expect(turnRight).not.toHaveAttribute('aria-disabled')

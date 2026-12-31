@@ -177,7 +177,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   | Gold dot | on a pot, by the rule below | a small gold disc |
 
   - **Every drawn plant has a button** that opens its quick look: its callout. The plant itself answers the mouse through the canvas. A room's buttons are a screen-reader group, "Living Room, 2 plants need care", or "Living Room, 8 plants need care, 3 not shown" when some are not drawn.
-  - **A callout is coral** for a care past its day and paper for one due today. Callouts never cover one another: close ones stack upward and a long name is cut short. Wording in §11.
+  - **A callout is coral** for a care past its day and paper for one due today. Callouts never cover one another: close ones stack upward and a long name is cut short. They paint from the highest on screen down, so a stem or a shadow falls behind any callout below it. One with keyboard focus is lifted above them all, so its own stem can cross a callout below it until focus moves. Wording in §11.
   - **Gold dot:** one pot at a time has it: the pot of the medal picked on the Milestones card, which is the newest until another is chosen. Choosing a medal moves the dot and pulses it.
 - **Why callouts are the buttons:** boxes over plants standing side by side would overlap.
 - **Why one dot:** every plant earns a 30-day anniversary, so "any milestone, ever" dots every pot within a month, and so does "any of the twelve on the card" in a small home. One dot always says something, with no timer.

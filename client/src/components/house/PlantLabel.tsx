@@ -30,6 +30,7 @@ const CALLOUT_LOOK: Record<CalloutLook, { callout: string; stem: string; darkFil
 //   --to-base     how far down the pot's foot is, where the ring sits
 //   --ring-width  the pot's width as drawn
 //   --to-plant    how far the plant is from the callout, slid to stay in view
+//   --paint-order its place among the callouts, the highest on screen first
 // The gold dot sits at the pot's foot, on its right, for the medal picked on
 // the Milestones card; it is keyed on dotPulse so each choice replays its pulse.
 // Keyboard focus lifts it above a room's label that may cover it (only focus:
@@ -56,7 +57,7 @@ export default function PlantLabel({
         onElement(plant.id, element)
         return () => onElement(plant.id, null)
       }}
-      className="house-label z-20 has-focus-visible:z-40"
+      className="house-label house-plant-label"
     >
       <span
         aria-hidden="true"

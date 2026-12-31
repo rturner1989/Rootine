@@ -26,6 +26,13 @@ export function stackCallouts(points: LabelPoint[], rise: number): Map<number, n
   return stacked
 }
 
+// Each callout's place in the paint order, the highest on screen first. A stem
+// and a shadow only fall downwards, so a callout they cross is painted over them.
+export function paintOrder(heights: Map<number, number>): Map<number, number> {
+  const highestFirst = [...heights].sort(([, first], [, second]) => first - second)
+  return new Map(highestFirst.map(([id], index) => [id, index]))
+}
+
 // The strip on the left that the cards cover counts as off the canvas; `top`
 // lets labels stand a little above it.
 export function isOffCanvas(

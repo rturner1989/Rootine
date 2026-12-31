@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isOffCanvas, stackCallouts } from '../../src/scene/labels'
+import { isOffCanvas, paintOrder, stackCallouts } from '../../src/scene/labels'
 
 describe('stackCallouts', () => {
   it('keeps the lowest callout in place and moves an overlapping one up above it', () => {
@@ -21,6 +21,19 @@ describe('stackCallouts', () => {
     const heights = [...stackCallouts(points, 27).values()].sort((first, second) => first - second)
     for (let index = 1; index < heights.length; index++)
       expect(heights[index] - heights[index - 1]).toBeGreaterThanOrEqual(27)
+  })
+})
+
+describe('paintOrder', () => {
+  it('paints the highest callout first, so a stem falls behind the ones below it', () => {
+    const order = paintOrder(
+      new Map([
+        [1, 200],
+        [2, 146],
+        [3, 173],
+      ]),
+    )
+    expect([...order].sort(([, first], [, second]) => first - second).map(([id]) => id)).toEqual([2, 3, 1])
   })
 })
 
