@@ -61,11 +61,15 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
   const plantMenus = useRef(new Map<string, HTMLElement>())
 
   // Once per navigation, so a later refresh doesn't pull the page back. An
-  // address naming no room listed here does nothing.
+  // address naming no room listed here does nothing, and nor does one the house
+  // went to before this view took its place. Back to an earlier room goes there.
+  const hasTakenOverRef = useRef(false)
   const arriveAtRoom = useEffectEvent(() => {
-    if (arrivals.current.has(location.key)) return
-
+    const wasGoneTo = !hasTakenOverRef.current && arrivals.current.has(location.key)
+    hasTakenOverRef.current = true
     arrivals.current.add(location.key)
+    if (wasGoneTo) return
+
     const wanted = Number(new URLSearchParams(location.search).get('space_id'))
     if (rooms.some((room) => room.space.id === wanted)) goTo(roomHeadings.current.get(wanted))
   })

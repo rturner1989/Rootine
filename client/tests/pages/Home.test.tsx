@@ -1018,6 +1018,8 @@ describe('Home', () => {
 
       await act(() => router.navigate('/?space_id=2'))
       expect(screen.getByRole('heading', { name: 'Balcony' })).toHaveFocus()
+      await act(() => router.navigate(-1))
+      expect(screen.getByRole('heading', { name: 'Kitchen' })).toHaveFocus()
     })
 
     it.each(['kitchen', '', '-1', '999', '1.5'])('opens at the top for space_id=%s', async (value) => {
@@ -1251,6 +1253,18 @@ describe('Home', () => {
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
     })
 
+    it('leaves focus on the heading when a try brings the house back at a room already gone to', async () => {
+      giveWebGL2(false)
+      renderHome('/?space_id=1')
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
+
+      giveWebGL2(true)
+      await userEvent.click(within(notice()).getByRole('button', { name: 'Try the house again' }))
+      await draw()
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+      expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).not.toHaveFocus()
+    })
+
     it('closes the notice up, rather than dropping it, once the Simple view is the one saved', async () => {
       giveWebGL2(true)
       const { router } = renderHome('/?view=simple')
@@ -1271,6 +1285,17 @@ describe('Home', () => {
 
       expect(document.querySelector('.home-cards')).toBeNull()
       expect(document.querySelector('.home-title')).toBeNull()
+    })
+
+    it('holds the title and cards in sight from an open house', async () => {
+      giveWebGL2(true)
+      renderHome('/')
+      await draw()
+
+      expect(document.querySelector('.home-cards')).toContainElement(
+        screen.getByRole('complementary', { name: 'This week and milestones' }),
+      )
+      expect(document.querySelector('.home-title')).toContainElement(screen.getByRole('heading', { level: 1 }))
     })
 
     it('has nothing to say on the Simple view for someone who saved it', async () => {
