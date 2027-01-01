@@ -16,8 +16,28 @@ export function leftBlockWidth(columnWidth: number): number {
   return Math.floor(Math.min(columnWidth * BLOCK_SHARE, BLOCK_MOST_PX))
 }
 
-// The strips either side of the room, in pixels from the page column's edges.
-export function roomFrame(columnWidth: number): { leftClear: number; rightClear: number } {
+// The stepper stands under the room, centred on its strip: below the middle by a
+// share of the block's width, which is how far down the room's floor comes, and in
+// a short window on the bottom edge.
+const STEPPER_BELOW = 0.358
+const STEPPER_PX = 40
+const BLOCK_CSS = `min(${BLOCK_SHARE * 100}cqw, ${BLOCK_MOST_PX}px)`
+export const STEPPER_PLACE_CSS = {
+  left: `calc(${BLOCK_CSS} * ${ROOM_FROM})`,
+  width: `calc(${BLOCK_CSS} * ${ROOM_TO - ROOM_FROM})`,
+  top: `min(50% + ${BLOCK_CSS} * ${STEPPER_BELOW}, 100% - ${STEPPER_PX}px)`,
+}
+
+type RoomFrame = { leftClear: number; rightClear: number; topClear: number; bottomClear: number }
+
+// The strips round the room, in pixels from the canvas's edges: the stepper's
+// below it, and as much above, so the room stays level with the middle.
+export function roomFrame(columnWidth: number): RoomFrame {
   const block = leftBlockWidth(columnWidth)
-  return { leftClear: block * ROOM_FROM, rightClear: columnWidth - block * ROOM_TO }
+  return {
+    leftClear: block * ROOM_FROM,
+    rightClear: columnWidth - block * ROOM_TO,
+    topClear: STEPPER_PX,
+    bottomClear: STEPPER_PX,
+  }
 }

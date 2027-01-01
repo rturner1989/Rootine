@@ -7,8 +7,16 @@ export const TURN_STEP = 0.3
 const AT_LIMIT = 0.01
 
 export type Extent = { minX: number; maxX: number; minY: number; maxY: number }
-// leftClear: the cards' strip; rightClear: the details column, when one is open.
-export type Canvas = { width: number; height: number; leftClear: number; rightClear?: number; topClear?: number }
+// leftClear: the cards' strip; rightClear: the details column, when one is open;
+// bottomClear: a room's stepper.
+export type Canvas = {
+  width: number
+  height: number
+  leftClear: number
+  rightClear?: number
+  topClear?: number
+  bottomClear?: number
+}
 export type View = { centreX: number; centreY: number; halfHeight: number }
 // A square on the page, in pixels from the canvas's top left corner.
 export type Slot = { left: number; top: number; width: number; height: number }
@@ -42,8 +50,9 @@ export function isAtLimit(turn: number): { left: boolean; right: boolean } {
 export function viewFor(content: Extent, canvas: Canvas): View {
   const rightClear = canvas.rightClear ?? 0
   const topClear = canvas.topClear ?? 0
+  const bottomClear = canvas.bottomClear ?? 0
   const usableWidth = Math.max(1, canvas.width - canvas.leftClear - rightClear)
-  const usableHeight = Math.max(1, canvas.height - topClear)
+  const usableHeight = Math.max(1, canvas.height - topClear - bottomClear)
   const usableAspect = usableWidth / usableHeight
   const contentHalfWidth = (content.maxX - content.minX) / 2
   const contentHalfHeight = (content.maxY - content.minY) / 2
@@ -51,7 +60,7 @@ export function viewFor(content: Extent, canvas: Canvas): View {
   const metresPerPixel = (usableHalfHeight * 2) / usableHeight
   return {
     centreX: (content.minX + content.maxX) / 2 - ((canvas.leftClear - rightClear) / 2) * metresPerPixel,
-    centreY: (content.minY + content.maxY) / 2 + (topClear / 2) * metresPerPixel,
+    centreY: (content.minY + content.maxY) / 2 + ((topClear - bottomClear) / 2) * metresPerPixel,
     halfHeight: (canvas.height / 2) * metresPerPixel,
   }
 }
