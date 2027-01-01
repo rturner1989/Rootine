@@ -19,7 +19,7 @@ user = User.find_by!(email: '${email}')
 user.update!(home_view: 'house')
 user.spaces.create!(name: 'Study', icon: 'desk')
 user.spaces.create!(name: 'Garden', icon: 'garden_bed', category: 'outdoor')
-user.spaces.each_with_index do |space, index|
+user.spaces.order(:id).each_with_index do |space, index|
   2.times { |plant| space.plants.create!(nickname: "Plant #{index}#{plant}", species: Species.offset(plant).first) }
 end
 user.spaces.first.plants.create!(nickname: 'Nameless')
