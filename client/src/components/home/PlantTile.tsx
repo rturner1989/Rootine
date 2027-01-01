@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useCare } from '../../hooks/useCare'
+import { usePlantActions } from '../../hooks/usePlantActions'
 import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
 import { reactionLine } from '../../personality/narrator'
@@ -32,19 +33,18 @@ function tileActions(plant: Plant): TileAction[] {
 export type PlantTileProps = {
   plant: Plant
   roomHeadingRef: RefObject<HTMLHeadingElement | null>
-  onEdit: (plant: Plant) => void
-  onDelete: (plant: Plant) => void
   onMenuElement: (plant: Plant, element: HTMLElement | null) => void
 }
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
 // whole tile opens the plant without a button inside a link.
-export default function PlantTile({ plant, roomHeadingRef, onEdit, onDelete, onMenuElement }: PlantTileProps) {
+export default function PlantTile({ plant, roomHeadingRef, onMenuElement }: PlantTileProps) {
   const tileRef = useRef<HTMLLIElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
   const prefetchHandlers = usePrefetchOnIntent(plantQuery(plant.id))
   const { logCare, isOff, isLogging } = useCare(plant)
+  const { editPlant, deletePlant } = usePlantActions()
   const health = HEALTH_LOOK[plant.health_state]
   const line = careLine(plant)
   const actions = tileActions(plant)
@@ -106,11 +106,11 @@ export default function PlantTile({ plant, roomHeadingRef, onEdit, onDelete, onM
         <Menu label={`${plant.nickname} actions`}>
           <Menu.Trigger onElement={(element) => onMenuElement(plant, element)} />
           <Menu.Items>
-            <Menu.Item icon={faPenToSquare} onClick={() => onEdit(plant)}>
+            <Menu.Item icon={faPenToSquare} onClick={() => editPlant(plant)}>
               Edit plant
             </Menu.Item>
             <Menu.Divider />
-            <Menu.Item icon={faTrashCan} variant="danger" onClick={() => onDelete(plant)}>
+            <Menu.Item icon={faTrashCan} variant="danger" onClick={() => deletePlant(plant)}>
               Delete plant
             </Menu.Item>
           </Menu.Items>

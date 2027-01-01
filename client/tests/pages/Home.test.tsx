@@ -10,7 +10,7 @@ import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
 import { UnauthorizedError } from '../../src/errors/UnauthorizedError'
 import { ValidationError } from '../../src/errors/ValidationError'
-import { useLogCare } from '../../src/hooks/usePlants'
+import { useLogCare, useUpdatePlant } from '../../src/hooks/usePlants'
 import { useVisit } from '../../src/hooks/useVisit'
 import Home from '../../src/pages/Home'
 import type { Plant } from '../../src/types/plant'
@@ -123,8 +123,9 @@ function careLogsSent() {
   return vi.mocked(request).mock.calls.filter(([path]) => String(path).endsWith('/care_logs'))
 }
 
-function LogFromPlantPage() {
+function PlantPage() {
   const logCare = useLogCare(1)
+  const updatePlant = useUpdatePlant()
   return (
     <>
       <button type="button" onClick={() => logCare.mutate({ care_type: 'watering' })}>
@@ -132,6 +133,9 @@ function LogFromPlantPage() {
       </button>
       <button type="button" onClick={() => logCare.mutate({ care_type: 'watering', performed_on: '2026-12-01' })}>
         Log an earlier watering
+      </button>
+      <button type="button" onClick={() => updatePlant.mutate({ id: 1, space_id: 1 })}>
+        Move to Kitchen
       </button>
     </>
   )
@@ -169,7 +173,7 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
       },
       { path: '/me', element: <p>Me page</p> },
       { path: '/login', element: <SignIn /> },
-      { path: '/plants/1', element: <LogFromPlantPage /> },
+      { path: '/plants/1', element: <PlantPage /> },
     ],
     { initialEntries: [address] },
   )
@@ -729,6 +733,31 @@ describe('Home', () => {
       expect(router.state.location.pathname).toBe('/')
     })
 
+    it('puts focus back on the menu of a plant saved in the same room', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      const renamed = { ...newMonty, nickname: 'Montague' }
+      server['PATCH /api/v1/plants/1'] = () => {
+        serve({ plants: [renamed, newFern] })
+        return renamed
+      }
+      await chooseFromMenu('Monty', 'Edit plant')
+      const nickname = await screen.findByLabelText(/^Nickname/)
+      await userEvent.clear(nickname)
+      await userEvent.type(nickname, 'Montague{Enter}')
+
+      await waitFor(async () => expect(await menuOf('Montague')).toHaveFocus())
+    })
+
+    it('puts focus back on the menu of a plant whose delete was cancelled', async () => {
+      serve({ plants: [newMonty, newFern] })
+      renderHome()
+      await chooseFromMenu('Monty', 'Delete plant')
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+      await waitFor(async () => expect(await menuOf('Monty')).toHaveFocus())
+    })
+
     it('deletes a plant, stays on Home and moves focus to the heading of its room', async () => {
       serve({ plants: [newMonty, newFern] })
       const { router } = renderHome()
@@ -853,6 +882,7 @@ describe('Home', () => {
     it.each([
       ['clicks elsewhere', () => userEvent.click(screen.getByRole('heading', { level: 1 }))],
       ['scrolls with the wheel', async () => fireEvent.wheel(document.body)],
+      ['presses a key', () => userEvent.keyboard('{Shift}')],
     ])('stops waiting for the plant once the person %s', async (_case, moveOn) => {
       serve({ plants: [newMonty, newFern] })
       renderHome()
@@ -870,6 +900,28 @@ describe('Home', () => {
       const kitchenRoom = screen.getByRole('region', { name: 'Kitchen' })
       await within(kitchenRoom).findByRole('link', { name: /^Monty,/ })
       expect(within(kitchenRoom).getByRole('button', { name: 'Monty actions' })).not.toHaveFocus()
+    })
+
+    it('leaves focus on the page for a plant moved on its own page', async () => {
+      serve({ plants: [newMonty, newFern] })
+      const { router } = renderHome()
+      await menuOf('Monty')
+      await act(() => router.navigate('/plants/1'))
+      const moved = { ...newMonty, space_id: 1 }
+      server['PATCH /api/v1/plants/1'] = () => moved
+      await userEvent.click(screen.getByRole('button', { name: 'Move to Kitchen' }))
+      let arrive: (plants: Plant[]) => void = () => {}
+      server['GET /api/v1/plants'] = () => new Promise((resolve) => (arrive = resolve))
+      await act(() => router.navigate('/'))
+
+      const page = screen.getByRole('main')
+      page.focus()
+      expect(
+        within(screen.getByRole('region', { name: 'Balcony' })).getByRole('link', { name: /^Monty,/ }),
+      ).toBeVisible()
+      await act(async () => arrive([moved, newFern]))
+      await within(screen.getByRole('region', { name: 'Kitchen' })).findByRole('link', { name: /^Monty,/ })
+      expect(page).toHaveFocus()
     })
   })
 
@@ -1239,6 +1291,19 @@ describe('Home', () => {
       await waitFor(() => expect(screen.queryAllByRole('region')).toHaveLength(0))
       expect(router.state.location.search).toBe('')
       expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    })
+
+    it("keeps a plant's open form, and what was typed, when the house takes the list's place", async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?view=simple')
+      await chooseFromMenu('Monty', 'Edit plant')
+      await userEvent.type(await screen.findByLabelText(/^Nickname/), ' the second')
+      await act(() => router.navigate('/'))
+      await draw()
+
+      expect(screen.queryAllByRole('region')).toHaveLength(0)
+      expect(screen.getByLabelText(/^Nickname/)).toHaveValue('Monty the second')
+      expect(screen.getByLabelText(/^Nickname/)).toHaveFocus()
     })
 
     it('goes to the room an address names once, not again as the view changes', async () => {

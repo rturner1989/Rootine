@@ -613,15 +613,17 @@ is true, and it is promoted in the change that makes it true, not later:
 | **Built twice:** two components each hold their own copy of the same action, with its request, dialog and toasts | A second "archive this room" beside the first | Review (the reuse check) |
 
 - **The provider owns the action and everything it opens:** its request, its dialog, its toasts
-  (`SpaceActionsContext`, `UndoRainContext`). It lives in `context/`, sits at the
+  (`SpaceActionsContext`, `PlantActionsContext`, `UndoRainContext`). It lives in `context/`, sits at the
   lowest component above everyone who needs it, and is read through a hook in `hooks/` that throws
   outside it.
 - **Its value holds still.** Serve functions, and let the provider draw what they open, so opening it
   re-renders nobody. State that changes often gets a context of its own ("Memoisation"). Take functions
   out of the hooks that give them by name (`const { open } = useDialogTarget()`): calling
   `dialogTarget.open()` ties the value to the whole object, which changes on every opening. The test
-  counts renders (`SpaceActionsContext.test.tsx`, `ToastContext.test.tsx`), because the Compiler does
-  not say when it leaves a value unsteady.
+  counts renders (`SpaceActionsContext.test.tsx`, `PlantActionsContext.test.tsx`,
+  `ToastContext.test.tsx`), because the Compiler does not say when it leaves a value unsteady.
+  Draw the provider's dialogs in its JSX when one of its functions uses a ref: a render function that
+  reaches the ref stops the Compiler holding the value still.
 - **Data stays a prop** unless one of the signs above is true of it.
 - **Using a prop** means calling it with something of your own, reading into it, or putting it on an
   HTML element or a primitive. Renaming it, spreading it or wrapping it in `(plant) => onEdit(plant)`

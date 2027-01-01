@@ -43,19 +43,11 @@ function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
 // heading and on each tile's menu button, which it sends focus to.
 export type RoomProps = {
   room: HomeRoom
-  onEditPlant: (plant: Plant) => void
-  onDeletePlant: (plant: Plant) => void
   onHeadingElement: (spaceId: number, element: HTMLElement | null) => void
   onPlantMenuElement: (plant: Plant, element: HTMLElement | null) => void
 }
 
-export default function Room({
-  room: { space, plants, waiting },
-  onEditPlant,
-  onDeletePlant,
-  onHeadingElement,
-  onPlantMenuElement,
-}: RoomProps) {
+export default function Room({ room: { space, plants, waiting }, onHeadingElement, onPlantMenuElement }: RoomProps) {
   const { open: openAddPlant } = useAddPlant()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const displayName = formatSpaceName(space.name)
@@ -131,8 +123,6 @@ export default function Room({
                     key={plant.id}
                     plant={plant}
                     roomHeadingRef={headingRef}
-                    onEdit={onEditPlant}
-                    onDelete={onDeletePlant}
                     onMenuElement={onPlantMenuElement}
                   />
                 ))}

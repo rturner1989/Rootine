@@ -3,26 +3,21 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import type { MovedPlant } from '../../context/PlantActionsContext'
 import { useAddSpace } from '../../hooks/useAddSpace'
-import { useDialogTarget } from '../../hooks/useDialogTarget'
+import { usePlantActions } from '../../hooks/usePlantActions'
 import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { keepElement } from '../../utils/keepElement'
 import { COLLAPSE } from '../../utils/motion'
-import DeletePlantDialog from '../plants/DeletePlantDialog'
-import EditPlantDialog from '../plants/EditPlantDialog'
 import ArchivedSpaces from '../spaces/ArchivedSpaces'
 import ArchivedSpacesDialog from '../spaces/ArchivedSpacesDialog'
 import Action from '../ui/Action'
 import NoRooms from './NoRooms'
 import Room from './Room'
 import ShutHouse from './ShutHouse'
-
-type PlantDialog = { kind: 'edit-plant' | 'delete-plant'; plant: Plant }
-
-type MovedPlant = { plantId: number; fromSpaceId: number; toSpaceId: number }
 
 function goTo(heading: HTMLElement | undefined): void {
   heading?.focus({ preventScroll: true })
@@ -35,8 +30,8 @@ function tileKey(spaceId: number, plantId: number): string {
   return `${spaceId}:${plantId}`
 }
 
-// A room's own menu edits, archives and deletes it (SpaceActionsContext); this
-// view keeps its plant dialogs and its own rules for where focus lands.
+// A room's menu and a tile's ask contexts to edit and delete (SpaceActionsContext,
+// PlantActionsContext); this view keeps its own rules for where focus lands.
 // headingRef: Home's hold on the page heading, which this view draws when it
 // has no rooms; focusHeading puts focus on the page heading wherever it is drawn.
 // notice: why this view is standing in for the house, if it is. arrivals: the
@@ -52,7 +47,7 @@ export type SimpleViewProps = {
 export default function SimpleView({ notice, arrivals, rooms, headingRef, focusHeading }: SimpleViewProps) {
   const location = useLocation()
   const { open: openAddSpace } = useAddSpace()
-  const plantDialog = useDialogTarget<PlantDialog>()
+  const { listenForMoves } = usePlantActions()
   const [isArchivedOpen, setIsArchivedOpen] = useState(false)
   const restoredIdRef = useRef<number | null>(null)
   const [movedPlant, setMovedPlant] = useState<MovedPlant | null>(null)
@@ -100,6 +95,8 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
       if (isFocusGoing) focusHeading()
     },
   )
+
+  useEffect(() => listenForMoves(setMovedPlant), [listenForMoves])
 
   // Focus follows a plant to its menu in the room it moved to, once the list
   // shows it there. The old tile may still be fading out, so the menu is kept
@@ -176,13 +173,7 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
               }}
               {...COLLAPSE}
             >
-              <Room
-                room={room}
-                onEditPlant={(plant) => plantDialog.open({ kind: 'edit-plant', plant })}
-                onDeletePlant={(plant) => plantDialog.open({ kind: 'delete-plant', plant })}
-                onHeadingElement={keepRoomHeading}
-                onPlantMenuElement={keepPlantMenu}
-              />
+              <Room room={room} onHeadingElement={keepRoomHeading} onPlantMenuElement={keepPlantMenu} />
             </motion.div>
           ))}
         </AnimatePresence>
@@ -196,36 +187,6 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
             Add a space
           </Action>
         </div>
-      </>
-    )
-  }
-
-  // Nothing until a plant's dialog is first opened; after that the dialog keeps
-  // its plant through its closing animation.
-  function renderPlantDialogs() {
-    const { dialog } = plantDialog
-    if (!dialog) return null
-
-    const { plant } = dialog
-    return (
-      <>
-        <EditPlantDialog
-          key={`edit-plant-${dialog.key}`}
-          plant={plant}
-          open={dialog.kind === 'edit-plant' && dialog.isOpen}
-          onClose={plantDialog.close}
-          onSaved={(saved) => {
-            if (plantDialog.wasDismissed() || saved.space_id === plant.space_id) return
-
-            setMovedPlant({ plantId: saved.id, fromSpaceId: plant.space_id, toSpaceId: saved.space_id })
-          }}
-        />
-        <DeletePlantDialog
-          key={`delete-plant-${dialog.key}`}
-          plant={plant}
-          open={dialog.kind === 'delete-plant' && dialog.isOpen}
-          onClose={plantDialog.close}
-        />
       </>
     )
   }
@@ -249,8 +210,6 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
           restoredIdRef.current = space.id
         }}
       />
-
-      {renderPlantDialogs()}
     </div>
   )
 }

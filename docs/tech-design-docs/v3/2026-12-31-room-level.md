@@ -283,7 +283,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 ### 8.6 Plant actions are a context
 
 - **What:** Built like the space actions (`client/src/context/SpaceActionsContext.tsx`): it serves edit this plant and delete this plant, and draws the dialogs itself, so opening one re-renders nobody. A test counts renders. It also reports the move its own edit dialog saved, unless dismissed, so the Simple view follows that plant and no other; plants are never compared between renders.
-- **Why:** §6.11. The Simple view hands both functions through its room component today, which only passes them on.
+- **Why:** §6.11. The Simple view handed both functions through its room component, which only passed them on.
 
 ### 8.7 Room pictures come from the picture script
 
@@ -436,7 +436,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§6.7 The room's details**
 
-- The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:90`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
+- The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:82`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
 - An empty room has no drawing in its details: the room itself stands beside them.
 
 **§6.8 Plants in the room**
@@ -472,6 +472,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 **§6.11 Plant actions**
 
 - The Simple view follows a moved plant only when the context's dialog saved the move and was not dismissed, as today (§8.6, below).
+- A plant's dialog stays open, with what was typed, when Home changes view, as a room's does (Rob, 1 January 2027).
 
 **§6.12 Keyboard and screen readers**
 
@@ -537,7 +538,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§8.6 Plant actions are a context**
 
-- It reports the move its own edit dialog just saved, unless that dialog was dismissed (`client/src/components/home/SimpleView.tsx:217`): a third steady function lets a view listen for it. The Simple view hears at the moment of the save, follows that plant and no other, and stops waiting at the person's next press, key or wheel, as today (`client/src/components/home/SimpleView.tsx:131`).
+- It reports the move its own edit dialog just saved, unless that dialog was dismissed (`client/src/context/PlantActionsContext.tsx:45`): a third steady function, `listenForMoves`, lets a view listen for it. The Simple view hears at the moment of the save, follows that plant and no other, and stops waiting at the person's next press, key or wheel, as before (`client/src/components/home/SimpleView.tsx:130`).
 - Plants are not compared between renders. That would also see a move made on the plant's page or another device, when the stale list refetches with focus on the page, and send focus to a tile nobody asked for.
 - A delete, and a plant leaving the open room, need no report: a tile that leaves holding focus sends it to its room's heading (`client/src/components/home/PlantTile.tsx:73`).
 
@@ -560,24 +561,24 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 1: plant actions as a context
 
-- The Simple view holds the two dialogs' state and passes `onEditPlant` and `onDeletePlant` through its room to the tile (`client/src/components/home/SimpleView.tsx:181`, `:205`). The prop-drilling check should pass with no ignore once the tile asks the context.
-- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:337`); the context's edit does the same or leaves it out, whichever the Simple view does today.
+- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:47`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:438`). The prop-drilling check passes with no ignore.
+- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:337`); the context's edit leaves it out, as the Simple view's did.
 - A dialog asks for the data that adds to its height before it opens (`CLAUDE.md`, "Dialogs").
-- The dialog's "was it dismissed" answer moves into the provider with the dialogs (`client/src/components/home/SimpleView.tsx:217`); the wait for the moved tile, and what ends it, stay in the view.
+- The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:107`, `:127`).
 
 ### Step 2: a room opened and left
 
 - **Two tests pin what changes:** the house's Tab order gains a stop a room, two where "+n more" shows (`client/tests/pages/house.spec.ts:159`), and `space_id` focusing Add a plant is pinned in `client/tests/components/House.test.tsx:302`.
 - **The Simple view's "Back to the house"** is a plain link to `/` today (`client/src/components/home/StandInNotice.tsx:33`); §6.1 changes it.
 - **The address rule** lives beside the quick look's (`client/src/utils/house/view.ts:26`): `plant_id` is read first. Whether the quick look's own "opened here" moves onto the history entry too is the builder's call; it has no sideways step, so its set of keys works.
-- **`space_id` no longer means arrive, on the house** (`client/src/components/House.tsx:308`). The once-per-navigation set stays in Home (`client/src/pages/Home.tsx:60`): the Simple view still arrives by it. The house keeps adding each navigation's key once its room shows, steps included; that is what stops a Simple view standing in for a lost house from scrolling to the room and taking focus out of an open dialog.
+- **`space_id` no longer means arrive, on the house** (`client/src/components/House.tsx:308`). The once-per-navigation set stays in Home (`client/src/pages/Home.tsx:61`): the Simple view still arrives by it. The house keeps adding each navigation's key once its room shows, steps included; that is what stops a Simple view standing in for a lost house from scrolling to the room and taking focus out of an open dialog.
 - **Arriving without the break-apart:** the address's view answers "house" until the house has drawn, which would replay the move. The scene needs the room before its first frame.
 - **Back from a plant's page** arrives as any page does, with focus on the page; it does not return to the tile.
 - **A press that closes an open menu** only closes it; it must not also open the room under the pointer.
 - **Back chip and Escape** leave the details column (`client/src/components/house/DetailsColumn.tsx:39`, `:55`); its words are fixed as "Back to the house" today, which is right for both levels until the plant level.
 - **Focus on return** lights the room it lands in, since focus on a label does. After a click on the back chip that would leave the house dimmed round one room until the pointer moves; light it only when the room was left by keyboard.
 - **Framing:** the view sum fits any box with strips kept clear on the left, right and top (`client/src/scene/view.ts:42`); the room's strip is §6.3's. The camera looks at the whole house's centre today, and the view blends between two framings only.
-- **The headline** leaves at room level, so the room view has the page's full height. The room's name is the page's top-level heading while a room is open: the headline is inert then, as for the quick look (`client/src/pages/Home.tsx:288`), so nothing else is. The quick look's own name stays second-level until the plant level rebuilds it.
+- **The headline** leaves at room level, so the room view has the page's full height. The room's name is the page's top-level heading while a room is open: the headline is inert then, as for the quick look (`client/src/pages/Home.tsx:289`), so nothing else is. The quick look's own name stays second-level until the plant level rebuilds it.
 - **The skeleton** needs the house view's status line beside the canvas, not round it, as the house's has.
 - **Stacked callouts under the title,** left unchecked by the house's quick look ticket: check a turned and tilted house while the labels are open here, and clamp the stacked height if a top is cut.
 - **The weather pill** is drawn by the top bar for `/` (`client/src/components/TopBar.tsx:26`).
@@ -605,7 +606,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - **Go to › Rooms** is not a page: its address is worked out from the first room, so it is not in the list the main menu shares (`client/src/utils/searchEntries.ts`).
 - **The rail's name** is 9px in the prototype; the app's smallest label is the 10px eyebrow. Use the eyebrow unless it cannot fit.
-- **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:436`); the house now lists archived spaces too, in the rail.
+- **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:437`); the house now lists archived spaces too, in the rail.
 - **Events from a dialog** reach Home's React handlers though the dialog is drawn elsewhere, so decide by the page's elements, not React's tree (§8.5). A held arrow key repeats; step on the first press only.
 - **The stepper's words** are "Room 3 of 5"; the announcement of §6.12 adds the name, "Bedroom, room 3 of 5". One live line says it, not both.
 - **A hard flick on a trackpad** sends events for over a second. Try one in the test before building, and settle with Rob how fading is told (§6.6's entry above).
