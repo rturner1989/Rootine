@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
-import { completeOnboarding, registerUser } from '../helpers/onboarding'
+import { completeOnboarding, registerUser, saveHomeView } from '../helpers/onboarding'
 import { plantRecord } from '../helpers/records'
 import { test } from '../helpers/test'
+import { hasWebGL2 } from '../helpers/webgl'
 
 async function registerAndOnboard(page: Page): Promise<void> {
   await registerUser(page, 'Search Tester')
@@ -25,6 +26,20 @@ test.describe('Search everything', () => {
     await expect(page).toHaveURL(/\/\?space_id=\d+$/)
   })
 
+  test('goes to the first room by Rooms, whatever page it is opened on', async ({ page }) => {
+    const { email } = await registerUser(page, 'Search Tester')
+    await completeOnboarding(page, { spaces: ['Living Room', 'Kitchen'] })
+    saveHomeView(email, 'house')
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+    await page.goto('/journal')
+    await expect(page.getByRole('button', { name: /Search plants, rooms, species/ })).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('option', { name: /^Rooms/ }).click()
+    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(page.getByText('Room 1 of 2')).toBeVisible({ timeout: 20_000 })
+  })
+
   test('shows its actions on opening, and reaches them by keyboard in a short window', async ({ page }) => {
     await registerUser(page, 'Search Tester')
     await completeOnboarding(page, { spaces: ['Living Room'] })
@@ -41,7 +56,7 @@ test.describe('Search everything', () => {
 
     await page.setViewportSize({ width: 1440, height: 560 })
     await expect(lastAction).not.toBeInViewport({ ratio: 1 })
-    for (let row = 0; row < 9; row++) await page.keyboard.press('ArrowDown')
+    for (let row = 0; row < 10; row++) await page.keyboard.press('ArrowDown')
     await expect(lastAction).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Close Search everything' })).toBeInViewport({ ratio: 1 })
   })

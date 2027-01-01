@@ -1,10 +1,11 @@
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
-import { faLeaf, faMagnifyingGlass, faRotateRight, faSeedling } from '@fortawesome/free-solid-svg-icons'
-import { useNavigate } from 'react-router-dom'
+import { faHouse, faLeaf, faMagnifyingGlass, faRotateRight, faSeedling } from '@fortawesome/free-solid-svg-icons'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import type { Space, SpaceCategory } from '../types/space'
 import type { Species } from '../types/species'
 import { byCareNeeded } from '../utils/care/order'
+import { inHouseOrder } from '../utils/house/rooms'
 import { PAGES, SEARCH_ACTIONS, SEARCH_PAGES } from '../utils/searchEntries'
 import { formatSpaceName, getSpaceGlyph } from '../utils/spaceIcons'
 import { useAddPlant } from './useAddPlant'
@@ -64,6 +65,7 @@ function recordGroup<Item>(
 
 export function useSearchGroups(query: string): SearchGroup[] {
   const navigate = useNavigate()
+  const location = useLocation()
   const { open: openAddPlant } = useAddPlant()
   const { open: openAddSpace } = useAddSpace()
   const typed = query.trim()
@@ -90,6 +92,13 @@ export function useSearchGroups(query: string): SearchGroup[] {
       }))
   }
 
+  // The room already open is the same entry again, with what it was marked with.
+  function goToRoom({ id }: Space) {
+    const search = `?space_id=${id}`
+    const isHere = location.pathname === '/' && location.search === search
+    navigate(`/${search}`, isHere ? { replace: true, state: location.state } : undefined)
+  }
+
   function roomResults(spaces: Space[]): SearchResult[] {
     return spaces
       .filter((space) => matches(space.name))
@@ -98,7 +107,7 @@ export function useSearchGroups(query: string): SearchGroup[] {
         title: formatSpaceName(space.name),
         detail: CATEGORY_LABELS[space.category],
         icon: getSpaceGlyph(space.icon),
-        choose: () => navigate(`/?space_id=${space.id}`),
+        choose: () => goToRoom(space),
       }))
   }
 
@@ -129,6 +138,23 @@ export function useSearchGroups(query: string): SearchGroup[] {
     return { label: null, isLoading: false, results: [searchAll] }
   }
 
+  // Rooms is no page of its own, so PAGES, which the main menu shares, leaves it out:
+  // it opens the first room in the house.
+  function pageResults(): SearchResult[] {
+    const [firstRoom] = inHouseOrder(spacesQuery.data ?? [])
+    const pages = SEARCH_PAGES.map((page) => ({
+      id: `page-${page.to}`,
+      title: page.label,
+      detail: 'Page',
+      icon: page.icon,
+      choose: () => navigate(page.to),
+    }))
+    const rooms = { id: 'page-rooms', title: 'Rooms', detail: 'Page', icon: faHouse, choose: () => goToRoom(firstRoom) }
+    const [home, ...others] = pages
+    const entries = firstRoom ? [home, rooms, ...others] : pages
+    return entries.filter(({ title }) => matches(title))
+  }
+
   // A plant needs a room. Only a loaded, empty list says there is none.
   const hasNoRooms = spacesQuery.data?.length === 0
   const openAction = { 'add-plant': () => openAddPlant(), 'add-space': openAddSpace }
@@ -136,17 +162,7 @@ export function useSearchGroups(query: string): SearchGroup[] {
   const groups: SearchGroup[] = [recordGroup('Plants', plantsQuery, plantResults)]
   if (needle) groups.push(recordGroup('Rooms', spacesQuery, roomResults))
   if (isSearchQuery(typed)) groups.push(speciesGroup())
-  groups.push({
-    label: 'Go to',
-    isLoading: false,
-    results: SEARCH_PAGES.filter((page) => matches(page.label)).map((page) => ({
-      id: `page-${page.to}`,
-      title: page.label,
-      detail: 'Page',
-      icon: page.icon,
-      choose: () => navigate(page.to),
-    })),
-  })
+  groups.push({ label: 'Go to', isLoading: false, results: pageResults() })
   groups.push({
     label: 'Actions',
     isLoading: false,
