@@ -15,6 +15,7 @@ import { useVisit } from '../../src/hooks/useVisit'
 import Home from '../../src/pages/Home'
 import type { Plant } from '../../src/types/plant'
 import type { Space } from '../../src/types/space'
+import type { HouseRoom } from '../../src/utils/house/rooms'
 import { plantRecord, spaceRecord } from '../helpers/records'
 
 const { account, toast, openAddPlant, openAddSpace, openDialogs } = vi.hoisted(() => ({
@@ -52,6 +53,7 @@ const { createStage } = vi.hoisted(() => ({
     clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
+    lightPlant: vi.fn(),
     turnBy: vi.fn(),
     tiltBy: vi.fn(),
     resetView: vi.fn(),
@@ -77,6 +79,7 @@ function lastStageOptions() {
         onHouseWhole: () => void
         onRoomArrived: (roomId: number) => void
         onChoosePlant: (plantId: number) => void
+        onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
       },
     ]
   )[1]
@@ -1307,6 +1310,35 @@ describe('Home', () => {
       expect(screen.queryAllByRole('region')).toHaveLength(0)
       expect(screen.getByLabelText(/^Nickname/)).toHaveValue('Monty the second')
       expect(screen.getByLabelText(/^Nickname/)).toHaveFocus()
+    })
+
+    it('draws the plants of an opened room that need nothing too, and lights one with its tile', async () => {
+      giveWebGL2(true)
+      const { router } = renderHome('/?space_id=2')
+      await draw()
+      act(() => lastStageOptions().onRoomArrived(2))
+      const room = await openedRoom('Balcony')
+      const shownStage = createStage.mock.results.at(-1)?.value as Record<
+        'show' | 'lightPlant',
+        ReturnType<typeof vi.fn>
+      >
+      const drawnNow = () => (shownStage.show.mock.lastCall?.[0] as HouseRoom[]).map(({ plants }) => plants.length)
+      expect(drawnNow()).toEqual([0, 2])
+
+      const tiles = within(room).getAllByRole('listitem')
+      const lit = () => tiles.map((tile) => tile.getAttribute('data-lit'))
+      fireEvent.pointerEnter(tiles[1])
+      expect(lit()).toEqual(['false', 'true'])
+      expect(shownStage.lightPlant).toHaveBeenLastCalledWith(heldFern.id)
+
+      // Crossing to the drawing: the old side may let go after the new one has lit.
+      act(() => lastStageOptions().onPoint({ roomId: null, plantId: thirstyMonty.id }))
+      fireEvent.pointerLeave(tiles[1])
+      expect(lit()).toEqual(['true', 'false'])
+
+      await act(() => router.navigate('/'))
+      await waitFor(() => expect(drawnNow()).toEqual([0, 1]))
+      expect(shownStage.lightPlant).toHaveBeenLastCalledWith(null)
     })
 
     it('does not go to an open room again when its drawing is lost: the reason takes focus', async () => {

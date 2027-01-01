@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CELL, RAISED_TRAVEL } from '../../src/scene/house/plan'
 import { SHOWN_LAYER } from '../../src/scene/layers'
 import { createStage, type StageOptions } from '../../src/scene/stage'
+import { leftBlockWidth } from '../../src/utils/house/layout'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import { housePlant, houseRoom } from '../helpers/house'
 
@@ -560,7 +561,7 @@ describe('createStage', () => {
       houseRoom({ id: 1, kind: 'living', plants: [housePlant(1), housePlant(2)] }),
       houseRoom({ id: 2, kind: 'kitchen', plants: [housePlant(3), housePlant(4)] }),
     ])
-    stage.placeLabels({ rooms: new Map(), plants })
+    stage.placeLabels({ rooms: new Map(), plants, tags: new Map() })
     resizeTo(800, 600)
     flushFrames()
 
@@ -1020,6 +1021,268 @@ describe('createStage', () => {
       stage.destroy()
     })
 
+    // The house with the last room's plants changed to these, as Home asks for them
+    // once the room is the one open.
+    const withPlants = (ids: number[]) =>
+      FOUR.map((room) => (room.id === LAST ? { ...room, plants: ids.map((id) => housePlant(id)) } : room))
+
+    function plantIn(renderer: ReturnType<typeof standInRenderer>, plantId: number): Object3D | undefined {
+      let found: Object3D | undefined
+      houseSceneOf(renderer).traverse((child) => {
+        if (child.userData.plantId === plantId && !found) found = child
+      })
+      return found
+    }
+
+    it('grows its other plants in once its walls are up, and not before', () => {
+      const { renderer, stage } = standHouse()
+      stage.focus(openRoom(LAST))
+      stage.show(withPlants([40, 41, 42]))
+
+      let wallsAtFirst: number | null = null
+      for (let step = 0; step < 100 && wallsAtFirst === null; step++) {
+        pass(20)
+        if (plantIn(renderer, 41)) wallsAtFirst = wallsUp(renderer, LAST)
+      }
+      expect(wallsAtFirst).toBe(1)
+      expect(plantIn(renderer, 41)?.scale.x).toBeLessThan(0.5)
+
+      pass(1500)
+      expect([40, 41, 42].every((id) => isDrawn(plantIn(renderer, id) as Object3D))).toBe(true)
+      expect(plantIn(renderer, 41)?.scale.x).toBeGreaterThan(0.5)
+      expect(roomsDrawn(renderer)).toEqual([LAST])
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('never grows them in when it is left before its walls are up', () => {
+      const { renderer, stage } = standHouse()
+      stage.focus(openRoom(LAST))
+      stage.show(withPlants([40, 41]))
+      pass(200)
+      stage.focus({ kind: 'house' })
+      stage.show(FOUR)
+
+      for (let step = 0; step < 75; step++) {
+        pass(20)
+        expect(plantIn(renderer, 41)).toBeUndefined()
+      }
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('takes in a new plan at once, though it is still opening', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const { canvas, renderer, stage } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(200)
+      stage.show(withPlants([40, 41]).slice(1))
+
+      expect(canvas.style.opacity).toBe('0')
+      vi.runAllTimers()
+      pass(1500)
+      expect(isDrawn(roomGroup(renderer, LAST))).toBe(true)
+      expect(plantIn(renderer, 41)).toBeDefined()
+      stage.destroy()
+    })
+
+    it('glows round one plant, through a change of posture, and round none once it has gone', () => {
+      const { renderer, stage } = standHouse()
+      stage.focus(openRoom(LAST))
+      stage.show(withPlants([40, 41]))
+      pass(3000)
+      const GLOW_LAYER = 1
+      const glowing = () => {
+        const ids = new Set<number | 'other'>()
+        houseSceneOf(renderer).traverse((child) => {
+          if (!(child instanceof Mesh) || !child.layers.isEnabled(GLOW_LAYER)) return
+
+          const plant = [40, 41].find((id) => plantIn(renderer, id)?.getObjectById(child.id))
+          ids.add(plant ?? 'other')
+        })
+        return [...ids]
+      }
+      expect(glowing()).toEqual([])
+
+      stage.lightPlant(41)
+      pass(300)
+      expect(glowing()).toEqual([41])
+      stage.lightPlant(40)
+      pass(20)
+      expect(glowing()).toEqual([40])
+
+      const struggling = withPlants([40, 41])
+      struggling[LAST - 1].plants[0].look.healthState = 'struggling'
+      stage.show(struggling)
+      pass(1500)
+      expect(glowing()).toEqual([40])
+
+      // A tile whose plant has no place in the drawing takes the light from both.
+      stage.lightPlant(99)
+      pass(300)
+      expect(glowing()).toEqual([])
+      stage.lightPlant(40)
+      pass(20)
+      expect(glowing()).toEqual([40])
+
+      stage.show(withPlants([41]))
+      pass(1500)
+      expect(glowing()).toEqual([])
+      stage.lightPlant(null)
+      pass(500)
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('never glows round the whole room for a plant it does not draw, though the room was lit on the house', () => {
+      const { renderer, stage } = standHouse()
+      stage.light(LAST)
+      pass(300)
+      stage.focus(openRoom(LAST))
+      stage.light(null)
+      pass(1500)
+      stage.lightPlant(99)
+      pass(300)
+
+      houseSceneOf(renderer).traverse((child) => expect(child.layers.isEnabled(1)).toBe(false))
+      stage.destroy()
+    })
+
+    it('says which plant the pointer is over once, and again for a still pointer once the room is ready', () => {
+      const { canvas, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+      const overPlant: [number, number][] = []
+      for (let x = 100; x <= 560; x += 10) {
+        for (let y = 100; y <= 700; y += 10) {
+          canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+          const [pointed] = vi.mocked(options.onPoint).mock.lastCall ?? []
+          if (pointed?.plantId === LAST * 10) overPlant.push([x, y])
+        }
+      }
+      const [clientX, clientY] = overPlant[Math.floor(overPlant.length / 2)]
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 }))
+      vi.mocked(options.onPoint).mockClear()
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }))
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }))
+      expect(vi.mocked(options.onPoint).mock.calls).toEqual([[{ roomId: null, plantId: LAST * 10 }]])
+
+      stage.focus({ kind: 'house' })
+      pass(1500)
+      stage.focus(openRoom(LAST))
+      vi.mocked(options.onPoint).mockClear()
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }))
+      expect(options.onPoint).not.toHaveBeenCalled()
+      pass(1500)
+      expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
+
+      // Straight to another room, and back, with the pointer never moving.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      for (const id of [KITCHEN, LAST]) {
+        stage.focus(openRoom(id))
+        vi.runAllTimers()
+        pass(100)
+      }
+      expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
+      stage.destroy()
+    })
+
+    describe('its tags', () => {
+      const RAIL = 84
+      const TAG_WIDTH = 220
+
+      // jsdom measures nothing, so each tag is given its width.
+      function tagsFor(ids: number[]): Map<number, HTMLElement> {
+        return new Map(
+          ids.map((id) => {
+            const element = document.createElement('div')
+            const tag = document.createElement('span')
+            Object.defineProperty(tag, 'offsetWidth', { value: TAG_WIDTH })
+            element.append(tag)
+            return [id, element]
+          }),
+        )
+      }
+
+      // A garden's first places stand close enough for their tags to meet.
+      const gardenWith = (ids: number[]) =>
+        withPlants(ids).map((room) => (room.id === LAST ? { ...room, kind: 'garden' as const, outdoor: true } : room))
+
+      function openWithTags(ids: number[]) {
+        const made = standHouse(gardenWith([40]))
+        made.stage.focus(openRoom(LAST))
+        made.stage.show(gardenWith(ids))
+        const tags = tagsFor(ids)
+        made.stage.placeLabels({ rooms: new Map(), plants: new Map(), tags })
+        return { ...made, tags: [...tags.values()] }
+      }
+
+      const placeOf = (element: HTMLElement) => {
+        const [x, y] = element.style.transform.match(/-?\d+/g)?.map(Number) ?? []
+        return { x, y }
+      }
+      const liftOf = (element: HTMLElement) => element.style.getPropertyValue('--lift')
+
+      // None covers another, and that took moving at least one up.
+      function expectApart(tags: HTMLElement[]) {
+        const places = tags.map(placeOf)
+        for (const [index, first] of places.entries()) {
+          for (const second of places.slice(index + 1)) {
+            const isApart = Math.abs(first.x - second.x) >= TAG_WIDTH || Math.abs(first.y - second.y) >= 20
+            expect(isApart).toBe(true)
+          }
+        }
+        expect(tags.some((tag) => liftOf(tag) !== '0px')).toBe(true)
+      }
+      const isPlaced = (element: HTMLElement) => element.dataset.placed !== undefined
+
+      it('wait for every plant to have grown in, then stay through a later change', () => {
+        const { stage, tags } = openWithTags([40, 41, 42])
+        pass(500)
+        expect(tags.some(isPlaced)).toBe(false)
+        pass(2500)
+        expect(tags.every(isPlaced)).toBe(true)
+
+        const thirsty = gardenWith([40, 41, 42])
+        thirsty[LAST - 1].plants[0].look.healthState = 'thirsty'
+        stage.show(thirsty)
+        pass(20)
+        expect(tags.every(isPlaced)).toBe(true)
+        stage.destroy()
+      })
+
+      it('of four plants keep between the rail and the details, none covering another', () => {
+        const { stage, tags } = openWithTags([40, 41, 42, 43])
+        pass(3000)
+        const places = tags.map(placeOf)
+
+        for (const { x } of places) {
+          expect(x - TAG_WIDTH / 2).toBeGreaterThanOrEqual(RAIL)
+          expect(x + TAG_WIDTH / 2).toBeLessThan(leftBlockWidth(1400))
+        }
+        expectApart(tags)
+        stage.destroy()
+      })
+
+      it('of five that become four stand apart at once, though the fifth is still fading', () => {
+        const { stage, tags } = openWithTags([40, 41, 42, 43, 44])
+        stage.setReducedMotion(true)
+        pass(3000)
+        stage.show(gardenWith([40, 41, 42, 43]))
+        pass(20)
+        expectApart(tags.slice(0, 4))
+        stage.destroy()
+      })
+
+      it('of five each sit over their own plant, as only one of them shows', () => {
+        const { stage, tags } = openWithTags([40, 41, 42, 43, 44])
+        pass(3000)
+
+        expect(tags.map(liftOf)).toEqual(tags.map(() => '0px'))
+        stage.destroy()
+      })
+    })
+
     it('answers only for its own plants: a click anywhere else does nothing', () => {
       const { canvas, stage, options } = standHouse()
       stage.focus(openRoom(LAST))
@@ -1034,7 +1297,10 @@ describe('createStage', () => {
         }
       }
       expect(new Set(vi.mocked(options.onChoosePlant).mock.calls.flat())).toEqual(new Set([LAST * 10]))
-      for (const unasked of [options.onChooseRoom, options.onChoosePlot, options.onChooseBack, options.onPoint]) {
+      const pointedAt = vi.mocked(options.onPoint).mock.calls.map(([pointed]) => pointed)
+      expect(pointedAt.every(({ roomId }) => roomId === null)).toBe(true)
+      expect(new Set(pointedAt.map(({ plantId }) => plantId))).toEqual(new Set([LAST * 10, null]))
+      for (const unasked of [options.onChooseRoom, options.onChoosePlot, options.onChooseBack]) {
         expect(unasked).not.toHaveBeenCalled()
       }
       stage.destroy()
@@ -1064,7 +1330,7 @@ describe('createStage', () => {
       const { stage } = standHouse()
       const names = new Map(FOUR.map(({ id }) => [id, document.createElement('div')]))
       const callouts = new Map(FOUR.map(({ id }) => [id * 10, document.createElement('div')]))
-      stage.placeLabels({ rooms: names, plants: callouts })
+      stage.placeLabels({ rooms: names, plants: callouts, tags: new Map() })
       const inSight = (elements: Map<number, HTMLElement>) =>
         [...elements].filter(([, element]) => !element.hasAttribute('data-off-canvas')).map(([id]) => id)
       flushFrames()

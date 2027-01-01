@@ -29,16 +29,19 @@ function tileActions(plant: Plant): TileAction[] {
 
 // roomHeadingRef: the heading of the room the tile is in, where focus goes
 // when the tile goes. onMenuElement: the Simple view's hold on the menu button,
-// where focus lands after the plant moves room.
+// where focus lands after the plant moves room. isLit and onLight: an opened
+// room's tiles light with their plants in its drawing.
 export type PlantTileProps = {
   plant: Plant
   roomHeadingRef: RefObject<HTMLHeadingElement | null>
   onMenuElement?: (plant: Plant, element: HTMLElement | null) => void
+  isLit?: boolean
+  onLight?: (plantId: number, isLit: boolean) => void
 }
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
 // whole tile opens the plant without a button inside a link.
-export default function PlantTile({ plant, roomHeadingRef, onMenuElement }: PlantTileProps) {
+export default function PlantTile({ plant, roomHeadingRef, onMenuElement, isLit, onLight }: PlantTileProps) {
   const tileRef = useRef<HTMLLIElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
@@ -82,9 +85,27 @@ export default function PlantTile({ plant, roomHeadingRef, onMenuElement }: Plan
     }
   }, [roomHeadingRef])
 
+  // Only focus the keyboard would show: a press leaves focus on its button, and
+  // that must not hold the light once the pointer has gone.
+  function lightOnFocus(event: React.FocusEvent) {
+    if (event.target.matches(':focus-visible')) onLight?.(plant.id, true)
+  }
+
+  // Opening the menu with the mouse takes focus out to its panel, which is drawn
+  // outside the tile, while the pointer is still here.
+  function unlightOnBlur(event: React.FocusEvent) {
+    const tile = event.currentTarget
+    if (!tile.contains(event.relatedTarget) && !tile.matches(':hover')) onLight?.(plant.id, false)
+  }
+
   return (
     <li
       ref={tileRef}
+      data-lit={isLit}
+      onPointerEnter={() => onLight?.(plant.id, true)}
+      onPointerLeave={() => onLight?.(plant.id, false)}
+      onFocus={lightOnFocus}
+      onBlur={unlightOnBlur}
       className={`plant-tile relative flex flex-col items-center gap-2 min-h-[248px] min-w-0 rounded-md bg-paper p-3 text-center ${
         plant.care_due.length > 0 ? 'plant-tile-due' : ''
       }`}

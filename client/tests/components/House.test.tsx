@@ -8,7 +8,7 @@ import { AddSpaceProvider } from '../../src/context/AddSpaceContext'
 import SpaceActionsContext from '../../src/context/SpaceActionsContext'
 import { useAddSpace } from '../../src/hooks/useAddSpace'
 import type { HouseFailure } from '../../src/utils/home/view'
-import type { HouseRoom } from '../../src/utils/house/rooms'
+import type { HousePlant, HouseRoom } from '../../src/utils/house/rooms'
 import type { HouseStanding } from '../../src/utils/house/standing'
 import { HOUSE_VIEW, type HouseView } from '../../src/utils/house/view'
 import { housePlant, houseRoom } from '../helpers/house'
@@ -25,6 +25,7 @@ const { createStage, stage } = vi.hoisted(() => {
     clearTop: vi.fn(),
     destroy: vi.fn(),
     light: vi.fn(),
+    lightPlant: vi.fn(),
     turnBy: vi.fn(),
     tiltBy: vi.fn(),
     resetView: vi.fn(),
@@ -69,10 +70,12 @@ let setShownStanding: (standing: HouseStanding) => void = () => {}
 let setShownBeside: (beside: string) => void = () => {}
 let setShownView: (view: HouseView) => void = () => {}
 let setDisplayHidden: (isHidden: boolean) => void = () => {}
+let setLitPlant: (plantId: number | null) => void = () => {}
 const onOpenView = vi.fn()
 const onCloseView = vi.fn()
 const focusHeading = vi.fn()
 const onDrawn = vi.fn()
+const onLightPlant = vi.fn()
 const onOpened = vi.fn()
 const onRoomArrived = vi.fn()
 const onHouseWhole = vi.fn()
@@ -93,6 +96,8 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
   const [beside, setBeside] = useState('nothing')
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
   const [isDisplayHidden, setIsDisplayHidden] = useState(false)
+  const [litPlantId, setLitPlantId] = useState<number | null>(null)
+  setLitPlant = setLitPlantId
   setShownBeside = setBeside
   setShownView = setView
   setDisplayHidden = setIsDisplayHidden
@@ -116,6 +121,9 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
         clearLeft={360}
         clearTop={96}
         isDisplayHidden={isDisplayHidden}
+        areTagsShown={view.kind === 'room'}
+        litPlantId={litPlantId}
+        onLightPlant={onLightPlant}
         onFailed={onFailed}
         view={view}
         onOpenView={onOpenView}
@@ -206,6 +214,7 @@ afterEach(() => {
   onOpenView.mockClear()
   onCloseView.mockClear()
   onDrawn.mockClear()
+  onLightPlant.mockClear()
   onOpened.mockClear()
   onRoomArrived.mockClear()
   onHouseWhole.mockClear()
@@ -347,6 +356,81 @@ describe('House', () => {
     act(() => stageOptions().onChoosePlant(21))
     expect(onOpenView).not.toHaveBeenCalled()
     expect(router.state.location.pathname).toBe('/plants/21')
+  })
+
+  // A room opened as Home opens one: the house's own labels are away by then.
+  async function openKitchen(plants: HousePlant[]) {
+    giveWebGL2(true)
+    const rooms = [houseRoom({ id: 2, name: 'Kitchen', kind: 'kitchen', plants })]
+    const { container } = renderHouse(vi.fn(), rooms)
+    await drawHouse()
+    act(() => setDisplayHidden(true))
+    act(() => setShownView({ kind: 'room', roomId: 2 }))
+    const shownTags = () =>
+      [...container.querySelectorAll('.plant-tag:not(.opacity-0)')].map((tag) => tag.firstElementChild?.textContent)
+    return { container, shownTags }
+  }
+
+  it.each([
+    ['tags all four plants of a room', [31, 32, 33, 34], ['Plant 31', 'Plant 32', 'Plant 33', 'Plant 34']],
+    ['tags none of five until one is lit', [31, 32, 33, 34, 35], []],
+  ])('%s, and gives them to the stage', async (_what, ids, tagged) => {
+    const { container, shownTags } = await openKitchen(ids.map((id) => housePlant(id)))
+
+    expect(shownTags()).toEqual(tagged)
+    expect(container.querySelectorAll('.plant-tag')).toHaveLength(ids.length)
+    const placed = stage.placeLabels.mock.lastCall as unknown as [{ tags: Map<number, HTMLElement> }]
+    expect([...placed[0].tags.keys()]).toEqual(ids)
+  })
+
+  it('lights the plant it is told of, whose tag shows even in a crowded room', async () => {
+    const { shownTags } = await openKitchen([31, 32, 33, 34, 35].map((id) => housePlant(id)))
+
+    act(() => setLitPlant(33))
+    expect(shownTags()).toEqual(['Plant 33'])
+    expect(stage.lightPlant).toHaveBeenLastCalledWith(33)
+    act(() => setLitPlant(null))
+    expect(shownTags()).toEqual([])
+    expect(stage.lightPlant).toHaveBeenLastCalledWith(null)
+  })
+
+  it("fades a plant's tag out when it leaves the room", async () => {
+    const { container } = await openKitchen([31, 32].map((id) => housePlant(id)))
+    const names = () => [...container.querySelectorAll('.plant-tag')].map((tag) => tag.firstElementChild?.textContent)
+
+    act(() => setShownRooms([houseRoom({ id: 2, name: 'Kitchen', kind: 'kitchen', plants: [housePlant(31)] })]))
+    expect(names()).toEqual(['Plant 31', 'Plant 32'])
+    await waitFor(() => expect(names()).toEqual(['Plant 31']))
+  })
+
+  it('says which plant of an opened room is pointed at, and lets go only of its own', async () => {
+    await openKitchen([31, 32].map((id) => housePlant(id)))
+
+    act(() => stageOptions().onPoint({ roomId: null, plantId: 31 }))
+    act(() => stageOptions().onPoint({ roomId: null, plantId: 32 }))
+    act(() => stageOptions().onPoint({ roomId: null, plantId: null }))
+    act(() => stageOptions().onPoint({ roomId: null, plantId: null }))
+    expect(onLightPlant.mock.calls).toEqual([
+      [31, true],
+      [31, false],
+      [32, true],
+      [32, false],
+    ])
+  })
+
+  it('tells the stage of an opened room before handing it the plants that room gains', async () => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED)
+    await drawHouse()
+    stage.focus.mockClear()
+    stage.show.mockClear()
+
+    act(() => {
+      setShownView({ kind: 'room', roomId: 1 })
+      setShownRooms([{ ...PLANTED[0], plants: [housePlant(11), housePlant(12)] }, ...PLANTED.slice(1)])
+    })
+    expect(stage.show).toHaveBeenCalledOnce()
+    expect(stage.focus.mock.invocationCallOrder[0]).toBeLessThan(stage.show.mock.invocationCallOrder[0])
   })
 
   it('chooses nothing by a press that only closes an open menu', async () => {

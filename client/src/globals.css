@@ -874,7 +874,11 @@ input[type="search"]::-webkit-search-cancel-button {
     var(--shadow-warm-sm);
   transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
 
-  &:hover {
+  /* In an opened room data-lit says whose plant is lit, true or false, and
+     hover has no say: a tile that slides under a still pointer as another is
+     watered would otherwise light beside it. */
+  &:hover:not([data-lit="false"]),
+  &[data-lit="true"] {
     box-shadow:
       inset 0 0 0 2px var(--color-emerald),
       var(--shadow-warm-sm);
@@ -882,7 +886,8 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 @utility plant-tile-due {
-  &:not(:hover) {
+  &[data-lit="false"],
+  &:not(:hover, [data-lit="true"]) {
     box-shadow:
       inset 0 0 0 2px var(--color-coral-edge),
       var(--shadow-warm-sm);
@@ -1210,6 +1215,18 @@ input[type="search"]::-webkit-search-cancel-button {
   &:has(:focus-visible) {
     z-index: 1010;
   }
+}
+
+/* A plant's name and state, standing over it in an opened room. */
+@utility plant-tag {
+  border-radius: 999px;
+  background: var(--color-paper);
+  box-shadow: var(--shadow-warm-sm);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* A room's label shows while its room is lit, while anything in it has focus

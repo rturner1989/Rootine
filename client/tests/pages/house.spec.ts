@@ -326,9 +326,31 @@ test.describe('A room', () => {
     await standInHouse(page)
     const room = await openRoom(page, 'Study')
     await expect(room.getByText('Plant 10 and Plant 11 are waiting on you.')).toBeVisible()
+    const marks = page.locator('.house-plant-label').filter({ has: page.locator('.plant-tag') })
+    const ringOf = (plant: string) => marks.filter({ hasText: plant }).locator('.care-ring')
+    await expect(ringOf('Plant 10')).toBeVisible({ timeout: 15_000 })
 
     await room.getByRole('button', { name: 'Water Plant 10' }).click()
     await expect(room.getByText('Plant 11 is waiting on you.')).toBeVisible()
+    await expect(ringOf('Plant 10')).toHaveCount(0)
+    await expect(ringOf('Plant 11')).toBeVisible()
+  })
+
+  test('is walked by Tab through its tiles alone, each plant reached once', async ({ page }) => {
+    await standInHouse(page)
+    const room = await openRoom(page, 'Study')
+    await expect(backChip(page)).toBeFocused()
+
+    const reached: string[] = []
+    for (let step = 0; step < 15; step++) {
+      await page.keyboard.press('Tab')
+      const name = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
+      if (/^Plant 1\d, /.test(name)) {
+        reached.push(name.split(',')[0])
+        await expect(room.locator('[data-lit="true"]')).toHaveCount(1)
+      }
+    }
+    expect(reached).toEqual(['Plant 10', 'Plant 11'])
   })
 
   test('stays open when archiving it is refused, and closes to the house once it is done', async ({ page }) => {

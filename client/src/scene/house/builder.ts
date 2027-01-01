@@ -75,6 +75,7 @@ export type BuiltPlant = {
   roomId: number
 }
 
+// fits: the rooms are the ones this model was planned for, so update will do.
 // update's 'replan' means the rooms, a room's kind or who stands where changed:
 // build a new model. 'postures' and 'unchanged' were done in place.
 // pose(progress) draws every easing plant at that share of the way, 0 to 1;
@@ -86,6 +87,7 @@ export type HouseModel = {
   plants: Map<number, BuiltPlant>
   plot: Plot
   materials: Material[]
+  fits: (rooms: HouseRoom[]) => boolean
   update: (rooms: HouseRoom[]) => 'unchanged' | 'postures' | 'replan'
   pose: (progress: number) => void
   dispose: () => void
@@ -258,11 +260,15 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
   const drawnKey = planKey(rooms)
   const bounds = new Box3(new Vector3(0, BELOW_FLOOR, 0), new Vector3(plan.width, WALL_TOP, plan.depth))
 
+  function fits(next: HouseRoom[]): boolean {
+    return planKey(next) === drawnKey
+  }
+
   // A plant that leaves (watered, moved, deleted) shrinks out of its spot and
   // one that arrives grows into the first free spot of its room; the others
   // keep theirs. A posture change eases. All of it runs through pose().
   function update(next: HouseRoom[]): 'unchanged' | 'postures' | 'replan' {
-    if (planKey(next) !== drawnKey) return 'replan'
+    if (!fits(next)) return 'replan'
 
     let changed = false
     const easingBefore = [...drawnPlants.values()].filter((drawn) => drawn.easing)
@@ -377,5 +383,5 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     ...Object.values(house.materials),
     ...[...builtRooms.values()].map((room) => room.shade),
   ]
-  return { object, bounds, rooms: builtRooms, plants: builtPlants, plot, materials, update, pose, dispose }
+  return { object, bounds, rooms: builtRooms, plants: builtPlants, plot, materials, fits, update, pose, dispose }
 }

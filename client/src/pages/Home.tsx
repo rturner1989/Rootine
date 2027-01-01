@@ -160,6 +160,10 @@ export default function Home() {
   // leaves focus on the page.
   const [hasShown, setHasShown] = useState(false)
   const isRoomShown = detailsView.kind === 'room'
+  // The plant pointed at in an opened room, on its tile or in the drawing. Each
+  // side lets go only of its own, as one can say so after the other has taken over.
+  const [litPlantId, setLitPlantId] = useState<number | null>(null)
+  if (!isRoomShown && litPlantId !== null) setLitPlantId(null)
   const isShowing = rooms !== null && (!isHouse || standing !== 'open' || isRoomShown || (hasDrawn && isHouseSettled))
   useEffect(() => {
     if (isShowing) setHasShown(true)
@@ -219,6 +223,13 @@ export default function Home() {
     restoreHouse()
   }
 
+  function lightPlant(plantId: number, isLit: boolean) {
+    setLitPlantId((current) => {
+      if (isLit) return plantId
+      return current === plantId ? null : current
+    })
+  }
+
   // What stands beside the shut house: nothing for someone who has just arrived,
   // why it is shut for everyone else. A first room keeps its words until the
   // drawing takes over.
@@ -246,7 +257,9 @@ export default function Home() {
   // what is round it comes and goes (house doc §9.3).
   function renderHouse() {
     const isAlone = isStillShut && !isArrival
-    const shownRooms = rooms && plants && spaces ? houseRooms(spaces, plants, keptPlantId) : null
+    const openRoomId = stageView.kind === 'room' ? stageView.roomId : null
+    const shownRooms =
+      rooms && plants && spaces ? houseRooms(spaces, plants, { keepPlantId: keptPlantId, openRoomId }) : null
     const drawnPlants = new Map(
       (shownRooms ?? []).flatMap((room) => room.plants.map(({ id, plant }) => [id, plant.nickname] as const)),
     )
@@ -352,6 +365,9 @@ export default function Home() {
           clearLeft={cardsWidth}
           clearTop={titleHeight}
           isDisplayHidden={isDisplayHidden}
+          areTagsShown={isRoomShown}
+          litPlantId={litPlantId}
+          onLightPlant={lightPlant}
           onFailed={failHouse}
           onFocusHeading={focusHeading}
           plantButtons={plantButtons}
@@ -401,7 +417,7 @@ export default function Home() {
           label={formatSpaceName(room.space.name)}
           onClose={houseView.closeView}
         >
-          <RoomDetails room={room} headingRef={roomHeadingRef} />
+          <RoomDetails room={room} headingRef={roomHeadingRef} litPlantId={litPlantId} onLight={lightPlant} />
         </DetailsColumn>
       )
     }

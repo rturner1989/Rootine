@@ -1,6 +1,7 @@
 import type { Plant } from '../../types/plant'
 import { type CalloutLook, calloutOf, plantButtonName } from '../../utils/house/callout'
 import Action from '../ui/Action'
+import PotRing from './PotRing'
 
 type PlantLabelProps = {
   plant: Plant
@@ -59,10 +60,7 @@ export default function PlantLabel({
       }}
       className="house-label house-plant-label"
     >
-      <span
-        aria-hidden="true"
-        className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"
-      />
+      <PotRing />
       {hasDot && (
         <span key={dotPulse} aria-hidden="true" className={`gold-dot ${dotPulse > 0 ? 'gold-dot-pulse' : ''}`} />
       )}

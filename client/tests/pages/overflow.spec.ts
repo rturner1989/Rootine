@@ -48,6 +48,25 @@ async function expectNameBesideLogOut(page: Page): Promise<void> {
   expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(buttonBox.x)
 }
 
+// The layout check leaves out what screen readers do, so the tags over an opened
+// room's plants are measured here: clear of its tiles and of each other.
+async function expectTagsBesideTiles(page: Page): Promise<void> {
+  const tags = page.locator('.house-plant-label[data-placed]:not([data-off-canvas]) > .plant-tag')
+  await expect(tags).toHaveCount(4, { timeout: 15_000 })
+  await expect(async () => {
+    const boxes = await tags.evaluateAll((found) => found.map((tag) => tag.getBoundingClientRect().toJSON()))
+    const firstTile = await page.getByRole('region', { name: 'Four' }).getByRole('listitem').first().boundingBox()
+    for (const [index, box] of boxes.entries()) {
+      expect(box.right).toBeLessThan(firstTile?.x ?? 0)
+      for (const other of boxes.slice(index + 1)) {
+        const isApart =
+          box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top
+        expect(isApart).toBe(true)
+      }
+    }
+  }).toPass({ timeout: 15_000 })
+}
+
 async function signUp(page: Page): Promise<string> {
   const { email } = await registerUser(page, 'Wide Tester')
   await completeOnboarding(page)
@@ -147,8 +166,10 @@ full = user.spaces.create!(name: "Full#{'w' * 50}")
 12.times { |index| full.plants.create!(nickname: "P#{index}#{'m' * 58}", species: Species.first!) }
 full.plants.update_all(last_watered_at: 60.days.ago)
 empty = user.spaces.create!(name: "Empty#{'w' * 50}")
-puts "rooms=#{full.id},#{empty.id}"
-`).match(/rooms=(\d+),(\d+)/)
+four = user.spaces.create!(name: 'Four')
+4.times { |index| four.plants.create!(nickname: "T#{index}#{'m' * 58}", species: Species.first!) }
+puts "rooms=#{full.id},#{empty.id},#{four.id}"
+`).match(/rooms=(\d+),(\d+),(\d+)/)
   if (!roomIds) throw new Error('The rooms were not made')
   test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
@@ -156,6 +177,12 @@ puts "rooms=#{full.id},#{empty.id}"
     await openPage(page, `/?space_id=${roomId}`)
     await expect(page.getByRole('button', { name: 'Back to the house' })).toBeVisible({ timeout: 15_000 })
     await expectSoundLayoutAt(page, WIDTHS, where)
+  }
+
+  await openPage(page, `/?space_id=${roomIds[3]}`)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await expectTagsBesideTiles(page)
   }
 
   await openPage(page, `/?space_id=${roomIds[1]}`)

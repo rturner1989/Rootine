@@ -4,6 +4,7 @@
 //
 //   0      84px  25%                      92.5%   41%, at most 600px
 //   | rail |     |-------- the room --------|     | details ...
+export const RAIL_PX = 84
 const BLOCK_SHARE = 0.41
 const BLOCK_MOST_PX = 600
 const ROOM_FROM = 0.25

@@ -6,9 +6,9 @@ import { formatSpaceName } from '../spaceIcons'
 
 export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'office' | 'other' | 'garden' | 'balcony'
 // The house draws only plants with care due now, at most five in a room: the
-// ones most days late, since a person acts on what they see. It counts only
-// those; the room list shows every plant. moreDue counts the rest due, and
-// plantCount every plant in the room.
+// ones most days late, since a person acts on what they see. An opened room
+// draws the others too, up to its eight places. moreDue counts the due ones the
+// house leaves out, and plantCount every plant in the room.
 export type HousePlant = { id: number; look: PlantLook; plant: Plant }
 export type HouseRoom = {
   id: number
@@ -26,6 +26,12 @@ export type HouseRoom = {
 // days shows as many a row, so the card and the drawing count alike (Rob,
 // 29 Dec 2026).
 export const SHOWN_PER_ROOM = 5
+
+// Each kind of room in scene/house/rooms.ts has as many places for a plant.
+export const PLACES_PER_ROOM = 8
+
+// An opened room that draws more plants than this tags only the one pointed at.
+export const MOST_TAGS = 4
 
 // Icons with furniture of their own. Every other icon, or none, borrows the
 // plain set for its side (house doc §11, step 2).
@@ -54,29 +60,44 @@ function byAdded<Added extends { id: number; created_at: string }>(first: Added,
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
 
+function drawnInOpened(inRoom: Plant[], due: Plant[]): Plant[] {
+  const rest = inRoom.filter((plant) => !due.includes(plant)).sort(byAdded)
+  return [...due, ...rest].slice(0, PLACES_PER_ROOM)
+}
+
+function drawnOnHouse(inRoom: Plant[], due: Plant[], keepPlantId: number | null): Plant[] {
+  const shown = due.slice(0, SHOWN_PER_ROOM)
+  const kept = inRoom.find((plant) => plant.id === keepPlantId)
+  return kept && !shown.includes(kept) ? [...shown, kept] : shown
+}
+
 // keepPlantId: the plant brought forward. It stays drawn in its room while it
 // is forward, even once it no longer needs care or was never among the five, so
 // it can come forward from its place and go back to it.
-export function houseRooms(spaces: Space[], plants: Plant[], keepPlantId: number | null = null): HouseRoom[] {
+// openRoomId: the room standing open, which draws the plants that need nothing too.
+type Drawn = { keepPlantId: number | null; openRoomId: number | null }
+
+export function houseRooms(
+  spaces: Space[],
+  plants: Plant[],
+  { keepPlantId, openRoomId }: Drawn = { keepPlantId: null, openRoomId: null },
+): HouseRoom[] {
   return spaces
     .filter((space) => !space.archived_at)
     .sort(byAdded)
     .map((space) => {
       const inRoom = plants.filter((plant) => plant.space_id === space.id)
-      const due = inRoom.filter((plant) => plant.care_due.length > 0)
-      const shown = [...due]
+      const due = inRoom
+        .filter((plant) => plant.care_due.length > 0)
         .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
-        .slice(0, SHOWN_PER_ROOM)
-      const kept = inRoom.find((plant) => plant.id === keepPlantId)
-      if (kept && !shown.includes(kept)) shown.push(kept)
-      shown.sort(byAdded)
+      const shown = space.id === openRoomId ? drawnInOpened(inRoom, due) : drawnOnHouse(inRoom, due, keepPlantId)
       return {
         id: space.id,
         space,
         name: formatSpaceName(space.name),
         kind: roomKind(space),
         outdoor: space.category === 'outdoor',
-        plants: shown.map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+        plants: shown.sort(byAdded).map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
         plantCount: inRoom.length,
         needCare: due.length,
         moreDue: Math.max(0, due.length - SHOWN_PER_ROOM),

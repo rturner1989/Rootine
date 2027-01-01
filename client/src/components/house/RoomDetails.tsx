@@ -7,9 +7,12 @@ import RoomActions from '../home/RoomActions'
 import Heading from '../ui/Heading'
 
 // headingRef: the room's name, where focus goes when a tile that held it leaves.
+// litPlantId: the plant pointed at, on its tile or in the drawing.
 export type RoomDetailsProps = {
   room: HomeRoom
   headingRef: RefObject<HTMLHeadingElement | null>
+  litPlantId: number | null
+  onLight: (plantId: number, isLit: boolean) => void
 }
 
 // An open room's details, made of the Simple view's pieces. Its name is the
@@ -18,7 +21,12 @@ export type RoomDetailsProps = {
 // The tiles scroll, never the page. The line above them names every plant waiting,
 // so it stops at three lines, and should the words still leave less than a tile's
 // height, the whole of this scrolls. It reaches 4px past its box to clip no shadow.
-export default function RoomDetails({ room: { space, plants, waiting }, headingRef }: RoomDetailsProps) {
+export default function RoomDetails({
+  room: { space, plants, waiting },
+  headingRef,
+  litPlantId,
+  onLight,
+}: RoomDetailsProps) {
   const displayName = formatSpaceName(space.name)
   const isQuiet = waiting.length === 0
   const isEmpty = plants.length === 0
@@ -30,7 +38,13 @@ export default function RoomDetails({ room: { space, plants, waiting }, headingR
     return (
       <ul className="plant-tile-grid flex-1 min-h-64 content-start list-none overflow-y-auto m-0 -ml-1 py-1 pl-1 pr-0">
         {plants.map((plant) => (
-          <PlantTile key={plant.id} plant={plant} roomHeadingRef={headingRef} />
+          <PlantTile
+            key={plant.id}
+            plant={plant}
+            roomHeadingRef={headingRef}
+            isLit={plant.id === litPlantId}
+            onLight={onLight}
+          />
         ))}
       </ul>
     )

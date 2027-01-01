@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Plant } from '../../../src/types/plant'
 import type { Space } from '../../../src/types/space'
-import { houseRooms, roomKind, SHOWN_PER_ROOM } from '../../../src/utils/house/rooms'
+import { houseRooms, PLACES_PER_ROOM, roomKind, SHOWN_PER_ROOM } from '../../../src/utils/house/rooms'
 import { plantRecord, spaceRecord, speciesRecord } from '../../helpers/records'
 
 function space(overrides: Partial<Space>): Space {
@@ -172,21 +172,23 @@ describe('houseRooms with a plant brought forward', () => {
   )
 
   it('keeps it drawn in its room, in the order added, when it is beyond the five', () => {
-    const drawn = houseRooms([lounge], due, 606)[0].plants.map((plant) => plant.id)
+    const drawn = houseRooms([lounge], due, { keepPlantId: 606, openRoomId: null })[0].plants.map((plant) => plant.id)
 
     expect(drawn).toEqual([600, 601, 602, 603, 604, 606])
   })
 
   it('keeps it drawn once it no longer needs care', () => {
     const watered = plantRecord({ id: 700, space_id: 3, care_due: [], created_at: '2026-01-01T00:00:00Z' })
-    const drawn = houseRooms([lounge], [...due, watered], 700)[0].plants.map((plant) => plant.id)
+    const drawn = houseRooms([lounge], [...due, watered], { keepPlantId: 700, openRoomId: null })[0].plants.map(
+      (plant) => plant.id,
+    )
 
     expect(drawn).toEqual([700, 600, 601, 602, 603, 604])
   })
 
   it('counts only the plants that need care, whatever is kept drawn', () => {
     const watered = plantRecord({ id: 700, space_id: 3, care_due: [], created_at: '2026-01-01T00:00:00Z' })
-    const [room] = houseRooms([lounge], [...due, watered], 700)
+    const [room] = houseRooms([lounge], [...due, watered], { keepPlantId: 700, openRoomId: null })
 
     expect(room.plants).toHaveLength(6)
     expect(room.needCare).toBe(7)
@@ -195,13 +197,69 @@ describe('houseRooms with a plant brought forward', () => {
 
   it('draws it once when it is already among the five, and leaves other rooms alone', () => {
     const kitchen = space({ id: 4, name: 'Kitchen', icon: 'kitchen', created_at: '2026-02-01T00:00:00Z' })
-    const rooms = houseRooms([lounge, kitchen], due, 600)
+    const rooms = houseRooms([lounge, kitchen], due, { keepPlantId: 600, openRoomId: null })
 
     expect(rooms[0].plants.map((plant) => plant.id)).toEqual([600, 601, 602, 603, 604])
     expect(rooms[1].plants).toEqual([])
   })
 
   it('does not change the count of plants due beyond the five', () => {
-    expect(houseRooms([lounge], due, 606)[0].moreDue).toBe(2)
+    expect(houseRooms([lounge], due, { keepPlantId: 606, openRoomId: null })[0].moreDue).toBe(2)
+  })
+})
+
+describe('houseRooms with a room open', () => {
+  const lounge = space({ id: 3, name: 'Lounge', icon: 'couch' })
+  const open = { keepPlantId: null, openRoomId: 3 }
+
+  // Added in the order of their ids; the first `due` of them from the end need
+  // care, the last one added the most days late.
+  function plantsOf(total: number, due: number, spaceId = 3): Plant[] {
+    return Array.from({ length: total }, (_, index) => {
+      const late = index - (total - due) + 1
+      const careDue: Plant['care_due'] = late > 0 ? ['water'] : []
+      return plantRecord({
+        id: spaceId * 100 + index,
+        space_id: spaceId,
+        care_due: careDue,
+        days_until_water: -late,
+        created_at: `2026-03-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+      })
+    })
+  }
+  const idsOf = (rooms: ReturnType<typeof houseRooms>, index = 0) => rooms[index].plants.map((plant) => plant.id)
+
+  it.each([
+    ['no plants', 0, 0, []],
+    ['three, none needing care', 3, 0, [300, 301, 302]],
+    ['six, two needing care', 6, 2, [300, 301, 302, 303, 304, 305]],
+    ['twelve, three needing care: those, then the first added', 12, 3, [300, 301, 302, 303, 304, 309, 310, 311]],
+    ['twelve, ten needing care: the most days late', 12, 10, [304, 305, 306, 307, 308, 309, 310, 311]],
+  ])('draws of %s', (_what, total, due, drawn) => {
+    const plants = plantsOf(total, due)
+    expect(idsOf(houseRooms([lounge], [...plants].reverse(), open))).toEqual(drawn)
+  })
+
+  it('draws a plant left to the rain as one that needs nothing', () => {
+    const rained = plantRecord({ id: 1, space_id: 3, care_due: [], left_to_rain: true, days_until_water: -1 })
+    const [room] = houseRooms([lounge], [rained], open)
+
+    expect(room.plants.map((plant) => plant.id)).toEqual([1])
+    expect(room.needCare).toBe(0)
+  })
+
+  it('never draws a ninth, whichever plant was brought forward before', () => {
+    const drawn = idsOf(houseRooms([lounge], plantsOf(12, 0), { keepPlantId: 311, openRoomId: 3 }))
+
+    expect(drawn).toHaveLength(PLACES_PER_ROOM)
+    expect(drawn).not.toContain(311)
+  })
+
+  it('leaves the other rooms as the house draws them', () => {
+    const kitchen = space({ id: 4, name: 'Kitchen', icon: 'kitchen', created_at: '2026-02-01T00:00:00Z' })
+    const rooms = houseRooms([lounge, kitchen], [...plantsOf(3, 0), ...plantsOf(9, 7, 4)], open)
+
+    expect(idsOf(rooms, 1)).toHaveLength(SHOWN_PER_ROOM)
+    expect(idsOf(houseRooms([lounge, kitchen], plantsOf(3, 0)))).toEqual([])
   })
 })
