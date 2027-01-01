@@ -19,8 +19,11 @@ describe('HouseSkeleton', () => {
     expect(container.firstElementChild).not.toHaveClass('invisible')
   })
 
-  it('exposes no text while the cards load', () => {
-    const { container } = render(<HouseSkeleton.Cards />)
+  it.each([
+    ['the cards', HouseSkeleton.Cards],
+    ["a room's details", HouseSkeleton.RoomDetails],
+  ])('exposes no text while %s load', (_what, Loading) => {
+    const { container } = render(<Loading />)
 
     expect(container).toHaveTextContent('')
     expect(container.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThan(0)

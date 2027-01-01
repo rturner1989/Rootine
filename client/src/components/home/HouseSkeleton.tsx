@@ -1,6 +1,7 @@
 import Skeleton from '../ui/Skeleton'
 
 const MEDALS = [1, 2, 3, 4]
+const TILES = [1, 2, 3, 4]
 
 // One row of Next few days: its day, then its chips.
 function Row({ day, chips }: { day: string; chips: string }) {
@@ -79,6 +80,22 @@ function Rooms() {
   )
 }
 
+// An open room's details, for a load at its address.
+function RoomDetails() {
+  return (
+    <div className="skeleton-reveal flex flex-col gap-2.5">
+      <Skeleton variant="line" className="h-2.5 w-[180px]" />
+      <Skeleton variant="line" className="h-[46px] w-[260px]" />
+      <Skeleton variant="line" className="h-5 w-[360px] max-w-full" />
+      <div className="plant-tile-grid mt-6">
+        {TILES.map((tile) => (
+          <Skeleton key={tile} variant="block" className="h-[236px]" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // Home's house view while it loads, piece by piece: Home puts each where the
 // loaded one goes, with one status beside them (house doc §6.12).
-export default { Headline, Cards, Rooms }
+export default { Headline, Cards, Rooms, RoomDetails }
