@@ -1,7 +1,7 @@
 # The room level
 
 **Author:** Rob · **Date:** 2026-12-31 · **Status:** Draft
-**Ticket(s):** None yet
+**Ticket(s):** TICKET-150 to TICKET-153
 
 > **Skimming, or checking whether this affects something else?** Read 1, 5 and 7.
 > **Building or reviewing?** Read 6, 8, 9 and 10.
@@ -99,7 +99,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 ### 6.2 Getting in and out
 
 - **Design:** the prototype's house, its room labels and its room view.
-- **What:** From the house, a room opens by a click on it (floor, walls or furniture; a plant still opens its quick look, and the plot Add a space), by its label's name and its "+n more", which become buttons, and by wheel or arrow down, which opens the first room in house order. The ways out are §6.1's; the back chip, top left, reads "Back to the house".
+- **What:** From the house, a room opens by a click on it (floor, walls or furniture; a plant still opens its quick look, and the plot Add a space), by its label's name and its "+n more", which become buttons, and by wheel or arrow down, which opens the first room in house order. The ways out are §6.1's; the back chip reads "Back to the house".
   - **Focus** goes to the back chip on the way in. On the way out it lands on what opened the room; after a step, or when no control opened it, on the name button of the room that was open last.
 - **Why the first room:** the prototype and the test both do it, and a wheel has no target.
 
@@ -117,12 +117,12 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 - **Design:** the 3D test's room list.
 - **What:** In three steps, as the quick look opens:
   1. The headline, cards, labels and move buttons fade while the house holds still.
-  2. The house breaks apart: every room slides off toward the viewer, in house order, whole. The camera frames the opened room in the left block. Once the rooms are clear its back walls rise to full height and its other plants grow in (§6.8).
+  2. The house breaks apart: the other rooms slide off toward the viewer, in house order, whole. The camera frames the opened room in the left block. Once the rooms are clear its back walls rise to full height and its other plants grow in (§6.8).
   3. The back chip, rail, stepper and details arrive, then the plant tags.
 
   Leaving runs the other way, and the house's own elements return once the scene says it is whole.
   - **At room level** the room is fully lit and nothing dims; the house cannot be turned or tilted. No part of another room shows (§8.3).
-- **Why three steps:** the quick look was rebuilt as three steps and signed off, and a second way of leaving the house should move like the first. Each step is tuned by eye with Rob.
+- **Why three steps, where the test starts everything at once:** the quick look was rebuilt as three steps and signed off, and a second way of leaving the house should move like the first.
 
 ### 6.5 The rail and the stepper
 
@@ -140,7 +140,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
   |---|---|
   | over a list that can still scroll that way (the house's cards, a room's tiles or rail) | the list scrolls |
   | over a list at its end | a new gesture steps; one that began by scrolling never does |
-  | on the house, down | the first room opens |
+  | on the house (no quick look), down | the first room opens |
   | in the first room, up | back to the house |
   | on the house, up; in the last room, down | nothing |
 
@@ -160,7 +160,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 - **What:** The room draws every plant in it, healthy ones too, up to its eight places.
   - **Past eight,** plants that need care come first, the most days late first, then the rest in the order they were added: the house's rule, since a person acts on what they see. Every plant has a tile either way.
   - **Tag:** the plant's name and its state in a word, in the state's colour. Every plant shows its tag when the room draws four or fewer; with more, only the one pointed at.
-  - **Ring and gold dot** follow the house's rules: a coral ring under a plant that needs care, the gold dot on the pot of the picked medal.
+  - **Ring and gold dot** follow the house's rules: a coral ring under a plant that needs care, the gold dot on the picked medal's plant.
   - **A tile and its plant light together.** Pointing at a tile, or moving keyboard focus into it, puts the green glow round its plant; pointing at the plant gives its tile the emerald edge a hovered tile has. Nothing moves.
 
 ### 6.9 Tiles
@@ -177,8 +177,8 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
   | Action | In the open room |
   |---|---|
-  | Archive space | refused while it has plants, in the server's words; otherwise the room is left for the house (§6.1), with the toast |
-  | Delete space | after its confirm, the room is left for the house |
+  | Archive space | refused while it has plants, in the server's words; otherwise the canvas fades to the house, with the toast |
+  | Delete space | after its confirm, the same fade |
   | Add a space, from the rail, or from search with a room open | the new room opens, replacing the entry |
   | Archived, on the rail | opens the archived spaces dialog. A restored room joins the house and the rail, and the open room stays |
 
@@ -213,7 +213,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
   | Case | What shows |
   |---|---|
   | Home loads with a room in the address | a skeleton in the room view's shape, "Loading this room's plants…"; then the room fades in where it stands apart, with no break-apart |
-  | The house cannot be drawn, or the saved view is Simple | the Simple view, at that room (§6.1). It has no single-room mode |
+  | The house cannot be drawn, or the saved view is Simple | the Simple view, at that room; if lost mid-visit, without scrolling |
   | Reduced motion | rooms, camera, walls and plants snap to place; fades still fade; the ring stops |
 
 ### 6.14 Search and the weather pill
@@ -225,7 +225,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 6.15 Motion
 
-- **What:** Every move takes a motion token: `quick` for the lighting and the tags, `standard` for the house's elements fading, `large` for what arrives on the page, `expressive` for everything the scene moves. The wheel's pause is a timer, so plain numbers.
+- **What:** Every move takes a motion token: `quick` for the glow and the tags, `standard` for the house's elements fading, `large` for what arrives on the page, `expressive` for everything the scene moves. The wheel's pause is a timer, so plain numbers.
 
 ## 7. Impact on other areas
 
@@ -266,7 +266,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.3 Only the opened room is drawn
 
-- **What:** Once the move has ended, the opened room is the only one drawn, and the sun and the shadow follow it. During a step, the room being left and the one arriving are drawn.
+- **What:** Once the move has ended, the opened room is the only one drawn, the others hidden, never removed, and the sun and the shadow follow it. During a step, the room being left and the one arriving are drawn.
 - **Why:** the test hides neighbours by distance, which holds only at its one framing. Not drawing them is certain, and cheaper than the house.
 
 ### 8.4 Who is drawn is one rule
@@ -282,7 +282,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.6 Plant actions are a context
 
-- **What:** Built like the space actions (`client/src/context/SpaceActionsContext.tsx`): it serves edit this plant and delete this plant, and draws the dialogs itself, so opening one re-renders nobody. A test counts renders. It also reports the move its own edit dialog saved, so the Simple view follows that plant and no other; plants are never compared between renders.
+- **What:** Built like the space actions (`client/src/context/SpaceActionsContext.tsx`): it serves edit this plant and delete this plant, and draws the dialogs itself, so opening one re-renders nobody. A test counts renders. It also reports the move its own edit dialog saved, unless dismissed, so the Simple view follows that plant and no other; plants are never compared between renders.
 - **Why:** §6.11. The Simple view hands both functions through its room component today, which only passes them on.
 
 ### 8.7 Room pictures come from the picture script
@@ -369,7 +369,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 |---|---|
 | The Simple view with `space_id` | scrolls to that room and focuses its heading, once per navigation, as today |
 | Reload | the room, arriving without the break-apart (§6.13) |
-| An id that is not a room of theirs (archived, deleted, someone else's, not a number) | dropped once the rooms have loaded; the house shows |
+| An id that is not a room of theirs, on the house (archived, deleted, someone else's, not a number) | dropped once the rooms have loaded; the house shows |
 | `plant_id` as well | the quick look shows and `space_id` is dropped, as today |
 | The open room is archived or deleted, here or in another tab | leaves as the back chip does; the canvas fades to the whole house and focus goes to the page's heading (§8.1) |
 | Between a quick look and a room, either way | no joined move: the canvas fades and the new view arrives as after a load |
@@ -379,11 +379,17 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - On the house, Back to an earlier room's address does nothing today (`client/src/components/House.tsx:309`); the address rule fixes that.
 
+**§3 and §4**
+
+- The house's tab order uses house order already.
+- The journal's chip beside a room is out of scope with the journal itself.
+
 **§6.2 Getting in and out**
 
 - The label's name button reads "Open Living Room, 4 plants · Bright light · average humidity, 2 need care". Its Add a plant and ⋮ stay beside it.
 - Wheel or arrow down opens the first room whichever room the pointer is over.
 - A click on the drawing outside the opened room does nothing, as in the prototype.
+- The back chip is top left, as at every level.
 - "No control opened it" covers the wheel, a click on the drawing, a reload and a link.
 - A turned or tilted house swings home as the room opens, and is at its home angle on return, as in the test.
 
@@ -405,10 +411,10 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§6.4 The move**
 
-- Each room slides off taking its own walls, posts, furniture, lamp and plants; nothing sinks or fades as they go. The opened room's lamp is on.
+- Each other room slides off taking its own walls, posts, furniture, lamp and plants; nothing sinks or fades as they go. The opened room's lamp is on.
 - The room's shell, as in the test: its two back walls at full height, and low front walls only where it stood on the house's outer edge. Where it had a neighbour in front, that side is open. An outdoor room has no walls, so nothing rises.
 - The plants that grow in are the ones the house was not drawing.
-- The test starts everything at once; the three steps are this build's.
+- The test starts everything at once; the three steps are this build's, each tuned by eye with Rob.
 
 **§6.5 The rail and the stepper**
 
@@ -478,7 +484,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - The skeleton is rail tiles, heading lines and four tile blocks.
 - The house stops drawing while a room is open: the Simple view stands in. Its notice takes focus, as today, unless a dialog is open; the page does not scroll to the room. "Try the house again" returns to it.
-- Every room is already on the Simple view's page, which is why it has no single-room mode.
+- The Simple view has no single-room mode: every room is already on its page.
 
 **§6.14 Search and the weather pill**
 
@@ -540,7 +546,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 - The rail draws room pictures at 50 by 40. TICKET-141's five kinds each add one.
 - Speed is measured on the full house: twelve rooms, two outdoor spaces, every place filled. While rooms move, every room is drawn and the shadow redraws each frame.
 - A signed-out visit loses its address (`client/src/components/ProtectedRoute.tsx:27`) and signing in lands on `/` (`client/src/pages/auth/Login.tsx:24`).
-- Until step 3, a click on a plant the room draws opens its page.
+- From step 2 on, a click on a plant the room draws opens its page.
 - The Archived tile's count reads the list its dialog uses. The key listener reaches the page through `utils/focus.ts`.
 - The pattern "pictures rendered by a hand-run script and committed" has left `carried-forward.md`'s list with this doc: the Plant pictures standard covers it (§8.13).
 
@@ -568,7 +574,6 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 - **Arriving without the break-apart:** the address's view answers "house" until the house has drawn, which would replay the move. The scene needs the room before its first frame.
 - **Back from a plant's page** arrives as any page does, with focus on the page; it does not return to the tile.
 - **A press that closes an open menu** only closes it; it must not also open the room under the pointer.
-- **The tile gains two things** for step 3: it says when it is pointed at or holds focus, and it can be given its emerald edge from outside, which only its own hover does today (`client/src/globals.css`, `plant-tile`).
 - **Back chip and Escape** leave the details column (`client/src/components/house/DetailsColumn.tsx:39`, `:55`); its words are fixed as "Back to the house" today, which is right for both levels until the plant level.
 - **Focus on return** lights the room it lands in, since focus on a label does. After a click on the back chip that would leave the house dimmed round one room until the pointer moves; light it only when the room was left by keyboard.
 - **Framing:** the view sum fits any box with strips kept clear on the left, right and top (`client/src/scene/view.ts:42`); the room's strip is §6.3's. The camera looks at the whole house's centre today, and the view blends between two framings only.
@@ -582,13 +587,14 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
   - Picking falls back to the floor under the pointer (`client/src/scene/stage.ts:781`); keep that to the opened room too, or a click on empty drawing opens a room that is not shown.
 - **The open room archived or deleted** has one trigger. The address's own clean-up (`client/src/hooks/useHouseView.ts:101`) would replace the address first, where §6.1 wants the back chip's way out.
 - **House-level effects stay quiet at room level:** pointing at the drawing lights a room and dims the rest (`client/src/components/House.tsx:297`), and a newly added room takes focus on its label, which is inert here (`client/src/components/House.tsx:344`).
-- **Corner posts:** raise each post to its tallest wall, as the test does, the ones at the far ends of a raised back wall included; §8.2 names only the post between two walls.
+- **Corner posts:** raise each post to its tallest wall, as the test does, the ones at the far ends of a raised back wall included; §8.2's entry above names only the post between two walls.
 - **The house doc's §6.4** still says "+n more" opens a card, against its own later line and this doc; correct it in this step's sync.
 - **A short window:** the view sum keeps no strip clear at the bottom (`client/src/scene/view.ts:42`); check the room and the stepper under it.
 - **The prototype's stage** is `max(540px, window − 128px)` tall, which scrolls the page in a short window. Here the rail and tiles shrink instead.
 
 ### Step 3: the room's plants
 
+- **The tile gains two things:** it says when it is pointed at or holds focus, and it can be given its emerald edge from outside, which only its own hover does today (`client/src/globals.css`, `plant-tile`).
 - **Tags** are page elements the scene places, as callouts are, hidden from screen readers and stacked by the callouts' rule so two never cover each other. A plant with no care due has no label element today (`client/src/components/house/PlantLabel.tsx:51`).
 - **The glow** goes round a room today; here it goes round one plant.
 - **Places after a reload in a room:** plants stand in the order they were added, so back on the house one that needs care may not be in the first places. The house doc already allows that after a reload.
@@ -602,7 +608,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 - **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:436`); the house now lists archived spaces too, in the rail.
 - **Events from a dialog** reach Home's React handlers though the dialog is drawn elsewhere, so decide by the page's elements, not React's tree (§8.5). A held arrow key repeats; step on the first press only.
 - **The stepper's words** are "Room 3 of 5"; the announcement of §6.12 adds the name, "Bedroom, room 3 of 5". One live line says it, not both.
-- **A hard flick on a trackpad** sends events for over a second. Try one in the test before building, and settle with Rob how fading is told (§6.6).
+- **A hard flick on a trackpad** sends events for over a second. Try one in the test before building, and settle with Rob how fading is told (§6.6's entry above).
 - **Input during a move:** the break-apart takes about a second and a turning wheel steps again at 900ms. The latest address wins and the move retargets; no step is queued.
 - **Restoring the last archived space** removes the rail's Archived tile, which opened the dialog: focus goes to the rail's Add space.
 - **Searching for the room already open** must not add a second entry for it.
