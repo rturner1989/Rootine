@@ -4,6 +4,7 @@ import {
   Group,
   type Material,
   Mesh,
+  type Object3D,
   Path,
   PlaneGeometry,
   Shape,
@@ -24,6 +25,9 @@ import { furnish, type Place, type RoomSet } from './rooms'
 //                from the camera, a low stub where it faces it, and a door gap
 //                where it opens onto a balcony or garden
 //
+// A room opened on its own has its back walls at full height, so every room also
+// has the parts its low ones lack, kept apart from its walls until then.
+//
 // Outdoor spaces sit in rows at the front, never walled, fenced or railed on
 // every side that has no neighbour.
 
@@ -36,6 +40,10 @@ const DOORWAY = { start: 2.8, width: 0.95, top: 2.1 }
 const WINDOW = { start: 0.9, width: 1.8, bottom: 0.95, top: 2.15 }
 const HANGING_HEIGHT = 2
 const BOUNDARY_INSET = 0.08
+// How far the raised parts travel to be gone under the floor slab.
+export const RAISED_TRAVEL = FULL_HEIGHT + SLAB + 0.05
+// A hair thinner than the low wall they slide through, so no two faces meet.
+const RAISED_INSET = 0.005
 
 // The flat direction from the house towards its camera, before any turn.
 const TOWARD_CAMERA = [Math.SQRT1_2, Math.SQRT1_2] as const
@@ -58,6 +66,7 @@ export type PlannedRoom = {
   room: HouseRoom
   parts: Group
   walls: Group
+  raised: Group
   places: Place[]
 }
 
@@ -169,17 +178,23 @@ function wallPiece(materials: HouseMaterials, piece: WallPiece): Group {
 }
 
 // A wall split around a doorway: a piece each side, and a lintel above where the
-// wall is taller than the door.
-function wallAroundDoorway(materials: HouseMaterials, piece: WallPiece & { doorwayStart: number }): Group {
-  const { length, height, doorwayStart } = piece
+// wall is taller than the door. `bottom` is where the wall starts, for one that
+// stands on top of another.
+function wallAroundDoorway(
+  materials: HouseMaterials,
+  piece: WallPiece & { doorwayStart: number; bottom?: number },
+): Group {
+  const { length, height, doorwayStart, bottom = 0 } = piece
   const group = new Group()
   const before = wallPiece(materials, { ...piece, length: doorwayStart })
   const after = wallPiece(materials, { ...piece, length: length - doorwayStart - DOORWAY.width })
-  after.position.x = doorwayStart + DOORWAY.width
+  before.position.y = bottom
+  after.position.set(doorwayStart + DOORWAY.width, bottom, 0)
   group.add(before, after)
 
-  if (height > DOORWAY.top) {
-    const lintel = wallPiece(materials, { ...piece, length: DOORWAY.width, height: height - DOORWAY.top, lift: 0 })
+  const top = bottom + height
+  if (top > DOORWAY.top) {
+    const lintel = wallPiece(materials, { ...piece, length: DOORWAY.width, height: top - DOORWAY.top, lift: 0 })
     lintel.position.set(doorwayStart, DOORWAY.top, 0)
     group.add(lintel)
   }
@@ -188,6 +203,26 @@ function wallAroundDoorway(materials: HouseMaterials, piece: WallPiece & { doorw
 
 function bar(material: Material, width: number, height: number, depth: number, x: number, y: number, z: number): Mesh {
   return place(new Mesh(new BoxGeometry(width, height, depth), material), x, y, z)
+}
+
+function doorFrame(materials: HouseMaterials, doorwayStart: number, thickness: number): Group {
+  const group = new Group()
+  const width = 0.07
+  const depth = thickness + 0.05
+  for (const x of [doorwayStart + width / 2, doorwayStart + DOORWAY.width - width / 2])
+    group.add(bar(materials.woodDeep, width, DOORWAY.top, depth, x, DOORWAY.top / 2, thickness / 2))
+  group.add(
+    bar(
+      materials.woodDeep,
+      DOORWAY.width,
+      width,
+      depth,
+      doorwayStart + DOORWAY.width / 2,
+      DOORWAY.top - width / 2,
+      thickness / 2,
+    ),
+  )
+  return group
 }
 
 // Dark frame and glass in the opening; sill, rod and curtains on the room side.
@@ -317,7 +352,8 @@ function takesWindow(edge: Edge, room: Cell): boolean {
   return edge.axis === 'z' ? room.set.windows.left : room.set.windows.back
 }
 
-function buildEdge(edge: Edge, posts: Map<string, Post>, materials: HouseMaterials): Group {
+// Where a wall stands and what it is made from, whichever part of it is built.
+function layOut(edge: Edge, posts: Map<string, Post>, materials: HouseMaterials) {
   const [startKey, endKey] = endsOf(edge)
   const trimStart = (posts.get(startKey)?.size ?? 0) / 2
   const length = CELL - trimStart - (posts.get(endKey)?.size ?? 0) / 2
@@ -337,6 +373,12 @@ function buildEdge(edge: Edge, posts: Map<string, Post>, materials: HouseMateria
   // Doorways sit at a fixed distance from the grid line, so a wall whose start
   // is trimmed for its post cuts its doorway that much nearer its start.
   const piece = { length, thickness, paint, doorwayStart: DOORWAY.start - trimStart }
+  return { group, piece, highSide, trimStart }
+}
+
+function buildEdge(edge: Edge, posts: Map<string, Post>, materials: HouseMaterials): Group {
+  const { group, piece, highSide, trimStart } = layOut(edge, posts, materials)
+  const { thickness } = edge
 
   if (edge.inner) {
     group.add(wallAroundDoorway(materials, { ...piece, height: STUB_HEIGHT, roomSide: highSide }))
@@ -384,11 +426,80 @@ function boundariesOf(cell: Cell, cells: Cell[], materials: HouseMaterials): Gro
   return group
 }
 
+function rises(edge: Edge): boolean {
+  return edge.standing < FULL_HEIGHT && edge.high !== null
+}
+
+function ownerOf(edge: Edge): Cell | null {
+  return edge.high ?? edge.low
+}
+
+// What a room gains when it is opened: the upper part of each low back wall,
+// with the pictures too tall for it as it stands, and a post wherever two of its
+// walls would end short of one: an upper part over its own post, a whole one
+// where the post is a neighbour's and leaves with it.
+function buildRaised(
+  cell: Cell,
+  edges: Edge[],
+  posts: Map<string, Post>,
+  postOwners: Map<string, Cell | null>,
+  pictures: Object3D[],
+  materials: HouseMaterials,
+): Group {
+  const raised = new Group()
+  if (cell.room.outdoor) return raised
+
+  const own = edges.filter((edge) => ownerOf(edge) === cell)
+  for (const edge of own.filter(rises)) {
+    const { group, piece, highSide } = layOut(edge, posts, materials)
+    const upper = wallAroundDoorway(materials, {
+      ...piece,
+      bottom: STUB_HEIGHT,
+      height: FULL_HEIGHT - STUB_HEIGHT,
+      thickness: edge.thickness - RAISED_INSET * 2,
+      roomSide: highSide,
+      lift: 0,
+    })
+    upper.position.z = RAISED_INSET
+    group.add(upper, doorFrame(materials, piece.doorwayStart, edge.thickness))
+    raised.add(group)
+  }
+
+  for (const key of new Set(own.flatMap(endsOf))) {
+    const post = posts.get(key)
+    if (!post) continue
+
+    const reach = Math.max(
+      ...own.filter((edge) => endsOf(edge).includes(key)).map((edge) => (rises(edge) ? FULL_HEIGHT : edge.standing)),
+    )
+    const isOwn = postOwners.get(key) === cell
+    if (isOwn && post.height >= reach) continue
+
+    const from = isOwn ? post.height : -SLAB
+    const size = post.size - RAISED_INSET * 2
+    const [column, row] = key.split(',').map(Number)
+    const mesh = new Mesh(new BoxGeometry(size, reach - from, size), materials.wall)
+    raised.add(place(withEdges(mesh, materials), column * CELL, (reach + from) / 2, row * CELL))
+  }
+
+  const hung = new Group()
+  hung.position.set(cell.column * CELL, 0, cell.row * CELL)
+  for (const picture of pictures) hung.add(picture)
+  raised.add(hung)
+  return raised
+}
+
 function standsFull(edge: Edge | undefined): boolean {
   return Boolean(edge && edge.standing >= HANGING_HEIGHT)
 }
 
-function buildParts(cell: Cell, edges: Edge[], cells: Cell[], materials: HouseMaterials): Group {
+// `pictures` are those its low walls are too low for.
+function buildParts(
+  cell: Cell,
+  edges: Edge[],
+  cells: Cell[],
+  materials: HouseMaterials,
+): { parts: Group; pictures: Object3D[] } {
   const parts = new Group()
   parts.position.set(cell.column * CELL, 0, cell.row * CELL)
   if (cell.room.outdoor) parts.add(boundariesOf(cell, cells, materials))
@@ -397,10 +508,11 @@ function buildParts(cell: Cell, edges: Edge[], cells: Cell[], materials: HouseMa
     left: edges.find((edge) => edge.high === cell && edge.axis === 'z'),
     back: edges.find((edge) => edge.high === cell && edge.axis === 'x'),
   }
-  for (const item of [...cell.set.group.children]) {
+  const pictures = cell.set.group.children.filter((item) => {
     const wall = item.userData.hangsOn as 'left' | 'back' | undefined
-    if (wall && !standsFull(hangingWalls[wall])) cell.set.group.remove(item)
-  }
+    return wall !== undefined && !standsFull(hangingWalls[wall])
+  })
+  for (const picture of pictures) cell.set.group.remove(picture)
 
   parts.add(
     place(
@@ -414,7 +526,7 @@ function buildParts(cell: Cell, edges: Edge[], cells: Cell[], materials: HouseMa
   floor.rotation.x = -Math.PI / 2
   floor.position.set(CELL / 2, 0.002, CELL / 2)
   parts.add(floor, cell.set.group)
-  return parts
+  return { parts, pictures }
 }
 
 export function planHouse(rooms: HouseRoom[], materials: HouseMaterials): Plan {
@@ -427,18 +539,21 @@ export function planHouse(rooms: HouseRoom[], materials: HouseMaterials): Plan {
 
   // A wall goes with the room whose back wall it is; an outside wall with its only room.
   for (const edge of edges) {
-    const owner = edge.high ?? edge.low
+    const owner = ownerOf(edge)
     if (owner) walls.get(owner)?.add(buildEdge(edge, posts, materials))
   }
   // A corner post goes with the room whose back corner it is, else with the room
   // owning the tallest wall reaching it.
+  const postOwners = new Map<string, Cell | null>()
   for (const [key, post] of posts) {
     const [column, row] = key.split(',').map(Number)
     const tallest = post.edges.find((edge) => edge.standing === post.height)
     const owner =
       cells.find((cell) => !cell.room.outdoor && cell.column === column && cell.row === row) ??
       tallest?.high ??
-      tallest?.low
+      tallest?.low ??
+      null
+    postOwners.set(key, owner)
     if (!owner) continue
 
     const mesh = new Mesh(new BoxGeometry(post.size, post.height + SLAB, post.size), materials.wall)
@@ -446,12 +561,20 @@ export function planHouse(rooms: HouseRoom[], materials: HouseMaterials): Plan {
   }
 
   return {
-    rooms: cells.map((cell) => ({
-      room: cell.room,
-      parts: buildParts(cell, edges, cells, materials),
-      walls: walls.get(cell) ?? new Group(),
-      places: cell.set.places.map((spot) => ({ ...spot, x: spot.x + cell.column * CELL, z: spot.z + cell.row * CELL })),
-    })),
+    rooms: cells.map((cell) => {
+      const { parts, pictures } = buildParts(cell, edges, cells, materials)
+      return {
+        room: cell.room,
+        parts,
+        walls: walls.get(cell) ?? new Group(),
+        raised: buildRaised(cell, edges, posts, postOwners, pictures, materials),
+        places: cell.set.places.map((spot) => ({
+          ...spot,
+          x: spot.x + cell.column * CELL,
+          z: spot.z + cell.row * CELL,
+        })),
+      }
+    }),
     width: columns * CELL,
     depth: rows * CELL,
   }
