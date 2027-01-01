@@ -250,8 +250,8 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.1 A room is one more thing to show
 
-- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:6`) and the scene's (`client/src/scene/stage.ts:110`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
-  - **The scene gains three reports** (`client/src/scene/stage.ts:120`): a room was clicked; the opened room has arrived, which the details wait for; the house is whole again, which its own elements wait for.
+- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:6`) and the scene's (`client/src/scene/stage.ts:121`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
+  - **The scene gains three reports** (`client/src/scene/stage.ts:131`): a room was clicked; the opened room has arrived, which the details wait for; the house is whole again, which its own elements wait for.
   - **"Opened from the house"** (§6.1) is state on the history entry, put there by Home and passed on by every replace.
   - **Rules both sides need** are plain functions in `utils/house/`, with no 3D in them: house order, who is drawn, the left block's width.
 - **Why:** it is how the house doc left it (§9.3): a level is a state of Home's address, held as an id, so it survives a refetch and a change of rooms.
@@ -271,7 +271,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.4 Who is drawn is one rule
 
-- **What:** The function that picks a room's plants for the house (`client/src/utils/house/rooms.ts:60`) is told which room is open. That room gets up to eight by the rule of §6.8; every other room keeps the house's five. The scene draws whatever it is given and already grows plants in and out without rebuilding.
+- **What:** The function that picks a room's plants for the house (`client/src/utils/house/rooms.ts:80`) is told which room is open. That room gets up to eight by the rule of §6.8; every other room keeps the house's five. The scene draws whatever it is given and already grows plants in and out without rebuilding.
 - **Why:** one owner for the rule, tested without a browser.
 
 ### 8.5 Keys and wheel belong to Home's house region
@@ -540,7 +540,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - It reports the move its own edit dialog just saved, unless that dialog was dismissed (`client/src/context/PlantActionsContext.tsx:45`): a third steady function, `listenForMoves`, lets a view listen for it. The Simple view hears at the moment of the save, follows that plant and no other, and stops waiting at the person's next press, key or wheel, as before (`client/src/components/home/SimpleView.tsx:130`).
 - Plants are not compared between renders. That would also see a move made on the plant's page or another device, when the stale list refetches with focus on the page, and send focus to a tile nobody asked for.
-- A delete, and a plant leaving the open room, need no report: a tile that leaves holding focus sends it to its room's heading (`client/src/components/home/PlantTile.tsx:73`).
+- A delete, and a plant leaving the open room, need no report: a tile that leaves holding focus sends it to its room's heading (`client/src/components/home/PlantTile.tsx:76`).
 
 **§8.7 to §8.12**
 
@@ -561,7 +561,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 1: plant actions as a context
 
-- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:47`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:476`). The prop-drilling check passes with no ignore.
+- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:50`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:492`). The prop-drilling check passes with no ignore.
 - The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:337`); the context's edit leaves it out, as the Simple view's did.
 - A dialog asks for the data that adds to its height before it opens (`CLAUDE.md`, "Dialogs").
 - The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:107`, `:127`).
@@ -588,19 +588,20 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 3: the room's plants
 
-- **The tile gains two things:** it says when it is pointed at or holds focus, and it can be given its emerald edge from outside, which only its own hover does today (`client/src/globals.css`, `plant-tile`).
-- **Tags** are page elements the scene places, as callouts are, hidden from screen readers and stacked by the callouts' rule so two never cover each other. A plant with no care due has no label element today (`client/src/components/house/PlantLabel.tsx:51`).
-- **The glow** goes round a room today; here it goes round one plant.
+- **As built (TICKET-152).** Who is drawn: `houseRooms(spaces, plants, { keepPlantId, openRoomId })`. An open room takes no notice of a plant brought forward, so it never draws a ninth.
+- **The plants a room gains grow in last,** once its walls are up. The scene is told of the view before the rooms, and holds rooms handed to it while one opens; a change that needs a new plan goes through at once. Left before then, they never grow.
+- **Tags** (`client/src/components/house/PlantTag.tsx`) are page elements the scene places, as callouts are, hidden from screen readers, each carrying the ring and gold dot too. They show once every plant has grown in, and stay through later changes. Four stack by the callouts' rule, 20px apart; past four only one shows, so none moves. They keep between the rail's 84px and 8px short of the details. A raised tag has no stem, as in the 3D test.
+- **What is lit** is held by Home, which draws both sides. A tile reports the pointer, and focus only when the keyboard would show it, so a press does not hold the light. Focus leaving puts nothing out while the pointer is still on the tile: its menu opens outside it. Each side lets go of its own plant alone: the drawing can say the pointer has left after the tile has said it arrived.
+- **In a room the lit plant decides a tile's emerald edge, not hover.** A tile that slides under a still pointer as another is watered would light beside it. In the Simple view hover still decides.
+- **The glow** goes round one thing at a time, a room or a plant. A plant with a tile but no place in the drawing has none.
 - **Places after a reload in a room:** plants stand in the order they were added, so back on the house one that needs care may not be in the first places. The house doc already allows that after a reload.
-- **The ninth plant** is skipped without a word by the builder (`client/src/scene/house/builder.ts:200`); the rule of §8.4 never sends one.
-- **The prototype** lists a plant's tile as a button and the plant as another. Only the tile takes focus (§6.12).
 
 ### Step 4: moving between rooms
 
 - **A short window:** the view sum keeps no strip clear at the bottom (`client/src/scene/view.ts:42`); check the room and the stepper under it. The prototype's stage never goes below 540px, which scrolls the page; here the rail shrinks instead, as the details do.
 - **Go to › Rooms** is not a page: its address is worked out from the first room, so it is not in the list the main menu shares (`client/src/utils/searchEntries.ts`).
 - **The rail's name** is 9px in the prototype; the app's smallest label is the 10px eyebrow. Use the eyebrow unless it cannot fit.
-- **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:475`); the house now lists archived spaces too, in the rail.
+- **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:491`); the house now lists archived spaces too, in the rail.
 - **Events from a dialog** reach Home's React handlers though the dialog is drawn elsewhere, so decide by the page's elements, not React's tree (§8.5). A held arrow key repeats; step on the first press only.
 - **The stepper's words** are "Room 3 of 5"; the announcement of §6.12 adds the name, "Bedroom, room 3 of 5". One live line says it, not both.
 - **A hard flick on a trackpad** sends events for over a second. Try one in the test before building, and settle with Rob how fading is told (§6.6's entry above).
