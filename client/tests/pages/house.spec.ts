@@ -156,7 +156,7 @@ test.describe('The house', () => {
     await expect(page.getByRole('region', { name: 'Living Room' })).toBeVisible()
   })
 
-  test("Tab goes room by room, each room's actions then its plants, then the plot and the move buttons", async ({
+  test("Tab goes room by room, each room's name and actions then its plants, then the plot and the move buttons", async ({
     page,
   }) => {
     const { email } = await registerUser(page, 'Robin')
@@ -181,8 +181,9 @@ test.describe('The house', () => {
     expect(roomOrder).toEqual(['Living Room', 'Study', 'Garden'])
     for (const room of roomOrder) {
       const at = names.indexOf(`Add a plant to ${room}`)
+      expect(names[at - 1]).toMatch(new RegExp(`^Open ${room}, `))
       expect(names[at + 1]).toBe(`${room} actions`)
-      expect(names[at + 2]).toMatch(/^(Plant|Nameless|Add a plant to )/)
+      expect(names[at + 2]).toMatch(/^(Plant|Nameless|Open )/)
     }
     expect(names.slice(-2)).toEqual(['Add a space', 'Turn left'])
 
@@ -271,6 +272,99 @@ test.describe('The house', () => {
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('region', { name: 'Plant 00' })).toHaveCount(0, { timeout: 15_000 })
     await expect(page.getByRole('button', { name: /^Plant 00,/ })).toHaveCount(0)
+  })
+})
+
+test.describe('A room', () => {
+  async function standInHouse(page: Page): Promise<string> {
+    const { email } = await registerUser(page, 'Robin')
+    await completeOnboarding(page, { spaces: ['Living Room'] })
+    furnish(email)
+    test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+    await page.goto('/')
+    await expect(page.locator('canvas[data-drawn="house"]')).toBeVisible({ timeout: 15_000 })
+    return email
+  }
+
+  const roomName = (page: Page, room: string) => page.getByRole('button', { name: new RegExp(`^Open ${room}, `) })
+  const backChip = (page: Page) => page.getByRole('button', { name: 'Back to the house' })
+
+  async function openRoom(page: Page, room: string): Promise<Locator> {
+    await roomName(page, room).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1, name: room })).toBeVisible({ timeout: 15_000 })
+    return page.getByRole('region', { name: room, exact: true })
+  }
+
+  test('opens and is left by keyboard, by browser Back and after a reload, with focus back on its name', async ({
+    page,
+  }) => {
+    await standInHouse(page)
+    await openRoom(page, 'Study')
+    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(backChip(page)).toBeFocused()
+    await expect(page.getByRole('img', { name: 'Study, 2 plants' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL('/')
+    await expect(roomName(page, 'Study')).toBeFocused({ timeout: 15_000 })
+
+    await openRoom(page, 'Study')
+    await page.goBack()
+    await expect(page).toHaveURL('/')
+    await expect(roomName(page, 'Study')).toBeFocused({ timeout: 15_000 })
+
+    await openRoom(page, 'Study')
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Study' })).toBeVisible({ timeout: 15_000 })
+    await backChip(page).press('Enter')
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { level: 1, name: /need/ })).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('has the care of its plants logged from their tiles', async ({ page }) => {
+    await standInHouse(page)
+    const room = await openRoom(page, 'Study')
+    await expect(room.getByText('Plant 10 and Plant 11 are waiting on you.')).toBeVisible()
+
+    await room.getByRole('button', { name: 'Water Plant 10' }).click()
+    await expect(room.getByText('Plant 11 is waiting on you.')).toBeVisible()
+  })
+
+  test('stays open when archiving it is refused, and closes to the house once it is done', async ({ page }) => {
+    const email = await standInHouse(page)
+    runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Hall', icon: 'hallway')`)
+    await page.reload()
+    const room = await openRoom(page, 'Hall')
+    await expect(room.getByText('No plants in this room yet. Use Add a plant, top right.')).toBeVisible()
+
+    const archive = async () => {
+      await room.getByRole('button', { name: 'Hall actions' }).click()
+      await page.getByRole('menuitem', { name: 'Archive space' }).click()
+    }
+    await page.route('**/archive', (route) => route.fulfill({ status: 500, json: {} }))
+    await archive()
+    await expect(page.getByText("Couldn't archive Hall")).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hall' })).toBeVisible()
+
+    await page.unroute('**/archive')
+    await archive()
+    await expect(page.getByText('Hall archived')).toBeVisible()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { level: 1, name: /need/ })).toBeFocused({ timeout: 15_000 })
+    await expect(roomName(page, 'Hall')).toHaveCount(0)
+  })
+
+  test('is where the skip link goes in the list, and where the way back returns to', async ({ page }) => {
+    await standInHouse(page)
+    await openRoom(page, 'Study')
+    await page.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }).press('Enter')
+    await expect(page).toHaveURL(/\/\?view=simple&space_id=\d+$/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Study' })).toBeFocused()
+
+    await standInNotice(page).getByRole('button', { name: 'Back to the house' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Study' })).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
   })
 })
 
@@ -399,9 +493,13 @@ test('the cards and the title stay in sight while the house and the list change 
         }),
     )
 
-  for (const link of ['Skip the drawing: list rooms and plants', 'Back to the house']) {
+  const controls = {
+    'the skip link': page.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }),
+    'the way back': page.getByRole('button', { name: 'Back to the house' }),
+  }
+  for (const [link, control] of Object.entries(controls)) {
     const swap = watchSwap()
-    await page.getByRole('link', { name: link }).press('Enter')
+    await control.press('Enter')
     const { cards, title, leaving } = await swap
 
     expect(Math.min(...cards), `the cards, after "${link}"`).toBe(1)

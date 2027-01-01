@@ -7,7 +7,8 @@ import { formatSpaceName } from '../spaceIcons'
 export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'office' | 'other' | 'garden' | 'balcony'
 // The house draws only plants with care due now, at most five in a room: the
 // ones most days late, since a person acts on what they see. It counts only
-// those; the room list shows every plant. moreDue counts the rest due.
+// those; the room list shows every plant. moreDue counts the rest due, and
+// plantCount every plant in the room.
 export type HousePlant = { id: number; look: PlantLook; plant: Plant }
 export type HouseRoom = {
   id: number
@@ -16,6 +17,7 @@ export type HouseRoom = {
   kind: RoomKind
   outdoor: boolean
   plants: HousePlant[]
+  plantCount: number
   needCare: number
   moreDue: number
 }
@@ -60,11 +62,12 @@ export function houseRooms(spaces: Space[], plants: Plant[], keepPlantId: number
     .filter((space) => !space.archived_at)
     .sort(byAdded)
     .map((space) => {
-      const due = plants.filter((plant) => plant.space_id === space.id && plant.care_due.length > 0)
+      const inRoom = plants.filter((plant) => plant.space_id === space.id)
+      const due = inRoom.filter((plant) => plant.care_due.length > 0)
       const shown = [...due]
         .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
         .slice(0, SHOWN_PER_ROOM)
-      const kept = plants.find((plant) => plant.id === keepPlantId && plant.space_id === space.id)
+      const kept = inRoom.find((plant) => plant.id === keepPlantId)
       if (kept && !shown.includes(kept)) shown.push(kept)
       shown.sort(byAdded)
       return {
@@ -74,6 +77,7 @@ export function houseRooms(spaces: Space[], plants: Plant[], keepPlantId: number
         kind: roomKind(space),
         outdoor: space.category === 'outdoor',
         plants: shown.map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+        plantCount: inRoom.length,
         needCare: due.length,
         moreDue: Math.max(0, due.length - SHOWN_PER_ROOM),
       }

@@ -7,6 +7,8 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CELL, RAISED_TRAVEL } from '../../src/scene/house/plan'
+import { SHOWN_LAYER } from '../../src/scene/layers'
 import { createStage, type StageOptions } from '../../src/scene/stage'
 import type { HouseRoom } from '../../src/utils/house/rooms'
 import { housePlant, houseRoom } from '../helpers/house'
@@ -63,7 +65,9 @@ function makeStage(overrides: Partial<StageOptions> = {}) {
     onChoosePlant: vi.fn(),
     onChoosePlot: vi.fn(),
     onChooseBack: vi.fn(),
-    onHeroHome: vi.fn(),
+    onChooseRoom: vi.fn(),
+    onRoomArrived: vi.fn(),
+    onHouseWhole: vi.fn(),
     onView: vi.fn(),
     createRenderer: () => renderer as unknown as WebGLRenderer,
     ...overrides,
@@ -396,7 +400,9 @@ describe('createStage', () => {
       onChoosePlant: vi.fn(),
       onChoosePlot: vi.fn(),
       onChooseBack: vi.fn(),
-      onHeroHome: vi.fn(),
+      onChooseRoom: vi.fn(),
+      onRoomArrived: vi.fn(),
+      onHouseWhole: vi.fn(),
       onView: vi.fn(),
       createRenderer: () => standInRenderer() as unknown as WebGLRenderer,
     })
@@ -481,11 +487,11 @@ describe('createStage', () => {
     stage.focus({ kind: 'house' })
     now += 250
     flushFrames()
-    expect(options.onHeroHome).not.toHaveBeenCalled()
+    expect(options.onHouseWhole).not.toHaveBeenCalled()
     now += 1000
     flushFrames()
     flushFrames()
-    expect(options.onHeroHome).toHaveBeenCalledOnce()
+    expect(options.onHouseWhole).toHaveBeenCalledOnce()
     stage.destroy()
   })
 
@@ -805,6 +811,307 @@ describe('createStage', () => {
     stage.show(thirsty)
     expect(renderer.shadowMap.needsUpdate).toBe(true)
     stage.destroy()
+  })
+
+  describe('a room opened on its own', () => {
+    const KITCHEN = 2
+    const LAST = 4
+    const FOUR: HouseRoom[] = [1, KITCHEN, 3, LAST].map((id) =>
+      houseRoom({ id, kind: 'living', plants: [housePlant(id * 10)] }),
+    )
+    const openRoom = (roomId: number) => ({ kind: 'room', roomId }) as const
+
+    let now = 1000
+    beforeEach(() => {
+      now = 1000
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+    })
+
+    function pass(milliseconds: number) {
+      for (let passed = 0; passed < milliseconds; passed += 20) {
+        now += 20
+        flushFrames()
+      }
+    }
+
+    function standHouse(rooms = FOUR) {
+      const made = makeStage()
+      vi.spyOn(made.canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1400, 800))
+      made.stage.show(rooms)
+      resizeTo(1400, 800)
+      flushFrames()
+      return made
+    }
+
+    function roomGroup(renderer: ReturnType<typeof standInRenderer>, roomId: number): Object3D {
+      let found: Object3D | undefined
+      houseSceneOf(renderer).traverse((child) => {
+        if (child.userData.roomId === roomId && !found) found = child
+      })
+      if (!found) throw new Error(`no room ${roomId}`)
+      return found
+    }
+
+    // A room's raised walls stand beside it in the house, straight after it.
+    function raisedOf(renderer: ReturnType<typeof standInRenderer>, roomId: number): Object3D {
+      const room = roomGroup(renderer, roomId)
+      const siblings = room.parent?.children ?? []
+      return siblings[siblings.indexOf(room) + 1]
+    }
+
+    function isDrawn(object: Object3D): boolean {
+      let drawn = false
+      object.traverse((child) => {
+        if (child instanceof Mesh && child.layers.isEnabled(SHOWN_LAYER)) drawn = true
+      })
+      return drawn
+    }
+
+    const roomsDrawn = (renderer: ReturnType<typeof standInRenderer>) =>
+      FOUR.map(({ id }) => id).filter((id) => isDrawn(roomGroup(renderer, id)))
+    const gapTo = (renderer: ReturnType<typeof standInRenderer>, roomId: number) =>
+      roomGroup(renderer, roomId).position.length()
+    const wallsUp = (renderer: ReturnType<typeof standInRenderer>, roomId: number) =>
+      1 + raisedOf(renderer, roomId).position.y / RAISED_TRAVEL
+
+    it('ends with that room alone, its walls up, the lights all still there and no frame asked for', () => {
+      const { renderer, stage, options } = standHouse()
+      const lamps = lampsInHouse(renderer)
+      stage.focus(openRoom(LAST))
+      pass(1500)
+
+      expect(vi.mocked(options.onRoomArrived).mock.calls).toEqual([[LAST]])
+      expect(roomsDrawn(renderer)).toEqual([LAST])
+      expect(wallsUp(renderer, LAST)).toBe(1)
+      expect(gapTo(renderer, LAST)).toBe(0)
+      expect(lampsInHouse(renderer)).toBe(lamps)
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('raises the walls only once the other rooms are clear, and closes up only once they are low', () => {
+      const { renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      const opening: { gap: number; walls: number }[] = []
+      const leaving: { gap: number; walls: number }[] = []
+      const look = () => ({ gap: gapTo(renderer, 1), walls: wallsUp(renderer, LAST) })
+      for (let step = 0; step < 70; step++) {
+        pass(20)
+        opening.push(look())
+      }
+      const whole = opening.at(-1)?.gap ?? 0
+      const risingFrom = opening.find(({ walls }) => walls > 0.001)
+      expect(whole).toBeGreaterThan(CELL)
+      expect(risingFrom?.gap).toBeGreaterThanOrEqual(whole * 0.85)
+
+      stage.focus({ kind: 'house' })
+      for (let step = 0; step < 90; step++) {
+        pass(20)
+        leaving.push(look())
+      }
+      const closingFrom = leaving.find(({ gap }) => gap < whole - 0.001)
+      expect(closingFrom?.walls).toBeLessThanOrEqual(0.5)
+      expect(leaving.at(-1)).toEqual({ gap: 0, walls: expect.closeTo(0) })
+      expect(roomsDrawn(renderer)).toEqual([1, KITCHEN, 3, LAST])
+      expect(isDrawn(raisedOf(renderer, LAST))).toBe(false)
+      expect(options.onHouseWhole).toHaveBeenCalledOnce()
+      expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('turned back half way, closes up again and reports only that the house is whole, once', () => {
+      const { renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(200)
+      stage.focus({ kind: 'house' })
+      pass(1500)
+
+      expect(options.onRoomArrived).not.toHaveBeenCalled()
+      expect(options.onHouseWhole).toHaveBeenCalledOnce()
+      expect(gapTo(renderer, 1)).toBe(0)
+      stage.destroy()
+    })
+
+    it('turned forward again while leaving, ends open', () => {
+      const { renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+      stage.focus({ kind: 'house' })
+      pass(300)
+      stage.focus(openRoom(LAST))
+      pass(1500)
+
+      expect(options.onHouseWhole).not.toHaveBeenCalled()
+      expect(options.onRoomArrived).toHaveBeenCalledTimes(2)
+      expect(roomsDrawn(renderer)).toEqual([LAST])
+      expect(wallsUp(renderer, LAST)).toBe(1)
+      stage.destroy()
+    })
+
+    it('finishes both ways on a machine so slow that one frame outlasts each move', () => {
+      const { renderer, stage, options } = standHouse()
+      const passSlowly = () => {
+        for (let frame = 0; frame < 6; frame++) {
+          now += 2000
+          flushFrames()
+        }
+      }
+      stage.focus(openRoom(LAST))
+      passSlowly()
+      expect(wallsUp(renderer, LAST)).toBe(1)
+
+      stage.focus({ kind: 'house' })
+      passSlowly()
+      expect(options.onHouseWhole).toHaveBeenCalledOnce()
+      expect(roomsDrawn(renderer)).toEqual([1, KITCHEN, 3, LAST])
+      stage.destroy()
+    })
+
+    it('leaves a room with no walls to lower at once', () => {
+      const garden = houseRoom({ id: 9, kind: 'garden', outdoor: true })
+      const { renderer, stage } = standHouse([...FOUR, garden])
+      stage.focus(openRoom(9))
+      pass(1500)
+      const apart = gapTo(renderer, 1)
+      stage.focus({ kind: 'house' })
+      pass(60)
+
+      expect(gapTo(renderer, 1)).toBeLessThan(apart)
+      stage.destroy()
+    })
+
+    it('stands open from its first frame when asked for before it, and under reduced motion', () => {
+      const early = makeStage()
+      early.stage.show(FOUR)
+      early.stage.focus(openRoom(KITCHEN))
+      resizeTo(1400, 800)
+      flushFrames()
+      expect(early.options.onRoomArrived).toHaveBeenCalledWith(KITCHEN)
+      expect(roomsDrawn(early.renderer)).toEqual([KITCHEN])
+      early.stage.destroy()
+
+      const still = standHouse()
+      still.stage.setReducedMotion(true)
+      still.stage.focus(openRoom(KITCHEN))
+      flushFrames()
+      flushFrames()
+      expect(still.options.onRoomArrived).toHaveBeenCalledWith(KITCHEN)
+      expect(roomsDrawn(still.renderer)).toEqual([KITCHEN])
+      expect(wallsUp(still.renderer, KITCHEN)).toBe(1)
+      still.stage.destroy()
+    })
+
+    it('stays alone through a resize, a posture change and a new plant in another room', () => {
+      const { renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+
+      resizeTo(1000, 700)
+      flushFrames()
+      expect(roomsDrawn(renderer)).toEqual([LAST])
+
+      const thirsty = structuredClone(FOUR)
+      thirsty[0].plants[0].look.healthState = 'thirsty'
+      thirsty[1].plants.push(housePlant(21))
+      stage.show(thirsty)
+      pass(1500)
+      expect(roomsDrawn(renderer)).toEqual([LAST])
+      expect(options.onRoomArrived).toHaveBeenCalledOnce()
+      stage.destroy()
+    })
+
+    it('answers only for its own plants: a click anywhere else does nothing', () => {
+      const { canvas, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+      vi.mocked(options.onPoint).mockClear()
+
+      for (let x = 0; x <= 1400; x += 20) {
+        for (let y = 0; y <= 800; y += 20) {
+          canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, button: 0, buttons: 1 }))
+          canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, button: 0 }))
+        }
+      }
+      expect(new Set(vi.mocked(options.onChoosePlant).mock.calls.flat())).toEqual(new Set([LAST * 10]))
+      for (const unasked of [options.onChooseRoom, options.onChoosePlot, options.onChooseBack, options.onPoint]) {
+        expect(unasked).not.toHaveBeenCalled()
+      }
+      stage.destroy()
+    })
+
+    it('is chosen by a click on its floor in the whole house, and not while the rooms move', () => {
+      const { canvas, stage, options } = standHouse()
+      const click = () => {
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 700, clientY: 400, button: 0, buttons: 1 }))
+        canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 700, clientY: 400, button: 0 }))
+      }
+      click()
+      const chosen =
+        vi.mocked(options.onChooseRoom).mock.calls.length + vi.mocked(options.onChoosePlant).mock.calls.length
+      expect(chosen).toBe(1)
+
+      stage.focus(openRoom(LAST))
+      pass(200)
+      click()
+      expect(
+        vi.mocked(options.onChooseRoom).mock.calls.length + vi.mocked(options.onChoosePlant).mock.calls.length,
+      ).toBe(1)
+      stage.destroy()
+    })
+
+    it('takes every label along with its room, so those of the others leave the canvas', () => {
+      const { stage } = standHouse()
+      const names = new Map(FOUR.map(({ id }) => [id, document.createElement('div')]))
+      const callouts = new Map(FOUR.map(({ id }) => [id * 10, document.createElement('div')]))
+      stage.placeLabels({ rooms: names, plants: callouts })
+      const inSight = (elements: Map<number, HTMLElement>) =>
+        [...elements].filter(([, element]) => !element.hasAttribute('data-off-canvas')).map(([id]) => id)
+      flushFrames()
+      expect(inSight(names)).toHaveLength(4)
+
+      stage.focus(openRoom(LAST))
+      pass(1500)
+      expect(inSight(names)).toEqual([LAST])
+      expect(inSight(callouts)).toEqual([LAST * 10])
+      stage.destroy()
+    })
+
+    it('gives way to another room, or to a plant, through a fade', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const { canvas, renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+
+      stage.focus(openRoom(KITCHEN))
+      expect(canvas.style.opacity).toBe('0')
+      vi.runAllTimers()
+      flushFrames()
+      expect(canvas.style.opacity).toBe('1')
+      expect(roomsDrawn(renderer)).toEqual([KITCHEN])
+      expect(vi.mocked(options.onRoomArrived).mock.calls).toEqual([[LAST], [KITCHEN]])
+
+      stage.focus({ kind: 'plant', plantId: 10 })
+      vi.runAllTimers()
+      flushFrames()
+      expect(roomsDrawn(renderer)).toEqual([1, KITCHEN, 3, LAST])
+      expect(options.onHouseWhole).not.toHaveBeenCalled()
+      stage.destroy()
+    })
+
+    it('leaves the whole house when it goes from the plan', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const { renderer, stage, options } = standHouse()
+      stage.focus(openRoom(LAST))
+      pass(1500)
+
+      stage.show(FOUR.slice(0, 3))
+      vi.runAllTimers()
+      pass(100)
+      expect([1, KITCHEN, 3].every((id) => isDrawn(roomGroup(renderer, id)) && gapTo(renderer, id) === 0)).toBe(true)
+      expect(options.onHouseWhole).toHaveBeenCalledOnce()
+      stage.destroy()
+    })
   })
 
   describe('the shut house and its opening', () => {

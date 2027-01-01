@@ -7,8 +7,11 @@ import StandInNotice, { type StandInNoticeProps } from '../../../src/components/
 
 function renderNotice(props: Pick<StandInNoticeProps, 'reason'> & Partial<StandInNoticeProps>) {
   const onTry = vi.fn()
-  render(<StandInNotice isTrying={false} onTry={onTry} ref={createRef()} {...props} />, { wrapper: MemoryRouter })
-  return { onTry }
+  const onBack = vi.fn()
+  render(<StandInNotice isTrying={false} onTry={onTry} onBack={onBack} ref={createRef()} {...props} />, {
+    wrapper: MemoryRouter,
+  })
+  return { onTry, onBack }
 }
 
 describe('StandInNotice', () => {
@@ -27,14 +30,15 @@ describe('StandInNotice', () => {
     expect(onTry).toHaveBeenCalledOnce()
   })
 
-  it('offers only the way back for a list that was asked for', () => {
-    renderNotice({ reason: 'asked' })
+  it('offers only the way back for a list that was asked for', async () => {
+    const { onBack } = renderNotice({ reason: 'asked' })
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'This is the simple view for now. Your home view is still set to House.',
     )
-    expect(screen.getByRole('link', { name: 'Back to the house' })).toHaveAttribute('href', '/')
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
+    expect(onBack).toHaveBeenCalledOnce()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
   it('takes no second press while a try is on its way', async () => {

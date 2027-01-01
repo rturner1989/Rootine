@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeShows, withoutView } from '../../../src/utils/home/view'
+import { homeShows, listForNow, withoutPlace, withoutView } from '../../../src/utils/home/view'
 
 const search = (view?: string) => new URLSearchParams(view ? { view } : {})
 
@@ -25,5 +25,22 @@ describe('withoutView', () => {
 
     expect(withoutView(current)).toBe('plant_id=9')
     expect(current.has('view')).toBe(true)
+  })
+})
+
+describe('listForNow', () => {
+  it('asks for the list, at the room that is open', () => {
+    expect(listForNow({ kind: 'room', roomId: 4 })).toBe('/?view=simple&space_id=4')
+    expect(listForNow({ kind: 'house' })).toBe('/?view=simple')
+    expect(listForNow({ kind: 'plant', plantId: 4 })).toBe('/?view=simple')
+  })
+})
+
+describe('withoutPlace', () => {
+  it('drops the ask for the list and the room, and keeps the rest', () => {
+    const current = new URLSearchParams('view=simple&space_id=4&other=1')
+
+    expect(withoutPlace(current)).toBe('other=1')
+    expect(current.has('space_id')).toBe(true)
   })
 })

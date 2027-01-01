@@ -19,18 +19,19 @@ export type StandInNoticeProps = {
   reason: StandInReason
   isTrying: boolean
   onTry: () => void
+  onBack: () => void
   ref: Ref<HTMLDivElement>
 }
 
 // Why the Simple view is here in the house's place, for someone whose saved view
 // is still the house, and the way back.
-export default function StandInNotice({ reason, isTrying, onTry, ref }: StandInNoticeProps) {
+export default function StandInNotice({ reason, isTrying, onTry, onBack, ref }: StandInNoticeProps) {
   const { lead, rest } = WORDS[reason]
 
   function renderWayBack() {
     if (reason === 'asked')
       return (
-        <Action to="/" className="shrink-0">
+        <Action onClick={onBack} className="shrink-0">
           Back to the house
         </Action>
       )

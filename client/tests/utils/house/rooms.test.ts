@@ -132,7 +132,17 @@ describe('houseRooms', () => {
 
   it('keeps an empty room', () => {
     expect(houseRooms([lounge], [])).toEqual([
-      { id: 3, space: lounge, name: 'Lounge', kind: 'living', outdoor: false, plants: [], needCare: 0, moreDue: 0 },
+      {
+        id: 3,
+        space: lounge,
+        name: 'Lounge',
+        kind: 'living',
+        outdoor: false,
+        plants: [],
+        plantCount: 0,
+        needCare: 0,
+        moreDue: 0,
+      },
     ])
   })
 

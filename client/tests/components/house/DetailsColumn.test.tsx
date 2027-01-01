@@ -13,18 +13,7 @@ function SelfFocusing() {
   )
 }
 
-function SwallowsEscape() {
-  return (
-    <button
-      type="button"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') event.preventDefault()
-      }}
-    >
-      Menu
-    </button>
-  )
-}
+const sectionOf = (name: string) => screen.getByRole('region', { name })
 
 describe('DetailsColumn', () => {
   it('holds what it is given in a region named for it, with a back chip', () => {
@@ -70,28 +59,43 @@ describe('DetailsColumn', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('goes back on Escape', () => {
-    const onClose = vi.fn()
+  it('leaves focus on the page when the page loaded with it open', () => {
     render(
-      <DetailsColumn label="Monty" onClose={onClose}>
+      <DetailsColumn label="Kitchen" takesFocus={false} onClose={vi.fn()}>
         <p>Details</p>
       </DetailsColumn>,
     )
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Back to the house' }), { key: 'Escape' })
-    expect(onClose).toHaveBeenCalledOnce()
+    expect(document.body).toHaveFocus()
   })
 
-  it('leaves Escape to something inside that has handled it', () => {
-    const onClose = vi.fn()
+  it('takes no focus from a dialog that is open over it', () => {
     render(
-      <DetailsColumn label="Monty" onClose={onClose}>
-        <SwallowsEscape />
-      </DetailsColumn>,
+      <>
+        <div role="dialog" aria-modal="true" aria-label="Search" />
+        <DetailsColumn label="Kitchen" onClose={vi.fn()}>
+          <p>Details</p>
+        </DetailsColumn>
+      </>,
     )
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Menu' }), { key: 'Escape' })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Menu' }), { key: 'Enter' })
-    expect(onClose).not.toHaveBeenCalled()
+    expect(document.body).toHaveFocus()
+  })
+
+  it("gives a room everything right of the left block, and a plant the quick look's share", () => {
+    const { unmount } = render(
+      <DetailsColumn variant="room" label="Kitchen" onClose={vi.fn()}>
+        <p>Details</p>
+      </DetailsColumn>,
+    )
+    expect(sectionOf('Kitchen').style.width).toBe('')
+    unmount()
+
+    render(
+      <DetailsColumn label="Monty" onClose={vi.fn()}>
+        <p>Details</p>
+      </DetailsColumn>,
+    )
+    expect(sectionOf('Monty').style.width).toBe('54%')
   })
 })

@@ -1,158 +1,90 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
-import { type Location, MemoryRouter, type NavigateFunction, useLocation, useNavigate } from 'react-router-dom'
+import {
+  type InitialEntry,
+  type Location,
+  MemoryRouter,
+  type NavigateFunction,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { type HouseViewControl, useHouseView } from '../../src/hooks/useHouseView'
+import { FROM_HOUSE } from '../../src/utils/house/view'
 import { plantRecord } from '../helpers/records'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 
 const plants = [plantRecord({ id: 1 }), plantRecord({ id: 2, nickname: 'Fern' })]
 
-type Seen = { control: HouseViewControl; location: Location; navigate: NavigateFunction }
-let seen: Seen
-// What Home hands the hook: the plant buttons on the house, and the heading.
-const plantButtons = { current: new Map<number, HTMLElement>() }
-const detailsColumns = { current: new Set<HTMLElement>() }
-const focusHeading = vi.fn()
-const houseSettled = { value: true }
+const KITCHEN = 4
+const STUDY = 5
+const atRoom = (roomId: number) => ({ kind: 'room', roomId }) as const
 
-function Probe({ isReady }: { isReady: boolean }) {
-  const control = useHouseView({
-    isReady,
-    isPresent: true,
-    plants,
-    plantButtons,
-    detailsColumns,
-    focusHeading,
-    isHouseSettled: houseSettled.value,
-  })
-  seen = { control, location: useLocation(), navigate: useNavigate() }
+type House = { isHouse: boolean; hasDrawn: boolean; roomIds: number[] | null }
+const DRAWN: House = { isHouse: true, hasDrawn: true, roomIds: [KITCHEN, STUDY] }
+
+type Seen = { control: HouseViewControl; location: Location; navigate: NavigateFunction }
+const seen = {} as Seen
+
+function Home({ house }: { house: House }) {
+  seen.control = useHouseView({ ...house, isPresent: true, plants })
   return null
 }
 
-function setup(entries: string[], isReady = true) {
+function Around() {
+  seen.location = useLocation()
+  seen.navigate = useNavigate()
+  return null
+}
+
+function setup(entries: InitialEntry[], overrides: Partial<House> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const ui = (ready: boolean) => (
+  let house = { ...DRAWN, ...overrides }
+  const ui = () => (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-        <Probe isReady={ready} />
+        <Around />
+        <Routes>
+          <Route path="/" element={<Home house={house} />} />
+          <Route path="*" element={null} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>
   )
-  const { rerender } = render(ui(isReady))
-  return { setReady: (ready: boolean) => rerender(ui(ready)) }
+  const { rerender } = render(ui())
+  return {
+    update: (next: Partial<House>) => {
+      house = { ...house, ...next }
+      rerender(ui())
+    },
+  }
 }
+
+const go = (to: string | number) => act(() => (typeof to === 'number' ? seen.navigate(to) : seen.navigate(to)))
+const open = (view: Parameters<HouseViewControl['openView']>[0]) => act(() => seen.control.openView(view))
+const close = () => act(() => seen.control.closeView())
 
 describe('useHouseView', () => {
   beforeEach(() => {
     vi.mocked(request).mockReset().mockResolvedValue(plantRecord())
-    plantButtons.current.clear()
-    detailsColumns.current.clear()
-    focusHeading.mockClear()
-    houseSettled.value = true
     document.body.innerHTML = ''
   })
 
-  it("returns focus to the plant's button on the house when a view from the address closes", () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    setup(['/?plant_id=2'])
-
-    act(() => seen.control.closeView())
-
-    expect(fernButton).toHaveFocus()
-    expect(focusHeading).not.toHaveBeenCalled()
-  })
-
-  it('waits for the house to settle before returning focus to the plant button', () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    const { setReady } = setup(['/?plant_id=2'])
-
-    houseSettled.value = false
-    setReady(true)
-    act(() => seen.control.closeView())
-    expect(fernButton).not.toHaveFocus()
-
-    houseSettled.value = true
-    setReady(true)
-    expect(fernButton).toHaveFocus()
-  })
-
-  it('returns focus to the plant button, not the page, when the plant was opened by a click in the drawing', () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    setup(['/'])
-    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
-
-    act(() => seen.control.closeView())
-
-    expect(fernButton).toHaveFocus()
-  })
-
-  it('treats focus left on the main area as no opener either', () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    const main = document.body.appendChild(document.createElement('main'))
-    main.tabIndex = -1
-    setup(['/'])
-    main.focus()
-    act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
-
-    act(() => seen.control.closeView())
-
-    expect(fernButton).toHaveFocus()
-  })
-
-  it('asks for the heading when the plant has no button on the house', () => {
-    setup(['/?plant_id=2'])
-
-    act(() => seen.control.closeView())
-
-    expect(focusHeading).toHaveBeenCalledTimes(1)
-  })
-
-  it('counts focus left in a column still fading out as free, though another column has arrived', () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    const leaving = document.body.appendChild(document.createElement('div'))
-    const leavingBack = leaving.appendChild(document.createElement('button'))
-    const arrived = document.body.appendChild(document.createElement('div'))
-    detailsColumns.current.add(leaving).add(arrived)
-    setup(['/?plant_id=2'])
-    leavingBack.focus()
-
-    act(() => seen.control.closeView())
-
-    expect(fernButton).toHaveFocus()
-  })
-
-  it('leaves focus alone when the person has moved it somewhere else', () => {
-    const fernButton = document.body.appendChild(document.createElement('button'))
-    plantButtons.current.set(2, fernButton)
-    const elsewhere = document.body.appendChild(document.createElement('input'))
-    setup(['/?plant_id=2'])
-    elsewhere.focus()
-
-    act(() => seen.control.closeView())
-
-    expect(elsewhere).toHaveFocus()
-    expect(focusHeading).not.toHaveBeenCalled()
-  })
-
-  it('shows the house until the house is ready, whatever the address asks', () => {
-    const { setReady } = setup(['/?plant_id=1'], false)
+  it('shows a plant only once the house has drawn, and says meanwhile what was asked', () => {
+    const { update } = setup(['/?plant_id=1'], { hasDrawn: false })
 
     expect(seen.control.view).toEqual({ kind: 'house' })
-    expect(seen.control.wantedPlantId).toBe(1)
+    expect(seen.control.asked).toEqual({ kind: 'plant', plantId: 1 })
 
-    setReady(true)
+    update({ hasDrawn: true })
     expect(seen.control.view).toEqual({ kind: 'plant', plantId: 1 })
   })
 
-  it('puts an opened plant in the address and drops the room it arrived at', () => {
+  it("puts an opened plant in the address in the room's place", () => {
     setup(['/?space_id=4'])
 
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
@@ -168,7 +100,7 @@ describe('useHouseView', () => {
     act(() => seen.control.closeView())
 
     expect(seen.location.search).toBe('?space_id=4')
-    expect(seen.control.view).toEqual({ kind: 'house' })
+    expect(seen.control.view).toEqual(atRoom(KITCHEN))
   })
 
   it('replaces a view that came from the address with the house', () => {
@@ -181,10 +113,10 @@ describe('useHouseView', () => {
   })
 
   it('replaces an address naming a plant that is not there, once ready', () => {
-    const { setReady } = setup(['/?plant_id=99'], false)
+    const { update } = setup(['/?plant_id=99'], { hasDrawn: false })
     expect(seen.location.search).toBe('?plant_id=99')
 
-    setReady(true)
+    update({ hasDrawn: true })
     expect(seen.location.search).toBe('')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
@@ -231,15 +163,157 @@ describe('useHouseView', () => {
   })
 
   it('opens once when pressed again before the house has drawn', () => {
-    const { setReady } = setup(['/elsewhere', '/'], false)
+    const { update } = setup(['/elsewhere', '/'], { hasDrawn: false })
 
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
-    setReady(true)
+    update({ hasDrawn: true })
     act(() => seen.control.closeView())
 
     expect(seen.location.search).toBe('')
     act(() => seen.navigate(-1))
     expect(seen.location.pathname).toBe('/elsewhere')
+  })
+
+  describe('what opened it', () => {
+    it('is the control that had focus', () => {
+      const opener = document.body.appendChild(document.createElement('button'))
+      setup(['/'])
+      opener.focus()
+      open(atRoom(KITCHEN))
+
+      expect(seen.control.openerRef.current).toBe(opener)
+    })
+
+    it.each(['body', 'main'])('is nothing for a click in the drawing, which leaves focus on %s', (place) => {
+      const main = document.body.appendChild(document.createElement('main'))
+      main.tabIndex = -1
+      if (place === 'main') main.focus()
+      setup(['/'])
+      open({ kind: 'plant', plantId: 2 })
+
+      expect(seen.control.openerRef.current).toBeNull()
+    })
+  })
+
+  describe('a room', () => {
+    it('shows from its address as soon as the rooms are known, before anything is drawn', () => {
+      const { update } = setup(['/?space_id=4'], { hasDrawn: false, roomIds: null })
+      expect(seen.control.view).toEqual({ kind: 'house' })
+      expect(seen.control.asked).toEqual(atRoom(KITCHEN))
+
+      update({ roomIds: [KITCHEN] })
+      expect(seen.control.view).toEqual(atRoom(KITCHEN))
+    })
+
+    it('opens with one entry marked as from the house, and closes by going back over it', () => {
+      setup(['/elsewhere', '/'])
+      open(atRoom(KITCHEN))
+      expect(seen.location.search).toBe('?space_id=4')
+      expect(seen.location.state).toEqual(FROM_HOUSE)
+
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      go(1)
+      expect(seen.location.search).toBe('?space_id=4')
+    })
+
+    it('keeps its mark through Forward, so leaving again still goes back', () => {
+      setup(['/elsewhere', '/'])
+      open(atRoom(KITCHEN))
+      close()
+      go(1)
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('reached from search with the house showing is marked too, in place', () => {
+      setup(['/elsewhere', '/'])
+      go('/?space_id=4')
+      expect(seen.location.state).toEqual(FROM_HOUSE)
+
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('reached from a quick look is not marked, and closes to the house in place', () => {
+      setup(['/'])
+      open({ kind: 'plant', plantId: 2 })
+      go('/?space_id=4')
+      expect(seen.location.state).toBeNull()
+
+      close()
+      expect(seen.location.search).toBe('')
+      go(-1)
+      expect(seen.location.search).toBe('?plant_id=2')
+    })
+
+    it("reached from a plant's page is not marked, so the back chip gives the house and not that page", () => {
+      setup(['/'])
+      open(atRoom(KITCHEN))
+      go('/plants/1')
+      go('/?space_id=4')
+      expect(seen.location.state).toBeNull()
+
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      go(-1)
+      expect(seen.location.pathname).toBe('/plants/1')
+    })
+
+    it("is still from the house after a trip to a plant's page and Back", () => {
+      setup(['/elsewhere', '/'])
+      open(atRoom(KITCHEN))
+      go('/plants/1')
+      go(-1)
+      expect(seen.control.view).toEqual(atRoom(KITCHEN))
+
+      close()
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('from a reload closes in place, never leading out of Home', () => {
+      setup(['/elsewhere', '/?space_id=4'])
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('that is not on the house is dropped from the address, once the rooms are known', () => {
+      const { update } = setup(['/?space_id=99'], { roomIds: null })
+      expect(seen.location.search).toBe('?space_id=99')
+
+      update({ roomIds: [KITCHEN] })
+      expect(seen.location.search).toBe('')
+      expect(seen.control.view).toEqual({ kind: 'house' })
+    })
+
+    it('that goes while it is open is left once, as the back chip would, with no opener to return to', () => {
+      const opener = document.body.appendChild(document.createElement('button'))
+      const { update } = setup(['/elsewhere', '/'])
+      opener.focus()
+      open(atRoom(KITCHEN))
+
+      update({ roomIds: [STUDY] })
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      expect(seen.control.openerRef.current).toBeNull()
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('is left alone in the address while the Simple view is showing', () => {
+      setup(['/?space_id=99'], { isHouse: false })
+
+      expect(seen.control.view).toEqual({ kind: 'house' })
+      expect(seen.location.search).toBe('?space_id=99')
+    })
   })
 })

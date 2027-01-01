@@ -74,6 +74,10 @@ const onCloseView = vi.fn()
 const focusHeading = vi.fn()
 const onDrawn = vi.fn()
 const onOpened = vi.fn()
+const onRoomArrived = vi.fn()
+const onHouseWhole = vi.fn()
+const roomButtons = { current: new Map<number, HTMLElement>() }
+const arrivals = { current: new Set<string>() }
 
 type ShownHouseProps = {
   initialRooms: HouseRoom[] | null
@@ -85,7 +89,6 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
   const [rooms, setRooms] = useState(initialRooms)
   const [standing, setStanding] = useState(initialStanding)
   const slotRef = useRef<HTMLDivElement>(null)
-  const arrivals = useRef(new Set<string>())
   const shutRef = useRef<HTMLDivElement>(null)
   const [beside, setBeside] = useState('nothing')
   const [view, setView] = useState<HouseView>(HOUSE_VIEW)
@@ -119,9 +122,11 @@ function ShownHouse({ initialRooms, initialStanding, onFailed }: ShownHouseProps
         onCloseView={onCloseView}
         onDrawn={onDrawn}
         onOpened={onOpened}
-        onHeroHome={vi.fn()}
+        onRoomArrived={onRoomArrived}
+        onHouseWhole={onHouseWhole}
         onFocusHeading={focusHeading}
         plantButtons={{ current: new Map() }}
+        roomButtons={roomButtons}
         arrivals={arrivals}
       />
     </>
@@ -169,6 +174,9 @@ type StageOptions = {
   onChoosePlot: () => void
   onPoint: (pointed: { roomId: number | null; plantId: number | null }) => void
   onChoosePlant: (plantId: number) => void
+  onChooseRoom: (roomId: number) => void
+  onRoomArrived: (roomId: number) => void
+  onHouseWhole: () => void
   onChooseBack: () => void
   onView: (view: { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }) => void
 }
@@ -199,6 +207,9 @@ afterEach(() => {
   onCloseView.mockClear()
   onDrawn.mockClear()
   onOpened.mockClear()
+  onRoomArrived.mockClear()
+  onHouseWhole.mockClear()
+  arrivals.current.clear()
 })
 
 describe('House', () => {
@@ -299,25 +310,78 @@ describe('House', () => {
     expect(screen.getByRole('group', { name: 'Living Room, 4 plants need care, 3 not shown' })).toBeInTheDocument()
   })
 
-  it('lights and focuses the room the address names, once the house has drawn', async () => {
+  it('opens a room from its name and from a click on its floor', async () => {
     giveWebGL2(true)
-    renderHouse(vi.fn(), PLANTED, { path: '/?space_id=2' })
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
-    expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).not.toHaveFocus()
+    renderHouse(vi.fn(), PLANTED)
+    await drawHouse()
 
-    act(() => stageOptions().onDrawn('house'))
-    expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).toHaveFocus()
-    expect(stage.light).toHaveBeenLastCalledWith(2)
+    fireEvent.click(screen.getByRole('button', { name: /^Open Kitchen/ }))
+    act(() => stageOptions().onChooseRoom(3))
+    expect(onOpenView.mock.calls).toEqual([[{ kind: 'room', roomId: 2 }], [{ kind: 'room', roomId: 3 }]])
+    expect(roomButtons.current.get(2)).toBe(screen.getByRole('button', { name: /^Open Kitchen/ }))
   })
 
-  it('ignores an address naming no room on the house', async () => {
+  it('passes on that a room stands alone, and that the house is whole again', async () => {
     giveWebGL2(true)
-    renderHouse(vi.fn(), PLANTED, { path: '/?space_id=99' })
-    await waitFor(() => expect(createStage).toHaveBeenCalled())
+    renderHouse(vi.fn(), PLANTED)
+    await drawHouse()
 
-    act(() => stageOptions().onDrawn('house'))
-    expect(document.body).toHaveFocus()
-    expect(stage.light).not.toHaveBeenCalledWith(expect.any(Number))
+    act(() => stageOptions().onRoomArrived(2))
+    act(() => stageOptions().onHouseWhole())
+    expect(onRoomArrived).toHaveBeenCalledWith(2)
+    expect(onHouseWhole).toHaveBeenCalledOnce()
+  })
+
+  it('in an open room names the drawing for it, sends the list there, and a plant goes to its page', async () => {
+    giveWebGL2(true)
+    const { router } = renderHouse(vi.fn(), PLANTED)
+    await drawHouse()
+    act(() => setDisplayHidden(true))
+    act(() => setShownView({ kind: 'room', roomId: 2 }))
+
+    expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'room', roomId: 2 })
+    expect(screen.getByRole('img', { name: 'Kitchen, 1 plant' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Skip the drawing/ })).toHaveAttribute('href', '/?view=simple&space_id=2')
+    expect(screen.getByRole('button', { name: /^Open Kitchen/ }).closest('[inert]')).not.toBeNull()
+
+    act(() => stageOptions().onChoosePlant(21))
+    expect(onOpenView).not.toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/plants/21')
+  })
+
+  it('chooses nothing by a press that only closes an open menu', async () => {
+    giveWebGL2(true)
+    const { container } = renderHouse(vi.fn(), PLANTED)
+    await drawHouse()
+    const canvas = container.querySelector('canvas') as HTMLCanvasElement
+    fireEvent.click(screen.getByRole('button', { name: 'Kitchen actions' }))
+
+    fireEvent.pointerDown(canvas)
+    fireEvent.mouseDown(canvas)
+    act(() => stageOptions().onChooseRoom(1))
+    act(() => stageOptions().onChoosePlant(11))
+    act(() => stageOptions().onChoosePlot())
+    act(() => stageOptions().onChooseBack())
+    expect(onOpenView).not.toHaveBeenCalled()
+    expect(onCloseView).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Done adding' })).toBeNull()
+
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    fireEvent.pointerDown(canvas)
+    act(() => stageOptions().onChooseRoom(1))
+    expect(onOpenView).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['its own address, so a list standing in later does not go there', '/?space_id=2', 1],
+    ['but not one that asks for the list, which is the list’s to arrive at', '/?view=simple&space_id=2', 0],
+  ])('marks as gone to %s', async (_which, path, marked) => {
+    giveWebGL2(true)
+    renderHouse(vi.fn(), PLANTED, { path })
+    expect(arrivals.current.size).toBe(0)
+    await drawHouse()
+
+    expect(arrivals.current.size).toBe(marked)
   })
 
   it('keeps a room lit while its menu is open, whatever the pointer does', async () => {
@@ -426,6 +490,7 @@ describe('House', () => {
     act(() => setDisplayHidden(true))
 
     act(() => stageOptions().onChoosePlant(11))
+    act(() => stageOptions().onChooseRoom(1))
     act(() => stageOptions().onChoosePlot())
     expect(onOpenView).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Done adding' })).toBeNull()
