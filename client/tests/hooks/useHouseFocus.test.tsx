@@ -65,6 +65,15 @@ describe('useHouseFocus', () => {
     expect(focusHeading).toHaveBeenCalledOnce()
   })
 
+  it('asks for the heading when the button is there but cannot take focus yet', () => {
+    const name = addButton()
+    name.disabled = true
+    roomButtons.current.set(4, name)
+    openFrom(KITCHEN)()
+
+    expect(focusHeading).toHaveBeenCalledOnce()
+  })
+
   it('waits until the house is whole', () => {
     const name = addButton()
     roomButtons.current.set(4, name)

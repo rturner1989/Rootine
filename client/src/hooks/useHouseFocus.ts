@@ -56,8 +56,9 @@ export function useHouseFocus({
     if (!isFocusFree()) return
 
     const target = opener?.isConnected ? opener : buttonOf(before)
-    if (target) target.focus({ preventScroll: true })
-    else focusHeading()
+    target?.focus({ preventScroll: true })
+    // Before the house's first frame its buttons are there but can't take focus.
+    if (!target || document.activeElement !== target) focusHeading()
   })
 
   const shownKey = viewKey(view)
