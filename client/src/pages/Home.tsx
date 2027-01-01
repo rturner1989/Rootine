@@ -246,7 +246,9 @@ export default function Home() {
   // what is round it comes and goes (house doc §9.3).
   function renderHouse() {
     const isAlone = isStillShut && !isArrival
-    const shownRooms = rooms && plants && spaces ? houseRooms(spaces, plants, keptPlantId) : null
+    const openRoomId = stageView.kind === 'room' ? stageView.roomId : null
+    const shownRooms =
+      rooms && plants && spaces ? houseRooms(spaces, plants, { keepPlantId: keptPlantId, openRoomId }) : null
     const drawnPlants = new Map(
       (shownRooms ?? []).flatMap((room) => room.plants.map(({ id, plant }) => [id, plant.nickname] as const)),
     )
