@@ -1,12 +1,14 @@
 import type { RefObject } from 'react'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { roomFacts, waitingLine } from '../../utils/home/roomWords'
+import { keepNewest } from '../../utils/keepElement'
 import { formatSpaceName } from '../../utils/spaceIcons'
 import PlantTile from '../home/PlantTile'
 import RoomActions from '../home/RoomActions'
 import Heading from '../ui/Heading'
 
 // headingRef: the room's name, where focus goes when a tile that held it leaves.
+// Two rooms' details share it for the moment of a step, and the newer has it.
 // litPlantId: the plant pointed at, on its tile or in the drawing.
 export type RoomDetailsProps = {
   room: HomeRoom
@@ -55,7 +57,12 @@ export default function RoomDetails({
       <div className="flex items-start gap-3">
         <div className="flex flex-1 min-w-0 flex-col gap-1">
           <span className="eyebrow-label text-ink-soft">{roomFacts(space, plants.length)}</span>
-          <Heading ref={headingRef} variant="display-lg" tabIndex={-1} className="self-start max-w-full pr-1 text-ink">
+          <Heading
+            ref={(heading) => keepNewest(headingRef, heading)}
+            variant="display-lg"
+            tabIndex={-1}
+            className="self-start max-w-full pr-1 text-ink"
+          >
             {displayName}
           </Heading>
         </div>

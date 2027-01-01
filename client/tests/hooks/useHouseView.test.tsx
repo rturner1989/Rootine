@@ -309,6 +309,57 @@ describe('useHouseView', () => {
       expect(seen.location.pathname).toBe('/elsewhere')
     })
 
+    it('entered by the wheel or a key opens as a press does, with no opener to return to', () => {
+      setup(['/elsewhere', '/'])
+      document.body.appendChild(document.createElement('button')).focus()
+      act(() => seen.control.enter(KITCHEN))
+      expect(seen.location.state).toEqual(FROM_HOUSE)
+      expect(seen.control.openerRef.current).toBeNull()
+
+      close()
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('stepped to from another takes its entry and its mark, so one Back ends the walk', () => {
+      const opener = document.body.appendChild(document.createElement('button'))
+      setup(['/elsewhere', '/'])
+      opener.focus()
+      open(atRoom(KITCHEN))
+      act(() => seen.control.stepTo(STUDY))
+      expect(seen.control.view).toEqual(atRoom(STUDY))
+      expect(seen.location.state).toEqual(FROM_HOUSE)
+      expect(seen.control.openerRef.current).toBeNull()
+
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('stepped to from one that a reload opened still closes in place', () => {
+      setup(['/elsewhere', '/?space_id=4'])
+      act(() => seen.control.stepTo(STUDY))
+      expect(seen.location.state).toBeNull()
+
+      close()
+      expect(seen.location.pathname + seen.location.search).toBe('/')
+      go(-1)
+      expect(seen.location.pathname).toBe('/elsewhere')
+    })
+
+    it('stepped to while it is open already changes nothing, its opener kept', () => {
+      const opener = document.body.appendChild(document.createElement('button'))
+      setup(['/'])
+      opener.focus()
+      open(atRoom(KITCHEN))
+      const { key } = seen.location
+      act(() => seen.control.stepTo(KITCHEN))
+
+      expect(seen.location.key).toBe(key)
+      expect(seen.control.openerRef.current).toBe(opener)
+    })
+
     it('is left alone in the address while the Simple view is showing', () => {
       setup(['/?space_id=99'], { isHouse: false })
 

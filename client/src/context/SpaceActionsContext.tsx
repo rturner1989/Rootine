@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode } from 'react'
+import { queryKeys } from '../api/queryKeys'
 import DeleteSpaceDialog from '../components/spaces/DeleteSpaceDialog'
 import SpaceFormDialog from '../components/spaces/SpaceFormDialog'
 import { ValidationError } from '../errors/ValidationError'
@@ -22,25 +24,35 @@ const SpaceActionsContext = createContext<SpaceActions | null>(null)
 export default SpaceActionsContext
 
 export type SpaceActionsProviderProps = {
-  listsArchived: boolean
+  view: 'house' | 'simple'
   children: ReactNode
 }
 
 // What a room's menu can do to it, and the dialogs that takes, for every menu
 // below. Where focus goes when a room leaves is each view's own rule.
-// listsArchived: whether the screen lists archived spaces, for the archive
-// toast to point at. The house offers them only once it has no rooms left; until
-// the room level brings them here, Restore is otherwise on the Simple view.
+// view: Home's view, for the archive toast to say where the room can be found.
 //
 // The dialog's and the mutation's functions are taken out by name: called on
 // their objects, which change as a dialog opens, they would give the context a
 // new value and re-render every menu.
-export function SpaceActionsProvider({ listsArchived, children }: SpaceActionsProviderProps) {
+export function SpaceActionsProvider({ view, children }: SpaceActionsProviderProps) {
   const { data: spaces } = useSpaces()
   const updateSpace = useUpdateSpace()
   const { mutateAsync: archive } = useArchiveSpace()
+  const queryClient = useQueryClient()
   const toast = useToast()
   const { dialog, open, close } = useDialogTarget<SpaceDialog>()
+
+  // The Simple view lists archived spaces; on the house they sit on the rail of any
+  // open room, and beside the shut house once the last one has gone. Asked of the
+  // cache at the time: read as state, every archiving would re-render every menu.
+  function whereToRestore(archivedId: number): string {
+    if (view === 'simple') return ' Restore it from Archived spaces.'
+
+    const known = queryClient.getQueryData<Space[]>(queryKeys.spaces.list('active')) ?? []
+    const hasRoomsLeft = known.some((space) => space.id !== archivedId && !space.archived_at)
+    return hasRoomsLeft ? ' Open any room to restore it from Archived.' : ''
+  }
 
   // Awaited, not mutate's callbacks: those run only for the latest call, so
   // archiving a second room would drop what the server said about the first.
@@ -53,8 +65,7 @@ export function SpaceActionsProvider({ listsArchived, children }: SpaceActionsPr
       return
     }
 
-    const whereItWent = listsArchived ? ' Restore it from Archived spaces.' : ''
-    toast.success(`${displayName} archived`, { meta: `Its history is kept.${whereItWent}` })
+    toast.success(`${displayName} archived`, { meta: `Its history is kept.${whereToRestore(space.id)}` })
   }
 
   const spaceActions: SpaceActions = {

@@ -17,7 +17,7 @@ export type HouseSteps = {
   detailsView: HouseView
   isDisplayHidden: boolean
   isHouseSettled: boolean
-  onRoomArrived: (roomId: number) => void
+  onRoomArrived: () => void
   onHouseWhole: () => void
 }
 
@@ -30,17 +30,19 @@ export type HouseSteps = {
 // Back runs the other way, and the display elements return once the stage says
 // the house is whole. A view that takes another's place skips the first step:
 // they are away already. So does a load, whose first frame is the view itself.
+// From one room's details to another's nothing waits: they change as the drawing
+// sets off.
 export function useHouseSteps({ view, isHouse, hasDrawn, isReducedMotion }: Options): HouseSteps {
   const [stageView, setStageView] = useState<HouseView>(HOUSE_VIEW)
   const [isAway, setIsAway] = useState(false)
   // Set once the move has finished, so one plant's details never show before
   // their own move, nor a room's before it stands alone.
   const [readyPlantId, setReadyPlantId] = useState<number | null>(null)
-  const [arrivedRoomId, setArrivedRoomId] = useState<number | null>(null)
+  const [isRoomOpen, setIsRoomOpen] = useState(false)
 
   function sendStage(next: HouseView) {
     setStageView(next)
-    setArrivedRoomId(null)
+    if (next.kind !== 'room' || stageView.kind !== 'room') setIsRoomOpen(false)
     if (next.kind !== 'house') setIsAway(true)
   }
 
@@ -48,7 +50,7 @@ export function useHouseSteps({ view, isHouse, hasDrawn, isReducedMotion }: Opti
   // on it before its first frame, no stage will report anything home, so the
   // sequence starts over.
   const hasNoReport = !isHouse || (!hasDrawn && view.kind === 'house')
-  if (hasNoReport && (isAway || readyPlantId !== null || arrivedRoomId !== null || stageView.kind !== 'house')) {
+  if (hasNoReport && (isAway || readyPlantId !== null || isRoomOpen || stageView.kind !== 'house')) {
     setIsAway(false)
     setReadyPlantId(null)
     sendStage(HOUSE_VIEW)
@@ -80,15 +82,21 @@ export function useHouseSteps({ view, isHouse, hasDrawn, isReducedMotion }: Opti
     }
   }, [shownKey])
 
+  // Only the first: each step between rooms reports one too, and a set to the value
+  // it already has can be replayed by React over a later one.
+  function onRoomArrived() {
+    if (!isRoomOpen) setIsRoomOpen(true)
+  }
+
   const isPlantReady = view.kind === 'plant' && readyPlantId === view.plantId
-  const isRoomReady = view.kind === 'room' && arrivedRoomId === view.roomId
+  const isRoomReady = view.kind === 'room' && isRoomOpen
   const detailsView = isPlantReady || isRoomReady ? view : HOUSE_VIEW
   return {
     stageView,
     detailsView,
     isDisplayHidden: view.kind !== 'house' || stageView.kind !== 'house' || isAway,
     isHouseSettled: stageView.kind === 'house' && !isAway,
-    onRoomArrived: setArrivedRoomId,
+    onRoomArrived,
     onHouseWhole: () => setIsAway(false),
   }
 }

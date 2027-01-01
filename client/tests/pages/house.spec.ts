@@ -322,6 +322,106 @@ test.describe('A room', () => {
     await expect(page.getByRole('heading', { level: 1, name: /need/ })).toBeVisible({ timeout: 15_000 })
   })
 
+  const rail = (page: Page) => page.getByRole('navigation', { name: 'Rooms' })
+  const expectRoom = (page: Page, room: string) =>
+    expect(page.getByRole('heading', { level: 1, name: room })).toBeVisible({ timeout: 15_000 })
+
+  // One push, and then the quiet that ends it: what comes within 140ms is the same push.
+  // Forced, as a label may stand over the middle of the drawing.
+  async function wheel(page: Page, over: Locator, deltaY: number): Promise<void> {
+    await over.hover({ force: true })
+    await page.mouse.wheel(0, deltaY)
+    await page.waitForTimeout(300)
+  }
+
+  test('gives way to the next by the wheel, the arrows, the stepper and the rail, and one Back ends the walk', async ({
+    page,
+  }) => {
+    await standInHouse(page)
+    const drawing = page.locator('canvas')
+    await wheel(page, drawing, -100)
+    await expect(page).toHaveURL('/')
+    await wheel(page, drawing, 100)
+    await expectRoom(page, 'Living Room')
+    await wheel(page, drawing, 100)
+    await expectRoom(page, 'Study')
+    await expect(page.getByText('Room 2 of 3', { exact: true })).toBeVisible()
+
+    await page.keyboard.press('ArrowDown')
+    await expectRoom(page, 'Garden')
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByText('Room 3 of 3', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Previous room' }).press('Enter')
+    await expectRoom(page, 'Study')
+    await expect(page.getByRole('button', { name: 'Previous room' })).toBeFocused()
+    await rail(page)
+      .getByRole('button', { name: /^Living Room/ })
+      .click()
+    await expectRoom(page, 'Living Room')
+    await expect(rail(page).locator('[aria-current]')).toHaveText('Living Room')
+
+    await page.goBack()
+    await expect(page).toHaveURL('/')
+    await expect(roomName(page, 'Living Room')).toBeFocused({ timeout: 15_000 })
+  })
+
+  test('is left after a walk by Escape and by the back chip, ending on the name of the last room seen', async ({
+    page,
+  }) => {
+    await standInHouse(page)
+    for (const leave of [() => page.keyboard.press('Escape'), () => backChip(page).click()]) {
+      await openRoom(page, 'Living Room')
+      await page.keyboard.press('ArrowDown')
+      await expectRoom(page, 'Study')
+      await leave()
+      await expect(page).toHaveURL('/')
+      await expect(roomName(page, 'Study')).toBeFocused({ timeout: 15_000 })
+    }
+  })
+
+  test('lets the wheel scroll its tiles, and steps only from a push begun at their end', async ({ page }) => {
+    const email = await standInHouse(page)
+    runRails(`
+study = User.find_by!(email: '${email}').spaces.find_by!(name: 'Study')
+20.times { |index| study.plants.create!(nickname: "Extra #{index}") }
+`)
+    await page.reload()
+    const room = await openRoom(page, 'Study')
+    const tiles = room.getByRole('listitem')
+    await wheel(page, tiles.first(), 200)
+    await expect(tiles.first()).not.toBeInViewport({ ratio: 1 })
+    await wheel(page, tiles.nth(6), 5000)
+    await expect(tiles.last()).toBeInViewport()
+    await expectRoom(page, 'Study')
+
+    await wheel(page, tiles.last(), 100)
+    await expectRoom(page, 'Garden')
+  })
+
+  test('opens a room added from its rail, and gives focus to Add space when the last archived one goes back', async ({
+    page,
+  }) => {
+    const email = await standInHouse(page)
+    runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Attic', archived_at: Time.current)`)
+    await page.reload()
+    await openRoom(page, 'Study')
+    await rail(page).getByRole('button', { name: 'Add space' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Name').fill('Sunroom')
+    await dialog.getByRole('button', { name: /Continue/ }).click()
+    await dialog.getByRole('button', { name: 'Add space' }).click()
+    await expect(dialog.getByText('Sunroom added')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expectRoom(page, 'Sunroom')
+
+    await rail(page).getByRole('button', { name: '1 archived space' }).press('Enter')
+    await page.getByRole('button', { name: 'Restore Attic' }).press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(rail(page).getByRole('button', { name: 'Add space' })).toBeFocused()
+    await expect(rail(page).getByRole('button', { name: /^Attic/ })).toBeVisible()
+    await expectRoom(page, 'Sunroom')
+  })
+
   test('has the care of its plants logged from their tiles', async ({ page }) => {
     await standInHouse(page)
     const room = await openRoom(page, 'Study')

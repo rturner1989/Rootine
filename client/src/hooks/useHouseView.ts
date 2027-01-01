@@ -36,6 +36,8 @@ export type HouseViewControl = {
   asked: HouseView
   openerRef: RefObject<HTMLElement | null>
   openView: (view: HouseView) => void
+  enter: (roomId: number) => void
+  stepTo: (roomId: number) => void
   closeView: () => void
 }
 
@@ -80,6 +82,23 @@ export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: 
     isPushingRef.current = next.kind === 'plant'
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))
     goTo(next, false)
+  }
+
+  // By the wheel or a key: nothing on the page opened it, so the way out ends on
+  // the name of the last room seen.
+  function enter(roomId: number) {
+    openView({ kind: 'room', roomId })
+    openerRef.current = null
+  }
+
+  // From the open room to another: one entry for the whole walk, still marked with
+  // where it was opened from.
+  function stepTo(roomId: number) {
+    const next: HouseView = { kind: 'room', roomId }
+    if (viewsMatch(asked, next)) return
+
+    openerRef.current = null
+    navigate({ search: viewSearch(searchParams, next).toString() }, { replace: true, state: location.state })
   }
 
   function closeView() {
@@ -140,5 +159,5 @@ export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: 
     if (shownPlantId !== null) queryClient.prefetchQuery(plantQuery(shownPlantId))
   }, [shownPlantId, queryClient])
 
-  return { view, asked, openerRef, openView, closeView }
+  return { view, asked, openerRef, openView, enter, stepTo, closeView }
 }

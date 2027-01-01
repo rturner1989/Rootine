@@ -11,9 +11,18 @@ type Shown = { view: HouseView; isHouse: boolean; hasDrawn: boolean; isReducedMo
 
 function setup(overrides: Partial<Shown> = {}) {
   let shown: Shown = { view: HOUSE_VIEW, isHouse: true, hasDrawn: true, isReducedMotion: false, ...overrides }
-  const { result, rerender } = renderHook((props: Shown) => useHouseSteps(props), { initialProps: shown })
+  const shownDetails: HouseView[] = []
+  const { result, rerender } = renderHook(
+    (props: Shown) => {
+      const steps = useHouseSteps(props)
+      shownDetails.push(steps.detailsView)
+      return steps
+    },
+    { initialProps: shown },
+  )
   return {
     steps: result,
+    shownDetails,
     update: (next: Partial<Shown>) => {
       shown = { ...shown, ...next }
       rerender(shown)
@@ -43,7 +52,7 @@ describe('useHouseSteps', () => {
     wait(2000)
     expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
 
-    act(() => steps.current.onRoomArrived(4))
+    act(() => steps.current.onRoomArrived())
     expect(steps.current.detailsView).toEqual(KITCHEN)
   })
 
@@ -51,7 +60,7 @@ describe('useHouseSteps', () => {
     const { steps, update } = setup()
     update({ view: KITCHEN })
     wait(200)
-    act(() => steps.current.onRoomArrived(4))
+    act(() => steps.current.onRoomArrived())
 
     update({ view: HOUSE_VIEW })
     expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
@@ -87,20 +96,59 @@ describe('useHouseSteps', () => {
     expect(steps.current.isDisplayHidden).toBe(true)
   })
 
-  it('takes one room to another with the display already away, and shows only the one that has arrived', () => {
+  it('changes the details at once from one open room to another, as the drawing sets off', () => {
     const { steps, update } = setup()
     update({ view: KITCHEN })
     wait(200)
-    act(() => steps.current.onRoomArrived(4))
+    act(() => steps.current.onRoomArrived())
 
     update({ view: STUDY })
-    expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
+    expect(steps.current.detailsView).toEqual(STUDY)
+    expect(steps.current.isDisplayHidden).toBe(true)
     wait(0)
     expect(steps.current.stageView).toEqual(STUDY)
-    act(() => steps.current.onRoomArrived(4))
-    expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
-    act(() => steps.current.onRoomArrived(5))
     expect(steps.current.detailsView).toEqual(STUDY)
+  })
+
+  it('waits for the first room to stand open, whichever room it is by then', () => {
+    const { steps, update } = setup()
+    update({ view: KITCHEN })
+    wait(200)
+    update({ view: STUDY })
+    wait(0)
+    expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
+
+    act(() => steps.current.onRoomArrived())
+    expect(steps.current.detailsView).toEqual(STUDY)
+  })
+
+  it('never takes the details away between rooms, though each step reports that it has landed', () => {
+    const { steps, update, shownDetails } = setup()
+    update({ view: KITCHEN })
+    wait(200)
+    act(() => steps.current.onRoomArrived())
+
+    const before = shownDetails.length
+    for (const view of [STUDY, KITCHEN, STUDY, KITCHEN]) {
+      update({ view })
+      wait(0)
+      act(() => steps.current.onRoomArrived())
+    }
+    expect(shownDetails.slice(before).every(({ kind }) => kind === 'room')).toBe(true)
+  })
+
+  it('waits again for a room opened after the house was whole', () => {
+    const { steps, update } = setup()
+    update({ view: KITCHEN })
+    wait(200)
+    act(() => steps.current.onRoomArrived())
+    update({ view: HOUSE_VIEW })
+    wait(200)
+    act(() => steps.current.onHouseWhole())
+
+    update({ view: STUDY })
+    wait(200)
+    expect(steps.current.detailsView).toEqual(HOUSE_VIEW)
   })
 
   it('sends the drawing straight to the room of a load, before its first frame', () => {
@@ -143,7 +191,7 @@ describe('useHouseSteps', () => {
     const { steps, update } = setup()
     update({ view: KITCHEN })
     wait(200)
-    act(() => steps.current.onRoomArrived(4))
+    act(() => steps.current.onRoomArrived())
     update({ isHouse: false, view: HOUSE_VIEW })
 
     expect(steps.current).toMatchObject({ stageView: HOUSE_VIEW, isDisplayHidden: false, isHouseSettled: true })

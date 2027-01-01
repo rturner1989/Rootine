@@ -16,18 +16,21 @@ import Swap from '../components/home/Swap'
 import DetailsColumn from '../components/house/DetailsColumn'
 import QuickLook from '../components/house/QuickLook'
 import RoomDetails from '../components/house/RoomDetails'
+import RoomLevel from '../components/house/RoomLevel'
 import ArchivedSpacesDialog from '../components/spaces/ArchivedSpacesDialog'
 import Skeleton from '../components/ui/Skeleton'
 import { PlantActionsProvider } from '../context/PlantActionsContext'
 import { SpaceActionsProvider } from '../context/SpaceActionsContext'
 import { useAchievements } from '../hooks/useAchievements'
+import { useAddedRoom } from '../hooks/useAddedRoom'
 import { useHomeSwitch } from '../hooks/useHomeSwitch'
 import { useHouseFocus } from '../hooks/useHouseFocus'
 import { useHouseRetry } from '../hooks/useHouseRetry'
 import { useHouseStanding } from '../hooks/useHouseStanding'
 import { useHouseSteps } from '../hooks/useHouseSteps'
 import { useHouseView } from '../hooks/useHouseView'
-import { useLevelEscape } from '../hooks/useLevelEscape'
+import { useLevelKeys } from '../hooks/useLevelKeys'
+import { useLevelWheel } from '../hooks/useLevelWheel'
 import { usePlants } from '../hooks/usePlants'
 import { useSpaces } from '../hooks/useSpaces'
 import { useVisit } from '../hooks/useVisit'
@@ -36,13 +39,13 @@ import { isFocusLostOrIn } from '../utils/focus'
 import { pickedMilestone } from '../utils/home/milestones'
 import { type HomeRoom, homeRooms } from '../utils/home/rooms'
 import { withoutView } from '../utils/home/view'
-import { LEFT_BLOCK_CSS } from '../utils/house/layout'
-import { houseRooms } from '../utils/house/rooms'
+import { LEFT_BLOCK_CSS, RAIL_PX } from '../utils/house/layout'
+import { type HouseRoom, houseRooms, inHouseOrder } from '../utils/house/rooms'
 import { isShut } from '../utils/house/standing'
+import { type Direction, type Level, moveFor } from '../utils/house/stepping'
 import { isFromHouse } from '../utils/house/view'
 import { keepNewest } from '../utils/keepElement'
 import { DURATION, FADE } from '../utils/motion'
-import { formatSpaceName } from '../utils/spaceIcons'
 
 export default function Home() {
   const { data: plants, isPending: plantsPending, refetch: refetchPlants } = usePlants()
@@ -96,7 +99,7 @@ export default function Home() {
   // Not isLoading: a first load paused offline is pending without fetching.
   const hasFailed = !rooms && !plantsPending && !spacesPending && !(plants && spaces)
   const roomCount = rooms ? rooms.length : null
-  // The shut house's archived spaces: a room restored from there is a first room.
+  // From the shut house, where a room restored is a first room, or from the rail.
   const [isArchivedOpen, setIsArchivedOpen] = useState(false)
   const { standing, isArrival, onOpened } = useHouseStanding({
     isHouse,
@@ -126,7 +129,7 @@ export default function Home() {
   // A room asked for on the way in (from search, or by the address signed in to)
   // waits for the house to finish opening.
   const isOpeningUp = rooms !== null && rooms.length > 0 && standing !== 'open'
-  const roomIds = rooms && !isOpeningUp ? rooms.map(({ space }) => space.id) : null
+  const roomIds = spaces && rooms && !isOpeningUp ? inHouseOrder(spaces).map(({ id }) => id) : null
   const houseView = useHouseView({
     isHouse,
     isPresent,
@@ -145,7 +148,32 @@ export default function Home() {
     detailsColumns,
     focusHeading,
   })
-  useLevelEscape(houseRegionRef, houseView.view.kind !== 'house', houseView.closeView)
+
+  // Where a step of the wheel or an arrow key starts from: by the address, which
+  // the drawing and the details follow.
+  function level(): Level {
+    const { view } = houseView
+    if (!isHouse || !hasDrawn || !roomIds || view.kind === 'plant') return { kind: 'closed' }
+    return view.kind === 'house' ? { kind: 'house' } : { kind: 'room', index: roomIds.indexOf(view.roomId) }
+  }
+
+  function turn(direction: Direction) {
+    const from = level()
+    const move = moveFor(from, direction, roomIds?.length ?? 0)
+    if (move.kind === 'nothing' || !roomIds) return
+
+    if (move.kind === 'leave') houseView.closeView()
+    else if (from.kind === 'house') houseView.enter(roomIds[move.index])
+    else houseView.stepTo(roomIds[move.index])
+  }
+
+  useLevelWheel(houseRegionRef, isHouse, turn)
+  useLevelKeys(houseRegionRef, {
+    isOpen: houseView.view.kind !== 'house',
+    onLeave: houseView.closeView,
+    onTurn: turn,
+  })
+  useAddedRoom({ isRoomOpen: houseView.view.kind === 'room', roomIds, onAdded: houseView.stepTo })
   // The plant forward stays drawn in its room until the stage has brought it
   // home, even once the address no longer asks for it.
   const [keptPlantId, setKeptPlantId] = useState<number | null>(null)
@@ -159,11 +187,16 @@ export default function Home() {
   // naming a room waits in the room's own shape, and the room, once there,
   // leaves focus on the page.
   const [hasShown, setHasShown] = useState(false)
-  const isRoomShown = detailsView.kind === 'room'
+  const shownRoomId = detailsView.kind === 'room' ? detailsView.roomId : null
+  const isRoomShown = shownRoomId !== null
   // The plant pointed at in an opened room, on its tile or in the drawing. Each
   // side lets go only of its own, as one can say so after the other has taken over.
   const [litPlantId, setLitPlantId] = useState<number | null>(null)
-  if (!isRoomShown && litPlantId !== null) setLitPlantId(null)
+  const [litInRoomId, setLitInRoomId] = useState(shownRoomId)
+  if (litInRoomId !== shownRoomId) {
+    setLitInRoomId(shownRoomId)
+    setLitPlantId(null)
+  }
   const isShowing = rooms !== null && (!isHouse || standing !== 'open' || isRoomShown || (hasDrawn && isHouseSettled))
   useEffect(() => {
     if (isShowing) setHasShown(true)
@@ -221,6 +254,13 @@ export default function Home() {
     refetchSpaces()
     // The Simple view may be standing in for a house whose code failed as well.
     restoreHouse()
+  }
+
+  // For a room that went with the control that had focus: an open room's own name
+  // while one is open, as the headline is away.
+  function focusPageHeading() {
+    if (isRoomShown) roomHeadingRef.current?.focus({ preventScroll: true })
+    else focusHeading()
   }
 
   function lightPlant(plantId: number, isLit: boolean) {
@@ -326,8 +366,13 @@ export default function Home() {
         </div>
         <AnimatePresence initial={false}>
           {isRoomLoading && (
-            <motion.div key="room" {...FADE} className="absolute inset-y-0 right-0" style={{ left: LEFT_BLOCK_CSS }}>
-              <HouseSkeleton.RoomDetails />
+            <motion.div key="room" {...FADE} className="absolute inset-0">
+              <div className="absolute left-0 top-11" style={{ width: RAIL_PX }}>
+                <HouseSkeleton.Rail />
+              </div>
+              <div className="absolute inset-y-0 right-0" style={{ left: LEFT_BLOCK_CSS }}>
+                <HouseSkeleton.RoomDetails />
+              </div>
             </motion.div>
           )}
           {isWaitingForRooms && !isRoomLoading && (
@@ -369,7 +414,7 @@ export default function Home() {
           litPlantId={litPlantId}
           onLightPlant={lightPlant}
           onFailed={failHouse}
-          onFocusHeading={focusHeading}
+          onFocusHeading={focusPageHeading}
           plantButtons={plantButtons}
           roomButtons={roomButtons}
           arrivals={arrivals}
@@ -378,16 +423,16 @@ export default function Home() {
           onCloseView={houseView.closeView}
           onDrawn={setDrawn}
           onOpened={onOpened}
-          onRoomArrived={(roomId) => {
+          onRoomArrived={() => {
             setKeptPlantId(wantedPlantId)
-            steps.onRoomArrived(roomId)
+            steps.onRoomArrived()
           }}
           onHouseWhole={() => {
             setKeptPlantId(wantedPlantId)
             steps.onHouseWhole()
           }}
         />
-        <AnimatePresence>{plants && rooms && renderDetails(plants, rooms)}</AnimatePresence>
+        <AnimatePresence>{plants && rooms && shownRooms && renderDetails(plants, rooms, shownRooms)}</AnimatePresence>
         <ArchivedSpacesDialog open={isArchivedOpen} onClose={() => setIsArchivedOpen(false)} />
       </div>
     )
@@ -401,7 +446,7 @@ export default function Home() {
     }
   }
 
-  function renderDetails(allPlants: Plant[], allRooms: HomeRoom[]) {
+  function renderDetails(allPlants: Plant[], allRooms: HomeRoom[], drawnRooms: HouseRoom[]) {
     if (detailsView.kind === 'house') return null
 
     if (detailsView.kind === 'room') {
@@ -409,16 +454,19 @@ export default function Home() {
       if (!room) return null
 
       return (
-        <DetailsColumn
+        <RoomLevel
           ref={keepColumn}
-          key={`room-${room.space.id}`}
-          variant="room"
+          key="room"
+          rooms={drawnRooms}
+          openRoomId={room.space.id}
+          headingRef={roomHeadingRef}
           takesFocus={hasShown}
-          label={formatSpaceName(room.space.name)}
-          onClose={houseView.closeView}
+          onStep={houseView.stepTo}
+          onLeave={houseView.closeView}
+          onOpenArchived={() => setIsArchivedOpen(true)}
         >
           <RoomDetails room={room} headingRef={roomHeadingRef} litPlantId={litPlantId} onLight={lightPlant} />
-        </DetailsColumn>
+        </RoomLevel>
       )
     }
 
@@ -488,7 +536,7 @@ export default function Home() {
   }
 
   return (
-    <SpaceActionsProvider listsArchived={!isHouse}>
+    <SpaceActionsProvider view={homeView === 'house' ? 'house' : 'simple'}>
       <PlantActionsProvider>
         <div
           key={homeView}

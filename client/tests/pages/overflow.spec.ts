@@ -156,7 +156,9 @@ test('the house view holds together at every width and never scrolls, with its c
   await expectReachable(page.getByRole('heading', { name: 'Milestones' }))
 })
 
-test('an opened room holds together at every width, full, and with no plants', async ({ page }) => {
+test('an opened room holds together at every width, full, and with no plants, beside a rail of twelve', async ({
+  page,
+}) => {
   test.setTimeout(90_000)
   const email = await signUp(page)
   const roomIds = runRails(`
@@ -168,6 +170,8 @@ full.plants.update_all(last_watered_at: 60.days.ago)
 empty = user.spaces.create!(name: "Empty#{'w' * 50}")
 four = user.spaces.create!(name: 'Four')
 4.times { |index| four.plants.create!(nickname: "T#{index}#{'m' * 58}", species: Species.first!) }
+8.times { |index| user.spaces.create!(name: "Room#{index}#{'w' * 50}") }
+user.spaces.create!(name: 'Attic', archived_at: Time.current)
 puts "rooms=#{full.id},#{empty.id},#{four.id}"
 `).match(/rooms=(\d+),(\d+),(\d+)/)
   if (!roomIds) throw new Error('The rooms were not made')
@@ -176,6 +180,7 @@ puts "rooms=#{full.id},#{empty.id},#{four.id}"
   for (const [where, roomId] of Object.entries({ 'a full room': roomIds[1], 'an empty room': roomIds[2] })) {
     await openPage(page, `/?space_id=${roomId}`)
     await expect(page.getByRole('button', { name: 'Back to the house' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/^Room \d+ of 12$/)).toBeVisible()
     await expectSoundLayoutAt(page, WIDTHS, where)
   }
 
@@ -188,6 +193,10 @@ puts "rooms=#{full.id},#{empty.id},#{four.id}"
   await openPage(page, `/?space_id=${roomIds[1]}`)
   await page.setViewportSize(SHORT_WINDOW)
   await expectReachable(page.getByRole('main').getByRole('listitem').last().getByRole('button').last())
+  await expectReachable(
+    page.getByRole('navigation', { name: 'Rooms' }).getByRole('button', { name: '1 archived space' }),
+  )
+  await expectReachable(page.getByRole('button', { name: 'Next room' }))
 })
 
 test('the reasons the list stands in for the house hold together at every width', async ({ page }) => {
