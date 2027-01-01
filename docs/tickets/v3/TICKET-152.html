@@ -1,0 +1,375 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-152: The room's plants</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-152</div><h1>The room's plants</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>An open room draws every plant in it, healthy ones too, up to its eight places, where the house draws only the ones that need care. Each plant can show a small tag with its name and its state. The coral ring and the gold dot follow the house's rules, and a tile and its plant light together, so a person can tell which tile belongs to which pot.</p>
+<p>In one sentence: <strong>the room shows everyone who lives in it, and the drawing and the tiles point at each other.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">133–139</span>The 3D house</div>
+<div class="plan-step done"><span class="num">150</span>Plant actions context</div>
+<div class="plan-step done"><span class="num">151</span>A room opened and left</div>
+<div class="plan-step current"><span class="num">152</span>The room's plants</div>
+<div class="plan-step"><span class="num">153</span>Moving between rooms</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-151 opened a room, with a tile for every plant but only the house's plants in the drawing. TICKET-135 and 137 built the callouts, the ring, the glow and the gold dot this ticket reuses.</p>
+<p><strong>What this unlocks:</strong> TICKET-153 steps from room to room, and each room it arrives at is already complete. The plant level, later, brings one of these plants forward.</p>
+<p><strong>Stack:</strong> 3 of 4, on TICKET-151.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/house/rooms.ts</span>
+<div class="role"><code>houseRooms</code> (<code>:58</code>) already picks which plants each room draws. It is told which room is open: that room gets up to eight by the new rule, and every other room keeps the house's five. One owner for "who is drawn", tested with no browser.</div></div>
+<div class="artifact"><span class="kind extend">scene</span><span class="name">client/src/scene/stage.ts, glow.ts</span>
+<div class="role">The plants the house was not drawing grow into the free places once the walls have risen, and shrink out on leaving. The glow, which goes round a room today, can go round one plant. The scene reports which plant the pointer is over.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/PlantTag.tsx</span>
+<div class="role">A plant's name and its state in a word, in the state's colour, placed by the scene over its plant as callouts are. Decoration for sighted mouse users: hidden from screen readers, never focusable.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/PlantTile.tsx, client/src/globals.css (<code>plant-tile</code>)</span>
+<div class="role">The tile says when it is pointed at or holds focus, and can be given its emerald edge from outside, which only its own hover does today.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/House.tsx, house/RoomDetails.tsx</span>
+<div class="role">Holds which plant is lit and passes it both ways: tile to scene, scene to tile. Names the drawing for screen readers and takes its plants out of the tab order.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc</strong> (<code>docs/tech-design-docs/v3/2026-12-31-room-level.md</code>; each section's edge cases are under its number in §10):</p>
+<ul>
+<li><strong>§6.8:</strong> who is drawn, past eight, tags, ring and gold dot, lighting together. Its §10 entry has the worked table.</li>
+<li><strong>§8.4:</strong> the one rule, and what leaving a room gives back to the house.</li>
+<li><strong>§6.12:</strong> the drawing is a named picture; its plants take no focus.</li>
+<li><strong>§6.4, step 2 and step 3:</strong> when plants grow in and when tags arrive. <strong>§6.15:</strong> their tokens.</li>
+<li><strong>§6.9:</strong> what care from a tile does to the plant in the drawing.</li>
+<li><strong>§10, step 3; §8.12.</strong></li>
+</ul>
+<p><strong>Only here:</strong></p>
+<ol>
+<li>TICKET-151's stand-in rule goes: the room no longer draws "the plants the house was drawing".</li>
+<li>Leaving a room returns the house to its five a room with no rebuild, and the piece cap holds with every place filled.</li>
+<li>Two tags never cover each other: they stack by the rule the callouts use.</li>
+<li>Speed is measured again on the full house with every place filled, numbers in the PR.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A room of 3 plants, none needing care, draws all 3, each with its tag showing. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A room of 6 with 2 needing care draws all 6, a coral ring under the 2, and a tag only on the plant pointed at. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A room of 12 with 3 needing care draws those 3 and the 5 added first; with 10 needing care, the 8 most days late. The rest have tiles. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant whose only due care is a watering left to the rain has no ring. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Watering a plant from its tile: its ring goes and it eases to its new posture, with no rebuild of the room. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pointing at a tile, or tabbing into it, puts the green glow round its plant. Pointing at a plant gives its tile the emerald edge. Nothing moves or lifts. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The gold dot is on the pot of the medal picked on the Milestones card, when that plant is drawn in the room. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Tab through an open room reaches every plant once, by its tile; no stop lands in the drawing. The drawing is announced as "Living Room, 4 plants". <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A click on a plant in the drawing opens its page. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Opening a room, the extra plants grow in after the walls rise; tags arrive last. With reduced motion they are simply there. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Back on the house, each room draws its five again and the piece count is under the cap. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>60 frames a second opening the fullest room of the full house. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The private prototype, v3 page, room view (link held locally): tags, the lit tile and plant. Its plants and furniture are a flat stand-in.</li>
+<li>The 3D test: the plants in a room, and its tags when a room has four or fewer.</li>
+<li>Room level doc: the sections above. House doc §6.6 (ring and gold dot) and §9.12 (callouts keep their resting shadow).</li>
+<li><strong>In the design but not in this ticket:</strong> a ninth plant (a row in <code>carried-forward.md</code>); a plant opening in place (plant level).</li>
+<li>Implementation plan: written when work on this ticket starts.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>Lifting state up.</strong> "Which plant is lit" is needed by two siblings, the tiles and the scene, so it lives in their nearest common parent and each is told. It changes on every hover, so keep it out of any context: only the two that care should re-render.</div>
+<div class="learn"><strong>Elements placed from outside React.</strong> A tag is a real page element, but the scene moves it each frame through a ref, as it does the callouts. React renders the tag once and is not asked again when the camera moves.</div>
+<div class="learn"><strong>A pure function for a rule.</strong> Who is drawn depends only on the rooms, the plants and which room is open. Written as a function of those three, it needs no hook and no browser to test, and the page and the scene cannot disagree about it.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A scope with an argument (<code>Plant.drawn_in(room)</code>)</td><td><code>houseRooms(spaces, plants, …)</code> told the open room</td><td>One place decides; callers only ask</td></tr>
+<tr><td>Stimulus targets</td><td>Refs to the tags, handed to the scene</td><td>The scene moves them; React does not re-render</td></tr>
+<tr><td><code>dom_id(record)</code></td><td><code>key={plant.id}</code> on tiles and tags</td><td>A refetch keeps the same element, so focus and the glow stay put</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/utils/house/rooms.ts <span class="action">extend</span></li>
+<li>client/src/scene/stage.ts, glow.ts <span class="action">extend</span></li>
+<li>client/src/components/house/PlantTag.tsx <span class="action">create</span></li>
+<li>client/src/components/home/PlantTile.tsx, house/RoomDetails.tsx, House.tsx, client/src/globals.css <span class="action">extend</span></li>
+<li>client/tests/utils/house/rooms.test.ts, tests/scene/stage.test.ts, glow.test.ts, tests/pages/house.spec.ts <span class="action">extend</span></li>
+<li>The room level doc; the house doc where it says a room's plants are only those needing care <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong><code>houseRooms</code> has a third argument already,</strong> the plant brought forward for the quick look (<code>rooms.ts:58</code>). The open room is a second thing it is told; keep both readable at the call site.</li>
+<li><strong>A plant with no care due has no label element today</strong> (<code>PlantLabel.tsx:51</code>). A tag is a new, smaller element, not a callout with less in it: callouts are buttons.</li>
+<li><strong>Hidden rooms stay hidden.</strong> A plant that arrives makes new meshes, which start on the layer the camera sees; TICKET-151's hiding has to cover them (§10, step 2).</li>
+<li><strong>Places after a reload</strong> can differ from the house's: §10, step 3.</li>
+<li><strong>The tile's edge</strong> must keep its shadow layers in the same order (<code>CLAUDE.md</code>, "Motion"), or the change jumps.</li>
+<li><strong>Out of scope:</strong> stepping between rooms (TICKET-153); health shown any other way than the tag's word.</li>
+<li>Gate tier: <strong>standard</strong>. Working: manual.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the criteria above, in rooms of 0, 3, 6 and 12 plants), docs and enforcement in the same branch, and <code>./scripts/lint.sh</code> last. Commit on a branch off TICKET-151's, run <code>/code-review high</code>, then open a PR on that branch with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

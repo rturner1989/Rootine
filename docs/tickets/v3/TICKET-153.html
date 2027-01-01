@@ -1,0 +1,376 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-153: Moving between rooms</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-153</div><h1>Moving between rooms</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>With a room open, a person steps to the next one without going back to the house: by a rail of rooms down the left, a stepper under the room, the wheel, or the up and down arrow keys. The wheel and arrow down also step in from the house. The rail carries Add space and Archived, search gains Rooms, and each kind of room gets a small picture for its rail tile.</p>
+<p>In one sentence: <strong>rooms become a list a person can walk, by mouse, wheel or keyboard.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">133–139</span>The 3D house</div>
+<div class="plan-step done"><span class="num">150</span>Plant actions context</div>
+<div class="plan-step done"><span class="num">151</span>A room opened and left</div>
+<div class="plan-step done"><span class="num">152</span>The room's plants</div>
+<div class="plan-step current"><span class="num">153</span>Moving between rooms</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-151 opened one room and left an empty strip where the rail goes; TICKET-152 filled the room with its plants. TICKET-138 built the archived spaces dialog the rail now opens.</p>
+<p><strong>What this unlocks:</strong> the room level is complete. The plant level steps plant to plant by the same wheel and key rule.</p>
+<p><strong>Stack:</strong> 4 of 4, on TICKET-152.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/Rail.tsx, Stepper.tsx</span>
+<div class="role">The rail: Add space on top, a tile for each room in house order with its picture and a coral dot when it needs care, Archived last. The stepper: previous, "Room 3 of 5", next. Both ask for the same step.</div></div>
+<div class="artifact"><span class="kind util">util</span><span class="name">a new file in client/src/utils/house/ for the wheel and key rule</span>
+<div class="role">§6.6's table as a plain function that answers scroll, step, leave or nothing.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/House.tsx, client/src/hooks/useHouseView.ts</span>
+<div class="role">The wheel listener on the house region; the arrow keys joining TICKET-151's key listener; a step replaces the history entry; the change of room is announced.</div></div>
+<div class="artifact"><span class="kind extend">scene</span><span class="name">client/src/scene/stage.ts</span>
+<div class="role">A step from one open room to another: the camera travels, and the room being left and the one arriving are both drawn until it lands.</div></div>
+<div class="artifact"><span class="kind util">script</span><span class="name">client/scripts/plant/render-pictures.mjs, client/public/, client/src/utils/plant/pictureVersion.ts</span>
+<div class="role">Eight room pictures, one for each kind of room the house can furnish, rendered and committed beside the plant pictures and sharing their fingerprint.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/context/SpaceActionsContext.tsx, utils/searchEntries.ts, hooks/useSearchGroups.ts</span>
+<div class="role">The archive toast's last sentence on the house; "Rooms" under Go to in search everything.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc</strong> (<code>docs/tech-design-docs/v3/2026-12-31-room-level.md</code>; each section's edge cases are under its number in §10):</p>
+<ul>
+<li><strong>§6.5, §6.6:</strong> the rail and the stepper; the four ways to step and the wheel and key table. Their §10 entries hold the rest of the rows and the numbers.</li>
+<li><strong>§6.1, §6.2:</strong> stepping replaces the entry; the wheel and arrow keys step in from the house and out of the first room.</li>
+<li><strong>§6.10, §6.14:</strong> Add a space (from the rail, or from search with a room open), Archived and the toast; Go to › Rooms.</li>
+<li><strong>§6.12:</strong> the announcement, and where focus goes on a step.</li>
+<li><strong>§8.5, §8.7:</strong> where the wheel and keys are heard; the room pictures.</li>
+<li><strong>§6.13, §6.15, §8.3, §8.8:</strong> reduced motion on a step, its tokens, both rooms drawn during it, how speed is measured.</li>
+<li><strong>§10, step 4; §8.12; §8.13, third and fourth rows</strong> (<code>CLAUDE.md</code>: Plant pictures, and the wheel line).</li>
+</ul>
+<p><strong>Only here:</strong></p>
+<ol>
+<li><strong>Before building the wheel:</strong> try a hard flick on a trackpad in the 3D test. How "the wheel is still being turned" is told apart from the run-on after a flick is settled with Rob then, and written into the doc's §10.</li>
+<li>The rail fills the strip TICKET-151 left empty; the room does not move when it arrives.</li>
+<li><code>CLAUDE.md</code>'s count of committed pictures, and the pictures test, cover the eight new files.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A rail tile, the stepper, the wheel and the arrow keys each step to another room; the details change with a fade and the address follows. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After stepping through three rooms, browser Back, the back chip and Escape each go to the whole house, not to the room before. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Every row of the wheel and key table, in §6.6 and in §10, gives the result it names: in from the house, out of the first room, nothing at either end. The stepper's button at each end is marked unavailable. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>One flick is one step. A wheel kept turning steps again after its pause. A held arrow key steps once. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Over a room's tiles that can still scroll, the wheel scrolls them; a gesture that began by scrolling never steps. After a step, the rest of that gesture does not scroll the next room's tiles. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>⌘K, an open menu, a dialog and a text field keep their own keys; ⌘-wheel and a pinch do nothing here. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A step is announced once, "Bedroom, room 3 of 5"; the rail is a navigation region named "Rooms" with the open room marked as current. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Add a space, from the rail or from search with a room open, opens the new room when its dialog closes. Archived opens the archived spaces dialog; restoring keeps the open room, and after the last restore focus is on Add space. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Archiving a room from the house shows "{Name} archived. Its history is kept. Open any room to restore it from Archived." <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Search everything lists Rooms under Go to when there is a room, and not otherwise; a room in the results opens it. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Eight room pictures exist, none left over, and the fingerprint matches. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With twelve rooms the rail scrolls inside itself, keeps the open room in sight, and the page does not scroll at any of the five widths. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>60 frames a second through a step on the full house. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The private prototype, v3 page, room view (link held locally): rail, stepper, Archived opening the dialog. Its rail tiles are one flat box; the pictures here replace it.</li>
+<li>The 3D test: the step between rooms and the pause between wheel steps.</li>
+<li>Room level doc: the sections above.</li>
+<li><strong>In the design but not in this ticket:</strong> zoom, pan, a full turn, ⌘-wheel and pinch (TICKET-140); furniture, and so pictures, for the five borrowed kinds of room (TICKET-141); stepping plant to plant (plant level).</li>
+<li>Implementation plan: written when work on this ticket starts.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>A wheel listener that can cancel.</strong> React's <code>onWheel</code> is registered as passive, so <code>preventDefault()</code> in it does nothing and the browser scrolls anyway. To stop the rest of a gesture scrolling the next room's tiles, the listener is added by hand in an effect, with <code>{ passive: false }</code>, on an element held by a ref, and removed in the cleanup.</div>
+<div class="learn"><strong>A live region.</strong> An element with <code>aria-live="polite"</code> is read out by a screen reader whenever its text changes. One such line announces the change of room; two would say it twice.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A Stimulus controller's <code>connect</code> / <code>disconnect</code></td><td>The effect that adds the wheel and key listeners, and its cleanup</td><td>Added on arriving at Home's house, removed on leaving</td></tr>
+<tr><td>Model tests against system tests</td><td>The wheel and key rule in Vitest, row by row; a few flows in Playwright</td><td>The table is the test</td></tr>
+<tr><td>A rake task whose output is committed</td><td><code>npm run pictures</code></td><td>Run by hand after a model changes; a test fails on a stale fingerprint</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/components/house/Rail.tsx, Stepper.tsx, a wheel and key util in client/src/utils/house/ <span class="action">create</span></li>
+<li>client/src/components/House.tsx, home/HouseSkeleton.tsx (rail tiles), hooks/useHouseView.ts, scene/stage.ts <span class="action">extend</span></li>
+<li>client/scripts/plant/render-pictures.mjs, client/src/utils/plant/pictureVersion.ts, client/src/scene/picturePage.ts <span class="action">extend</span></li>
+<li>client/src/context/SpaceActionsContext.tsx, components/spaces/ArchivedSpacesDialog.tsx, utils/searchEntries.ts, hooks/useSearchGroups.ts <span class="action">extend</span></li>
+<li>client/tests/utils/house/, tests/utils/plant/pictures.test.ts, tests/pages/house.spec.ts, search.spec.ts, overflow.spec.ts <span class="action">extend</span></li>
+<li>CLAUDE.md: "v3 design" (the wheel line), "Plant pictures" (room pictures and their count) <span class="action">sync</span></li>
+<li>The room level doc, the house doc, the shell doc (search), <code>carried-forward.md</code> (the keys and wheel pattern stays until the plant level) <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Read §10, step 4:</strong> input during a move, the one live line, searching for the room already open, Add a space's own "Add a plant" button.</li>
+<li><strong>The rail's name is 9px in the prototype;</strong> the app's smallest label is the 10px eyebrow. Use the eyebrow unless it cannot fit.</li>
+<li><strong>The toast's last sentence</strong> comes from a flag Home passes today (<code>Home.tsx:436</code>, <code>SpaceActionsContext.tsx:56</code>): it is one of three wordings now, not on or off.</li>
+<li><strong>Room pictures:</strong> each kind framed the same way, empty of plants, in the house's sunny light, back walls at full height. Look them over at <code>/pictures.html</code> before committing.</li>
+<li>Gate tier: <strong>standard</strong>. Working: manual.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the criteria above with a mouse wheel, a trackpad and the keyboard), docs and enforcement in the same branch, and <code>./scripts/lint.sh</code> last. Commit on a branch off TICKET-152's, run <code>/code-review high</code>, then open a PR on that branch with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>
