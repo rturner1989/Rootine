@@ -260,6 +260,7 @@ onNameElement: (roomId: number, element: HTMLElement | null) => void
 - **A slow frame could strand the move** (found by the browser tests). When one frame outlasted the walls' tween nothing asked for the next, so the house never closed. The stage now keeps drawing when a frame has started the next part of the move.
 - **Many waiting plants could push the tiles out of reach** (found by the layout test). The summary stops at three lines, the tiles always keep a tile's height, and in a very short window the whole details column scrolls.
 - **From the reviews:** the label's name and "+n more" gained a 24px press area; Add a plant and ⋮ beside a room's name became `RoomActions`, shared by both views; the slide's curve uses three.js's own `smoothstep`.
+- **From the pre-review:** leaving a room's address before the first frame brings the title, cards and labels straight back (no drawing would have reported it); a dialog on its way out no longer counts as modal, so a room chosen in search takes focus under reduced motion too; the menu's switch no longer pulls someone back to Home once they have moved on; the weather pill waits to know the room.
 
 ## Risks
 
