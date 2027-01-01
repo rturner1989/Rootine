@@ -110,6 +110,16 @@ describe('useHouseSteps', () => {
     expect(steps.current.isDisplayHidden).toBe(true)
   })
 
+  it('left before the first frame, brings the display straight back, as no drawing will report it', () => {
+    const { steps, update } = setup({ view: KITCHEN, hasDrawn: false })
+    update({ view: HOUSE_VIEW })
+
+    expect(steps.current).toMatchObject({ stageView: HOUSE_VIEW, isDisplayHidden: false, isHouseSettled: true })
+    update({ hasDrawn: true })
+    wait(1000)
+    expect(steps.current).toMatchObject({ isDisplayHidden: false, isHouseSettled: true })
+  })
+
   it('brings a plant forward on its own clock, as no one reports it', () => {
     const { steps, update } = setup()
     update({ view: FERN })

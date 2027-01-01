@@ -44,9 +44,11 @@ export function useHouseSteps({ view, isHouse, hasDrawn, isReducedMotion }: Opti
     if (next.kind !== 'house') setIsAway(true)
   }
 
-  // Without the house (another page, the Simple view, a failed drawing) no
-  // stage will report anything home, so the sequence starts over.
-  if (!isHouse && (isAway || readyPlantId !== null || arrivedRoomId !== null || stageView.kind !== 'house')) {
+  // Without the house (another page, the Simple view, a failed drawing), or back
+  // on it before its first frame, no stage will report anything home, so the
+  // sequence starts over.
+  const hasNoReport = !isHouse || (!hasDrawn && view.kind === 'house')
+  if (hasNoReport && (isAway || readyPlantId !== null || arrivedRoomId !== null || stageView.kind !== 'house')) {
     setIsAway(false)
     setReadyPlantId(null)
     sendStage(HOUSE_VIEW)
