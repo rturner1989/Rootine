@@ -271,7 +271,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let plotElement: HTMLElement | null = null
   const plotHover = { button: false, drawing: false }
   const labelWidths = new Map<HTMLElement, number>()
-  const written = new Map<HTMLElement, string>()
+  const written = new WeakMap<HTMLElement, string>()
   let pointed: PointedAt = { roomId: null, plantId: null }
   let reportedView = ''
   let press: { x: number; y: number; turn: number; tilt: number; isDrag: boolean } | null = null
@@ -838,9 +838,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
     }
     // The glow jumps to what is newly lit at once and fades only when nothing is.
+    // A lit plant that is not drawn has none, rather than what glowed before it.
     const glowing = glowingObject(model)
     if (glowing) glow.setGlowing(glowing)
-    if (glowStrength.value < 0.01 && !glowing) glow.setGlowing(null)
+    else if (glowPlantId !== null || glowStrength.value < 0.01) glow.setGlowing(null)
   }
 
   function glowingObject(built: HouseModel): Object3D | undefined {
@@ -933,10 +934,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
     placeOverPlants(model, labels.plants, houseBounds(), CALLOUT_RISE)
     // Tags come last, over a room that is ready, and stay once they have. With
-    // more than MOST_TAGS only one shows, which has nothing to move up off.
+    // more than MOST_TAGS only one shows, which has nothing to move up off. A
+    // tag fading out after its plant has gone is not counted.
     const isReady = isRoomReady()
-    const tags = new Map([...labels.tags].filter(([, element]) => isReady || element.dataset.placed !== undefined))
-    placeOverPlants(model, tags, roomBounds(), labels.tags.size > MOST_TAGS ? 0 : TAG_RISE)
+    const { plants } = model
+    const tags = new Map(
+      [...labels.tags].filter(
+        ([plantId, element]) => plants.has(plantId) && (isReady || element.dataset.placed !== undefined),
+      ),
+    )
+    placeOverPlants(model, tags, roomBounds(), tags.size > MOST_TAGS ? 0 : TAG_RISE)
   }
 
   // rise: how far a label moves up off one it would cover.
@@ -1218,6 +1225,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     scene.add(model.object)
     isRoomAlone = false
     isHolding = false
+    wasRoomReady = false
     standAsAsked()
     renderer.shadowMap.needsUpdate = true
     requestFrame()

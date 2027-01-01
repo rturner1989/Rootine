@@ -1117,12 +1117,34 @@ describe('createStage', () => {
       pass(1500)
       expect(glowing()).toEqual([40])
 
+      // A tile whose plant has no place in the drawing takes the light from both.
+      stage.lightPlant(99)
+      pass(300)
+      expect(glowing()).toEqual([])
+      stage.lightPlant(40)
+      pass(20)
+      expect(glowing()).toEqual([40])
+
       stage.show(withPlants([41]))
       pass(1500)
       expect(glowing()).toEqual([])
       stage.lightPlant(null)
       pass(500)
       expect(pendingFrames.size).toBe(0)
+      stage.destroy()
+    })
+
+    it('never glows round the whole room for a plant it does not draw, though the room was lit on the house', () => {
+      const { renderer, stage } = standHouse()
+      stage.light(LAST)
+      pass(300)
+      stage.focus(openRoom(LAST))
+      stage.light(null)
+      pass(1500)
+      stage.lightPlant(99)
+      pass(300)
+
+      houseSceneOf(renderer).traverse((child) => expect(child.layers.isEnabled(1)).toBe(false))
       stage.destroy()
     })
 
@@ -1153,6 +1175,15 @@ describe('createStage', () => {
       expect(options.onPoint).not.toHaveBeenCalled()
       pass(1500)
       expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
+
+      // Straight to another room, and back, with the pointer never moving.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      for (const id of [KITCHEN, LAST]) {
+        stage.focus(openRoom(id))
+        vi.runAllTimers()
+        pass(100)
+      }
+      expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
       stage.destroy()
     })
 
@@ -1173,10 +1204,14 @@ describe('createStage', () => {
         )
       }
 
+      // A garden's first places stand close enough for their tags to meet.
+      const gardenWith = (ids: number[]) =>
+        withPlants(ids).map((room) => (room.id === LAST ? { ...room, kind: 'garden' as const, outdoor: true } : room))
+
       function openWithTags(ids: number[]) {
-        const made = standHouse()
+        const made = standHouse(gardenWith([40]))
         made.stage.focus(openRoom(LAST))
-        made.stage.show(withPlants(ids))
+        made.stage.show(gardenWith(ids))
         const tags = tagsFor(ids)
         made.stage.placeLabels({ rooms: new Map(), plants: new Map(), tags })
         return { ...made, tags: [...tags.values()] }
@@ -1185,6 +1220,19 @@ describe('createStage', () => {
       const placeOf = (element: HTMLElement) => {
         const [x, y] = element.style.transform.match(/-?\d+/g)?.map(Number) ?? []
         return { x, y }
+      }
+      const liftOf = (element: HTMLElement) => element.style.getPropertyValue('--lift')
+
+      // None covers another, and that took moving at least one up.
+      function expectApart(tags: HTMLElement[]) {
+        const places = tags.map(placeOf)
+        for (const [index, first] of places.entries()) {
+          for (const second of places.slice(index + 1)) {
+            const isApart = Math.abs(first.x - second.x) >= TAG_WIDTH || Math.abs(first.y - second.y) >= 20
+            expect(isApart).toBe(true)
+          }
+        }
+        expect(tags.some((tag) => liftOf(tag) !== '0px')).toBe(true)
       }
       const isPlaced = (element: HTMLElement) => element.dataset.placed !== undefined
 
@@ -1195,7 +1243,7 @@ describe('createStage', () => {
         pass(2500)
         expect(tags.every(isPlaced)).toBe(true)
 
-        const thirsty = withPlants([40, 41, 42])
+        const thirsty = gardenWith([40, 41, 42])
         thirsty[LAST - 1].plants[0].look.healthState = 'thirsty'
         stage.show(thirsty)
         pass(20)
@@ -1212,12 +1260,17 @@ describe('createStage', () => {
           expect(x - TAG_WIDTH / 2).toBeGreaterThanOrEqual(RAIL)
           expect(x + TAG_WIDTH / 2).toBeLessThan(leftBlockWidth(1400))
         }
-        for (const [index, first] of places.entries()) {
-          for (const second of places.slice(index + 1)) {
-            const isApart = Math.abs(first.x - second.x) >= TAG_WIDTH || Math.abs(first.y - second.y) >= 20
-            expect(isApart).toBe(true)
-          }
-        }
+        expectApart(tags)
+        stage.destroy()
+      })
+
+      it('of five that become four stand apart at once, though the fifth is still fading', () => {
+        const { stage, tags } = openWithTags([40, 41, 42, 43, 44])
+        stage.setReducedMotion(true)
+        pass(3000)
+        stage.show(gardenWith([40, 41, 42, 43]))
+        pass(20)
+        expectApart(tags.slice(0, 4))
         stage.destroy()
       })
 
@@ -1225,7 +1278,7 @@ describe('createStage', () => {
         const { stage, tags } = openWithTags([40, 41, 42, 43, 44])
         pass(3000)
 
-        expect(tags.map((tag) => tag.style.getPropertyValue('--lift'))).toEqual(tags.map(() => '0px'))
+        expect(tags.map(liftOf)).toEqual(tags.map(() => '0px'))
         stage.destroy()
       })
     })
