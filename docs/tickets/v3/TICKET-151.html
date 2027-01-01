@@ -1,0 +1,378 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-151: A room opened and left</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-151</div><h1>A room opened and left</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-high">High</span></div></div>
+
+<section><h2>Summary</h2>
+<p>On the house, a room can be opened: by a click on it, by its label's name, or by its "+n more". The house breaks apart, the room stands alone on the left with its back walls raised, and its details take the right: name, facts, summary, actions and a tile for every plant. The back chip, Escape and the browser's Back button leave it, and a reload keeps it, because the open room is part of Home's address.</p>
+<p>In one sentence: <strong>a room opens in place from the house, and every way out works.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">133–139</span>The 3D house</div>
+<div class="plan-step done"><span class="num">150</span>Plant actions context</div>
+<div class="plan-step current"><span class="num">151</span>A room opened and left</div>
+<div class="plan-step"><span class="num">152</span>The room's plants</div>
+<div class="plan-step"><span class="num">153</span>Moving between rooms</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-134 to 139 built the house and made it Home, with one level and a quick look. TICKET-150 gave tiles one owner for Edit plant and Delete plant.</p>
+<p><strong>What this unlocks:</strong> TICKET-152 draws every plant in the open room; TICKET-153 adds the rail, the stepper and the wheel.</p>
+<p><strong>Stack:</strong> 2 of 4, on TICKET-150. The largest of the four.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/house/view.ts, and a new file beside it for the left block's width</span>
+<div class="role">The rule that reads the address gains a third answer: a room, by id. The width function turns a window width into the left block and the details, so the page and the scene agree.</div></div>
+<div class="artifact"><span class="kind hook">hook</span><span class="name">client/src/hooks/useHouseView.ts</span>
+<div class="role">Opening adds a history entry; leaving goes back or replaces. It marks an entry as "opened from the house".</div></div>
+<div class="artifact"><span class="kind extend">scene</span><span class="name">client/src/scene/stage.ts, view.ts, house/plan.ts, house/builder.ts</span>
+<div class="role">A third thing to show: where each room stands when apart, rooms that move whole, upper parts for the low back walls, a third framing, and only the opened room drawn once the move ends. Three new reports to the page: a room was clicked, the room has arrived, the house is whole again.</div></div>
+<div class="artifact"><span class="kind component">component</span><span class="name">client/src/components/house/RoomDetails.tsx</span>
+<div class="role">The right-hand side of an open room, built from the Simple view's room pieces: facts line, the name as the large heading, summary, Add a plant, ⋮, and the Simple view's tile.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/House.tsx, house/RoomLabel.tsx, house/DetailsColumn.tsx, home/HouseSkeleton.tsx</span>
+<div class="role">The label's name and "+n more" become buttons; the move runs in three steps; the back chip serves both levels; the skeleton gains the room view's shape, without rail tiles until TICKET-153.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/components/home/StandInNotice.tsx, topBar/MainMenu.tsx, TopBar.tsx</span>
+<div class="role">The Simple view's "Back to the house" returns to the room; the menu's switch of view drops the room from the address; the weather pill hides in an indoor room.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc</strong> (<code>docs/tech-design-docs/v3/2026-12-31-room-level.md</code>; each section's edge cases are under its number in §10):</p>
+<ul>
+<li><strong>§6.1, §6.2:</strong> the address and history; the ways in but the wheel and arrow keys; focus in and out.</li>
+<li><strong>§6.3, §6.4, §6.15:</strong> the page and its widths; the move in three steps and its tokens.</li>
+<li><strong>§6.7, §6.9, §6.11:</strong> the room's details and tiles; the room level's column of the focus table.</li>
+<li><strong>§6.10:</strong> Edit, Archive and Delete space in the open room. The rail's rows are TICKET-153's.</li>
+<li><strong>§6.12 to §6.14:</strong> the stops and Escape; loading, no 3D, reduced motion; the weather pill.</li>
+<li><strong>§7:</strong> what else lands on a room's address now, the old <code>/house?space_id=…</code> redirect included.</li>
+<li><strong>§8.1 to §8.3, §8.5, §8.8:</strong> the scene's changes, how keys are heard, the limits.</li>
+<li><strong>§10, step 2; §8.12; §8.13, second row</strong> (the new <code>CLAUDE.md</code> rule).</li>
+</ul>
+<p><strong>Only here:</strong></p>
+<ol>
+<li><strong>Until TICKET-152</strong> the open room draws the plants the house was drawing, without callouts or tags. Every plant has its tile all the same.</li>
+<li><strong>The rail's 84px stays empty</strong> until TICKET-153, so the framing is written once. The stepper's place under the room is empty too.</li>
+<li><strong>The key listener of §8.5 is built here for Escape alone.</strong> The arrow keys and the wheel join it in TICKET-153.</li>
+<li><strong>Speed is measured</strong> on the full house as §8.8 says, with the numbers in the PR.</li>
+<li><strong>The layout check</strong> (<code>overflow.spec.ts</code>) gains the room level at its five widths: a long room name, twelve plants, an empty room.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>A click on a room, its label's name, and "+n more" each open it: the address gains <code>space_id</code> and focus is on the back chip. A plant still opens its quick look, and the plot Add a space. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Back chip, Escape and browser Back each return to the whole house, with focus on what opened the room. Escape works straight after a reload and after a click on the drawing. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A reload on a room shows the room skeleton, then the room, with no break-apart. With reduced motion every move snaps and still works. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Plant page, its breadcrumb to a room, main menu Home, browser Back: the room's back chip then leads to the house, not to the plant page. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>An id that is not one of the person's rooms is dropped from the address and the house shows. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Archiving or deleting the open room leaves for the house with its toast; archiving one with plants is refused in the server's words and the room stays. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The left block and the tile columns match §10's table at 1024, 1200, 1440, 1512 and 1920; nothing scrolls the page. <em>(test)</em> <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>From a tile: care is logged, ⋮ opens Edit plant and Delete plant, and the tile opens the plant's page; Back returns to the room. An empty room says so and has no summary. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>With no 3D, or the Simple view saved, a room's address shows the Simple view at that room. The skip link from a room, then "Back to the house", returns to the room. The menu's switch of view drops the room. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A click on a plant in the open room opens its page, not the quick look. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The drawing lost while a room is open: the Simple view stands in, its notice takes focus, and the page does not scroll. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The weather pill is hidden in an indoor room and shown in an outdoor one. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Once the move ends only the opened room is drawn, the number of lights is unchanged, and the piece cap holds. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>60 frames a second through the break-apart on the full house. <em>(data)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>The private prototype, v3 page, room view (link held locally): sizes, details, tiles, skeleton.</li>
+<li>The 3D test, outside the repository: the room list. It wins on how the scene looks and moves.</li>
+<li>Room level doc: the sections above. House doc §6.9: the quick look's three steps.</li>
+<li><strong>In the design but not in this ticket:</strong> rail, stepper, wheel, arrow keys, Archived, search (TICKET-153); every plant drawn, tags (TICKET-152); a plant opening in place (plant level).</li>
+<li>Implementation plan: written when work on this ticket starts. Use <code>superpowers:writing-plans</code>: it is multi-step.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>State on a history entry.</strong> React Router's <code>navigate(to, { state, replace })</code> stores a value with the entry itself: it is not in the address, survives a reload in that tab, and comes back with browser Back. <code>useLocation().state</code> reads it, and <code>useNavigationType()</code> says whether the entry was just added (<code>PUSH</code>) or returned to (<code>POP</code>). That difference is the whole of "opened from the house".</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>params[:space_id]</code> read in an action</td><td><code>useSearchParams()</code> through <code>utils/house/view.ts</code></td><td>One page, three views; the address decides</td></tr>
+<tr><td><code>flash</code> carried across one redirect</td><td>State on a history entry</td><td>Travels with the entry, never in the address</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/utils/house/view.ts, client/src/hooks/useHouseView.ts <span class="action">extend</span></li>
+<li>client/src/scene/stage.ts, view.ts, house/plan.ts, house/builder.ts <span class="action">extend</span></li>
+<li>client/src/components/house/RoomDetails.tsx, a width util in client/src/utils/house/ <span class="action">create</span></li>
+<li>client/src/components/House.tsx, house/RoomLabel.tsx, house/DetailsColumn.tsx, home/HouseSkeleton.tsx, home/Room.tsx, home/PlantTile.tsx <span class="action">extend</span></li>
+<li>client/src/pages/Home.tsx, components/home/StandInNotice.tsx, topBar/MainMenu.tsx, TopBar.tsx <span class="action">extend</span></li>
+<li>client/tests/utils/house/, tests/scene/, tests/components/House.test.tsx, tests/pages/house.spec.ts, overflow.spec.ts <span class="action">extend</span></li>
+<li>CLAUDE.md, "v3 design": the new rule <span class="action">sync</span></li>
+<li>The room level doc, the house doc (its §6.4 still says "+n more" opens a card), the shell doc <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>Read §10, step 2 before planning.</strong> It holds the traps: hiding rooms by layer but never their lamps, picking, the open room archived, a reload.</li>
+<li><strong>Two tests pin what changes</strong> and are rewritten: the house's Tab order (<code>house.spec.ts:159</code>) and <code>space_id</code> focusing Add a plant (<code>House.test.tsx:302</code>).</li>
+<li><strong>Read the 3D test's room list source</strong> before the scene, and the prototype's room view markup before the JSX.</li>
+<li>Gate tier: <strong>standard</strong>. Working: manual.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the criteria above, plus a walk of Home's house and Simple views), docs and enforcement in the same branch, and <code>./scripts/lint.sh</code> last. Commit on a branch off TICKET-150's, run <code>/code-review high</code>, then open a PR on that branch with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>

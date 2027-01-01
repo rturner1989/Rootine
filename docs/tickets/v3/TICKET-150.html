@@ -1,0 +1,370 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-150: Plant actions as a context</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-150</div><h1>Plant actions as a context</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>A tile's Edit plant and Delete plant are opened today by the Simple view, which holds both dialogs and hands two functions down through each room to each tile. The room level draws the same tile in a second place. This ticket moves the two dialogs, and what happens when they finish, into one owner that sits round both of Home's views. Nothing a person sees changes.</p>
+<p>In one sentence: <strong>a tile asks one owner to edit or delete its plant, wherever the tile is drawn.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">133–139</span>The 3D house</div>
+<div class="plan-step current"><span class="num">150</span>Plant actions context</div>
+<div class="plan-step"><span class="num">151</span>A room opened and left</div>
+<div class="plan-step"><span class="num">152</span>The room's plants</div>
+<div class="plan-step"><span class="num">153</span>Moving between rooms</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-148 did the same for a room's actions (<code>SpaceActionsContext</code>): one provider owns edit, archive and delete for a space, its dialogs and its toasts, and the house and the Simple view both ask it. TICKET-147 moved the Simple view's focus hand-offs onto refs.</p>
+<p><strong>What this unlocks:</strong> TICKET-151 puts tiles in an open room, and they arrive with their ⋮ menu working. The plant level, later, moves the plant page's own dialogs into the same context.</p>
+<p><strong>Stack:</strong> 1 of 4, on <code>main</code>. Mental model: a concern two controllers include, in place of the same private method in each.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind component">context</span><span class="name">client/src/context/PlantActionsContext.tsx</span>
+<div class="role">The provider. It owns which plant is being edited or deleted, draws <code>EditPlantDialog</code> and <code>DeletePlantDialog</code> itself, and serves three steady functions: edit this plant, delete this plant, and a way for a view to hear about a move its edit dialog has just saved. Built like <code>SpaceActionsContext.tsx</code>.</div></div>
+<div class="artifact"><span class="kind hook">hook</span><span class="name">client/src/hooks/usePlantActions.ts</span>
+<div class="role">Reads the context and throws outside the provider, as <code>useSpaceActions</code> does.</div></div>
+<div class="artifact"><span class="kind extend">extend</span><span class="name">client/src/pages/Home.tsx</span>
+<div class="role">Puts the provider round both views, beside the space one (<code>Home.tsx:436</code>).</div></div>
+<div class="artifact"><span class="kind rewrite">rewrite</span><span class="name">client/src/components/home/SimpleView.tsx, Room.tsx, PlantTile.tsx</span>
+<div class="role">The Simple view loses its dialog state and its two dialogs (<code>SimpleView.tsx:55</code>, <code>:205</code>); the room stops passing <code>onEditPlant</code> and <code>onDeletePlant</code> on (<code>:181</code>); the tile's menu asks the context. The view keeps what is its own: waiting for a moved plant's tile to appear in its new room, and where focus lands.</div></div>
+<div class="artifact"><span class="kind util">test</span><span class="name">client/tests/context/PlantActionsContext.test.tsx</span>
+<div class="role">Counts renders: opening and closing a dialog re-renders no consumer. The pattern is <code>SpaceActionsContext.test.tsx</code>.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc</strong> (<code>docs/tech-design-docs/v3/2026-12-31-room-level.md</code>):</p>
+<ul>
+<li><strong>§6.11:</strong> what the context owns, and the Simple view's column of the focus table. The room level's column is TICKET-151's.</li>
+<li><strong>§8.6 and its entry in §10:</strong> the three functions; the move is reported at the moment of the save; plants are never compared between renders, and why.</li>
+<li><strong>§10, step 1:</strong> the notes for this slice.</li>
+<li><strong>§8.13, first row:</strong> the change to <code>CLAUDE.md</code>, "Prop drilling".</li>
+<li><strong>§8.12:</strong> the conventions the build follows.</li>
+</ul>
+<p><strong>Only here:</strong></p>
+<ol>
+<li>On the Simple view, every focus hand-off after Edit plant and Delete plant is what it is today, including the one that must not happen: a move the person dismissed, or made somewhere else, moves no focus.</li>
+<li>The context's edit dialog has no Delete button inside it, as the Simple view's has none today (<code>SimpleView.tsx:212</code> passes no <code>onDeleteRequest</code>). The plant page's has one and is not touched (<code>client/src/pages/Plant.tsx:337</code>).</li>
+<li>The prop-drilling check passes with no <code>prop-drilling-ignore</code> for the two functions.</li>
+<li>No request, query key or toast changes: the dialogs use the hooks they use now.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>On the Simple view, Edit plant saved or cancelled puts focus back on that tile's ⋮. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Edit plant that moves the plant to another room puts focus on its ⋮ in the new room, once the tile is there. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After saving a move, a click, key or wheel before the list refreshes ends the wait: focus is not moved afterwards. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant moved on its own page, then a return to Home: focus stays on the page when the list refreshes. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Delete plant, confirmed, puts focus on the room's heading; cancelled, back on the tile's ⋮. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Opening either dialog re-renders no tile: the render-count test passes. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>npm run lint</code> passes, with no ignore comment added for the prop-drilling check. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The Simple view looks and behaves as before at 1024 and 1920: no picture in the PR differs. <em>(UI)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li><strong>No visual change.</strong> The prototype needs no update.</li>
+<li>Room level doc: §6.11, §8.6, §8.12, §8.13, §10 (step 1, and "§8.6" under edge cases).</li>
+<li>The pattern to copy: <code>SpaceActionsContext.tsx</code>, <code>useSpaceActions.ts</code> and their test (TICKET-148).</li>
+<li><code>CLAUDE.md</code>: "Prop drilling", "Memoisation", "Elements through refs".</li>
+<li>Implementation plan: written when work on this ticket starts.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>A context whose value holds still.</strong> Every consumer of a context re-renders when its value changes identity. So the provider serves functions only, and keeps "which dialog is open" in its own state, drawing the dialogs itself. The React Compiler keeps the functions steady, but only if they are taken out of the hooks that give them by name; the render-count test is what proves it.</div>
+<div class="learn"><strong>Telling a view something without re-rendering it.</strong> The saved move is an event, not state the page draws. The provider keeps its listeners in a ref and calls them when the save lands; the Simple view subscribes in an effect and unsubscribes in its cleanup. A ref is right here because changing it must not cause a render.</div>
+<div class="learn"><strong><code>useEffectEvent</code>.</strong> A function an effect calls but should not re-run for. The listener the Simple view registers reads its latest rooms without the effect subscribing again on every refresh.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td>A modal rendered in the layout, opened from any view</td><td><code>PlantActionsProvider</code> drawing both dialogs</td><td>The tiles ask; the provider owns the open state</td></tr>
+<tr><td>One <code>_actions</code> partial on two index views</td><td>One tile menu on the Simple view and in a room</td><td>Shared, not copied</td></tr>
+<tr><td><code>ActiveSupport::Notifications.subscribe</code></td><td>A view listening for the saved move</td><td>An event with subscribers, not a value everyone re-reads</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/context/PlantActionsContext.tsx, client/src/hooks/usePlantActions.ts <span class="action">create</span></li>
+<li>client/src/pages/Home.tsx <span class="action">extend</span></li>
+<li>client/src/components/home/SimpleView.tsx, Room.tsx, PlantTile.tsx <span class="action">rewrite</span></li>
+<li>client/tests/context/PlantActionsContext.test.tsx <span class="action">create</span></li>
+<li>client/tests/components/home/ (the Simple view's focus tests) <span class="action">extend</span></li>
+<li>CLAUDE.md, "Prop drilling": names the plant actions context beside the space one <span class="action">sync</span></li>
+<li>docs/tech-design-docs/v3/2026-12-31-room-level.md, and the shell doc where it describes the Simple view's plant dialogs <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The wait stays in the view.</strong> Today <code>movedPlant</code> is state the Simple view sets at save time; it starts listeners that end the wait at the next press, key or wheel (<code>SimpleView.tsx:131</code>). The context must tell the view at that same moment. Reading the move later, when the rooms change, starts those listeners too late.</li>
+<li><strong>"Was it dismissed"</strong> comes from the dialog target today (<code>SimpleView.tsx:217</code>) and moves into the provider with the dialogs.</li>
+<li><strong>Deletes need nothing new:</strong> a tile that leaves while holding focus already sends it to its room's heading (<code>PlantTile.tsx:73</code>).</li>
+<li><strong>Don't touch</strong> the plant page's dialogs, or <code>SpaceActionsContext</code>.</li>
+<li><strong>Out of scope:</strong> the room level's own focus rule (TICKET-151); the plant page joining the context (plant level, a row in <code>carried-forward.md</code>).</li>
+<li>Gate tier: <strong>standard</strong>. Working: manual.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code> (the focus paths above, by keyboard, on Home's Simple view), docs and enforcement in the same branch, and <code>./scripts/lint.sh</code> last. Commit on a branch off <code>main</code>, run <code>/code-review high</code>, then open a PR with <code>## Summary</code>, <code>## Screenshots</code> (none: no visual change, say so) and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>
