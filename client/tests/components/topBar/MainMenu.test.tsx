@@ -98,11 +98,23 @@ describe('MainMenu', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Saved. The house will open when it can be drawn.')
   })
 
-  it('drops the ask for the list as the house is saved, and keeps the rest of the address', async () => {
-    account.home_view = 'simple'
-    const router = await openMenuAt('/?view=simple&space_id=2')
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to house view' }))
+  it.each([
+    ['simple', 'house'],
+    ['house', 'simple'],
+  ])('from the %s view, starts the %s view fresh: no list asked for and no room', async (saved, other) => {
+    account.home_view = saved
+    const router = await openMenuAt('/?view=simple&space_id=2&plant_id=3')
+    await userEvent.click(screen.getByRole('menuitem', { name: `Switch to ${other} view` }))
 
+    expect(router.state.location.search).toBe('?plant_id=3')
+  })
+
+  it('keeps a room open until the Simple view is saved, and when it could not be', async () => {
+    updateProfile.mockRejectedValueOnce(new Error('offline'))
+    const router = await openMenuAt('/?space_id=2')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to simple view' }))
+
+    expect(toastError).toHaveBeenCalled()
     expect(router.state.location.search).toBe('?space_id=2')
   })
 

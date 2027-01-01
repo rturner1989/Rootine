@@ -9,6 +9,8 @@ const { openSearch } = vi.hoisted(() => ({ openSearch: vi.fn() }))
 vi.mock('../../src/hooks/useSearchDialog', () => ({ useSearchDialog: () => ({ open: openSearch }) }))
 const { useWeather } = vi.hoisted(() => ({ useWeather: vi.fn() }))
 vi.mock('../../src/hooks/useWeather', () => ({ useWeather }))
+const { useShowsWeather } = vi.hoisted(() => ({ useShowsWeather: vi.fn() }))
+vi.mock('../../src/hooks/useShowsWeather', () => ({ useShowsWeather }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { home_view: 'house' } }) }))
 vi.mock('../../src/hooks/useProfile', () => ({ useUpdateProfile: () => ({ mutateAsync: vi.fn() }) }))
 vi.mock('../../src/context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
@@ -20,6 +22,7 @@ vi.mock('../../src/hooks/useNotifications', () => ({
 
 beforeEach(() => {
   useWeather.mockReset().mockReturnValue({ today: null })
+  useShowsWeather.mockReset().mockReturnValue(true)
 })
 
 function renderAt(path: string) {
@@ -51,14 +54,10 @@ describe('TopBar', () => {
     expect(openSearch).toHaveBeenCalledOnce()
   })
 
-  it.each([
-    ['/', true],
-    ['/journal', false],
-    ['/me', false],
-    ['/plants/1', false],
-  ])('on %s, asks for the weather: %s', (path, asks) => {
-    renderAt(path)
-    expect(useWeather.mock.calls.length > 0).toBe(asks)
+  it.each([true, false])('asks for the weather only where it shows: %s', (isShown) => {
+    useShowsWeather.mockReturnValue(isShown)
+    renderAt('/')
+    expect(useWeather.mock.calls.length > 0).toBe(isShown)
   })
 
   it('marks Journal as current on the journal only', () => {
