@@ -8,11 +8,12 @@ import { useSpaces } from './useSpaces'
 export function useShowsWeather(): boolean {
   const { pathname, search } = useLocation()
   const { view: homeView } = useHomeView()
-  const { data: spaces } = useSpaces()
+  const { data: spaces, isPending } = useSpaces()
   if (pathname !== '/') return false
 
   const shown = readView(new URLSearchParams(search))
   if (homeView !== 'house' || shown.kind !== 'room') return true
+  if (isPending) return false
 
   const space = spaces?.find(({ id, archived_at }) => id === shown.roomId && !archived_at)
   return space?.category !== 'indoor'

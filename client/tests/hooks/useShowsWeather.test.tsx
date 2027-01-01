@@ -41,6 +41,13 @@ describe('useShowsWeather', () => {
     expect(showsWeatherAt(path)).toBe(isShown)
   })
 
+  it('waits to know the room, so the pill never comes only to go', () => {
+    vi.mocked(useSpaces).mockReturnValue({ data: undefined, isPending: true } as ReturnType<typeof useSpaces>)
+
+    expect(showsWeatherAt('/?space_id=1')).toBe(false)
+    expect(showsWeatherAt('/')).toBe(true)
+  })
+
   it('always shows on the Simple view, which opens no room', () => {
     expect(showsWeatherAt('/?space_id=1', 'simple')).toBe(true)
   })
