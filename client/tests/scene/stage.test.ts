@@ -1183,6 +1183,15 @@ describe('createStage', () => {
         pass(1000)
       }
       expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
+
+      // And by steps that snap.
+      stage.setReducedMotion(true)
+      vi.mocked(options.onPoint).mockClear()
+      for (const id of [KITCHEN, LAST]) {
+        stage.focus(openRoom(id))
+        flushFrames()
+      }
+      expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
       stage.destroy()
     })
 

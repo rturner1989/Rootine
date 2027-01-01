@@ -619,6 +619,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (line) line = inSight(new Map([...line, [roomId, place]]), along.value, place)
     raisedRooms.add(roomId)
     openRoomId = roomId
+    // Asks again what is under a still pointer, even for a step that snaps.
+    wasRoomReady = false
     moveTo(along, place)
   }
 
