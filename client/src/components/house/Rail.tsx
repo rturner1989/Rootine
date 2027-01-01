@@ -8,7 +8,7 @@ import { roomFacts } from '../../utils/home/roomWords'
 import { ROOM_PICTURE_PX, roomPictureUrl } from '../../utils/house/roomPictures'
 import type { HouseRoom } from '../../utils/house/rooms'
 import { keepElement } from '../../utils/keepElement'
-import { COLLAPSE, TRANSITION } from '../../utils/motion'
+import { COLLAPSE, FADE, TRANSITION } from '../../utils/motion'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
 
@@ -107,9 +107,15 @@ export default function Rail({ rooms, openRoomId, onStep, onOpenArchived }: Rail
                   >
                     <span className="relative block h-10">
                       <img src={roomPictureUrl(room.kind)} alt="" {...ROOM_PICTURE_PX} className="mx-auto block" />
-                      {room.needCare > 0 && (
-                        <span className="absolute top-0 right-2 h-[9px] w-[9px] rounded-full bg-coral ring-1 ring-coral-edge" />
-                      )}
+                      <AnimatePresence initial={false}>
+                        {room.needCare > 0 && (
+                          <motion.span
+                            key="dot"
+                            {...FADE}
+                            className="absolute top-0 right-2 h-[9px] w-[9px] rounded-full bg-coral ring-1 ring-coral-edge"
+                          />
+                        )}
+                      </AnimatePresence>
                     </span>
                     <TileName>{room.name}</TileName>
                   </Action>

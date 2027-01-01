@@ -19,7 +19,7 @@ type Options = {
 
 // Coming back to the whole house, focus returns to what opened the plant or
 // room, else to its button on the house, else to the page heading. (On the way
-// in, DetailsColumn takes it.)
+// in, BackChip takes it.)
 export function useHouseFocus({
   view,
   openerRef,

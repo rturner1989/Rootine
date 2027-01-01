@@ -99,9 +99,13 @@ function RoomDetails() {
 function Rail() {
   return (
     <div className="skeleton-reveal flex flex-col gap-1.5 p-0.5">
-      {TILES.map((tile) => (
-        <Skeleton key={tile} variant="block" className="h-[72px]" />
-      ))}
+      <Skeleton variant="block" className="h-[72px]" />
+      <span className="mx-2.5 my-0.5 h-px bg-paper-edge" />
+      <div className="flex flex-col gap-1.5 p-0.5">
+        {TILES.map((tile) => (
+          <Skeleton key={tile} variant="block" className="h-[72px]" />
+        ))}
+      </div>
     </div>
   )
 }
