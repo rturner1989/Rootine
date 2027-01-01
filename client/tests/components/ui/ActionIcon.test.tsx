@@ -32,6 +32,18 @@ describe('ActionIcon', () => {
     expect(screen.getByRole('button', { name: 'Chrome' })).toHaveClass('action-paper', 'rounded-full')
   })
 
+  it('at a limit does nothing and says so, but can still hold focus', () => {
+    const onClick = vi.fn()
+    render(<ActionIcon icon={faXmark} label="Next" isAtLimit onClick={onClick} />)
+    const button = screen.getByRole('button', { name: 'Next' })
+    fireEvent.click(button)
+    button.focus()
+
+    expect(onClick).not.toHaveBeenCalled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+  })
+
   it('forwards ref to the underlying button', () => {
     const ref = createRef<HTMLButtonElement>()
     render(<ActionIcon ref={ref} icon={faXmark} label="Anchor" />)

@@ -1,10 +1,9 @@
 import { faAngleDown, faAngleUp, faHouse, faRotateLeft, faRotateRight } from '@fortawesome/free-solid-svg-icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef } from 'react'
+import type { Direction } from '../../utils/house/stepping'
 import { FADE } from '../../utils/motion'
 import ActionIcon from '../ui/ActionIcon'
-
-const AT_LIMIT = 'aria-disabled:[&>svg]:opacity-50 aria-disabled:cursor-not-allowed'
 
 // isHidden: a plant stands in front; the buttons fade out and leave the tab order.
 type TurnButtonsProps = {
@@ -14,13 +13,12 @@ type TurnButtonsProps = {
   atRight: boolean
   atAbove: boolean
   atLevel: boolean
-  onTurn: (direction: -1 | 1) => void
-  onTilt: (direction: -1 | 1) => void
+  onTurn: (direction: Direction) => void
+  onTilt: (direction: Direction) => void
   onReset: () => void
 }
 
-// Turning and tilting by keyboard and by click. At a limit a button stays focusable,
-// says it is disabled and looks it, so focus never drops out from under the person.
+// Turning and tilting by keyboard and by click.
 export default function TurnButtons({
   isHidden,
   turned,
@@ -53,33 +51,23 @@ export default function TurnButtons({
         icon={faRotateLeft}
         label="Turn left"
         size="md"
-        className={AT_LIMIT}
-        aria-disabled={atLeft || undefined}
-        onClick={() => !atLeft && onTurn(-1)}
+        isAtLimit={atLeft}
+        onClick={() => onTurn(-1)}
       />
-      <ActionIcon
-        icon={faRotateRight}
-        label="Turn right"
-        size="md"
-        className={AT_LIMIT}
-        aria-disabled={atRight || undefined}
-        onClick={() => !atRight && onTurn(1)}
-      />
+      <ActionIcon icon={faRotateRight} label="Turn right" size="md" isAtLimit={atRight} onClick={() => onTurn(1)} />
       <ActionIcon
         icon={faAngleUp}
         label="Tilt to look from above"
         size="md"
-        className={AT_LIMIT}
-        aria-disabled={atAbove || undefined}
-        onClick={() => !atAbove && onTilt(-1)}
+        isAtLimit={atAbove}
+        onClick={() => onTilt(-1)}
       />
       <ActionIcon
         icon={faAngleDown}
         label="Tilt to look from the side"
         size="md"
-        className={AT_LIMIT}
-        aria-disabled={atLevel || undefined}
-        onClick={() => !atLevel && onTilt(1)}
+        isAtLimit={atLevel}
+        onClick={() => onTilt(1)}
       />
       <AnimatePresence initial={false}>
         {turned && (

@@ -30,6 +30,8 @@ const SIZES = {
 
 export type ActionIconSize = keyof typeof SIZES
 
+const AT_LIMIT = { 'aria-disabled': true, onClick: undefined }
+
 // `variant` and `aria-label` are ActionIcon-internal — it always renders
 // `variant="unstyled"` and derives its accessible name from `label`, so
 // they're dropped from the public type. `Omit` on a union type would
@@ -39,12 +41,15 @@ export type ActionIconSize = keyof typeof SIZES
 type DistributiveOmit<Props, Key extends keyof ActionProps> = Props extends ActionProps ? Omit<Props, Key> : never
 
 // Field notes:
-//   glyph    draws the glyph at another size's scale, for a small mark in
-//            a roomier hit area
-//   tooltip  false for none, a string when the tip should be shorter than
-//            the accessible name ("Remove" for "Remove Kitchen")
-//   badge    a small mark over the glyph, like an unread count; give it
-//            aria-hidden and say the same in the label
+//   glyph      draws the glyph at another size's scale, for a small mark in
+//              a roomier hit area
+//   tooltip    false for none, a string when the tip should be shorter than
+//              the accessible name ("Remove" for "Remove Kitchen")
+//   badge      a small mark over the glyph, like an unread count; give it
+//              aria-hidden and say the same in the label
+//   isAtLimit  nothing more this way: it says it is unavailable, looks it and
+//              does nothing, but stays focusable, so focus never drops from
+//              under the person
 export type ActionIconProps = DistributiveOmit<
   ActionProps,
   'variant' | 'size' | 'aria-label' | 'scheme' | 'underline'
@@ -57,6 +62,7 @@ export type ActionIconProps = DistributiveOmit<
   tooltipPlacement?: TooltipPlacement
   tooltip?: boolean | string
   badge?: ReactNode
+  isAtLimit?: boolean
 }
 
 export default function ActionIcon(props: ActionIconProps) {
@@ -69,6 +75,7 @@ export default function ActionIcon(props: ActionIconProps) {
     tooltipPlacement = 'top',
     tooltip = true,
     badge,
+    isAtLimit = false,
     className = '',
     ...kwargs
   } = props
@@ -85,8 +92,9 @@ export default function ActionIcon(props: ActionIconProps) {
     <Action
       variant="unstyled"
       {...kwargs}
+      {...(isAtLimit && AT_LIMIT)}
       aria-label={label}
-      className={`relative group ${sizeRecipe.wrapper} rounded-full ${schemeClasses} transition-[color,background-color,box-shadow] flex items-center justify-center cursor-pointer ${className}`}
+      className={`relative group ${sizeRecipe.wrapper} rounded-full ${schemeClasses} transition-[color,background-color,box-shadow] flex items-center justify-center cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:[&>svg]:opacity-50 ${className}`}
     >
       <FontAwesomeIcon icon={icon} className={glyphClasses} />
       {badge}
