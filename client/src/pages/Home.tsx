@@ -16,6 +16,7 @@ import DetailsColumn from '../components/house/DetailsColumn'
 import QuickLook from '../components/house/QuickLook'
 import ArchivedSpacesDialog from '../components/spaces/ArchivedSpacesDialog'
 import Skeleton from '../components/ui/Skeleton'
+import { PlantActionsProvider } from '../context/PlantActionsContext'
 import { SpaceActionsProvider } from '../context/SpaceActionsContext'
 import { useAchievements } from '../hooks/useAchievements'
 import { useHomeSwitch } from '../hooks/useHomeSwitch'
@@ -434,9 +435,14 @@ export default function Home() {
 
   return (
     <SpaceActionsProvider listsArchived={!isHouse}>
-      <div key={homeView} className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'home-house min-h-0' : 'home-list'}`}>
-        {renderBody()}
-      </div>
+      <PlantActionsProvider>
+        <div
+          key={homeView}
+          className={`flex flex-col flex-1 gap-6 p-6 ${isHouse ? 'home-house min-h-0' : 'home-list'}`}
+        >
+          {renderBody()}
+        </div>
+      </PlantActionsProvider>
     </SpaceActionsProvider>
   )
 }
