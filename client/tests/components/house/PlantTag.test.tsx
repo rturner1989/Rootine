@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import PlantTag from '../../../src/components/house/PlantTag'
 import { plantRecord } from '../../helpers/records'
@@ -24,6 +24,14 @@ describe('PlantTag', () => {
     expect(renderTag(DUE).container.querySelector('.care-ring')).not.toBeNull()
     expect(renderTag(RESTING).container.querySelector('.care-ring')).toBeNull()
     expect(renderTag({ ...RESTING, left_to_rain: true }).container.querySelector('.care-ring')).toBeNull()
+  })
+
+  it('fades its ring out once the plant is watered', async () => {
+    const { container, rerender } = renderTag(DUE)
+    rerender(<PlantTag plant={{ ...DUE, care_due: [] }} isShown hasDot={false} onElement={vi.fn()} />)
+
+    expect(container.querySelector('.care-ring')).not.toBeNull()
+    await waitFor(() => expect(container.querySelector('.care-ring')).toBeNull())
   })
 
   it('keeps its ring and gold dot while the tag itself is hidden', () => {

@@ -1,5 +1,8 @@
+import { AnimatePresence, motion } from 'motion/react'
 import type { Plant } from '../../types/plant'
+import { FADE } from '../../utils/motion'
 import { HEALTH_LOOK } from '../../utils/plant/health'
+import PotRing from './PotRing'
 
 type PlantTagProps = {
   plant: Plant
@@ -14,7 +17,8 @@ type PlantTagProps = {
 export default function PlantTag({ plant, isShown, hasDot, onElement }: PlantTagProps) {
   const health = HEALTH_LOOK[plant.health_state]
   return (
-    <div
+    <motion.div
+      exit={FADE.exit}
       ref={(element) => {
         onElement(plant.id, element)
         return () => onElement(plant.id, null)
@@ -22,12 +26,14 @@ export default function PlantTag({ plant, isShown, hasDot, onElement }: PlantTag
       aria-hidden="true"
       className="house-label house-plant-label"
     >
-      {plant.care_due.length > 0 && <span className="care-ring" />}
+      <AnimatePresence>{plant.care_due.length > 0 && <PotRing />}</AnimatePresence>
       {hasDot && <span className="gold-dot" />}
-      <span className={`plant-tag ${isShown ? '' : 'opacity-0'}`}>
+      <span
+        className={`plant-tag absolute flex w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+4px)] gap-[0.5em] px-1.5 py-0.5 ${isShown ? '' : 'opacity-0'}`}
+      >
         <span className="min-w-0 truncate text-ink">{plant.nickname}</span>
         <span className={`shrink-0 ${health.textClass}`}>{health.label}</span>
       </span>
-    </div>
+    </motion.div>
   )
 }

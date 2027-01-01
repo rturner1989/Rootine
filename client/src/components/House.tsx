@@ -596,15 +596,17 @@ export default function House({
             className="absolute inset-0 pointer-events-none"
             exit={{ opacity: 0, transition: TRANSITION.quickExit }}
           >
-            {openedRoom.plants.map(({ id, plant }) => (
-              <PlantTag
-                key={id}
-                plant={plant}
-                isShown={openedRoom.plants.length <= MOST_TAGS || id === litPlantId}
-                hasDot={id === dotPlantId}
-                onElement={keepPlantTag}
-              />
-            ))}
+            <AnimatePresence>
+              {openedRoom.plants.map(({ id, plant }) => (
+                <PlantTag
+                  key={id}
+                  plant={plant}
+                  isShown={openedRoom.plants.length <= MOST_TAGS || id === litPlantId}
+                  hasDot={id === dotPlantId}
+                  onElement={keepPlantTag}
+                />
+              ))}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

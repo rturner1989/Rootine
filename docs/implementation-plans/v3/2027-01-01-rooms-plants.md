@@ -167,7 +167,8 @@ lightPlant: (plantId: number | null) => void
 
 ## Changed during the build
 
-- **No `PotMarks`.** Sharing it sent the medal's pulse through two components that did not use it, which the prop-drilling check fails. The ring's position moved into the `care-ring` utility instead, so callout and tag each write one line.
+- **`PotRing`, not `PotMarks`.** Sharing both marks sent the medal's pulse through two components that did not use it, which the prop-drilling check fails. The ring alone is shared, and fades out once its plant is cared for; each label draws its own dot.
+- **From the pre-review:** a tile whose plant is not drawn leaves nothing glowing; a still pointer is asked again after going straight to another room; a tag fades out with its plant.
 - **`onLight(plantId, isLit)`, not `onLight(plantId | null)`.** The drawing reports the pointer leaving after the tile has reported it arriving, so a bare `null` put out the new light. Letting go now names the plant, and only that plant's light goes out.
 - **In a room the lit plant decides a tile's green edge, not hover.** Once a plant is watered its tile moves away and another slides under the still pointer: both showed green. `data-lit` is now true or false in a room, and hover counts only where nothing sets it.
 - **A tag stops 8px short of the details.** At 1024 and 1200px a long one touched the first tile.
