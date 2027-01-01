@@ -166,6 +166,30 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('takes an opened room from five plants to eight and back on one plan, each that stays in its place', () => {
+    const full = fullHouse()
+    const housed = full.map((room) => ({ ...room, plants: room.plants.slice(3) }))
+    const opened = housed.map((room, index) => (index === 0 ? full[0] : room))
+    const model = buildHouse(housed)
+    const placesOf = () => housed[0].plants.map(({ id }) => model.plants.get(id)?.base.toArray())
+    const before = placesOf()
+
+    expect(model.fits(opened)).toBe(true)
+    expect(model.update(opened)).toBe('postures')
+    model.pose(1)
+    expect(placesOf()).toEqual(before)
+    const spots = opened[0].plants.map(({ id }) => model.plants.get(id)?.base.toArray().join(','))
+    expect(new Set(spots).size).toBe(8)
+    expect(spots).not.toContain(undefined)
+    expect(count(model).pieces).toBeLessThan(PIECE_CAP)
+
+    expect(model.update(housed)).toBe('postures')
+    model.pose(1)
+    expect(placesOf()).toEqual(before)
+    expect(model.fits(housed.slice(1))).toBe(false)
+    model.dispose()
+  })
+
   it('never puts two plants in one spot when a reshape and a newcomer arrive together', () => {
     const rooms = fullHouse()
       .slice(0, 1)

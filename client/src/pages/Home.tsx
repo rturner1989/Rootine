@@ -160,6 +160,10 @@ export default function Home() {
   // leaves focus on the page.
   const [hasShown, setHasShown] = useState(false)
   const isRoomShown = detailsView.kind === 'room'
+  // The plant pointed at in an opened room, on its tile or in the drawing. Each
+  // side lets go only of its own, as one can say so after the other has taken over.
+  const [litPlantId, setLitPlantId] = useState<number | null>(null)
+  if (!isRoomShown && litPlantId !== null) setLitPlantId(null)
   const isShowing = rooms !== null && (!isHouse || standing !== 'open' || isRoomShown || (hasDrawn && isHouseSettled))
   useEffect(() => {
     if (isShowing) setHasShown(true)
@@ -217,6 +221,13 @@ export default function Home() {
     refetchSpaces()
     // The Simple view may be standing in for a house whose code failed as well.
     restoreHouse()
+  }
+
+  function lightPlant(plantId: number, isLit: boolean) {
+    setLitPlantId((current) => {
+      if (isLit) return plantId
+      return current === plantId ? null : current
+    })
   }
 
   // What stands beside the shut house: nothing for someone who has just arrived,
@@ -354,6 +365,9 @@ export default function Home() {
           clearLeft={cardsWidth}
           clearTop={titleHeight}
           isDisplayHidden={isDisplayHidden}
+          areTagsShown={isRoomShown}
+          litPlantId={litPlantId}
+          onLightPlant={lightPlant}
           onFailed={failHouse}
           onFocusHeading={focusHeading}
           plantButtons={plantButtons}
@@ -403,7 +417,7 @@ export default function Home() {
           label={formatSpaceName(room.space.name)}
           onClose={houseView.closeView}
         >
-          <RoomDetails room={room} headingRef={roomHeadingRef} />
+          <RoomDetails room={room} headingRef={roomHeadingRef} litPlantId={litPlantId} onLight={lightPlant} />
         </DetailsColumn>
       )
     }

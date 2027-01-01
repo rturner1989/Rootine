@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import type { PlantTileProps } from '../../../src/components/home/PlantTile'
 import RoomDetails from '../../../src/components/house/RoomDetails'
 import SpaceActionsContext from '../../../src/context/SpaceActionsContext'
 import type { Plant } from '../../../src/types/plant'
@@ -11,7 +12,11 @@ import { spaceActionsStub } from '../../helpers/spaceActions'
 
 vi.mock('../../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: vi.fn() }) }))
 vi.mock('../../../src/components/home/PlantTile', () => ({
-  default: ({ plant }: { plant: Plant }) => <li>{plant.nickname}</li>,
+  default: ({ plant, isLit, onLight }: PlantTileProps) => (
+    <li data-lit={isLit} onPointerEnter={() => onLight?.(plant.id, true)}>
+      {plant.nickname}
+    </li>
+  ),
 }))
 
 const KITCHEN = spaceRecord({
@@ -24,16 +29,30 @@ const KITCHEN = spaceRecord({
 const MONTY = plantRecord({ id: 1, nickname: 'Monty' })
 const FERN = plantRecord({ id: 2, nickname: 'Fern' })
 
-function renderRoom(plants: Plant[], waiting: Plant[] = [], space: Space = KITCHEN) {
+function renderRoom(plants: Plant[], waiting: Plant[] = [], space: Space = KITCHEN, litPlantId: number | null = null) {
+  const onLight = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter>
       <SpaceActionsContext.Provider value={spaceActionsStub()}>{children}</SpaceActionsContext.Provider>
     </MemoryRouter>
   )
-  return render(<RoomDetails room={{ space, plants, waiting }} headingRef={createRef()} />, { wrapper })
+  const details = (
+    <RoomDetails room={{ space, plants, waiting }} headingRef={createRef()} litPlantId={litPlantId} onLight={onLight} />
+  )
+  return { ...render(details, { wrapper }), onLight }
 }
 
 describe('RoomDetails', () => {
+  it('lights the one tile whose plant is pointed at, and passes on a tile that is', () => {
+    const { onLight } = renderRoom([MONTY, FERN], [], KITCHEN, FERN.id)
+    const [monty, fern] = within(screen.getByRole('list')).getAllByRole('listitem')
+
+    expect(monty).toHaveAttribute('data-lit', 'false')
+    expect(fern).toHaveAttribute('data-lit', 'true')
+    fireEvent.pointerEnter(monty)
+    expect(onLight).toHaveBeenCalledWith(MONTY.id, true)
+  })
+
   it('names the room as the top heading, which can take focus, under what it is like', () => {
     renderRoom([MONTY, FERN])
 

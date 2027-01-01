@@ -11,8 +11,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { roomFrame } from '../utils/house/layout'
-import type { HouseRoom } from '../utils/house/rooms'
+import { leftBlockWidth, RAIL_PX, roomFrame } from '../utils/house/layout'
+import { type HouseRoom, MOST_TAGS } from '../utils/house/rooms'
 import type { HouseStanding } from '../utils/house/standing'
 import { detailsTextWidth, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { DURATION } from '../utils/motion'
@@ -68,6 +68,10 @@ const FLOOR = new Plane(new Vector3(0, 1, 0), 0)
 // this many pixels apart.
 const ROOM_LABEL_AT = new Vector3(3, 0.05, 3)
 const CALLOUT_RISE = 27
+// How far apart tags stand when one has to move up off another.
+const TAG_RISE = 20
+// Clear space between a long tag and the details beside the room.
+const TAG_GAP_PX = 8
 // How near, in pixels, a pointer must come to a plant to point at it.
 const PLANT_REACH = 18
 // The highest a focused callout's point may sit: low enough that the callout,
@@ -103,7 +107,14 @@ export type PointedAt = { roomId: number | null; plantId: number | null }
 // next pointer move is always reported.
 const UNKNOWN: PointedAt = { roomId: -1, plantId: -1 }
 export type ViewState = { turned: boolean; atLeft: boolean; atRight: boolean; atAbove: boolean; atLevel: boolean }
-export type Labels = { rooms: Map<number, HTMLElement>; plants: Map<number, HTMLElement> }
+// plants: the callouts over the whole house. tags: the marks over an opened room's plants.
+export type Labels = {
+  rooms: Map<number, HTMLElement>
+  plants: Map<number, HTMLElement>
+  tags: Map<number, HTMLElement>
+}
+// The part of the canvas labels keep inside: past leftClear, and as far as width.
+type LabelBounds = { leftClear: number; top: number; width: number; height: number }
 
 // What the drawing shows: the whole house, a plant brought forward of it, or one
 // room opened on its own.
@@ -135,6 +146,7 @@ export type StageOptions = {
 
 // stand says how the house is standing; placeShut where the shut house goes.
 // finishOpening ends an opening at once, and does nothing at any other time.
+// lightPlant puts the glow round one plant of an opened room, or round none.
 export type Stage = {
   show: (rooms: HouseRoom[]) => void
   stand: (standing: HouseStanding) => void
@@ -143,6 +155,7 @@ export type Stage = {
   clearLeft: (pixels: number) => void
   clearTop: (pixels: number) => void
   light: (roomId: number | null) => void
+  lightPlant: (plantId: number | null) => void
   turnBy: (direction: -1 | 1) => void
   tiltBy: (direction: -1 | 1) => void
   resetView: () => void
@@ -224,6 +237,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const dim = createTween(0)
   const litNow = { roomId: null as number | null, share: createTween(0) }
   const glowStrength = createTween(0)
+  // The plant the glow is round, kept while it fades; null when it is a room's.
+  let glowPlantId: number | null = null
   // Each room's own light, so its lamps ease out and back in.
   const roomLight = new Map<number, Tween>()
   const litBefore = { roomId: null as number | null, share: createTween(0) }
@@ -245,10 +260,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let openRoomId: number | null = null
   let isRoomAlone = false
   let wasParting = false
+  // Rooms handed over while one was opening wait until its walls are up, so its
+  // other plants grow in last.
+  let isHolding = false
+  let wasRoomReady = false
   let arrivedRoomId: number | null = null
   let isAway = false
 
-  let labels: Labels = { rooms: new Map(), plants: new Map() }
+  let labels: Labels = { rooms: new Map(), plants: new Map(), tags: new Map() }
   let plotElement: HTMLElement | null = null
   const plotHover = { button: false, drawing: false }
   const labelWidths = new Map<HTMLElement, number>()
@@ -382,6 +401,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function drawHouse() {
+    if (isHolding && !isRoomComing()) show(latestRooms)
     if (!model) return
 
     const now = performance.now()
@@ -453,10 +473,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
       showPlotHover({ drawing: underPointer.roomId === null && isOnPlot(lastPointer.x, lastPointer.y) })
     }
+    const isReady = isRoomReady()
+    if (isReady && !wasRoomReady && lastPointer) pointInRoom(lastPointer.x, lastPointer.y)
+    wasRoomReady = isReady
     // Until its rooms are compiled an opening only waits, and asks for no frames.
     const isOpening = opening !== null && isOpeningReady
     pace.drew(now, isMoving)
-    isMoving = isTurning || isLighting || isPosing || isFocusing || isParting || isPlotArriving || isOpening
+    isMoving =
+      isTurning || isLighting || isPosing || isFocusing || isParting || isPlotArriving || isOpening || isHolding
     if (isMoving) requestFrame()
   }
 
@@ -582,6 +606,21 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     else if (isRoomAlone) for (const room of model.rooms.values()) setDrawn(room.group, true)
     isRoomAlone = shouldBeAlone
     if (apart.value === 0 && risen.value === 0 && focused.kind !== 'room') openRoomId = null
+  }
+
+  function areWallsUp(): boolean {
+    const opened = openRoomId === null ? undefined : model?.rooms.get(openRoomId)
+    return !opened || opened.raised.children.length === 0 || risen.value === 1
+  }
+
+  function isRoomComing(): boolean {
+    if (focused.kind !== 'room' || !model?.rooms.has(focused.roomId)) return false
+    return apart.value < 1 || !areWallsUp()
+  }
+
+  // The opened room stands alone with every plant it draws grown in.
+  function isRoomReady(): boolean {
+    return focused.kind === 'room' && isRoomAlone && areWallsUp() && !isHolding && pose.value === 1
   }
 
   function leaveOthersOut() {
@@ -798,10 +837,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       for (const lamp of room.lamps) lamp.light.intensity = lamp.full * lit
       room.shade.emissiveIntensity = SHADE_DIM + (SHADE_LIT - SHADE_DIM) * lit
     }
-    // The glow jumps to a newly lit room at once and fades only when no room is lit.
-    const glowing = litNow.roomId === null ? null : model.rooms.get(litNow.roomId)
-    if (glowing) glow.setGlowing(glowing.group)
+    // The glow jumps to what is newly lit at once and fades only when nothing is.
+    const glowing = glowingObject(model)
+    if (glowing) glow.setGlowing(glowing)
     if (glowStrength.value < 0.01 && !glowing) glow.setGlowing(null)
+  }
+
+  function glowingObject(built: HouseModel): Object3D | undefined {
+    if (glowPlantId !== null) return built.plants.get(glowPlantId)?.object
+    return litNow.roomId === null ? undefined : built.rooms.get(litNow.roomId)?.group
   }
 
   function onScreen(point: Vector3): { x: number; y: number } {
@@ -811,17 +855,24 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   // `plant` is the plant's own point: whether the plant is in view decides, not
   // where its stacked or slid label landed. A focused label is always in view.
-  function write(element: HTMLElement, x: number, y: number, plant = { x, y }) {
+  function write(element: HTMLElement, x: number, y: number, plant = { x, y }, bounds = houseBounds()) {
     const transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
     if (written.get(element) !== transform) {
       element.style.transform = transform
       written.set(element, transform)
     }
     element.dataset.placed = ''
-    element.toggleAttribute(
-      'data-off-canvas',
-      isOffCanvas(plant.x, plant.y, { leftClear, top: topClear - LABEL_HEADROOM_PX, width: size.x, height: size.y }),
-    )
+    element.toggleAttribute('data-off-canvas', isOffCanvas(plant.x, plant.y, bounds))
+  }
+
+  // The cards and the title cover part of the whole house's canvas.
+  function houseBounds(): LabelBounds {
+    return { leftClear, top: topClear - LABEL_HEADROOM_PX, width: size.x, height: size.y }
+  }
+
+  // Beside an opened room the rail's strip and the details are kept clear.
+  function roomBounds(): LabelBounds {
+    return { leftClear: RAIL_PX, top: 0, width: leftBlockWidth(size.x) - TAG_GAP_PX, height: size.y }
   }
 
   // The ring round a pot that needs care is a little wider than the pot as drawn.
@@ -838,6 +889,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     x: number,
     y: number,
     plant: { x: number; top: number; base: number; ringWidth: number },
+    bounds: LabelBounds,
   ) {
     const isFocused = element.matches(':focus-within')
     const shownY = isFocused ? Math.min(size.y, Math.max(topClear + FOCUSED_TOP, y)) : y
@@ -845,15 +897,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     element.style.setProperty('--lift', `${Math.round(plant.top - shownY)}px`)
     element.style.setProperty('--to-base', `${Math.round(plant.base - shownY)}px`)
     element.style.setProperty('--to-plant', `${Math.round(plant.x - x)}px`)
-    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant.x, y: plant.top })
+    write(element, x, shownY, isFocused ? { x, y: shownY } : { x: plant.x, y: plant.top }, bounds)
   }
 
-  // A callout slides sideways to stay inside the drawing; its stem and ring stay
+  // A label slides sideways to stay inside its bounds; its stem and ring stay
   // on the plant (--to-plant). A focused one also stays below the top, so
   // keyboard focus is never on something out of sight.
-  function clampAcross(element: HTMLElement, x: number): number {
+  function clampAcross(element: HTMLElement, x: number, bounds: LabelBounds): number {
     const half = (labelWidths.get(element) ?? 0) / 2
-    return Math.min(size.x - half, Math.max(leftClear + half, x))
+    return Math.min(bounds.width - half, Math.max(bounds.leftClear + half, x))
   }
 
   // A point in the house as it is built, where its room stands now.
@@ -879,10 +931,20 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       write(element, at.x, at.y)
       element.toggleAttribute('data-lit', roomId === litNow.roomId && dim.target === 1)
     }
-    const callouts = []
+    placeOverPlants(model, labels.plants, houseBounds(), CALLOUT_RISE)
+    // Tags come last, over a room that is ready, and stay once they have. With
+    // more than MOST_TAGS only one shows, which has nothing to move up off.
+    const isReady = isRoomReady()
+    const tags = new Map([...labels.tags].filter(([, element]) => isReady || element.dataset.placed !== undefined))
+    placeOverPlants(model, tags, roomBounds(), labels.tags.size > MOST_TAGS ? 0 : TAG_RISE)
+  }
+
+  // rise: how far a label moves up off one it would cover.
+  function placeOverPlants(built: HouseModel, elements: Map<number, HTMLElement>, bounds: LabelBounds, rise: number) {
+    const points = []
     const tops = new Map<number, { x: number; top: number; base: number; ringWidth: number }>()
-    for (const [plantId, element] of labels.plants) {
-      const plant = model.plants.get(plantId)
+    for (const [plantId, element] of elements) {
+      const plant = built.plants.get(plantId)
       if (!plant) continue
 
       const at = onScreen(inRoom(plant.top, plant.roomId))
@@ -892,24 +954,19 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         'data-dimmed',
         litNow.roomId !== null && dim.target === 1 && plant.roomId !== litNow.roomId,
       )
-      const inView = !isOffCanvas(at.x, at.y, {
-        leftClear,
-        top: topClear - LABEL_HEADROOM_PX,
-        width: size.x,
-        height: size.y,
-      })
-      const across = inView || element.matches(':focus-within') ? clampAcross(element, at.x) : at.x
-      callouts.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
+      const inView = !isOffCanvas(at.x, at.y, bounds)
+      const across = inView || element.matches(':focus-within') ? clampAcross(element, at.x, bounds) : at.x
+      points.push({ id: plantId, x: across, y: at.y, width: labelWidths.get(element) ?? 0 })
     }
-    const stacked = stackCallouts(callouts, CALLOUT_RISE)
+    const stacked = stackCallouts(points, rise)
     const order = paintOrder(stacked)
-    for (const callout of callouts) {
-      const element = labels.plants.get(callout.id)
-      const plant = tops.get(callout.id)
+    for (const point of points) {
+      const element = elements.get(point.id)
+      const plant = tops.get(point.id)
       if (!element || !plant) continue
 
-      element.style.setProperty('--paint-order', `${order.get(callout.id) ?? 0}`)
-      placePlantLabel(element, callout.x, stacked.get(callout.id) ?? callout.y, plant)
+      element.style.setProperty('--paint-order', `${order.get(point.id) ?? 0}`)
+      placePlantLabel(element, point.x, stacked.get(point.id) ?? point.y, plant, bounds)
     }
   }
 
@@ -980,7 +1037,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   function setCursor() {
-    canvas.style.cursor = pointed.roomId === null && !plotHover.drawing ? '' : 'pointer'
+    const isOnNothing = pointed.roomId === null && pointed.plantId === null
+    canvas.style.cursor = isOnNothing && !plotHover.drawing ? '' : 'pointer'
+  }
+
+  // Only the plants of an opened room answer, and no room is pointed at.
+  function pointInRoom(clientX: number, clientY: number) {
+    point({ roomId: null, plantId: pick(clientX, clientY).plantId })
   }
 
   // The plot answers the pointer like a room: by the cell it covers on the floor.
@@ -1052,8 +1115,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     // An opened room is not turned and lights nothing; only its plants answer.
     if (!isWhole()) {
       lastPointer = { x: event.clientX, y: event.clientY }
-      const isOnPlant = isRoomAlone && pick(event.clientX, event.clientY).plantId !== null
-      canvas.style.cursor = isOnPlant ? 'pointer' : ''
+      if (isRoomAlone) pointInRoom(event.clientX, event.clientY)
+      else canvas.style.cursor = ''
       return
     }
     if (press) {
@@ -1154,6 +1217,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     forgetGoneRooms(model)
     scene.add(model.object)
     isRoomAlone = false
+    isHolding = false
     standAsAsked()
     renderer.shadowMap.needsUpdate = true
     requestFrame()
@@ -1413,9 +1477,17 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       return
     }
 
-    const change = model.update(rooms)
-    if (change === 'replan') replan()
-    if (change !== 'postures') return
+    if (!model.fits(rooms)) {
+      replan()
+      return
+    }
+
+    isHolding = isRoomComing()
+    if (isHolding) {
+      requestFrame()
+      return
+    }
+    if (model.update(rooms) !== 'postures') return
 
     // The glow marks only what was in the lit room when it was set.
     glow.setGlowing(null)
@@ -1513,6 +1585,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
       // Leaving the house only brings the dim down; the room that was lit stays
       // lit underneath, so it never flashes darker on the way out.
+      if (roomId !== null) glowPlantId = null
       if (roomId !== litNow.roomId && roomId !== null) {
         if (litNow.share.value >= litBefore.share.value) {
           litBefore.roomId = litNow.roomId
@@ -1535,6 +1608,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
       requestFrame()
     },
+    lightPlant: (plantId) => {
+      if (plantId === null && glowPlantId === null) return
+
+      if (plantId !== null) glowPlantId = plantId
+      glowStrength.to(plantId === null ? 0 : 1, DURATION.quick)
+      requestFrame()
+    },
     turnBy: (direction) => moveTo(turn, clampTurn(turn.target + direction * TURN_STEP)),
     tiltBy: (direction) => moveTo(tilt, clampTilt(tilt.target + direction * TILT_STEP)),
     resetView: () => {
@@ -1548,7 +1628,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     placeLabels: (next) => {
       labels = next
       labelWidths.clear()
-      for (const element of next.plants.values())
+      for (const element of [...next.plants.values(), ...next.tags.values()])
         labelWidths.set(
           element,
           element.lastElementChild instanceof HTMLElement ? element.lastElementChild.offsetWidth : 0,

@@ -1,4 +1,4 @@
-import { useReducedMotionConfig } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
 import { Fragment, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
@@ -7,12 +7,14 @@ import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
 import { isFocusLostOrIn, isFocusWaitingIn, isOverlayOpen } from '../utils/focus'
 import { type HouseFailure, listForNow } from '../utils/home/view'
 import { canDrawHouse } from '../utils/house/canDraw'
-import type { HouseRoom } from '../utils/house/rooms'
+import { type HouseRoom, MOST_TAGS } from '../utils/house/rooms'
 import type { HouseStanding } from '../utils/house/standing'
 import { FROM_HOUSE, type HouseView, LABEL_HEADROOM_PX } from '../utils/house/view'
 import { keepElement } from '../utils/keepElement'
+import { TRANSITION } from '../utils/motion'
 import { pluralize } from '../utils/pluralize'
 import PlantLabel from './house/PlantLabel'
+import PlantTag from './house/PlantTag'
 import Plot from './house/Plot'
 import RoomLabel from './house/RoomLabel'
 import TurnButtons from './house/TurnButtons'
@@ -20,6 +22,8 @@ import TurnButtons from './house/TurnButtons'
 // clearLeft / clearTop: pixels on the left and top that the cards and the title
 // cover; at rest the house fits below and right of them. isDisplayHidden: the
 // labels and move buttons leave with the title and cards, before the stage moves.
+// areTagsShown: an opened room's details are there, so its plants may have their
+// tags. litPlantId: the plant pointed at in that room, on its tile or here.
 // dotPlantId: the drawn plant whose pot wears the gold dot, if any; dotPulse
 // goes up each time a medal is chosen, which pulses the dot. onFocusHeading
 // puts focus on the page heading, when a room that held it goes; plantButtons
@@ -43,6 +47,9 @@ export type HouseProps = {
   clearLeft: number
   clearTop: number
   isDisplayHidden: boolean
+  areTagsShown: boolean
+  litPlantId: number | null
+  onLightPlant: (plantId: number, isLit: boolean) => void
   onFailed: (reason: HouseFailure) => void
   arrivals: RefObject<Set<string>>
   view: HouseView
@@ -97,6 +104,9 @@ export default function House({
   clearLeft,
   clearTop,
   isDisplayHidden,
+  areTagsShown,
+  litPlantId,
+  onLightPlant,
   onFailed,
   view: shownView,
   onOpenView,
@@ -114,8 +124,9 @@ export default function House({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<Stage | null>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
-  const labelElements = useRef<Labels>({ rooms: new Map(), plants: new Map() })
+  const labelElements = useRef<Labels>({ rooms: new Map(), plants: new Map(), tags: new Map() })
   const litRoomRef = useRef<number | null>(null)
+  const pointedPlantRef = useRef<number | null>(null)
   const addPlantButtons = useRef(new Map<number, HTMLElement>())
   const plotButtonRef = useRef<HTMLButtonElement>(null)
   const plotElementRef = useRef<HTMLElement | null>(null)
@@ -238,6 +249,7 @@ export default function House({
     stage.placePlot(plotElementRef.current)
     stage.light(litRoomRef.current)
     stage.focus(shownView)
+    stage.lightPlant(litPlantId)
   })
   const goBack = useEffectEvent(() => {
     if (!isClosingPressRef.current) onCloseView()
@@ -264,7 +276,13 @@ export default function House({
   const chooseAddSpace = useEffectEvent(() => {
     if (!isDisplayHidden && !isClosingPressRef.current) addSpaceFromPlot()
   })
-  const pointAt = useEffectEvent((pointed: PointedAt) => lightRoom(pointed.roomId))
+  const pointAt = useEffectEvent((pointed: PointedAt) => {
+    lightRoom(pointed.roomId)
+    const before = pointedPlantRef.current
+    pointedPlantRef.current = openedRoom ? pointed.plantId : null
+    if (before !== null) onLightPlant(before, false)
+    if (pointedPlantRef.current !== null) onLightPlant(pointedPlantRef.current, true)
+  })
 
   function keepRoomLabel(roomId: number, element: HTMLElement | null) {
     keepElement(labelElements.current.rooms, roomId, element)
@@ -272,6 +290,10 @@ export default function House({
 
   function keepPlantLabel(plantId: number, element: HTMLElement | null) {
     keepElement(labelElements.current.plants, plantId, element)
+  }
+
+  function keepPlantTag(plantId: number, element: HTMLElement | null) {
+    keepElement(labelElements.current.tags, plantId, element)
   }
 
   function keepPlantButton(plantId: number, element: HTMLElement | null) {
@@ -457,17 +479,10 @@ export default function House({
   }, [standing])
 
   useEffect(() => {
-    const stage = stageRef.current
-    if (!stage) return
-
-    stage.show(rooms)
-    stage.placeLabels(labelElements.current)
-  }, [rooms])
-
-  useEffect(() => {
     stageRef.current?.setReducedMotion(isReducedMotion)
   }, [isReducedMotion])
 
+  const refreshLabelsNow = useEffectEvent(() => refreshLabels())
   const showView = useEffectEvent(() => {
     stageRef.current?.focus(shownView)
     if (shownView.kind !== 'house' || isDisplayHidden) lightRoom(null)
@@ -475,6 +490,18 @@ export default function House({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the view isn't read here, its change is the trigger
   useEffect(() => showView(), [shownView])
+
+  // After the view: a room on its way open keeps the plants it gains until last.
+  useEffect(() => {
+    stageRef.current?.show(rooms)
+  }, [rooms])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the labels are held in refs, and these are what changes them
+  useEffect(() => refreshLabelsNow(), [rooms, areTagsShown])
+
+  useEffect(() => {
+    stageRef.current?.lightPlant(litPlantId)
+  }, [litPlantId])
 
   useEffect(() => {
     stageRef.current?.clearLeft(clearLeft)
@@ -562,6 +589,25 @@ export default function House({
           onChoose={addSpaceFromPlot}
         />
       </div>
+      <AnimatePresence>
+        {areTagsShown && openedRoom && (
+          <motion.div
+            key={openedRoom.id}
+            className="absolute inset-0 pointer-events-none"
+            exit={{ opacity: 0, transition: TRANSITION.quickExit }}
+          >
+            {openedRoom.plants.map(({ id, plant }) => (
+              <PlantTag
+                key={id}
+                plant={plant}
+                isShown={openedRoom.plants.length <= MOST_TAGS || id === litPlantId}
+                hasDot={id === dotPlantId}
+                onElement={keepPlantTag}
+              />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <TurnButtons
         isHidden={areControlsHidden}
         {...view}

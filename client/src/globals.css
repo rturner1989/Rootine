@@ -874,7 +874,11 @@ input[type="search"]::-webkit-search-cancel-button {
     var(--shadow-warm-sm);
   transition: box-shadow var(--transition-duration-quick) var(--ease-enter);
 
-  &:hover {
+  /* In an opened room data-lit says whose plant is lit, true or false, and
+     hover has no say: a tile that slides under a still pointer as another is
+     watered would otherwise light beside it. */
+  &:hover:not([data-lit="false"]),
+  &[data-lit="true"] {
     box-shadow:
       inset 0 0 0 2px var(--color-emerald),
       var(--shadow-warm-sm);
@@ -882,7 +886,8 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 @utility plant-tile-due {
-  &:not(:hover) {
+  &[data-lit="false"],
+  &:not(:hover, [data-lit="true"]) {
     box-shadow:
       inset 0 0 0 2px var(--color-coral-edge),
       var(--shadow-warm-sm);
@@ -1212,6 +1217,25 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* A plant's name and state over it in an opened room, 4px above its leaves. */
+@utility plant-tag {
+  position: absolute;
+  display: flex;
+  gap: 0.5em;
+  width: max-content;
+  max-width: 220px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-paper);
+  box-shadow: var(--shadow-warm-sm);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 4px));
+}
+
 /* A room's label shows while its room is lit, while anything in it has focus
    and while its menu is open; hidden parts keep their place in the tab order
    but not the pointer. The rest of the time only the part marked
@@ -1432,8 +1456,12 @@ input[type="search"]::-webkit-search-cancel-button {
 @utility care-ring {
   /* --ring-width comes from the stage: the pot's width as drawn. The floor is
      seen at about 40 degrees, so a circle on it reads 0.6 as tall as wide. */
+  position: absolute;
+  top: var(--to-base);
+  left: var(--to-plant, 0px);
   width: var(--ring-width, 24px);
   height: calc(var(--ring-width, 24px) * 0.6);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: color-mix(in srgb, var(--color-coral) 30%, transparent);
   animation: care-ring 2.2s ease-in-out infinite;

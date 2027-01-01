@@ -59,10 +59,7 @@ export default function PlantLabel({
       }}
       className="house-label house-plant-label"
     >
-      <span
-        aria-hidden="true"
-        className="care-ring absolute top-[var(--to-base)] left-[var(--to-plant,0px)] -translate-x-1/2 -translate-y-1/2"
-      />
+      <span aria-hidden="true" className="care-ring" />
       {hasDot && (
         <span key={dotPulse} aria-hidden="true" className={`gold-dot ${dotPulse > 0 ? 'gold-dot-pulse' : ''}`} />
       )}
