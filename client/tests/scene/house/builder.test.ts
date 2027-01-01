@@ -1,6 +1,7 @@
-import { type BufferGeometry, LineSegments, type Material, Mesh, PointLight } from 'three'
+import { Box3, type BufferGeometry, LineSegments, type Material, Mesh, PointLight } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { buildHouse, type HouseModel } from '../../../src/scene/house/builder'
+import { SHOWN_LAYER } from '../../../src/scene/layers'
 import type { HealthState } from '../../../src/types/plant'
 import type { HouseRoom, RoomKind } from '../../../src/utils/house/rooms'
 import { housePlant, houseRoom } from '../../helpers/house'
@@ -45,6 +46,20 @@ describe('buildHouse', () => {
     expect(count(model).pieces).toBeLessThan(PIECE_CAP)
     expect(count(model).lights).toBeGreaterThan(0)
     expect(model.bounds.max.x).toBe(16)
+    model.dispose()
+  })
+
+  it('leaves the walls an opened room would raise out of the drawing, under the floor', () => {
+    const model = buildHouse(fullHouse())
+    const raised = [...model.rooms.values()].map((room) => room.raised)
+
+    expect(raised.some((group) => group.children.length > 0)).toBe(true)
+    for (const group of raised) {
+      const pieces = group.children.filter((child) => child instanceof Mesh || child instanceof LineSegments)
+      expect(pieces.length).toBeLessThanOrEqual(2)
+      expect(pieces.some((piece) => piece.layers.isEnabled(SHOWN_LAYER))).toBe(false)
+      if (pieces.length > 0) expect(new Box3().setFromObject(group).max.y).toBeLessThan(-0.2)
+    }
     model.dispose()
   })
 

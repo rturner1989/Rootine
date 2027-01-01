@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { focusMain, isFocusLostOrIn, isFocusWaitingIn } from '../../src/utils/focus'
+import {
+  focusMain,
+  isDialogOpen,
+  isFocusLostOrIn,
+  isFocusWaitingIn,
+  isOverlayOpen,
+  isPage,
+} from '../../src/utils/focus'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -49,5 +56,30 @@ describe('focusMain', () => {
     document.querySelector('button')?.focus()
     focusMain()
     expect(document.querySelector('button')).toHaveFocus()
+  })
+})
+
+describe('isPage', () => {
+  it('knows the body and <main> from what is on them', () => {
+    document.body.innerHTML = '<main tabindex="-1"><button>Inside</button></main>'
+
+    expect(isPage(document.body)).toBe(true)
+    expect(isPage(document.querySelector('main'))).toBe(true)
+    expect(isPage(document.querySelector('button'))).toBe(false)
+    expect(isPage(null)).toBe(false)
+  })
+})
+
+describe('isDialogOpen and isOverlayOpen', () => {
+  it.each([
+    ['nothing', '<p></p>', false, false],
+    ['a dialog', '<div role="dialog" aria-modal="true"></div>', true, true],
+    ['a menu', '<div role="menu"></div>', false, true],
+    ['a panel that is not modal', '<div role="dialog"></div>', false, true],
+  ])('with %s open', (_what, html, isDialog, isOverlay) => {
+    document.body.innerHTML = html
+
+    expect(isDialogOpen()).toBe(isDialog)
+    expect(isOverlayOpen()).toBe(isOverlay)
   })
 })

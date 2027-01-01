@@ -1,30 +1,18 @@
-import { faPlus } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef } from 'react'
-import { useAddPlant } from '../../hooks/useAddPlant'
 import type { Plant } from '../../types/plant'
 import type { Space } from '../../types/space'
 import { capitalise } from '../../utils/capitalise'
 import { roomHeadingId } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
+import { roomFacts, waitingLine } from '../../utils/home/roomWords'
 import { FADE } from '../../utils/motion'
-import { pluralize } from '../../utils/pluralize'
 import { formatSpaceName } from '../../utils/spaceIcons'
-import SpaceMenu from '../spaces/SpaceMenu'
-import Action from '../ui/Action'
 import EmptyState from '../ui/EmptyState'
 import Heading from '../ui/Heading'
 import EmptyRoomArt from './EmptyRoomArt'
 import PlantTile from './PlantTile'
-
-const NAME_LIST = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' })
-
-function roomFacts(space: Space, plantCount: number): string {
-  const count = pluralize(plantCount, 'plant')
-  if (space.category === 'outdoor') return `${count} · outdoors`
-  return `${count} · ${capitalise(space.light_level)} light · ${space.humidity_level} humidity`
-}
+import RoomActions from './RoomActions'
 
 function emptyRoomLine(space: Space): string {
   const setting = space.category === 'outdoor' ? 'Open air' : `${capitalise(space.light_level)} light`
@@ -33,10 +21,7 @@ function emptyRoomLine(space: Space): string {
 
 function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
   if (waiting.length === 0) return { text: 'All quiet in here.', textClass: 'text-emerald' }
-
-  const names = NAME_LIST.format(waiting.map((plant) => plant.nickname))
-  const verb = waiting.length === 1 ? 'is' : 'are'
-  return { text: `${names} ${verb} waiting on you.`, textClass: 'text-coral-deep' }
+  return { text: waitingLine(waiting), textClass: 'text-coral-deep' }
 }
 
 // onHeadingElement / onPlantMenuElement: the Simple view's hold on this room's
@@ -48,7 +33,6 @@ export type RoomProps = {
 }
 
 export default function Room({ room: { space, plants, waiting }, onHeadingElement, onPlantMenuElement }: RoomProps) {
-  const { open: openAddPlant } = useAddPlant()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const displayName = formatSpaceName(space.name)
   const summary = roomSummary(waiting)
@@ -90,17 +74,7 @@ export default function Room({ room: { space, plants, waiting }, onHeadingElemen
             )}
           </AnimatePresence>
         </div>
-        <div className="shrink-0 flex items-center gap-2">
-          <Action
-            variant="quiet"
-            onClick={() => openAddPlant({ defaultSpaceId: space.id })}
-            aria-label={`Add a plant to ${displayName}`}
-          >
-            <FontAwesomeIcon icon={faPlus} className="w-3 h-3" aria-hidden="true" />
-            Add a plant
-          </Action>
-          <SpaceMenu space={space} label={`${displayName} actions`} />
-        </div>
+        <RoomActions space={space} />
       </div>
 
       <div className="relative">

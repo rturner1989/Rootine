@@ -1,75 +1,71 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import { isFocusWaitingIn } from '../utils/focus'
-import { HOUSE_VIEW, type HouseView, judgeView, readView, viewSearch } from '../utils/house/view'
+import {
+  FROM_HOUSE,
+  HOUSE_VIEW,
+  type HouseView,
+  isFromHouse,
+  judgeView,
+  readView,
+  viewSearch,
+  viewsMatch,
+} from '../utils/house/view'
 import { plantQuery } from './usePlants'
 
-// isReady: the house is showing and has drawn its first frame; a view is only
-// judged, and shown, once it has. isPresent: false while Home slides out, when
-// the address is already the next page's, so the view it had is kept.
-// plantButtons and detailsColumns: the plant buttons drawn on the house, and
-// every details column on the page (one may still be fading out as the next
-// arrives), which focus returns to and leaves from. isHouseSettled: false
-// until the stage is back on the house and the plant is home, when the plant
-// buttons are usable again; focus returns only then.
+// isHouse: the house is Home's view on screen. hasDrawn: it has drawn its first
+// frame. A plant is only judged, and shown, once it has; a room as soon as the
+// rooms are known, as the drawing needs it before that frame. roomIds is null
+// until then, and while the house is opening. isPresent: false while Home slides
+// out, when the address is already the next page's, so the view it had is kept.
 type Options = {
-  isReady: boolean
+  isHouse: boolean
+  hasDrawn: boolean
   isPresent: boolean
   plants: Plant[]
-  plantButtons: RefObject<Map<number, HTMLElement>>
-  detailsColumns: RefObject<Set<HTMLElement>>
-  focusHeading: () => void
-  isHouseSettled: boolean
+  roomIds: number[] | null
 }
 
-// wantedPlantId: the plant the address asks for, before it is judged, so the
-// house can keep it drawn while it comes forward.
+// asked: what the address says, before it is judged, so the house can keep a
+// plant drawn while it comes forward, and a load can wait in the right shape.
+// openerRef: what opened the view, for useHouseFocus to return to.
 export type HouseViewControl = {
   view: HouseView
-  wantedPlantId: number | null
+  asked: HouseView
+  openerRef: RefObject<HTMLElement | null>
   openView: (view: HouseView) => void
   closeView: () => void
 }
 
-function viewsMatch(first: HouseView, second: HouseView): boolean {
-  return viewSearch(new URLSearchParams(), first).toString() === viewSearch(new URLSearchParams(), second).toString()
-}
-
-// What stands in front of the house, as the address says (house doc §11, step 5):
-// opening pushes a history entry and drops space_id; closing goes back when the
-// entry on show is one this visit pushed, else replaces the address, so a
-// reload or a pasted address never leaves a step behind. An address naming
-// nothing real is replaced once the plants have loaded and the house has drawn. Focus returns
-// to what opened a view, else to its plant's button, else to the heading.
-export function useHouseView({
-  isReady,
-  isPresent,
-  plants,
-  plantButtons,
-  detailsColumns,
-  focusHeading,
-  isHouseSettled,
-}: Options): HouseViewControl {
+// What stands in front of the house, as the address says (house doc §11, step 5;
+// room level doc §6.1). Opening pushes a history entry. Closing goes back when
+// the entry before is the house it was opened from, else replaces the address,
+// so a reload or a pasted address never leads out of Home. For a plant that is
+// an entry this visit pushed; for a room it is a mark kept with the entry, which
+// outlasts a trip to a plant's page. An address naming nothing real is replaced.
+export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: Options): HouseViewControl {
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const queryClient = useQueryClient()
   const [heldSearch, setHeldSearch] = useState(searchParams.toString())
   if (isPresent && heldSearch !== searchParams.toString()) setHeldSearch(searchParams.toString())
   const asked = readView(new URLSearchParams(heldSearch))
-  const view = isReady ? judgeView(asked, plants) : HOUSE_VIEW
-  const viewKey = viewSearch(new URLSearchParams(), view).toString()
+  const isReady = isHouse && roomIds !== null && (asked.kind !== 'plant' || hasDrawn)
+  const view = isReady ? judgeView(asked, plants, roomIds) : HOUSE_VIEW
   const pushedKeysRef = useRef(new Set<string>())
   const isPushingRef = useRef(false)
   const closingKeyRef = useRef<string | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
-  const lastPlantIdRef = useRef<number | null>(null)
-  const shownBeforeRef = useRef<HouseView>(HOUSE_VIEW)
+  // What the house showed at the navigation before; null when it wasn't on screen.
+  const settledRef = useRef<HouseView | null>(null)
 
   function goTo(next: HouseView, replace: boolean) {
-    navigate({ search: viewSearch(searchParams, next).toString() }, { replace })
+    const state = next.kind === 'room' && !replace ? FROM_HOUSE : null
+    navigate({ search: viewSearch(searchParams, next).toString() }, { replace, state })
   }
 
   function openView(next: HouseView) {
@@ -81,7 +77,7 @@ export function useHouseView({
     // plant's button takes focus on the way back instead.
     if (view.kind === 'house')
       openerRef.current = isFocusWaitingIn() ? null : (document.activeElement as HTMLElement | null)
-    isPushingRef.current = true
+    isPushingRef.current = next.kind === 'plant'
     if (next.kind === 'plant') queryClient.prefetchQuery(plantQuery(next.plantId))
     goTo(next, false)
   }
@@ -91,15 +87,38 @@ export function useHouseView({
     if (closingKeyRef.current === location.key) return
 
     closingKeyRef.current = location.key
-    if (pushedKeysRef.current.has(location.key)) {
+    const isOpenedHere = asked.kind === 'room' ? isFromHouse(location.state) : pushedKeysRef.current.has(location.key)
+    if (isOpenedHere) {
       navigate(-1)
       return
     }
     goTo(HOUSE_VIEW, true)
   }
 
-  const dropBadAddress = useEffectEvent(() => {
-    if (isPresent && isReady && !viewsMatch(asked, view)) goTo(view, true)
+  // One decision for each address on the house, so nothing replaces an entry twice.
+  const settleAddress = useEffectEvent(() => {
+    if (!isHouse) settledRef.current = null
+    if (!isPresent || !isReady) return
+
+    const before = settledRef.current
+    if (viewsMatch(asked, view)) {
+      settledRef.current = view
+      // From search, which navigates with no mark.
+      const isJustAdded = navigationType === 'PUSH' && view.kind === 'room' && !isFromHouse(location.state)
+      if (isJustAdded && before?.kind === 'house')
+        navigate({ search: location.search }, { replace: true, state: FROM_HOUSE })
+      return
+    }
+
+    // The room on show has gone (archived, deleted, perhaps in another tab):
+    // leave as the back chip does. Nothing on the house stands for it now.
+    if (before?.kind === 'room' && viewsMatch(asked, before)) {
+      openerRef.current = null
+      closeView()
+      return
+    }
+    settledRef.current = view
+    goTo(view, true)
   })
 
   // The entry an open just pushed, so closing it can go back to the one before.
@@ -113,46 +132,13 @@ export function useHouseView({
   }, [location.key])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: what is read is the address and the data at the time; these are the triggers
-  useEffect(() => dropBadAddress(), [isReady, searchParams, plants])
+  useEffect(() => settleAddress(), [isReady, location.key, plants, roomIds?.join()])
 
   // Opening a plant by its address (a reload) fetches its page ahead too.
-  const prefetchShown = useEffectEvent(() => {
-    if (view.kind === 'plant') queryClient.prefetchQuery(plantQuery(view.plantId))
-  })
+  const shownPlantId = view.kind === 'plant' ? view.plantId : null
+  useEffect(() => {
+    if (shownPlantId !== null) queryClient.prefetchQuery(plantQuery(shownPlantId))
+  }, [shownPlantId, queryClient])
 
-  // Focus left where nothing holds it, or still inside a details column that is
-  // fading out, which takes it down with it.
-  function isFocusFree(): boolean {
-    return isFocusWaitingIn() || [...detailsColumns.current].some((column) => column.contains(document.activeElement))
-  }
-
-  const settleFocus = useEffectEvent(() => {
-    if (view.kind === 'house' && !isHouseSettled) return
-
-    const before = shownBeforeRef.current
-    shownBeforeRef.current = view
-    if (view.kind === 'plant') lastPlantIdRef.current = view.plantId
-    if (viewsMatch(before, view)) return
-
-    prefetchShown()
-    if (view.kind !== 'house') return
-
-    const opener = openerRef.current
-    openerRef.current = null
-    if (opener?.isConnected && isFocusFree()) {
-      opener.focus({ preventScroll: true })
-      return
-    }
-    if (!isFocusFree()) return
-
-    const plantButton = lastPlantIdRef.current === null ? undefined : plantButtons.current.get(lastPlantIdRef.current)
-    if (plantButton) plantButton.focus({ preventScroll: true })
-    else focusHeading()
-  })
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the view's change is the trigger
-  useEffect(() => settleFocus(), [viewKey, isHouseSettled])
-
-  const wantedPlantId = asked.kind === 'plant' ? asked.plantId : null
-  return { view, wantedPlantId, openView, closeView }
+  return { view, asked, openerRef, openView, closeView }
 }

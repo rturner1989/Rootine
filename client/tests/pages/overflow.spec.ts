@@ -137,15 +137,41 @@ test('the house view holds together at every width and never scrolls, with its c
   await expectReachable(page.getByRole('heading', { name: 'Milestones' }))
 })
 
+test('an opened room holds together at every width, full, and with no plants', async ({ page }) => {
+  test.setTimeout(90_000)
+  const email = await signUp(page)
+  const roomIds = runRails(`
+user = User.find_by!(email: '${email}')
+user.update!(home_view: 'house')
+full = user.spaces.create!(name: "Full#{'w' * 50}")
+12.times { |index| full.plants.create!(nickname: "P#{index}#{'m' * 58}", species: Species.first!) }
+full.plants.update_all(last_watered_at: 60.days.ago)
+empty = user.spaces.create!(name: "Empty#{'w' * 50}")
+puts "rooms=#{full.id},#{empty.id}"
+`).match(/rooms=(\d+),(\d+)/)
+  if (!roomIds) throw new Error('The rooms were not made')
+  test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
+
+  for (const [where, roomId] of Object.entries({ 'a full room': roomIds[1], 'an empty room': roomIds[2] })) {
+    await openPage(page, `/?space_id=${roomId}`)
+    await expect(page.getByRole('button', { name: 'Back to the house' })).toBeVisible({ timeout: 15_000 })
+    await expectSoundLayoutAt(page, WIDTHS, where)
+  }
+
+  await openPage(page, `/?space_id=${roomIds[1]}`)
+  await page.setViewportSize(SHORT_WINDOW)
+  await expectReachable(page.getByRole('main').getByRole('listitem').last().getByRole('button').last())
+})
+
 test('the reasons the list stands in for the house hold together at every width', async ({ page }) => {
   await withholdWebGL2(page)
   const email = await signUp(page)
   saveHomeView(email, 'house')
 
-  // No 3D has the longest words; a list asked for has the shortest and a link.
+  // No 3D has the longest words; a list asked for has the shortest.
   for (const { path, control } of [
     { path: '/', control: page.getByRole('button', { name: 'Try the house again' }) },
-    { path: '/?view=simple', control: page.getByRole('link', { name: 'Back to the house' }) },
+    { path: '/?view=simple', control: page.getByRole('button', { name: 'Back to the house' }) },
   ]) {
     await openPage(page, path)
     await expect(page.getByText(/Your home view is still set to House\./)).toBeVisible()

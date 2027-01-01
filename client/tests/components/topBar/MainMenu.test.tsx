@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -98,12 +98,40 @@ describe('MainMenu', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Saved. The house will open when it can be drawn.')
   })
 
-  it('drops the ask for the list as the house is saved, and keeps the rest of the address', async () => {
-    account.home_view = 'simple'
-    const router = await openMenuAt('/?view=simple&space_id=2')
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to house view' }))
+  it.each([
+    ['simple', 'house'],
+    ['house', 'simple'],
+  ])('from the %s view, starts the %s view fresh: no list asked for and no room', async (saved, other) => {
+    account.home_view = saved
+    const router = await openMenuAt('/?view=simple&space_id=2&plant_id=3')
+    await userEvent.click(screen.getByRole('menuitem', { name: `Switch to ${other} view` }))
 
+    expect(router.state.location.search).toBe('?plant_id=3')
+  })
+
+  it('keeps a room open until the Simple view is saved, and when it could not be', async () => {
+    updateProfile.mockRejectedValueOnce(new Error('offline'))
+    const router = await openMenuAt('/?space_id=2')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to simple view' }))
+
+    expect(toastError).toHaveBeenCalled()
     expect(router.state.location.search).toBe('?space_id=2')
+  })
+
+  it('stays on the page gone to while the Simple view was being saved', async () => {
+    let save = () => {}
+    updateProfile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        save = resolve
+      }),
+    )
+    const router = await openMenuAt('/?space_id=2')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to simple view' }))
+    await act(() => router.navigate('/journal?view=month'))
+    await act(async () => save())
+
+    expect(toastSuccess).toHaveBeenCalled()
+    expect(router.state.location.pathname + router.state.location.search).toBe('/journal?view=month')
   })
 
   it('leaves the address of another page alone', async () => {

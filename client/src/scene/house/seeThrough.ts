@@ -1,4 +1,5 @@
 import { DoubleSide, LineSegments, type Material, Mesh, MeshBasicMaterial, type Object3D } from 'three'
+import { SHOWN_LAYER } from '../layers'
 
 // Fades one object in or out. Rooms share their materials, so one can't be
 // faded by changing them: while it is part-shown its pieces wear see-through
@@ -10,8 +11,6 @@ import { DoubleSide, LineSegments, type Material, Mesh, MeshBasicMaterial, type 
 // Asked again on every frame, it also catches a plant that arrived or changed
 // its posture since the last one. A hidden object's lamps stay in the scene:
 // three.js rebuilds every material when the number of lights changes.
-
-const SHOWN_LAYER = 0
 
 export type SeeThrough = {
   setShown: (share: number) => void

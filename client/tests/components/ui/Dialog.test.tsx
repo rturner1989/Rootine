@@ -36,6 +36,20 @@ describe('Dialog', () => {
       expect(dialog).toHaveAttribute('aria-modal', 'true')
     })
 
+    it('is modal no longer once it is on its way out, when focus has gone back to the page', () => {
+      const dialogWith = (open: boolean) => (
+        <Dialog open={open} onClose={() => {}} title="Confirm">
+          <p>Body</p>
+        </Dialog>
+      )
+      const { rerender } = render(dialogWith(true))
+      const dialog = screen.getByRole('dialog')
+      rerender(dialogWith(false))
+
+      expect(dialog).toBeInTheDocument()
+      expect(dialog).toHaveAttribute('aria-modal', 'false')
+    })
+
     it('links aria-labelledby to the hidden title heading', () => {
       render(
         <Dialog open={true} onClose={() => {}} title="Confirm water">

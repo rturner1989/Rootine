@@ -28,12 +28,12 @@ function tileActions(plant: Plant): TileAction[] {
 }
 
 // roomHeadingRef: the heading of the room the tile is in, where focus goes
-// when the tile is deleted. onMenuElement: the Simple view's hold on the menu
-// button, where focus lands after the plant moves room.
+// when the tile goes. onMenuElement: the Simple view's hold on the menu button,
+// where focus lands after the plant moves room.
 export type PlantTileProps = {
   plant: Plant
   roomHeadingRef: RefObject<HTMLHeadingElement | null>
-  onMenuElement: (plant: Plant, element: HTMLElement | null) => void
+  onMenuElement?: (plant: Plant, element: HTMLElement | null) => void
 }
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
@@ -104,7 +104,7 @@ export default function PlantTile({ plant, roomHeadingRef, onMenuElement }: Plan
 
       <div className="absolute top-1 right-1">
         <Menu label={`${plant.nickname} actions`}>
-          <Menu.Trigger onElement={(element) => onMenuElement(plant, element)} />
+          <Menu.Trigger onElement={(element) => onMenuElement?.(plant, element)} />
           <Menu.Items>
             <Menu.Item icon={faPenToSquare} onClick={() => editPlant(plant)}>
               Edit plant

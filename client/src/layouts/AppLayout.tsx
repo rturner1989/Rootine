@@ -23,6 +23,7 @@ import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { useSearchDialog } from '../hooks/useSearchDialog'
 import { useVisit } from '../hooks/useVisit'
 import { preloadAppPages } from '../pages/appPages'
+import { isDialogOpen } from '../utils/focus'
 import { isSearchShortcut } from '../utils/keyboardShortcut'
 import { TRANSITION } from '../utils/motion'
 import { type RouteDirection, routeDirection } from '../utils/routeDepth'
@@ -181,8 +182,7 @@ export default function AppLayout() {
     if (!isSearchShortcut(event)) return
 
     event.preventDefault()
-    // biome-ignore lint/plugin: whether any dialog is open, wherever it was portalled; no one component holds them all
-    if (!document.querySelector('[aria-modal="true"]')) openSearch()
+    if (!isDialogOpen()) openSearch()
   })
 
   useEffect(() => {

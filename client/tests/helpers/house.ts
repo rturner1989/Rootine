@@ -11,6 +11,7 @@ export function houseRoom(overrides: Partial<HouseRoom> & Pick<HouseRoom, 'id'>)
     kind: 'other',
     outdoor: false,
     plants,
+    plantCount: plants.length + (overrides.moreDue ?? 0),
     needCare: plants.length + (overrides.moreDue ?? 0),
     moreDue: 0,
     ...overrides,

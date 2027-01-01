@@ -1,4 +1,5 @@
 import { faBars } from '@fortawesome/free-solid-svg-icons'
+import { useEffect, useRef } from 'react'
 import { matchPath, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
@@ -6,7 +7,7 @@ import { useUpdateProfile } from '../../hooks/useProfile'
 import { useSignOut } from '../../hooks/useSignOut'
 import { useVisit } from '../../hooks/useVisit'
 import type { HomeView } from '../../types/user'
-import { withoutView } from '../../utils/home/view'
+import { withoutPlace } from '../../utils/home/view'
 import { canDrawHouse } from '../../utils/house/canDraw'
 import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
@@ -33,20 +34,37 @@ export default function MainMenu() {
   const signOut = useSignOut()
   const toast = useToast()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const { houseFailure, tryHouse } = useVisit()
   const { user } = useAuth()
   const updateProfile = useUpdateProfile()
   const otherView: HomeView = user?.home_view === 'simple' ? 'house' : 'simple'
 
+  // Where the person is now, for a save that ends after they have moved on.
+  const placeRef = useRef({ pathname, searchParams })
+  useEffect(() => {
+    placeRef.current = { pathname, searchParams }
+  }, [pathname, searchParams])
+
   async function switchHomeView() {
-    // While the simple view is saved the address's ask for the list means
-    // nothing. Left there, it would keep the list up once the house is saved.
-    const isListAskedFor = pathname === '/' && searchParams.has('view')
-    if (otherView === 'house' && isListAskedFor) setSearchParams(withoutView(searchParams), { replace: true })
+    // The other view starts fresh. Left in the address, an ask for the list would
+    // keep the list up once the house is saved, and a room would open unasked.
+    // The other way it goes once saved, or the room would close on its way out.
+    const startFresh = () => {
+      const place = placeRef.current
+      const namesPlace = place.searchParams.has('view') || place.searchParams.has('space_id')
+      if (place.pathname !== '/' || !namesPlace) return
+
+      navigate({ pathname: '/', search: withoutPlace(place.searchParams) }, { replace: true })
+    }
+    const finish = () => {
+      if (otherView === 'simple') startFresh()
+      toast.success(savedCopy(otherView, houseFailure !== null))
+    }
+    if (otherView === 'house') startFresh()
     try {
       await updateProfile.mutateAsync({ home_view: otherView })
-      toast.success(savedCopy(otherView, houseFailure !== null))
+      finish()
     } catch {
       toast.error("Couldn't switch the view")
     }

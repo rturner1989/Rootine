@@ -12,18 +12,19 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { HousePlant, HouseRoom } from '../../utils/house/rooms'
+import { setDrawn } from '../layers'
 import { createPlantMaterials } from '../materials'
 import { type Posture, postureFor } from '../plant/posture'
 import { createPlant, type PlantModel } from '../plant/shapes'
 import { createHouseMaterials } from './materials'
-import { planHouse, plotCell } from './plan'
+import { planHouse, plotCell, RAISED_TRAVEL } from './plan'
 import { createPlot, type Plot } from './plot'
 import type { Place } from './rooms'
 
 // Turns rooms into the model, with no renderer, so it runs in tests. Each room
 // is drawn as two pieces for its still parts (one mesh, a group per material,
-// and one object for its cut edges) and two for its walls, which the room level
-// later moves on their own. Each plant is a pot and its leaves.
+// and one object for its cut edges), two for its walls and at most two for what
+// raises them when it is opened. Each plant is a pot and its leaves.
 
 const WALL_TOP = 2.6
 const BELOW_FLOOR = -0.2
@@ -50,9 +51,13 @@ type DrawnPlant = {
   shape: HousePlant['look']['shape']
 }
 
-// What the stage needs of a room to light it, outline it and place its label.
+// What the stage needs of a room to light it, outline it, move it and place its
+// label. raised stands beside group, not in it: under the floor and left out
+// until the room is opened, so what reads the whole room (its outline, its box,
+// its fading in) never meets it.
 export type BuiltRoom = {
   group: Group
+  raised: Group
   lamps: { light: PointLight; full: number }[]
   shade: MeshStandardMaterial
   corner: Vector3
@@ -228,8 +233,13 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     group.userData.roomId = planned.room.id
     group.add(...parts.pieces, ...walls.pieces, ...parts.lights)
     const shade = ownShade(parts.pieces, house.materials.lampShade)
+    const raised = new Group()
+    raised.add(...merged(planned.raised).pieces)
+    raised.position.y = -RAISED_TRAVEL
+    setDrawn(raised, false)
     builtRooms.set(planned.room.id, {
       group,
+      raised,
       lamps: parts.lights.map((light) => ({ light, full: light.intensity })),
       shade,
       corner,
@@ -238,7 +248,7 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
     planned.room.plants.forEach((plant, index) => {
       placePlant(planned.room.id, plant, index, false)
     })
-    object.add(group)
+    object.add(group, raised)
   }
 
   const cell = plotCell(rooms)

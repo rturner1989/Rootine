@@ -1,6 +1,6 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react'
-import type { ReactNode } from 'react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig } from 'motion/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useInsertionEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 // biome-ignore lint/style/noRestrictedImports: useFocusTrap is app-agnostic; hooks/ owns every hook
@@ -19,6 +19,13 @@ import Heading from './Heading'
 // Card isn't a string/tag-name argument, so no cast is needed to keep
 // CardProps alongside Motion's animation props.
 const MotionCard = motion.create(Card)
+
+// Modal only while open: one fading out has given focus back, and holds the page
+// from nobody (utils/focus.ts asks).
+function DialogSurface(props: ComponentProps<typeof MotionCard>) {
+  const isPresent = useIsPresent()
+  return <MotionCard role="dialog" aria-modal={isPresent} {...props} />
+}
 
 const overlayMotion = {
   initial: { opacity: 0 },
@@ -175,10 +182,8 @@ export default function Dialog({
             {...overlayMotion}
           />
           <div className={isRight ? 'dialog-content dialog-content-right' : 'dialog-content'}>
-            <MotionCard
+            <DialogSurface
               ref={cardRef}
-              role="dialog"
-              aria-modal="true"
               aria-labelledby={ariaLabelledBy ?? (title ? titleId : undefined)}
               aria-describedby={ariaDescribedBy}
               tabIndex={-1}
@@ -209,7 +214,7 @@ export default function Dialog({
               ) : (
                 children
               )}
-            </MotionCard>
+            </DialogSurface>
           </div>
         </div>
       )}
