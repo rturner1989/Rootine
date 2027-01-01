@@ -11,13 +11,13 @@ import {
   Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { HousePlant, HouseRoom } from '../../utils/house/rooms'
+import type { HousePlant } from '../../utils/house/rooms'
 import { setDrawn } from '../layers'
 import { createPlantMaterials } from '../materials'
 import { type Posture, postureFor } from '../plant/posture'
 import { createPlant, type PlantModel } from '../plant/shapes'
 import { createHouseMaterials } from './materials'
-import { planHouse, plotCell, RAISED_TRAVEL } from './plan'
+import { planHouse, plotCell, RAISED_TRAVEL, type RoomToBuild } from './plan'
 import { createPlot, type Plot } from './plot'
 import type { Place } from './rooms'
 
@@ -87,19 +87,19 @@ export type HouseModel = {
   plants: Map<number, BuiltPlant>
   plot: Plot
   materials: Material[]
-  fits: (rooms: HouseRoom[]) => boolean
-  update: (rooms: HouseRoom[]) => 'unchanged' | 'postures' | 'replan'
+  fits: (rooms: RoomToBuild[]) => boolean
+  update: (rooms: RoomToBuild[]) => 'unchanged' | 'postures' | 'replan'
   pose: (progress: number) => void
   dispose: () => void
 }
 
 // Only the rooms decide the plan. Plants come and go in their rooms' spots, so
 // watering one away never redraws the house.
-function planKey(rooms: HouseRoom[]): string {
+function planKey(rooms: RoomToBuild[]): string {
   return JSON.stringify(rooms.map((room) => [room.id, room.kind, room.outdoor]))
 }
 
-function postureKey(look: HouseRoom['plants'][number]['look']): string {
+function postureKey(look: RoomToBuild['plants'][number]['look']): string {
   return `${look.healthState}:${look.personality}`
 }
 
@@ -185,7 +185,7 @@ function between(from: Posture, to: Posture, progress: number): Posture {
   return { ...from, droop: blend(from.droop, to.droop), lean: blend(from.lean, to.lean) }
 }
 
-export function buildHouse(rooms: HouseRoom[]): HouseModel {
+export function buildHouse(rooms: RoomToBuild[]): HouseModel {
   const house = createHouseMaterials()
   const plantPaint = createPlantMaterials()
   const object = new Group()
@@ -260,14 +260,14 @@ export function buildHouse(rooms: HouseRoom[]): HouseModel {
   const drawnKey = planKey(rooms)
   const bounds = new Box3(new Vector3(0, BELOW_FLOOR, 0), new Vector3(plan.width, WALL_TOP, plan.depth))
 
-  function fits(next: HouseRoom[]): boolean {
+  function fits(next: RoomToBuild[]): boolean {
     return planKey(next) === drawnKey
   }
 
   // A plant that leaves (watered, moved, deleted) shrinks out of its spot and
   // one that arrives grows into the first free spot of its room; the others
   // keep theirs. A posture change eases. All of it runs through pose().
-  function update(next: HouseRoom[]): 'unchanged' | 'postures' | 'replan' {
+  function update(next: RoomToBuild[]): 'unchanged' | 'postures' | 'replan' {
     if (!fits(next)) return 'replan'
 
     let changed = false

@@ -4,7 +4,8 @@ import { byCareNeeded } from '../care/order'
 import { type PlantLook, plantLook } from '../plant/pictures'
 import { formatSpaceName } from '../spaceIcons'
 
-export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'office' | 'other' | 'garden' | 'balcony'
+export const ROOM_KINDS = ['living', 'bedroom', 'kitchen', 'bathroom', 'office', 'other', 'garden', 'balcony'] as const
+export type RoomKind = (typeof ROOM_KINDS)[number]
 // The house draws only plants with care due now, at most five in a room: the
 // ones most days late, since a person acts on what they see. An opened room
 // draws the others too, up to its eight places. moreDue counts the due ones the
@@ -60,6 +61,11 @@ function byAdded<Added extends { id: number; created_at: string }>(first: Added,
   return Date.parse(first.created_at) - Date.parse(second.created_at) || first.id - second.id
 }
 
+// The rooms standing in the house, as the rail and the steps between them go.
+export function inHouseOrder(spaces: Space[]): Space[] {
+  return spaces.filter((space) => !space.archived_at).sort(byAdded)
+}
+
 function drawnInOpened(inRoom: Plant[], due: Plant[]): Plant[] {
   const rest = inRoom.filter((plant) => !due.includes(plant)).sort(byAdded)
   return [...due, ...rest].slice(0, PLACES_PER_ROOM)
@@ -82,25 +88,22 @@ export function houseRooms(
   plants: Plant[],
   { keepPlantId, openRoomId }: Drawn = { keepPlantId: null, openRoomId: null },
 ): HouseRoom[] {
-  return spaces
-    .filter((space) => !space.archived_at)
-    .sort(byAdded)
-    .map((space) => {
-      const inRoom = plants.filter((plant) => plant.space_id === space.id)
-      const due = inRoom
-        .filter((plant) => plant.care_due.length > 0)
-        .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
-      const shown = space.id === openRoomId ? drawnInOpened(inRoom, due) : drawnOnHouse(inRoom, due, keepPlantId)
-      return {
-        id: space.id,
-        space,
-        name: formatSpaceName(space.name),
-        kind: roomKind(space),
-        outdoor: space.category === 'outdoor',
-        plants: shown.sort(byAdded).map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
-        plantCount: inRoom.length,
-        needCare: due.length,
-        moreDue: Math.max(0, due.length - SHOWN_PER_ROOM),
-      }
-    })
+  return inHouseOrder(spaces).map((space) => {
+    const inRoom = plants.filter((plant) => plant.space_id === space.id)
+    const due = inRoom
+      .filter((plant) => plant.care_due.length > 0)
+      .sort((first, second) => byCareNeeded(first, second) || byAdded(first, second))
+    const shown = space.id === openRoomId ? drawnInOpened(inRoom, due) : drawnOnHouse(inRoom, due, keepPlantId)
+    return {
+      id: space.id,
+      space,
+      name: formatSpaceName(space.name),
+      kind: roomKind(space),
+      outdoor: space.category === 'outdoor',
+      plants: shown.sort(byAdded).map((plant) => ({ id: plant.id, look: plantLook(plant), plant })),
+      plantCount: inRoom.length,
+      needCare: due.length,
+      moreDue: Math.max(0, due.length - SHOWN_PER_ROOM),
+    }
+  })
 }

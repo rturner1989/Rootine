@@ -49,7 +49,9 @@ const RAISED_INSET = 0.005
 const TOWARD_CAMERA = [Math.SQRT1_2, Math.SQRT1_2] as const
 const FACING_CAMERA = 0.1
 
-type Cell = { room: HouseRoom; column: number; row: number; set: RoomSet }
+// What the model needs of a room: nothing a person wrote or is due.
+export type RoomToBuild = Pick<HouseRoom, 'id' | 'kind' | 'outdoor' | 'plants'>
+type Cell = { room: RoomToBuild; column: number; row: number; set: RoomSet }
 type Edge = {
   axis: 'x' | 'z'
   column: number
@@ -63,7 +65,7 @@ type Edge = {
 }
 
 export type PlannedRoom = {
-  room: HouseRoom
+  room: RoomToBuild
   parts: Group
   walls: Group
   raised: Group
@@ -74,7 +76,7 @@ export type Plan = { rooms: PlannedRoom[]; width: number; depth: number }
 
 // Indoor rooms fill the grid row by row from the back, as square as it can be;
 // outdoor spaces follow in rows at the front, at least two across.
-export function gridCells(rooms: HouseRoom[]): { room: HouseRoom; column: number; row: number }[] {
+export function gridCells(rooms: RoomToBuild[]): { room: RoomToBuild; column: number; row: number }[] {
   const indoor = rooms.filter((room) => !room.outdoor)
   const outdoor = rooms.filter((room) => room.outdoor)
   const columns = Math.max(1, Math.ceil(Math.sqrt(indoor.length)))
@@ -93,7 +95,7 @@ export function gridCells(rooms: HouseRoom[]): { room: HouseRoom; column: number
 // Where the empty plot stands (house doc §6.11): the first free cell of the
 // indoor grid; beside its back row when the grid is full; behind the outdoor
 // rows, where the house would be, when there is no indoor room.
-export function plotCell(rooms: HouseRoom[]): { column: number; row: number } {
+export function plotCell(rooms: RoomToBuild[]): { column: number; row: number } {
   const indoor = rooms.filter((room) => !room.outdoor).length
   if (indoor === 0) return { column: 0, row: -1 }
 
@@ -529,7 +531,7 @@ function buildParts(
   return { parts, pictures }
 }
 
-export function planHouse(rooms: HouseRoom[], materials: HouseMaterials): Plan {
+export function planHouse(rooms: RoomToBuild[], materials: HouseMaterials): Plan {
   const cells: Cell[] = gridCells(rooms).map((cell) => ({ ...cell, set: furnish(cell.room.kind, materials) }))
   if (cells.length === 0) return { rooms: [], width: 0, depth: 0 }
 

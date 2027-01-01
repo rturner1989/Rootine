@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pictureDigest } from '../../../scripts/plant/picture-digest.mjs'
+import { roomPictureName } from '../../../src/utils/house/roomPictures'
+import { ROOM_KINDS } from '../../../src/utils/house/rooms'
 import { SHUT_PICTURES } from '../../../src/utils/house/shutPictures'
 import { PLANT_LOOKS, pictureName, pictureUrl } from '../../../src/utils/plant/pictures'
 import { PICTURE_VERSION } from '../../../src/utils/plant/pictureVersion'
@@ -10,8 +12,9 @@ import { plantRecord, speciesRecord } from '../../helpers/records'
 
 const pictureFolder = resolve(__dirname, '../../../public/plants')
 const names = PLANT_LOOKS.map(pictureName)
-// The shut house is rendered with the plants, and shares their folder and fingerprint.
-const allNames = [...names, ...Object.values(SHUT_PICTURES)]
+// The shut house and the kinds of room are rendered with the plants, and share their
+// folder and fingerprint.
+const allNames = [...names, ...Object.values(SHUT_PICTURES), ...ROOM_KINDS.map(roomPictureName)]
 
 describe('plant pictures', () => {
   it('has 168 looks, each with its own name', () => {
@@ -44,14 +47,14 @@ describe('plant pictures', () => {
     )
   })
 
-  it('has 170 files: one for every look, the shut house lit and unlit, and none left over', () => {
+  it('has 178 files: one for every look and kind of room, the shut house lit and unlit, and none left over', () => {
     const missing = allNames.filter((name) => !existsSync(resolve(pictureFolder, `${name}.webp`)))
     const files = readdirSync(pictureFolder).filter((file) => file.endsWith('.webp'))
     const extra = files.filter((file) => !allNames.includes(file.replace(/\.webp$/, '')))
 
     expect(missing, 'missing pictures: run npm run pictures').toEqual([])
     expect(extra, 'pictures nothing uses').toEqual([])
-    expect(files).toHaveLength(170)
+    expect(files).toHaveLength(178)
   })
 
   it('has no two pictures alike, so every look shows', () => {
