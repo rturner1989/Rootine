@@ -42,6 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model. The wheel is kept for stepping house → rooms → plants, and does nothing on the house until the room level is built.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
+- **A level of Home (room, plant) is a state of its address, never a route: a page of its own would destroy the scene.** Going in adds a history entry; moving sideways replaces it; the back chip and Escape go up one level, and browser Back returns to where the person was. Held by the view rule's tests and a Back test in `house.spec.ts`; no lint can see it.
 - **Buttons are paper, flat at rest, and gain a shadow on hover; colour is the only thing that changes between them** ("Action buttons"). **Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
@@ -373,11 +374,11 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:138`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:139`): one page
    breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:30`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:31`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 6. **Add it to search.** Its name, address and glyph go in `PAGES`
    (`utils/searchEntries.ts`), which search everything lists under Go to; the main menu
@@ -661,10 +662,10 @@ that markup changes it finds nothing and says nothing.
 - **Searching inside an element you hold is fine:** `panelRef.current.querySelector(…)`, how `Menu`
   finds its first item. So is `Tooltip`'s one step to its parent, the trigger it is dropped into.
 - **Where focus goes when nothing nearer is left** is the page's `<main>`: call `focusMain()`.
-  `utils/focus.ts` owns the page-level focus questions, so it may search the page without a reason beside it.
-- **Any other site that must search** (`main.tsx` finding `#root` and `scene/` aside) carries a `biome-ignore lint/plugin:` with the reason. There are three:
-  two in `ui/Dialog.tsx` (the button of whichever menu holds focus) and one in `AppLayout.tsx`
-  (whether any dialog is open).
+  `utils/focus.ts` owns the page-level focus questions, whether a dialog or a menu is open among them
+  (`isDialogOpen`, `isOverlayOpen`), so it may search the page without a reason beside it.
+- **Any other site that must search** (`main.tsx` finding `#root` and `scene/` aside) carries a `biome-ignore lint/plugin:` with the reason. There are two,
+  both in `ui/Dialog.tsx` (the button of whichever menu holds focus).
 
 ### Cards — which one, and the states every card handles
 

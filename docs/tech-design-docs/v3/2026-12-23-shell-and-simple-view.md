@@ -106,7 +106,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Design:** the prototype's menu, without its "Prototype:" entries.
 - **What:** Home, Find a plant, Me, the view switch, then Log out, set apart. The page you are on is marked, visibly and for screen readers.
-  - The view switch reads "Switch to simple view" or "Switch to house view" from the saved home view, and saves the other (§8.7). On Home the page follows at once. While the house has failed to show, "Try the house again" stands under it (house doc §6.1).
+  - The view switch reads "Switch to simple view" or "Switch to house view" from the saved home view, and saves the other (§8.7). On Home the page follows at once, and starts fresh: a room or an ask for the list leaves the address. While the house has failed to show, "Try the house again" stands under it (house doc §6.1).
   - Built on the existing `Menu`, which gains link items and a current-page mark (`client/src/components/ui/Menu.tsx`).
 - **Why:** Log out was in the sidebar and on Me; the menu keeps it one click from every page. After it, the browser's Back can bring a page back from memory still signed in, so such a page starts its session over. The switch saves from day one so the choice is already made when the house ships (D54).
 
@@ -132,7 +132,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 
 - **Design:** the prototype's top bar; "Prototype: no saved location" for the pill's second state (D50).
 - **What:** The bell and its drawer move to the top bar as they are, with one fix: the drawer waits on `isPending`, so a first load with no connection shows its skeleton, not an empty inbox (`client/src/components/NotificationsDrawer.tsx`).
-- **Weather pill:** on Home only, in either view; the bar decides from the address. It reads the existing weather endpoint: temperature, the sky in a word, the place.
+- **Weather pill:** on Home only, in either view, except while the house shows an indoor room (`client/src/hooks/useShowsWeather.ts`; room level doc §6.14). It reads the existing weather endpoint: temperature, the sky in a word, the place.
   - With no saved location (`location_is_default`) it reads "Add your location" and links to Me. With one it is not a control.
   - While weather is loading or has failed there is no pill.
 - **Why:** Today's weather strip and the Organiser go in this step, so D50 extends the pill beyond the house.
