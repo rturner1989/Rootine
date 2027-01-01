@@ -64,13 +64,13 @@
 
 Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
-- **Opening a room.** The room label is not a button, and the wheel and arrow keys do nothing on the house. Room level.
+- **Opening a room.** Built since, with the wheel and the arrow keys: room level doc §6.2, §6.6.
 - **Weather as lighting,** the sky's colour and falling rain. The house is always sunny. Setup and arrival, which also settles whether rain falls.
 - **The new-leaf question and Looks wrong** in the quick look. Plant level; neither is shown before.
 - **Growth shown as size.** A plant's size comes from its place. Plant level.
 - **The shut house on signed-out pages,** the not-found page and the setup card. Setup and arrival.
 - **Own furniture for hallway, conservatory, patio and greenhouse,** which borrow the nearest set.
-- **Archived spaces on a house with rooms.** They stay on the Simple view. Room level. The house with no rooms does offer them (§6.12).
+- **Archived spaces on a house with rooms.** Built since: they are on an open room's rail (room level doc §6.10). The house with no rooms offers them too (§6.12).
 - **Floors.** Liked, not needed yet: an extension after the house.
 
 ## 5. What we're building
@@ -91,7 +91,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **Menu:** gains "Try the house again" while a failure stands (§6.1).
 - **Address:** Home reads `view`, `plant_id` and `space_id` (§6.1, §6.9).
 - **New code:** a `scene/` folder for 3D, a lint rule around it, `three` as a dependency (§9.1).
-- **New files:** 170 pictures in `client/public/` (§9.7).
+- **New files:** 170 pictures in `client/public/` (§9.7); the room level adds eight.
 - **Client schemas** gain `shape`, `photo` and `plant_id`, each with its first reader.
 
 ## 6. Front-end considerations
@@ -353,7 +353,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 ### 9.7 Pictures are rendered by a hand-run script and committed
 
 - **What:** A script opens a page that exists only in development, renders each picture with the plant models and the light the house uses, and writes the files to `client/public/plants/`.
-  - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit.
+  - **170 pictures:** each of the eight shapes thriving; each shape in the other four states for each of the five natures; the shut house lit and unlit. The same script draws the rail's eight rooms (room level doc §8.7).
   - A picture is found from shape, state and nature alone; a test fails if any combination has no file. Every plant is framed the same way, so a droop shows as a droop.
   - **As built:** WebP at 360 by 420 (a tile draws 90 by 105), about 940 kB for the 168 plant pictures. Every address carries a fingerprint of the files (`?v=`), which the script writes to `client/src/utils/plant/pictureVersion.ts`, so a re-rendered picture gets past the browser's cache. The script is `npm run pictures` (`client/scripts/plant/render-pictures.mjs`); the page it draws is `client/pictures.html`, which also shows the states alone at `?view=states`. It stops without writing if a picture touches its frame. The shut house's two pictures are 600 square (a page draws them at 300) and are shown alone at `?view=house`; the scene lays its model over the picture from the same frame, `SHUT_FRAME`.
   - It is run when a model changes, in a headless browser that draws in software.
@@ -420,7 +420,7 @@ Each lands in `CLAUDE.md` with the step that makes it true.
 | Motion | scene moves use the tokens; motion that follows the hand has named constants in one scene file | 3 |
 | Prefetch | adds a plant's details when its quick look opens | 5 |
 | Loading states | the house view's status line sits beside the house, not round it; after signing in, the shut house stands in for the skeleton | 6 |
-| v3 design | the wheel does nothing on the house until the room level | 7 |
+| v3 design | the wheel does nothing on the house until the room level (it steps through the rooms now: room level doc §8.13) | 7 |
 
 **First of their kind,** listed in `carried-forward.md`: pictures rendered by a hand-run script and committed; one view standing in for another for a visit.
 
@@ -547,7 +547,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Turn buttons:** in the second test their wrapper covered the back chip's corner. Buttons at a limit use `aria-disabled`.
 - **Hover pause (§6.5):** the prototype waits 80ms between rooms and 420ms on leaving. Timers, so plain numbers.
 - **Easing:** the scene needs to work out the tokens' easing curves for itself. The 3D test's feel is the reference: each move is tuned by eye with Rob once it runs on the tokens.
-- **Global keys:** the test took the arrow keys and the wheel for the whole window. The house takes neither. ⌘K (`client/src/layouts/AppLayout.tsx:172`) and focus on a change of page (`:214`) must keep working.
+- **Global keys:** the test took the arrow keys and the wheel for the whole window. The house heard neither until the room level, which hears both for Home's house region alone (room level doc §8.5). ⌘K (`client/src/layouts/AppLayout.tsx:172`) and focus on a change of page (`:214`) must keep working.
 
 ### Step 4: room actions and the gold dot
 
@@ -558,7 +558,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
 - **`plant_id`:** the source is stored by type and id; send the id only when the type is a plant, from a method on the model (a choice written inside the hash trips a lint rule). The channel sends the same shape (`api/app/models/achievement.rb:147`). It changes the server test that pins the key list, `tests/fixtures/api/achievements-unseen.json`, and every test that builds a milestone by hand.
 - **Checking it by eye:** development data has no milestone that belongs to a plant.
-- **Archive toast (§6.11):** on the house, "{Name} archived. Its history is kept." with no link; the Simple view adds "Restore it from Archived spaces." It no longer says "under the rooms": with the last room gone, the button stands beside the shut house instead (`client/src/context/SpaceActionsContext.tsx`).
+- **Archive toast (§6.11):** "{Name} archived. Its history is kept." The Simple view adds "Restore it from Archived spaces.", and a house with rooms left "Open any room to restore it from Archived." It no longer says "under the rooms": with the last room gone, the button stands beside the shut house instead (`client/src/context/SpaceActionsContext.tsx`).
 - **"+n more":** a count, not a stop in the tab order, until the room level made it a button that opens the room; the number is in the room's group name. Settled by Rob on 28 December 2026, replacing the link to the Simple view this note first described.
 
 ### Step 5: quick look

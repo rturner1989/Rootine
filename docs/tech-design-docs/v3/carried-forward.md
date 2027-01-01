@@ -77,7 +77,7 @@ First-of-their-kind patterns a doc introduced without making them a project stan
 | One feed row may stand for many records. | Server foundations, 2026-12-21 (§8.13) | A rainy day in the journal |
 | A value worked out from a table of outside data each time it is asked for, not stored. | Shell and Simple view, 2026-12-23 (§8.10) | A species' shape |
 | One view standing in for another for a visit, with the reason and the way back in one notice. | House, 2026-12-24 (§6.1) | The Simple view for the house |
-| Keys and the wheel acting on a whole page: heard for that page alone, never while a text field, a menu, a dialog or search has them, decided by one plain function, and each with a button that does the same. | Room level, 2026-12-31 (§8.5) | Stepping between rooms |
+| Keys and the wheel acting on a whole page: heard for that page alone, never while a text field, a menu, a dialog or search has them, decided by one plain function, and each with a button that does the same. | Room level, 2026-12-31 (§8.5) | Stepping between rooms: `hooks/useLevelWheel.ts`, `hooks/useLevelKeys.ts`, `utils/house/stepping.ts` |
 
 ## Parked on purpose
 

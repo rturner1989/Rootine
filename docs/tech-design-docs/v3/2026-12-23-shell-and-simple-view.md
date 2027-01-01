@@ -120,7 +120,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
   | Plants | nickname, species name | the three most in need | opens the plant |
   | Rooms | name | none | goes Home, to that room (§6.9) |
   | Species | species the app holds (§8.4) | none | opens the species page |
-  | Go to | Home, Journal, Find a plant, Me | all | goes there |
+  | Go to | Home, Rooms, Journal, Find a plant, Me | all; not Rooms with no rooms | goes there; Rooms opens the first room |
   | Actions | Add a plant, Add a space | all; not Add a plant once the room list has loaded with none in it | opens that dialog |
 
   - From two letters, after a pause in typing, the Species group searches. The last row of all, under Actions and with no group label, is "Search all species for …", which opens Find a plant with the query filled in: anything that matches comes first.
