@@ -26,7 +26,7 @@ export default function PlantTag({ plant, isShown, hasDot, onElement }: PlantTag
       aria-hidden="true"
       className="house-label house-plant-label"
     >
-      <AnimatePresence>{plant.care_due.length > 0 && <PotRing />}</AnimatePresence>
+      <AnimatePresence initial={false}>{plant.care_due.length > 0 && <PotRing />}</AnimatePresence>
       {hasDot && <span className="gold-dot" />}
       <span
         className={`plant-tag absolute flex w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+4px)] gap-[0.5em] px-1.5 py-0.5 ${isShown ? '' : 'opacity-0'}`}

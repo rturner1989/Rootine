@@ -394,6 +394,15 @@ describe('House', () => {
     expect(stage.lightPlant).toHaveBeenLastCalledWith(null)
   })
 
+  it("fades a plant's tag out when it leaves the room", async () => {
+    const { container } = await openKitchen([31, 32].map((id) => housePlant(id)))
+    const names = () => [...container.querySelectorAll('.plant-tag')].map((tag) => tag.firstElementChild?.textContent)
+
+    act(() => setShownRooms([houseRoom({ id: 2, name: 'Kitchen', kind: 'kitchen', plants: [housePlant(31)] })]))
+    expect(names()).toEqual(['Plant 31', 'Plant 32'])
+    await waitFor(() => expect(names()).toEqual(['Plant 31']))
+  })
+
   it('says which plant of an opened room is pointed at, and lets go only of its own', async () => {
     await openKitchen([31, 32].map((id) => housePlant(id)))
 
