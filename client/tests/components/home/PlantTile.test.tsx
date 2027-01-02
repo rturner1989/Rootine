@@ -20,7 +20,7 @@ function renderTile(light: { isLit?: boolean; onLight?: (plantId: number, isLit:
         <MemoryRouter>
           <PlantActionsProvider>
             <ul>
-              <PlantTile plant={MONTY} roomHeadingRef={createRef()} {...light} />
+              <PlantTile plant={MONTY} to="/spaces/4/plants/5" roomHeadingRef={createRef()} {...light} />
             </ul>
             <button type="button">Elsewhere</button>
           </PlantActionsProvider>
@@ -62,6 +62,7 @@ describe('PlantTile, lighting with its plant in the drawing', () => {
 
     await userEvent.tab()
     expect(screen.getByRole('link', { name: /^Monty,/ })).toHaveFocus()
+    expect(screen.getByRole('link', { name: /^Monty,/ })).toHaveAttribute('href', '/spaces/4/plants/5')
     expect(onLight).toHaveBeenLastCalledWith(5, true)
 
     await userEvent.tab()

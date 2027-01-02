@@ -31,11 +31,12 @@ beforeEach(() => {
 describe('useShowsWeather', () => {
   it.each([
     ['the whole house', '/', true],
-    ['an indoor room', '/?space_id=1', false],
-    ['an outdoor room', '/?space_id=2', true],
-    ['an archived room, which the house does not open', '/?space_id=3', true],
-    ['an address naming no room', '/?space_id=99', true],
-    ['a plant brought forward', '/?plant_id=1', true],
+    ['an indoor room', '/spaces/1', false],
+    ['an outdoor room', '/spaces/2', true],
+    ['an archived room, which the house does not open', '/spaces/3', true],
+    ['an address naming no room', '/spaces/99', true],
+    ['a plant brought forward', '/plants/1/summary', true],
+    ["a plant's page", '/spaces/2/plants/1', false],
     ['another page', '/journal', false],
   ])('on %s (%s): %s', (_place, path, isShown) => {
     expect(showsWeatherAt(path)).toBe(isShown)
@@ -44,11 +45,11 @@ describe('useShowsWeather', () => {
   it('waits to know the room, so the pill never comes only to go', () => {
     vi.mocked(useSpaces).mockReturnValue({ data: undefined, isPending: true } as ReturnType<typeof useSpaces>)
 
-    expect(showsWeatherAt('/?space_id=1')).toBe(false)
+    expect(showsWeatherAt('/spaces/1')).toBe(false)
     expect(showsWeatherAt('/')).toBe(true)
   })
 
   it('always shows on the Simple view, which opens no room', () => {
-    expect(showsWeatherAt('/?space_id=1', 'simple')).toBe(true)
+    expect(showsWeatherAt('/spaces/1', 'simple')).toBe(true)
   })
 })

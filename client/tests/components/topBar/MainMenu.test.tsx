@@ -63,7 +63,10 @@ describe('MainMenu', () => {
     ['/encyclopedia', ['Find a plant']],
     ['/encyclopedia/species/3', ['Find a plant']],
     ['/me', ['Me']],
+    ['/spaces/2', ['Home']],
+    ['/plants/1/summary', ['Home']],
     ['/plants/1', []],
+    ['/spaces/2/plants/1', []],
     ['/journal', []],
   ])('on %s the current page is %j', async (path, expected) => {
     await openMenuAt(path)
@@ -99,23 +102,25 @@ describe('MainMenu', () => {
   })
 
   it.each([
-    ['simple', 'house'],
-    ['house', 'simple'],
-  ])('from the %s view, starts the %s view fresh: no list asked for and no room', async (saved, other) => {
+    ['simple', 'house', '/spaces/2?view=simple&other=1'],
+    ['house', 'simple', '/spaces/2?view=simple&other=1'],
+    ['simple', 'house', '/plants/3/summary?other=1'],
+    ['house', 'simple', '/plants/3/summary?other=1'],
+  ])('from the %s view, starts the %s view fresh at %s: no list, room or plant', async (saved, other, path) => {
     account.home_view = saved
-    const router = await openMenuAt('/?view=simple&space_id=2&plant_id=3')
+    const router = await openMenuAt(path)
     await userEvent.click(screen.getByRole('menuitem', { name: `Switch to ${other} view` }))
 
-    expect(router.state.location.search).toBe('?plant_id=3')
+    expect(router.state.location.pathname + router.state.location.search).toBe('/?other=1')
   })
 
   it('keeps a room open until the Simple view is saved, and when it could not be', async () => {
     updateProfile.mockRejectedValueOnce(new Error('offline'))
-    const router = await openMenuAt('/?space_id=2')
+    const router = await openMenuAt('/spaces/2')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to simple view' }))
 
     expect(toastError).toHaveBeenCalled()
-    expect(router.state.location.search).toBe('?space_id=2')
+    expect(router.state.location.pathname).toBe('/spaces/2')
   })
 
   it('stays on the page gone to while the Simple view was being saved', async () => {
@@ -125,7 +130,7 @@ describe('MainMenu', () => {
         save = resolve
       }),
     )
-    const router = await openMenuAt('/?space_id=2')
+    const router = await openMenuAt('/spaces/2')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Switch to simple view' }))
     await act(() => router.navigate('/journal?view=month'))
     await act(async () => save())
@@ -151,6 +156,15 @@ describe('MainMenu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Try the house again' }))
     expect(tryHouse).toHaveBeenCalledOnce()
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('tries the house again without leaving the room in the address', async () => {
+    trouble.houseFailure = 'lost'
+    const router = await openMenuAt('/spaces/2')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Try the house again' }))
+
+    expect(tryHouse).toHaveBeenCalledOnce()
+    expect(router.state.location.pathname).toBe('/spaces/2')
   })
 
   it('has no house to try for someone who saved the simple view', async () => {

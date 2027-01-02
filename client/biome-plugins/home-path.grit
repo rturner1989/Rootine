@@ -1,0 +1,13 @@
+language js
+
+// Home also answers /spaces/:id and /plants/:id/summary, so comparing a path with
+// '/' is wrong there, and only there (CLAUDE.md v3 design).
+JsBinaryExpression() as $comparison where {
+  $filename <: r".*/src/.*",
+  $filename <: not r".*/src/utils/address\.ts",
+  $comparison <: or {
+    r"(?s).*[pP]athname\s*[!=]==?\s*['\"]/['\"]",
+    r"(?s)['\"]/['\"]\s*[!=]==?\s*[\w.]*[pP]athname"
+  },
+  register_diagnostic(span=$comparison, message="Home has more addresses than '/': ask isHomePath in utils/address.ts (CLAUDE.md v3 design)", severity="error")
+}

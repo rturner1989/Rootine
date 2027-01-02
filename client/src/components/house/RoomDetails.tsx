@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type RefObject, useRef } from 'react'
+import { roomPlantAddress } from '../../utils/address'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { emptyRoomLine, roomFacts, waitingLine } from '../../utils/home/roomWords'
 import { keepNewest } from '../../utils/keepElement'
@@ -73,6 +74,7 @@ export default function RoomDetails({
           <PlantTile
             key={plant.id}
             plant={plant}
+            to={roomPlantAddress(space.id, plant.id)}
             roomHeadingRef={headingRef}
             isLit={plant.id === litPlantId}
             onLight={onLight}

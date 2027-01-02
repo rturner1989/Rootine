@@ -9,7 +9,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState, useTransition } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
 import PlantAvatar from '../components/plants/Avatar'
@@ -39,6 +39,7 @@ import type { CareType } from '../types/careLog'
 // live in separate namespaces (type vs. value) but Biome's noRedeclare
 // still flags the shadow.
 import type { Plant as PlantRecord } from '../types/plant'
+import { roomAddress, roomPlantAddress } from '../utils/address'
 import { plantAgeLabel } from '../utils/plant/age'
 
 type PlantDialog = 'edit' | 'log' | 'delete'
@@ -110,7 +111,7 @@ function renderLoading() {
 
 export default function Plant() {
   const navigate = useNavigate()
-  const { id } = useParams()
+  const { id, spaceId } = useParams()
   const toast = useToast()
   const { data: plant, isPending, error, refetch } = usePlant(id)
   const [view, setView] = useState('care')
@@ -245,14 +246,18 @@ export default function Plant() {
     </Menu>
   )
 
+  // It moved since the address was made, or was just moved from here.
+  const isElsewhere = spaceId !== undefined && spaceId !== String(plant.space.id)
+
   const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Home', to: '/' },
-    { label: plant.space.name, to: `/?space_id=${plant.space.id}` },
+    { label: plant.space.name, to: roomAddress(plant.space.id) },
     { label: plant.nickname },
   ]
 
   return (
     <div className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">
+      {isElsewhere && <Navigate to={roomPlantAddress(plant.space.id, plant.id)} replace />}
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb items={breadcrumbItems} />
         {overflowMenu}

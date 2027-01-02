@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef } from 'react'
 import type { Plant } from '../../types/plant'
+import { plantAddress } from '../../utils/address'
 import { roomHeadingId } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { emptyRoomLine, roomFacts, waitingLine } from '../../utils/home/roomWords'
@@ -89,6 +90,7 @@ export default function Room({ room: { space, plants, waiting }, onHeadingElemen
                   <PlantTile
                     key={plant.id}
                     plant={plant}
+                    to={plantAddress(plant.id)}
                     roomHeadingRef={headingRef}
                     onMenuElement={onPlantMenuElement}
                   />

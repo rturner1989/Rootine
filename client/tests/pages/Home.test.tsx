@@ -168,12 +168,12 @@ function renderHome(address = '/', { strict = false, prepare = (_client: QueryCl
   const router = createMemoryRouter(
     [
       {
-        path: '/',
         element: (
           <main tabIndex={-1}>
             <Home />
           </main>
         ),
+        children: ['/', '/spaces/:id', '/plants/:id/summary'].map((path) => ({ path, element: null })),
       },
       { path: '/me', element: <p>Me page</p> },
       { path: '/login', element: <SignIn /> },
@@ -1067,21 +1067,21 @@ describe('Home', () => {
 
   describe('arriving at a room', () => {
     it('goes to the room in the address once, and to the next one chosen while Home is open', async () => {
-      const { client, router } = renderHome('/?space_id=1')
+      const { client, router } = renderHome('/spaces/1')
       await waitFor(() => expect(screen.getByRole('heading', { name: 'Kitchen' })).toHaveFocus())
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
 
       await act(() => client.invalidateQueries({ queryKey: queryKeys.spaces.all }))
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
 
-      await act(() => router.navigate('/?space_id=2'))
+      await act(() => router.navigate('/spaces/2'))
       expect(screen.getByRole('heading', { name: 'Balcony' })).toHaveFocus()
       await act(() => router.navigate(-1))
       expect(screen.getByRole('heading', { name: 'Kitchen' })).toHaveFocus()
     })
 
-    it.each(['kitchen', '', '-1', '999', '1.5'])('opens at the top for space_id=%s', async (value) => {
-      renderHome(`/?space_id=${value}`)
+    it.each(['kitchen', '-1', '999', '1.5'])('opens at the top for /spaces/%s', async (value) => {
+      renderHome(`/spaces/${value}`)
 
       expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
@@ -1117,7 +1117,7 @@ describe('Home', () => {
 
     it("brings the address's plant forward once the house has drawn, hiding the headline and cards", async () => {
       giveWebGL2(true)
-      renderHome(`/?plant_id=${thirstyMonty.id}`)
+      renderHome(`/plants/${thirstyMonty.id}/summary`)
       await draw()
       expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
 
@@ -1160,7 +1160,7 @@ describe('Home', () => {
       act(() => lastStageOptions().onChoosePlant(thirstyMonty.id))
       await screen.findByRole('region', { name: 'Monty' })
 
-      await act(() => router.navigate(`/?plant_id=${heldFern.id}`))
+      await act(() => router.navigate(`/plants/${heldFern.id}/summary`))
       expect(screen.queryByRole('region', { name: 'Fern' })).toBeNull()
       expect(await screen.findByRole('region', { name: 'Fern' })).toBeInTheDocument()
     })
@@ -1204,7 +1204,7 @@ describe('Home', () => {
       )
       const resting = plantRecord({ id: 9, nickname: 'Resting', space_id: 2, care_due: ['water'], days_until_water: 0 })
       serve({ plants: [...later, resting] })
-      renderHome('/?plant_id=9')
+      renderHome('/plants/9/summary')
       await draw()
       const options = lastStageOptions()
       await screen.findByRole('region', { name: 'Resting' })
@@ -1222,7 +1222,7 @@ describe('Home', () => {
 
     it('ignores a plant or a list in the address on the Simple view', async () => {
       account.home_view = 'simple'
-      renderHome(`/?plant_id=${thirstyMonty.id}&more=day-overdue`)
+      renderHome(`/plants/${thirstyMonty.id}/summary?more=day-overdue`)
       await screen.findByRole('heading', { level: 1 })
       expect(screen.queryByRole('button', { name: 'Back to the house' })).toBeNull()
     })
@@ -1314,7 +1314,7 @@ describe('Home', () => {
 
     it('draws the plants of an opened room that need nothing too, and lights one with its tile', async () => {
       giveWebGL2(true)
-      const { router } = renderHome('/?space_id=2')
+      const { router } = renderHome('/spaces/2')
       await draw()
       act(() => lastStageOptions().onRoomArrived(2))
       const room = await openedRoom('Balcony')
@@ -1343,7 +1343,7 @@ describe('Home', () => {
 
     it('does not go to an open room again when its drawing is lost: the reason takes focus', async () => {
       giveWebGL2(true)
-      renderHome('/?space_id=1')
+      renderHome('/spaces/1')
       await draw()
       act(() => lastStageOptions().onRoomArrived(1))
       await openedRoom('Kitchen')
@@ -1360,7 +1360,7 @@ describe('Home', () => {
         throw new Error('No drawing')
       })
       giveWebGL2(false)
-      renderHome('/?space_id=1', { strict: true })
+      renderHome('/spaces/1', { strict: true })
       await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
 
@@ -1375,7 +1375,7 @@ describe('Home', () => {
 
     it('leaves focus on the heading when a try brings the house back at a room already gone to', async () => {
       giveWebGL2(false)
-      renderHome('/?space_id=1')
+      renderHome('/spaces/1')
       await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
 
       giveWebGL2(true)
@@ -1403,7 +1403,7 @@ describe('Home', () => {
         const name = screen.getByRole('button', { name: /^Open Kitchen/ })
         name.focus()
         fireEvent.click(name)
-        expect(router.state.location.search).toBe('?space_id=1')
+        expect(router.state.location.pathname + router.state.location.search).toBe('/spaces/1')
         expect(houseHeading().closest('[inert]')).not.toBeNull()
         expect(focusOfStage()).not.toHaveBeenCalledWith({ kind: 'room', roomId: 1 })
 
@@ -1415,7 +1415,7 @@ describe('Home', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
         await waitFor(() => expect(focusOfStage()).toHaveBeenLastCalledWith({ kind: 'house' }))
-        expect(router.state.location.search).toBe('')
+        expect(router.state.location.pathname).toBe('/')
         act(() => lastStageOptions().onHouseWhole())
         expect(houseHeading().closest('[inert]')).toBeNull()
         expect(name).toHaveFocus()
@@ -1428,12 +1428,12 @@ describe('Home', () => {
         await openKitchen()
 
         fireEvent.keyDown(document.body, { key: 'Escape' })
-        await waitFor(() => expect(router.state.location.search).toBe(''))
+        await waitFor(() => expect(router.state.location.pathname).toBe('/'))
       })
 
       it('from its address waits in its own shape, then shows with focus left on the page', async () => {
         giveWebGL2(true)
-        renderHome('/?space_id=2')
+        renderHome('/spaces/2')
         expect(screen.getByText("Loading this room's plants…")).toHaveAttribute('role', 'status')
         expect(screen.queryByText('Opening the house…')).toBeNull()
 
@@ -1451,7 +1451,7 @@ describe('Home', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
         await draw('shut')
         await draw()
-        await act(() => router.navigate('/?space_id=1'))
+        await act(() => router.navigate('/spaces/1'))
         await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
         expect(focusOfStage()).not.toHaveBeenCalledWith({ kind: 'room', roomId: 1 })
 
@@ -1471,7 +1471,7 @@ describe('Home', () => {
         await userEvent.click(within(details).getByRole('button', { name: 'Kitchen actions' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive space' }))
 
-        await waitFor(() => expect(router.state.location.search).toBe(''))
+        await waitFor(() => expect(router.state.location.pathname).toBe('/'))
         await waitFor(() => expect(focusOfStage()).toHaveBeenLastCalledWith({ kind: 'house' }))
         act(() => lastStageOptions().onHouseWhole())
         await waitFor(() => expect(houseHeading()).toHaveFocus())
@@ -1484,11 +1484,13 @@ describe('Home', () => {
         await openKitchen()
 
         await userEvent.click(screen.getByRole('link', { name: /^Skip the drawing/ }))
-        await waitFor(() => expect(router.state.location.search).toBe('?view=simple&space_id=1'))
+        await waitFor(() =>
+          expect(router.state.location.pathname + router.state.location.search).toBe('/spaces/1?view=simple'),
+        )
         await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Kitchen' })).toHaveFocus())
 
         await userEvent.click(within(notice()).getByRole('button', { name: 'Back to the house' }))
-        await waitFor(() => expect(router.state.location.search).toBe('?space_id=1'))
+        await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/spaces/1'))
       })
     })
 

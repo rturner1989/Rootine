@@ -13,8 +13,8 @@ import { spaceActionsStub } from '../../helpers/spaceActions'
 const { openAddPlant } = vi.hoisted(() => ({ openAddPlant: vi.fn() }))
 vi.mock('../../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
 vi.mock('../../../src/components/home/PlantTile', () => ({
-  default: ({ plant, isLit, onLight }: PlantTileProps) => (
-    <li data-lit={isLit} onPointerEnter={() => onLight?.(plant.id, true)}>
+  default: ({ plant, to, isLit, onLight }: PlantTileProps) => (
+    <li data-to={to} data-lit={isLit} onPointerEnter={() => onLight?.(plant.id, true)}>
       {plant.nickname}
     </li>
   ),
@@ -68,11 +68,12 @@ describe('RoomDetails', () => {
     expect(screen.getByText('2 plants · Bright light · dry humidity')).toBeInTheDocument()
   })
 
-  it('lists every plant in the order it is given', () => {
+  it('lists every plant in the order it is given, each opening under this room', () => {
     renderRoom([MONTY, FERN])
 
     const tiles = within(screen.getByRole('list')).getAllByRole('listitem')
     expect(tiles.map((tile) => tile.textContent)).toEqual(['Monty', 'Fern'])
+    expect(tiles.map((tile) => tile.dataset.to)).toEqual(['/spaces/4/plants/1', '/spaces/4/plants/2'])
   })
 
   it.each([

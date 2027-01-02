@@ -1,4 +1,5 @@
 import { matchPath } from 'react-router-dom'
+import { pagePath } from './address'
 
 export type RouteDirection = 'forward' | 'back' | 'same' | 'none'
 
@@ -11,14 +12,14 @@ function pathnameOf(path: string): string {
 }
 
 export function routeDepth(path: string): number {
-  const pathname = pathnameOf(path)
+  const pathname = pagePath(pathnameOf(path))
 
   if (DETAIL_PATTERNS.some((pattern) => matchPath(pattern, pathname))) return DETAIL_DEPTH
   return TAB_DEPTH
 }
 
 export function routeDirection(fromPath: string, toPath: string): RouteDirection {
-  if (pathnameOf(fromPath) === pathnameOf(toPath)) return 'none'
+  if (pagePath(pathnameOf(fromPath)) === pagePath(pathnameOf(toPath))) return 'none'
 
   const fromDepth = routeDepth(fromPath)
   const toDepth = routeDepth(toPath)

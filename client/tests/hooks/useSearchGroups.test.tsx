@@ -35,7 +35,7 @@ function Around() {
   return null
 }
 
-function renderGroups(initialQuery = '', entry: string | { search: string; state: unknown } = '/journal') {
+function renderGroups(initialQuery = '', entry: string | Partial<Location> = '/journal') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -172,7 +172,7 @@ describe('useSearchGroups', () => {
       await waitFor(() => expect(rooms(view)).toBeDefined())
       act(() => rooms(view)?.choose())
 
-      expect(seen.location.pathname + seen.location.search).toBe('/?space_id=9')
+      expect(seen.location.pathname + seen.location.search).toBe('/spaces/9')
     })
 
     it('is not there with no rooms, and is found by name', async () => {
@@ -188,11 +188,11 @@ describe('useSearchGroups', () => {
 
     it('keeps the entry and its mark for the room that is open already', async () => {
       serve({ spaces: async () => [kitchen, study] })
-      const view = renderGroups('', { search: '?space_id=9', state: { from: 'here' } })
+      const view = renderGroups('', { pathname: '/spaces/9', state: { from: 'here' } })
       await waitFor(() => expect(rooms(view)).toBeDefined())
       act(() => rooms(view)?.choose())
 
-      expect(seen.location.search).toBe('?space_id=9')
+      expect(seen.location.pathname).toBe('/spaces/9')
       expect(seen.location.state).toEqual({ from: 'here' })
     })
   })

@@ -24,14 +24,14 @@ const KITCHEN = 4
 const STUDY = 5
 const atRoom = (roomId: number) => ({ kind: 'room', roomId }) as const
 
-type House = { isHouse: boolean; hasDrawn: boolean; roomIds: number[] | null }
-const DRAWN: House = { isHouse: true, hasDrawn: true, roomIds: [KITCHEN, STUDY] }
+type House = { isHouse: boolean; hasDrawn: boolean; isPresent: boolean; roomIds: number[] | null }
+const DRAWN: House = { isHouse: true, hasDrawn: true, isPresent: true, roomIds: [KITCHEN, STUDY] }
 
 type Seen = { control: HouseViewControl; location: Location; navigate: NavigateFunction }
 const seen = {} as Seen
 
 function Home({ house }: { house: House }) {
-  seen.control = useHouseView({ ...house, isPresent: true, plants })
+  seen.control = useHouseView({ ...house, plants })
   return null
 }
 
@@ -49,7 +49,11 @@ function setup(entries: InitialEntry[], overrides: Partial<House> = {}) {
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Around />
         <Routes>
-          <Route path="/" element={<Home house={house} />} />
+          <Route element={<Home house={house} />}>
+            <Route index element={null} />
+            <Route path="spaces/:id" element={null} />
+            <Route path="plants/:id/summary" element={null} />
+          </Route>
           <Route path="*" element={null} />
         </Routes>
       </MemoryRouter>
@@ -75,7 +79,7 @@ describe('useHouseView', () => {
   })
 
   it('shows a plant only once the house has drawn, and says meanwhile what was asked', () => {
-    const { update } = setup(['/?plant_id=1'], { hasDrawn: false })
+    const { update } = setup(['/plants/1/summary'], { hasDrawn: false })
 
     expect(seen.control.view).toEqual({ kind: 'house' })
     expect(seen.control.asked).toEqual({ kind: 'plant', plantId: 1 })
@@ -85,39 +89,39 @@ describe('useHouseView', () => {
   })
 
   it("puts an opened plant in the address in the room's place", () => {
-    setup(['/?space_id=4'])
+    setup(['/spaces/4'])
 
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
 
-    expect(seen.location.search).toBe('?plant_id=2')
+    expect(seen.location.pathname).toBe('/plants/2/summary')
     expect(seen.control.view).toEqual({ kind: 'plant', plantId: 2 })
   })
 
   it('goes back through the history when closing a view opened here', () => {
-    setup(['/?space_id=4'])
+    setup(['/spaces/4'])
 
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     act(() => seen.control.closeView())
 
-    expect(seen.location.search).toBe('?space_id=4')
+    expect(seen.location.pathname).toBe('/spaces/4')
     expect(seen.control.view).toEqual(atRoom(KITCHEN))
   })
 
   it('replaces a view that came from the address with the house', () => {
-    setup(['/?space_id=4', '/?plant_id=1'])
+    setup(['/spaces/4', '/plants/1/summary'])
 
     act(() => seen.control.closeView())
 
-    expect(seen.location.search).toBe('')
+    expect(seen.location.pathname).toBe('/')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
 
   it('replaces an address naming a plant that is not there, once ready', () => {
-    const { update } = setup(['/?plant_id=99'], { hasDrawn: false })
-    expect(seen.location.search).toBe('?plant_id=99')
+    const { update } = setup(['/plants/99/summary'], { hasDrawn: false })
+    expect(seen.location.pathname).toBe('/plants/99/summary')
 
     update({ hasDrawn: true })
-    expect(seen.location.search).toBe('')
+    expect(seen.location.pathname).toBe('/')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
 
@@ -129,12 +133,11 @@ describe('useHouseView', () => {
   })
 
   it('goes back only over entries it pushed, so a reloaded view closes in place', () => {
-    setup(['/elsewhere', '/?plant_id=2'])
+    setup(['/elsewhere', '/plants/2/summary'])
     expect(seen.control.view).toEqual({ kind: 'plant', plantId: 2 })
 
     act(() => seen.control.closeView())
     expect(seen.location.pathname).toBe('/')
-    expect(seen.location.search).toBe('')
     expect(seen.control.view).toEqual({ kind: 'house' })
   })
 
@@ -146,7 +149,6 @@ describe('useHouseView', () => {
     act(() => closeTwice())
     act(() => closeTwice())
     expect(seen.location.pathname).toBe('/')
-    expect(seen.location.search).toBe('')
   })
 
   it('goes back again from a view reached by Forward after it was closed', () => {
@@ -154,12 +156,12 @@ describe('useHouseView', () => {
     act(() => seen.control.openView({ kind: 'plant', plantId: 2 }))
     act(() => seen.control.closeView())
     act(() => seen.navigate(1))
-    expect(seen.location.search).toBe('?plant_id=2')
+    expect(seen.location.pathname).toBe('/plants/2/summary')
 
     act(() => seen.control.closeView())
-    expect(seen.location.search).toBe('')
+    expect(seen.location.pathname).toBe('/')
     act(() => seen.navigate(1))
-    expect(seen.location.search).toBe('?plant_id=2')
+    expect(seen.location.pathname).toBe('/plants/2/summary')
   })
 
   it('opens once when pressed again before the house has drawn', () => {
@@ -170,9 +172,32 @@ describe('useHouseView', () => {
     update({ hasDrawn: true })
     act(() => seen.control.closeView())
 
-    expect(seen.location.search).toBe('')
+    expect(seen.location.pathname).toBe('/')
     act(() => seen.navigate(-1))
     expect(seen.location.pathname).toBe('/elsewhere')
+  })
+
+  it.each([
+    ['/spaces/kitchen', '/'],
+    ['/plants/fern/summary', '/'],
+    ['/spaces/4/', '/spaces/4'],
+    ['/plants/2/summary/', '/plants/2/summary'],
+  ])('tidies %s to %s in place, its mark kept', (address, tidied) => {
+    setup(['/elsewhere', { pathname: address, state: FROM_HOUSE }])
+    expect(seen.location.pathname).toBe(tidied)
+    expect(seen.location.state).toEqual(FROM_HOUSE)
+
+    go(-1)
+    expect(seen.location.pathname).toBe('/elsewhere')
+  })
+
+  it("keeps the view it had while Home slides out, and leaves the next page's address alone", () => {
+    const { update } = setup(['/spaces/4'])
+    update({ isPresent: false })
+    go('/plants/99/summary')
+
+    expect(seen.control.view).toEqual(atRoom(KITCHEN))
+    expect(seen.location.pathname).toBe('/plants/99/summary')
   })
 
   describe('what opened it', () => {
@@ -198,7 +223,7 @@ describe('useHouseView', () => {
 
   describe('a room', () => {
     it('shows from its address as soon as the rooms are known, before anything is drawn', () => {
-      const { update } = setup(['/?space_id=4'], { hasDrawn: false, roomIds: null })
+      const { update } = setup(['/spaces/4'], { hasDrawn: false, roomIds: null })
       expect(seen.control.view).toEqual({ kind: 'house' })
       expect(seen.control.asked).toEqual(atRoom(KITCHEN))
 
@@ -209,13 +234,13 @@ describe('useHouseView', () => {
     it('opens with one entry marked as from the house, and closes by going back over it', () => {
       setup(['/elsewhere', '/'])
       open(atRoom(KITCHEN))
-      expect(seen.location.search).toBe('?space_id=4')
+      expect(seen.location.pathname).toBe('/spaces/4')
       expect(seen.location.state).toEqual(FROM_HOUSE)
 
       close()
       expect(seen.location.pathname + seen.location.search).toBe('/')
       go(1)
-      expect(seen.location.search).toBe('?space_id=4')
+      expect(seen.location.pathname).toBe('/spaces/4')
     })
 
     it('keeps its mark through Forward, so leaving again still goes back', () => {
@@ -232,7 +257,7 @@ describe('useHouseView', () => {
 
     it('reached from search with the house showing is marked too, in place', () => {
       setup(['/elsewhere', '/'])
-      go('/?space_id=4')
+      go('/spaces/4')
       expect(seen.location.state).toEqual(FROM_HOUSE)
 
       close()
@@ -244,20 +269,20 @@ describe('useHouseView', () => {
     it('reached from a quick look is not marked, and closes to the house in place', () => {
       setup(['/'])
       open({ kind: 'plant', plantId: 2 })
-      go('/?space_id=4')
+      go('/spaces/4')
       expect(seen.location.state).toBeNull()
 
       close()
-      expect(seen.location.search).toBe('')
+      expect(seen.location.pathname).toBe('/')
       go(-1)
-      expect(seen.location.search).toBe('?plant_id=2')
+      expect(seen.location.pathname).toBe('/plants/2/summary')
     })
 
     it("reached from a plant's page is not marked, so the back chip gives the house and not that page", () => {
       setup(['/'])
       open(atRoom(KITCHEN))
       go('/plants/1')
-      go('/?space_id=4')
+      go('/spaces/4')
       expect(seen.location.state).toBeNull()
 
       close()
@@ -279,7 +304,7 @@ describe('useHouseView', () => {
     })
 
     it('from a reload closes in place, never leading out of Home', () => {
-      setup(['/elsewhere', '/?space_id=4'])
+      setup(['/elsewhere', '/spaces/4'])
       close()
       expect(seen.location.pathname + seen.location.search).toBe('/')
 
@@ -288,11 +313,11 @@ describe('useHouseView', () => {
     })
 
     it('that is not on the house is dropped from the address, once the rooms are known', () => {
-      const { update } = setup(['/?space_id=99'], { roomIds: null })
-      expect(seen.location.search).toBe('?space_id=99')
+      const { update } = setup(['/spaces/99'], { roomIds: null })
+      expect(seen.location.pathname).toBe('/spaces/99')
 
       update({ roomIds: [KITCHEN] })
-      expect(seen.location.search).toBe('')
+      expect(seen.location.pathname).toBe('/')
       expect(seen.control.view).toEqual({ kind: 'house' })
     })
 
@@ -338,7 +363,7 @@ describe('useHouseView', () => {
     })
 
     it('stepped to from one that a reload opened still closes in place', () => {
-      setup(['/elsewhere', '/?space_id=4'])
+      setup(['/elsewhere', '/spaces/4'])
       act(() => seen.control.stepTo(STUDY))
       expect(seen.location.state).toBeNull()
 
@@ -361,10 +386,10 @@ describe('useHouseView', () => {
     })
 
     it('is left alone in the address while the Simple view is showing', () => {
-      setup(['/?space_id=99'], { isHouse: false })
+      setup(['/spaces/99'], { isHouse: false })
 
       expect(seen.control.view).toEqual({ kind: 'house' })
-      expect(seen.location.search).toBe('?space_id=99')
+      expect(seen.location.pathname).toBe('/spaces/99')
     })
   })
 })

@@ -7,7 +7,8 @@ import { useUpdateProfile } from '../../hooks/useProfile'
 import { useSignOut } from '../../hooks/useSignOut'
 import { useVisit } from '../../hooks/useVisit'
 import type { HomeView } from '../../types/user'
-import { withoutPlace } from '../../utils/home/view'
+import { isHomePath, pagePath } from '../../utils/address'
+import { withoutView } from '../../utils/home/view'
 import { canDrawHouse } from '../../utils/house/canDraw'
 import { PAGES } from '../../utils/searchEntries'
 import Menu from '../ui/Menu'
@@ -26,7 +27,7 @@ function savedCopy(saved: HomeView, hasFailed: boolean): string {
 // A page covers everything under its address, except Home: every address is
 // under `/`.
 function isCurrentPage(to: string, pathname: string): boolean {
-  return matchPath({ path: to, end: to === '/' }, pathname) !== null
+  return matchPath({ path: to, end: to === PAGES.home.to }, pagePath(pathname)) !== null
 }
 
 export default function MainMenu() {
@@ -48,14 +49,14 @@ export default function MainMenu() {
 
   async function switchHomeView() {
     // The other view starts fresh. Left in the address, an ask for the list would
-    // keep the list up once the house is saved, and a room would open unasked.
-    // The other way it goes once saved, or the room would close on its way out.
+    // keep the list up once the house is saved, and a room or a plant would open
+    // unasked. The other way it goes once saved, or it would close on its way out.
     const startFresh = () => {
       const place = placeRef.current
-      const namesPlace = place.searchParams.has('view') || place.searchParams.has('space_id')
-      if (place.pathname !== '/' || !namesPlace) return
+      const isFresh = place.pathname === PAGES.home.to && !place.searchParams.has('view')
+      if (!isHomePath(place.pathname) || isFresh) return
 
-      navigate({ pathname: '/', search: withoutPlace(place.searchParams) }, { replace: true })
+      navigate({ pathname: PAGES.home.to, search: withoutView(place.searchParams) }, { replace: true })
     }
     const finish = () => {
       if (otherView === 'simple') startFresh()
@@ -71,7 +72,7 @@ export default function MainMenu() {
   }
 
   function tryHouseAgain() {
-    if (pathname !== '/') navigate('/')
+    if (!isHomePath(pathname)) navigate('/')
     tryHouse()
   }
 

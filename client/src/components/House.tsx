@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAddSpace } from '../hooks/useAddSpace'
 import { useRoomChanges } from '../hooks/useRoomChanges'
 import type { Labels, PointedAt, Stage, ViewState } from '../scene/stage'
+import { roomPlantAddress } from '../utils/address'
 import { isFocusLostOrIn, isFocusWaitingIn, isOverlayOpen } from '../utils/focus'
 import { type HouseFailure, listForNow } from '../utils/home/view'
 import { canDrawHouse } from '../utils/house/canDraw'
@@ -267,7 +268,7 @@ export default function House({
   const choosePlant = useEffectEvent((plantId: number) => {
     if (isClosingPressRef.current) return
 
-    if (openedRoom) navigate(`/plants/${plantId}`)
+    if (openedRoom) navigate(roomPlantAddress(openedRoom.id, plantId))
     else if (!isDisplayHidden) openPlant(plantId)
   })
   const chooseRoom = useEffectEvent((roomId: number) => {

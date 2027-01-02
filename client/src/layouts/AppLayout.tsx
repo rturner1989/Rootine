@@ -23,6 +23,7 @@ import { useRefreshOnNewDay } from '../hooks/useRefreshOnNewDay'
 import { useSearchDialog } from '../hooks/useSearchDialog'
 import { useVisit } from '../hooks/useVisit'
 import { preloadAppPages } from '../pages/appPages'
+import { isHomePath, pagePath } from '../utils/address'
 import { isDialogOpen } from '../utils/focus'
 import { isSearchShortcut } from '../utils/keyboardShortcut'
 import { TRANSITION } from '../utils/motion'
@@ -120,19 +121,18 @@ function RoutePage({ direction, children, ref }: RoutePageProps) {
 // Direction comes from route depth, not history, so browser Back from a plant
 // still slides back. It must be settled during render: the leaving page reads
 // it through AnimatePresence's `custom` the moment its exit starts. Keyed by
-// pathname so a query-string change (Home's ?space_id=) never remounts the page.
+// page, so neither a query-string change nor a room opened on Home remounts it.
 function RouteTransition() {
   const location = useLocation()
+  const page = pagePath(location.pathname)
   const outlet = useOutlet()
   const reduceMotion = useReducedMotionConfig() ?? false
-  const [lastRoute, setLastRoute] = useState<{ pathname: string; direction: RouteDirection }>({
-    pathname: location.pathname,
+  const [lastRoute, setLastRoute] = useState<{ page: string; direction: RouteDirection }>({
+    page,
     direction: 'none',
   })
 
-  if (lastRoute.pathname !== location.pathname) {
-    setLastRoute({ pathname: location.pathname, direction: routeDirection(lastRoute.pathname, location.pathname) })
-  }
+  if (lastRoute.page !== page) setLastRoute({ page, direction: routeDirection(lastRoute.page, page) })
 
   const direction = reduceMotion ? 'none' : lastRoute.direction
 
@@ -141,7 +141,7 @@ function RouteTransition() {
   return (
     <div className="relative flex flex-col flex-1 w-full max-w-[1600px] mx-auto overflow-x-clip has-[>*>.min-h-0]:min-h-0">
       <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-        <RoutePage key={location.pathname} direction={direction}>
+        <RoutePage key={page} direction={direction}>
           <Suspense fallback={<RouteFallback />}>
             <ErrorBoundary fallback={renderRouteError}>{outlet}</ErrorBoundary>
           </Suspense>
@@ -154,7 +154,8 @@ function RouteTransition() {
 export default function AppLayout() {
   const mainRef = useRef<HTMLElement>(null)
   const location = useLocation()
-  const previousPathRef = useRef(location.pathname)
+  const page = pagePath(location.pathname)
+  const previousPageRef = useRef(page)
 
   useRefreshOnNewDay()
   const { isFirstRun } = useFirstRunReveal()
@@ -167,7 +168,7 @@ export default function AppLayout() {
   // Arriving straight at the house, its opening is the reveal: the page does not
   // fade in under it, and the welcome waits until the house has opened.
   const { view: homeView } = useHomeView()
-  const isOnHouse = location.pathname === '/' && homeView === 'house'
+  const isOnHouse = isHomePath(location.pathname) && homeView === 'house'
   const [arrivedAtHouse] = useState(hasJustArrived && isOnHouse)
   const isWelcomeWaiting = isOnHouse && isHouseOpening
   const animateMain = isFirstRun && !reduceMotion && !arrivedAtHouse
@@ -198,8 +199,8 @@ export default function AppLayout() {
     closeAddSpace()
   })
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the path isn't read, its change is the trigger
-  useEffect(() => () => closeDialogs(), [location.pathname])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page isn't read, its change is the trigger
+  useEffect(() => () => closeDialogs(), [page])
 
   // Fetch every page's code while the browser is idle, so a first click on a
   // tab goes straight to the page's own skeleton instead of the route fallback.
@@ -214,7 +215,7 @@ export default function AppLayout() {
 
   // Move focus to <main> on every route change so screen-reader users hear
   // the new page's context instead of dead silence after following a link.
-  // previousPathRef starts seeded with the initial pathname so the first
+  // previousPageRef starts seeded with the initial page so the first
   // render's effect run is a no-op (no focus steal on mount). Subsequent
   // changes update the ref and focus main.
   //
@@ -222,10 +223,10 @@ export default function AppLayout() {
   // that scrolls to and focuses something (Home, one room) has the last word.
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0
-    if (previousPathRef.current === location.pathname) return
-    previousPathRef.current = location.pathname
+    if (previousPageRef.current === page) return
+    previousPageRef.current = page
     mainRef.current?.focus()
-  }, [location.pathname])
+  }, [page])
 
   useEffect(() => {
     if (!isFirstRun || !user || isWelcomeWaiting || welcomeToastFiredRef.current) return

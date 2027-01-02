@@ -27,12 +27,14 @@ function tileActions(plant: Plant): TileAction[] {
   return actions
 }
 
-// roomHeadingRef: the heading of the room the tile is in, where focus goes
-// when the tile goes. onMenuElement: the Simple view's hold on the menu button,
-// where focus lands after the plant moves room. isLit and onLight: an opened
-// room's tiles light with their plants in its drawing.
+// to: the plant's page, which has the room in its address when a room is open.
+// roomHeadingRef: the heading of the room the tile is in, where focus goes when
+// the tile goes. onMenuElement: the Simple view's hold on the menu button, where
+// focus lands after the plant moves room. isLit and onLight: an opened room's
+// tiles light with their plants in its drawing.
 export type PlantTileProps = {
   plant: Plant
+  to: string
   roomHeadingRef: RefObject<HTMLHeadingElement | null>
   onMenuElement?: (plant: Plant, element: HTMLElement | null) => void
   isLit?: boolean
@@ -41,7 +43,7 @@ export type PlantTileProps = {
 
 // The link is stretched over the tile and the buttons sit on top of it, so the
 // whole tile opens the plant without a button inside a link.
-export default function PlantTile({ plant, roomHeadingRef, onMenuElement, isLit, onLight }: PlantTileProps) {
+export default function PlantTile({ plant, to, roomHeadingRef, onMenuElement, isLit, onLight }: PlantTileProps) {
   const tileRef = useRef<HTMLLIElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const pressedRef = useRef<HTMLButtonElement | null>(null)
@@ -113,7 +115,7 @@ export default function PlantTile({ plant, roomHeadingRef, onMenuElement, isLit,
       <PlantPicture plant={plant} />
       <Link
         ref={linkRef}
-        to={`/plants/${plant.id}`}
+        to={to}
         aria-label={`${plant.nickname}, ${health.label.toLowerCase()}, ${line}`}
         {...prefetchHandlers}
         className="flex flex-1 flex-col items-center justify-start gap-1 w-full min-w-0 no-underline focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-emerald"

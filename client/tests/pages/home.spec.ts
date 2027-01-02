@@ -132,16 +132,24 @@ test.describe('Home', () => {
     await expect(page.getByRole('button', { name: 'Add your first space' })).toBeVisible()
   })
 
-  test("the old house address opens Home at the room it named, and the wizard's rooms are listed", async ({ page }) => {
+  test("old addresses open Home at the room they named, and Back does not return to them, and the wizard's rooms are listed", async ({
+    page,
+  }) => {
     const email = await registerAtHome(page, ['Living Room', 'Kitchen'])
     const kitchenId = runRails(`puts User.find_by!(email: '${email}').spaces.find_by!(name: 'Kitchen').id`)
       .trim()
       .split('\n')
       .at(-1)
 
-    await page.goto(`/house?view=list&space_id=${kitchenId}`)
-    await expect(page).toHaveURL(new RegExp(`/\\?space_id=${kitchenId}$`))
-    await expect(page.getByRole('heading', { level: 2, name: 'Kitchen' })).toBeFocused()
+    for (const oldAddress of [`/house?view=list&space_id=${kitchenId}`, `/?space_id=${kitchenId}`]) {
+      await page.goto('/me')
+      await page.goto(oldAddress)
+      await expect(page).toHaveURL(`/spaces/${kitchenId}`)
+      await expect(page.getByRole('heading', { level: 2, name: 'Kitchen' })).toBeFocused()
+      await page.goBack()
+      await expect(page).toHaveURL('/me')
+      await page.goForward()
+    }
     await expect(page.getByRole('heading', { level: 2, name: 'Living Room' })).toBeVisible()
   })
 

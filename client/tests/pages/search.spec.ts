@@ -23,7 +23,7 @@ test.describe('Search everything', () => {
     await expect(page.getByRole('option', { name: /^Living Room/ })).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(page).toHaveURL(/\/spaces\/\d+$/)
   })
 
   test('goes to the first room by Rooms, whatever page it is opened on', async ({ page }) => {
@@ -36,7 +36,7 @@ test.describe('Search everything', () => {
 
     await page.keyboard.press('ControlOrMeta+k')
     await page.getByRole('option', { name: /^Rooms/ }).click()
-    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(page).toHaveURL(/\/spaces\/\d+$/)
     await expect(page.getByText('Room 1 of 2')).toBeVisible({ timeout: 20_000 })
   })
 
@@ -79,7 +79,7 @@ test.describe('Search everything', () => {
     const devtools = await page.context().newCDPSession(page)
     await devtools.send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await page.getByRole('option', { name: /^Study/ }).click()
-    await expect(page).toHaveURL(/space_id/)
+    await expect(page).toHaveURL(/\/spaces\/\d+$/)
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(study).toBeInViewport()
   })

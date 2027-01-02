@@ -1,32 +1,36 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { ToastProvider } from '../../src/context/ToastContext'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
 import Plant from '../../src/pages/Plant'
-import { plantRecord } from '../helpers/records'
+import { plantRecord, spaceRecord } from '../helpers/records'
 
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { timezone: 'UTC' } }) }))
 
-function renderPlant() {
+function renderPlant(path = '/plants/3') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const router = createMemoryRouter(
+    [
+      { path: '/plants/:id', element: <Plant /> },
+      { path: '/spaces/:spaceId/plants/:id', element: <Plant /> },
+      { path: '/', element: <p>Home page</p> },
+    ],
+    { initialEntries: ['/', path] },
+  )
+  render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/plants/3']}>
-        <ToastProvider>
-          <Routes>
-            <Route path="/plants/:id" element={<Plant />} />
-            <Route path="/" element={<p>Home page</p>} />
-          </Routes>
-        </ToastProvider>
-      </MemoryRouter>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   )
+  return { client, router }
 }
 
 describe('Plant loading', () => {
@@ -71,6 +75,36 @@ describe('Plant load errors', () => {
     vi.mocked(request).mockClear()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(request).toHaveBeenCalledWith('/api/v1/plants/3', expect.anything())
+  })
+})
+
+describe("The plant's address", () => {
+  const plantIn = (spaceId: number) =>
+    plantRecord({ id: 3, nickname: 'Monty', space_id: spaceId, space: spaceRecord({ id: spaceId, name: 'Kitchen' }) })
+
+  function serve(plant: ReturnType<typeof plantIn>) {
+    vi.mocked(request).mockImplementation(async (path) => (path === '/api/v1/plants/3' ? plant : []) as never)
+  }
+
+  it.each(['/plants/3', '/spaces/8/plants/3'])('is left alone at %s, for a plant in room 8', async (path) => {
+    serve(plantIn(8))
+    const { router } = renderPlant(path)
+
+    expect(await screen.findByRole('link', { name: 'Kitchen' })).toHaveAttribute('href', '/spaces/8')
+    expect(router.state.location.pathname).toBe(path)
+  })
+
+  it('follows a plant that is in another room, in place, then or while its page is open', async () => {
+    serve(plantIn(8))
+    const { client, router } = renderPlant('/spaces/2/plants/3')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spaces/8/plants/3'))
+
+    serve(plantIn(9))
+    await act(() => client.invalidateQueries())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spaces/9/plants/3'))
+
+    await act(() => router.navigate(-1))
+    expect(screen.getByText('Home page')).toBeInTheDocument()
   })
 })
 

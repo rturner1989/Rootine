@@ -73,10 +73,18 @@ function renderAt(path: string, { reducedMotion = 'never', visit = {} }: RenderO
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <p>Home page</p> },
+          {
+            element: <p>Home page</p>,
+            children: [
+              { index: true, element: null },
+              { path: 'spaces/:id', element: null },
+              { path: 'plants/:id/summary', element: null },
+            ],
+          },
           { path: 'me', element: <p>Me page</p> },
           { path: 'journal', element: <p>Journal page</p> },
           { path: 'plants/:id', element: <p>Plant page</p> },
+          { path: 'spaces/:spaceId/plants/:id', element: <p>Plant page</p> },
           { path: 'scrolls', element: <ScrollsItself /> },
           { path: 'slow', element: <NeverLoads /> },
         ],
@@ -252,6 +260,32 @@ describe('AppLayout page transitions', () => {
     expect(screen.getAllByText('Me page')).toHaveLength(1)
   })
 
+  it.each([
+    ['Home', 'Home page', ['/', '/spaces/3', '/spaces/4', '/plants/7/summary', '/']],
+    ["a plant's page", 'Plant page', ['/spaces/3/plants/7', '/spaces/4/plants/7', '/plants/7']],
+  ])('keeps %s mounted through all its addresses, its focus and scroll left alone', async (_page, text, addresses) => {
+    const { navigate } = renderAt(addresses[0])
+    const page = routePageOf(text)
+    const main = screen.getByRole('main')
+    main.scrollTop = 480
+
+    for (const address of addresses.slice(1)) {
+      await navigate(address)
+      expect(routePageOf(text)).toBe(page)
+    }
+    expect(screen.getAllByText(text)).toHaveLength(1)
+    expect(main).not.toHaveFocus()
+    expect(main.scrollTop).toBe(480)
+  })
+
+  it('slides from a room to its plant, as another page', async () => {
+    const { navigate } = renderAt('/spaces/3')
+    await navigate('/spaces/3/plants/7')
+
+    expect(translateXOf(routePageOf('Plant page'))).toBeGreaterThan(0)
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
   it('moves focus to main and scrolls it back to the top after a navigation', async () => {
     const { navigate } = renderAt('/me')
     const main = screen.getByRole('main')
@@ -285,6 +319,16 @@ describe('AppLayout dialogs', () => {
     await navigate('/journal')
     expect(closeSearch).toHaveBeenCalledOnce()
     expect(closeAddSpace).toHaveBeenCalledOnce()
+  })
+
+  it('stay open while Home goes from one of its addresses to another', async () => {
+    const { navigate } = renderAt('/')
+    await navigate('/spaces/3')
+    await navigate('/plants/7/summary')
+    expect(closeSearch).not.toHaveBeenCalled()
+
+    await navigate('/plants/7')
+    expect(closeSearch).toHaveBeenCalledOnce()
   })
 
   it('close with the layout, so signing back in starts without them', () => {
