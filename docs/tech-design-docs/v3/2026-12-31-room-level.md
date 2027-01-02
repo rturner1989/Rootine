@@ -514,7 +514,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§7 Impact**
 
-- The plant page's breadcrumb and room link are `client/src/pages/Plant.tsx:254` and `client/src/components/plants/CareView.tsx:207`; the main menu's switch is `client/src/components/topBar/MainMenu.tsx:50`.
+- The plant page's breadcrumb and room link are `client/src/pages/Plant.tsx:261` and `client/src/components/plants/CareView.tsx:207`; the main menu's switch is `client/src/components/topBar/MainMenu.tsx:50`.
 - On the house, the label's name and "+n more" add one stop a room, two where "+n more" shows.
 - Adding a room from the plot does not use the address, and stays on the house.
 - Back from the current plant page returns to the room it was opened from.
@@ -573,7 +573,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 ### Step 1: plant actions as a context
 
 - **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:52`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:540`). The prop-drilling check passes with no ignore.
-- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:342`); the context's edit leaves it out, as the Simple view's did.
+- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:349`); the context's edit leaves it out, as the Simple view's did.
 - A dialog asks for the data that adds to its height before it opens (`CLAUDE.md`, "Dialogs").
 - The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:108`, `:127`).
 

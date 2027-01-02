@@ -392,7 +392,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
    preloaded while the browser is idle (`AppLayout.tsx:205`).
-2. **Add the route**, its path chosen by "Addresses", inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:103`). Auth
+2. **Add the route**, its path chosen by "Addresses", inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:102`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:8`. Anything unlisted is depth 1, so it swaps instantly like a tab
@@ -402,7 +402,7 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:32`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:34`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 6. **Add it to search.** Its name, address and glyph go in `PAGES`
    (`utils/searchEntries.ts`), which search everything lists under Go to; the main menu

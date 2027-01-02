@@ -60,6 +60,11 @@ describe('movedAddress', () => {
     expect(moved('/', query)).toEqual({ pathname, search })
   })
 
+  it('only drops an old id that names nothing, where the path names something', () => {
+    expect(moved('/spaces/3', 'plant_id=fern')).toEqual({ pathname: '/spaces/3', search: '' })
+    expect(moved('/plants/7/summary', 'space_id=')).toEqual({ pathname: '/plants/7/summary', search: '' })
+  })
+
   it.each([
     ['/', ''],
     ['/', 'view=simple'],

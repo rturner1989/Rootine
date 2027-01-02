@@ -8,7 +8,7 @@ import {
   faTrashCan,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
@@ -113,7 +113,7 @@ export default function Plant() {
   const navigate = useNavigate()
   const { id, spaceId } = useParams()
   const toast = useToast()
-  const { data: plant, isPending, error, fetchStatus, refetch } = usePlant(id)
+  const { data: plant, isPending, error, fetchStatus, isFetchedAfterMount, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -123,6 +123,16 @@ export default function Plant() {
   })
   const species = liveSpecies ?? plant?.species
   const { openPicker } = usePhotoPicker(plant?.id)
+
+  // The plant moved since the address was made, or was just moved from here. Or the
+  // copy kept is from before the move, and it is the copy that is wrong: so the
+  // server is asked, and only its answer changes the address.
+  const isElsewhere = plant !== undefined && spaceId !== undefined && spaceId !== String(plant.space.id)
+  const isAnswerIn = isFetchedAfterMount && fetchStatus === 'idle' && !error
+  useEffect(() => {
+    if (isElsewhere && !isFetchedAfterMount) refetch({ cancelRefetch: false })
+  }, [isElsewhere, isFetchedAfterMount, refetch])
+
   function handleViewChange(next: string): void {
     startViewTransition(() => setView(next))
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -246,11 +256,6 @@ export default function Plant() {
     </Menu>
   )
 
-  // It moved since the address was made, or was just moved from here. A copy kept
-  // from before the move names the old room, so this waits for the server's answer.
-  const isAnswerIn = fetchStatus === 'idle' && !error
-  const isElsewhere = isAnswerIn && spaceId !== undefined && spaceId !== String(plant.space.id)
-
   const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Home', to: '/' },
     { label: plant.space.name, to: roomAddress(plant.space.id) },
@@ -259,7 +264,7 @@ export default function Plant() {
 
   return (
     <div className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">
-      {isElsewhere && <Navigate to={roomPlantAddress(plant.space.id, plant.id)} replace />}
+      {isElsewhere && isAnswerIn && <Navigate to={roomPlantAddress(plant.space.id, plant.id)} replace />}
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb items={breadcrumbItems} />
         {overflowMenu}

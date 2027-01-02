@@ -15,7 +15,7 @@ vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { timezone: 'UTC' } }) }))
 
 function renderPlant(path = '/plants/3', prepare = (_client: QueryClient) => {}) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } })
   prepare(client)
   const router = createMemoryRouter(
     [
@@ -109,6 +109,17 @@ describe("The plant's address", () => {
 
     await act(async () => fail(new ServerError()))
     expect(router.state.location.pathname).toBe('/spaces/8/plants/3')
+  })
+
+  it('asks the server about a room its fresh copy does not have, and stays if the copy was wrong', async () => {
+    serve(plantIn(8))
+    const { client, router } = renderPlant('/spaces/8/plants/3', (kept) =>
+      kept.setQueryData(queryKeys.plants.detail(3), plantIn(2)),
+    )
+
+    await waitFor(() => expect(client.getQueryData(queryKeys.plants.detail(3))).toMatchObject({ space_id: 8 }))
+    expect(router.state.location.pathname).toBe('/spaces/8/plants/3')
+    expect(screen.getByRole('link', { name: 'Kitchen' })).toHaveAttribute('href', '/spaces/8')
   })
 
   it('follows a plant that is in another room, in place, then or while its page is open', async () => {

@@ -23,7 +23,7 @@ coming soon. On Today it shows only Goals, because the page already shows the re
 
 ## 2. What exists
 
-- **State:** `OrganiserContext` holds one `open` flag, provided in `App.tsx:70` and read through `useOrganiserContext`. §3.1
+- **State:** `OrganiserContext` holds one `open` flag, provided in `App.tsx:69` and read through `useOrganiserContext`. §3.1
 - **Trigger:** `organiser/OrganiserTrigger.tsx`, a layer-group icon button in the full sidebar (`Sidebar.tsx:186`) and the icon rail (`Sidebar.tsx:342`), the rail showing at 1024–1199px or whenever the sidebar is collapsed. Its tooltip opens below by default; the rail passes `tooltipPlacement="right"`. §3.1
 - **Drawer:** `OrganiserDrawer.tsx`, mounted once in `AppLayout.tsx:233`, built on the shared `ui/Drawer`. §3.2
 - **Cards:** `today/WeatherWidget` (card variant), a "Visit streak" card wrapping `today/StreakStat`, and `organiser/GoalsWidget`. §3.2

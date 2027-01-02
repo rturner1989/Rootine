@@ -17,7 +17,7 @@ import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import OnboardingLayout from './layouts/OnboardingLayout'
 import { Encyclopedia, Home, Journal, Me, Plant, SpeciesDetail } from './pages/appPages'
-import { HOME_CHILD_PATHS, movedAddress, PLANT_PAGE_PATHS, roomAddress } from './utils/address'
+import { HOME_CHILD_PATHS, movedAddress, PLANT_PAGE_PATHS } from './utils/address'
 
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Login = lazy(() => import('./pages/auth/Login'))
@@ -51,8 +51,7 @@ function ProtectedAppLayout() {
 // Bookmarks of the old house page still find the room they named.
 function HouseRedirect() {
   const [searchParams] = useSearchParams()
-  const spaceId = searchParams.get('space_id')
-  return <Navigate to={spaceId ? roomAddress(spaceId) : '/'} replace />
+  return <Navigate to={movedAddress('/', searchParams)?.pathname ?? '/'} replace />
 }
 
 // Home, at every address it answers.

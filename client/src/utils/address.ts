@@ -63,12 +63,12 @@ export function pagePath(pathname: string): string {
   return plantId ? plantAddress(plantId) : pathname
 }
 
-function movedPath(oldPlantId: string | null, oldRoomId: string | null): string {
+function movedPath(oldPlantId: string | null, oldRoomId: string | null): string | null {
   const plantId = readId(oldPlantId)
   if (plantId !== null) return summaryAddress(plantId)
 
   const roomId = readId(oldRoomId)
-  return roomId === null ? HOME_PATH : roomAddress(roomId)
+  return roomId === null ? null : roomAddress(roomId)
 }
 
 // Where an address from before rooms and summaries had paths (/?space_id=3,
@@ -80,5 +80,6 @@ export function movedAddress(pathname: string, search: URLSearchParams): Address
   const rest = new URLSearchParams(search)
   rest.delete('plant_id')
   rest.delete('space_id')
-  return { pathname: movedPath(search.get('plant_id'), search.get('space_id')), search: rest.toString() }
+  const newPath = movedPath(search.get('plant_id'), search.get('space_id')) ?? pathname
+  return { pathname: newPath, search: rest.toString() }
 }
