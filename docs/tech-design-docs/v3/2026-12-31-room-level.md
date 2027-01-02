@@ -200,7 +200,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 6.12 Keyboard and screen readers
 
-- **What:** The stops at room level, in order: the skip link; the back chip; the rail; the stepper; then the details (Add a plant, ⋮, and each tile's link, care buttons and ⋮).
+- **What:** The stops at room level, in order: the skip link; the back chip; the rail; the stepper; then the details (Add a plant, ⋮, and each tile's link, care buttons and ⋮; in an empty room, ⋮ and then the empty state's Add a plant).
   - **The drawing is a picture** named for the room, "Living Room, 4 plants". Its plants answer the mouse and take no focus: the tiles reach every plant.
   - **A change of room is announced:** "Bedroom, room 3 of 5". Focus stays on the control that was pressed; if it was inside the room that left, it goes to the new room's heading.
   - **Escape and the arrow keys** work with focus anywhere in Home's house region or on the page itself, not from the top bar. A menu, a dialog or search takes them first. The quick look's Escape gains the same.

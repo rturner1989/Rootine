@@ -91,8 +91,9 @@ export default function EmptyState({
   }
 
   // framed=false drops the card chrome (bg / shadow / rounded / blob) for
-  // use inside a surface that already frames it (the Journal panel) —
-  // keeps the large illustration + fills the parent so it stays centred.
+  // use inside a surface that already frames it (the Journal panel), or straight
+  // on the page (an opened room). It keeps the large illustration and fills the
+  // parent, so it stays centred.
   const frameClass = framed
     ? 'bg-paper rounded-md shadow-[var(--shadow-warm-md)] min-h-[380px] empty-card-blob'
     : 'min-h-full'
