@@ -96,6 +96,20 @@ function RoomDetails() {
   )
 }
 
+function Rail() {
+  return (
+    <div className="skeleton-reveal flex flex-col gap-1.5 p-0.5">
+      <Skeleton variant="block" className="h-[72px]" />
+      <span className="mx-2.5 my-0.5 h-px bg-paper-edge" />
+      <div className="flex flex-col gap-1.5 p-0.5">
+        {TILES.map((tile) => (
+          <Skeleton key={tile} variant="block" className="h-[72px]" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // Home's house view while it loads, piece by piece: Home puts each where the
 // loaded one goes, with one status beside them (house doc §6.12).
-export default { Headline, Cards, Rooms, RoomDetails }
+export default { Headline, Cards, Rooms, RoomDetails, Rail }

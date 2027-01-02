@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Plant } from '../../../src/types/plant'
 import type { Space } from '../../../src/types/space'
-import { houseRooms, PLACES_PER_ROOM, roomKind, SHOWN_PER_ROOM } from '../../../src/utils/house/rooms'
+import { houseRooms, inHouseOrder, PLACES_PER_ROOM, roomKind, SHOWN_PER_ROOM } from '../../../src/utils/house/rooms'
 import { plantRecord, spaceRecord, speciesRecord } from '../../helpers/records'
 
 function space(overrides: Partial<Space>): Space {
@@ -28,6 +28,19 @@ describe('roomKind', () => {
     ['', 'outdoor', 'garden'],
   ] as const)('a space with icon %s, %s, is a %s', (icon, category, kind) => {
     expect(roomKind(space({ icon, category }))).toBe(kind)
+  })
+})
+
+describe('inHouseOrder', () => {
+  it('gives the rooms standing in the house as they were added, as the house draws them', () => {
+    const spaces = [
+      space({ id: 7, created_at: '2026-03-01T10:00:00Z' }),
+      space({ id: 5, archived_at: '2026-04-01T00:00:00Z' }),
+      space({ id: 3, created_at: '2026-01-01T10:00:00Z', category: 'outdoor' }),
+    ]
+
+    expect(inHouseOrder(spaces).map(({ id }) => id)).toEqual([3, 7])
+    expect(houseRooms(spaces, []).map(({ id }) => id)).toEqual([3, 7])
   })
 })
 

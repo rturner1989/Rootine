@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Renders every plant picture, and the shut house lit and unlit, from the scene's
-// models. Saves them to public/plants/, then writes their fingerprint to
-// src/utils/plant/pictureVersion.ts.
-// Run it by hand (npm run pictures) whenever a model, a posture or the light
-// changes, and commit the pictures with the change.
+// Renders every plant picture, the shut house lit and unlit, and a room of each
+// kind, from the scene's models. Saves them to public/plants/, then writes their
+// fingerprint to src/utils/plant/pictureVersion.ts.
+// Run it by hand (npm run pictures) whenever a model, a posture, a room or the
+// light changes, and commit the pictures with the change.
 //
 // It serves this checkout itself and draws in headless Chromium, which works the
 // pictures out in software, so they come out the same on every machine with the
@@ -18,7 +18,7 @@ import { pictureDigest } from './picture-digest.mjs'
 const clientRoot = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const pictureFolder = join(clientRoot, 'public/plants')
 const versionFile = join(clientRoot, 'src/utils/plant/pictureVersion.ts')
-const EXPECTED_COUNT = 170
+const EXPECTED_COUNT = 178
 const RENDER_TIMEOUT_MS = 60_000
 
 async function renderPictures() {

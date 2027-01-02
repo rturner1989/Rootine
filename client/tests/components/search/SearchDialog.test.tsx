@@ -92,7 +92,7 @@ describe('SearchDialog', () => {
 
     expect(field).toHaveFocus()
     expect(field).toHaveAttribute('aria-controls', screen.getByRole('listbox').id)
-    expect(screen.getByRole('status')).toHaveTextContent('8 results')
+    expect(screen.getByRole('status')).toHaveTextContent('9 results')
     expect(within(screen.getByRole('group', { name: 'Plants' })).getAllByRole('option')).toHaveLength(2)
   })
 
@@ -112,7 +112,7 @@ describe('SearchDialog', () => {
     expect(highlightedName()).toContain('Add a space')
     expect(field).toHaveFocus()
 
-    await userEvent.keyboard('{ArrowUp>7/}{Enter}')
+    await userEvent.keyboard('{ArrowUp>8/}{Enter}')
     expect(screen.getByTestId('address')).toHaveTextContent('/plants/7')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -300,7 +300,7 @@ describe('SearchDialog', () => {
   it('tries a failed list again without closing, and does not count it as a result', async () => {
     serve({ plantsFail: true })
     await openSearch()
-    expect(screen.getByRole('status')).toHaveTextContent('6 results')
+    expect(screen.getByRole('status')).toHaveTextContent('7 results')
 
     serve()
     await userEvent.click(screen.getByRole('option', { name: /Couldn't load plants/ }))

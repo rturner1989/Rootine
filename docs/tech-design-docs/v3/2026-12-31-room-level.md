@@ -26,7 +26,7 @@
 | ---- | ---- |
 | Scope source | Step 5 of the v3 build order, the `carried-forward.md` rows naming the room level, and Rob's decisions of 31 December 2026 and 1 January 2027 |
 | Designs | The private v3 prototype (link held locally): its room view, decision log and gap list. Its house and rooms are a flat stand-in for the 3D ones |
-| Visual decisions made here | In the prototype: tiles with the Simple view's menu and Water anyway; Archived opening the dialog; the stepper's limit; widths below 1512px; no summary in an empty room. In its decision log only: the archive toast's words and the rail's pictures |
+| Visual decisions made here | In the prototype: tiles with the Simple view's menu and Water anyway; Archived opening the dialog; the stepper's limit; widths below 1512px; an empty room's empty state, with no summary. In its decision log only: the archive toast's words and the rail's pictures |
 | 3D test | The second three.js trial in its paper look, outside the repository: "the test" below. Where this doc and the test differ on how the scene looks or moves, the test wins |
 | Earlier docs | [The 3D house](2026-12-24-three-js-house.md), [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
 
@@ -126,7 +126,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 6.5 The rail and the stepper
 
-- **Design:** the prototype's rail and stepper: Add space pinned on top, a tile for each room with a coral dot when it needs care, Archived last, "Room 2 of 5" under the room.
+- **Design:** the prototype's rail and stepper: Add space pinned on top, a tile for each room with a coral dot when it needs care, Archived last, the open room's frame sliding from tile to tile, "Room 2 of 5" under the room.
 - **What:** As drawn there, in house order. What the build settles:
   - **A room's tile shows a picture of that kind of room** (§8.7), where the prototype has the same flat box for every room: it tells rooms apart when names are cut short.
   - **A stepper button at its end is marked unavailable,** as the turn buttons are. Previous on the first room does not leave for the house.
@@ -144,7 +144,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
   | in the first room, up | back to the house |
   | on the house, up; in the last room, down | nothing |
 
-  - **A gesture** is a run of wheel events close together; what it does first, scroll or step, is all it does. A flick is one step, a wheel kept turning steps again after a pause, and a held arrow key steps once.
+  - **A gesture** is a run of wheel events close together; what it does first, scroll or step, is all it does. One push is one step: a second flick steps again at once, the run-on after a flick never does, and a wheel kept turning steps again after a pause. A held arrow key steps once.
 
 ### 6.7 The room's details
 
@@ -152,7 +152,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 - **What:** Built from the Simple view's room (`client/src/components/home/Room.tsx`): the same facts line, summary rule, Add a plant, ⋮ menu, tile and tile order. What differs:
   - **The name** is the large display heading.
   - **The summary** is 21px, as the prototype's lead lines are. For a room with nothing waiting it reads "All quiet in here. Everyone is looked after."; the Simple view's stops at the first sentence.
-  - **An empty room** has no summary, as in the Simple view, and says "No plants in this room yet. Use Add a plant, top right."
+  - **An empty room** has no summary, as in the Simple view, and shows the app's empty state in the middle of the column: a plant's picture, "No plants in here yet", the Simple view's line about the room, and a green Add a plant. The one beside the name is hidden until there is a plant.
 
 ### 6.8 Plants in the room
 
@@ -200,7 +200,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 6.12 Keyboard and screen readers
 
-- **What:** The stops at room level, in order: the skip link; the back chip; the rail; the stepper; then the details (Add a plant, ⋮, and each tile's link, care buttons and ⋮).
+- **What:** The stops at room level, in order: the skip link; the back chip; the rail; the stepper; then the details (Add a plant, ⋮, and each tile's link, care buttons and ⋮; in an empty room, ⋮ and then the empty state's Add a plant).
   - **The drawing is a picture** named for the room, "Living Room, 4 plants". Its plants answer the mouse and take no focus: the tiles reach every plant.
   - **A change of room is announced:** "Bedroom, room 3 of 5". Focus stays on the control that was pressed; if it was inside the room that left, it goes to the new room's heading.
   - **Escape and the arrow keys** work with focus anywhere in Home's house region or on the page itself, not from the top bar. A menu, a dialog or search takes them first. The quick look's Escape gains the same.
@@ -250,8 +250,8 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.1 A room is one more thing to show
 
-- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:6`) and the scene's (`client/src/scene/stage.ts:121`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
-  - **The scene gains three reports** (`client/src/scene/stage.ts:131`): a room was clicked; the opened room has arrived, which the details wait for; the house is whole again, which its own elements wait for.
+- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:6`) and the scene's (`client/src/scene/stage.ts:131`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
+  - **The scene gains three reports** (`client/src/scene/stage.ts:141`): a room was clicked; the opened room has arrived, which the details wait for; the house is whole again, which its own elements wait for.
   - **"Opened from the house"** (§6.1) is state on the history entry, put there by Home and passed on by every replace.
   - **Rules both sides need** are plain functions in `utils/house/`, with no 3D in them: house order, who is drawn, the left block's width.
 - **Why:** it is how the house doc left it (§9.3): a level is a state of Home's address, held as an id, so it survives a refetch and a change of rooms.
@@ -271,7 +271,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.4 Who is drawn is one rule
 
-- **What:** The function that picks a room's plants for the house (`client/src/utils/house/rooms.ts:80`) is told which room is open. That room gets up to eight by the rule of §6.8; every other room keeps the house's five. The scene draws whatever it is given and already grows plants in and out without rebuilding.
+- **What:** The function that picks a room's plants for the house (`client/src/utils/house/rooms.ts:86`) is told which room is open. That room gets up to eight by the rule of §6.8; every other room keeps the house's five. The scene draws whatever it is given and already grows plants in and out without rebuilding.
 - **Why:** one owner for the rule, tested without a browser.
 
 ### 8.5 Keys and wheel belong to Home's house region
@@ -420,7 +420,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - The rail is a navigation region named "Rooms". The open room is marked as the current one, and a tile's name for screen readers is the room, its facts line and "needs care".
 - The open room's tile is kept in sight as the rail scrolls.
-- Names are cut short at the rail's 84px.
+- Names take one line and are cut short at the rail's 84px, so every tile is the same height (Rob, 1 January 2027: a name over two lines made its tile taller).
 
 **§6.6 Moving between rooms**
 
@@ -432,12 +432,21 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - A gesture is a run of wheel events less than 140ms apart. One that began by scrolling never steps, however long it runs.
 - Reduced motion changes how a step looks, never whether it works.
-- A flick is one step: the run-on a trackpad sends after the fingers lift, each event smaller than the last, never steps again. A wheel kept turning steps again every 900ms, as in the test. Movements under 8 units are ignored, also as there.
+- **One push is one step** (settled with Rob from his own recorded flicks, 1 January 2027). A trackpad goes on sending for up to 1.5 seconds after the fingers lift, ever smaller, and people flick again before it ends, so the 140ms of quiet the test waits for hardly ever comes. Within one gesture that steps, the wheel steps again when:
+
+  | The turn | Steps again |
+  |---|---|
+  | reverses | at once |
+  | has fallen to 70% of its peak or less, then climbs to 1.5 times its lowest, and by 8 units | at once: a new push |
+  | is not fading | every 900ms, as in the test |
+
+  Never within 300ms of the last step. Sizes are averaged over 60ms. Movements under 8 units are ignored, as in the test.
+- A list that took the gesture keeps it until the 140ms of quiet, new pushes included, so flicking down a long room does not run on into the next.
 
 **§6.7 The room's details**
 
 - The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:66`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
-- An empty room has no drawing in its details: the room itself stands beside them.
+- An empty room's picture is a plant, not the Simple view's drawing of a room: the room itself stands beside it. Once the first plant is added focus goes to the room's name, as the button that opened the dialog has gone.
 
 **§6.8 Plants in the room**
 
@@ -512,13 +521,13 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 - Each of the two types is now the house, a plant, or a room by id. Focus going to the house's own elements waits for "whole" too.
 - When the opened room goes (archived, deleted) no closing move can run: the canvas fades to the whole house, or the shut one, and "whole" is reported then.
-- "Opened from the house" is put on the entry by Home, since search navigates with no state (`client/src/hooks/useSearchGroups.ts:101`): a room's entry just added while the whole house shows is replaced with the same address and the mark. One reached by Back or Forward keeps what it had, or an unmarked room returned to from the house would send the back chip out of Home. The quick look's set of entry keys (`client/src/hooks/useHouseView.ts:59`) would not do: a replaced entry has a new key, and Home is rebuilt on every return from a plant's page.
+- "Opened from the house" is put on the entry by Home, since search navigates with no state (`client/src/hooks/useSearchGroups.ts:99`): a room's entry just added while the whole house shows is replaced with the same address and the mark. One reached by Back or Forward keeps what it had, or an unmarked room returned to from the house would send the back chip out of Home. The quick look's set of entry keys (`client/src/hooks/useHouseView.ts:61`) would not do: a replaced entry has a new key, and Home is rebuilt on every return from a plant's page.
 
 **§8.2 Rooms that move, walls that rise**
 
 - A room's label point and each plant's top and foot are fixed in the house's space today.
 - The corner post between two raised walls has an upper part too. The pictures the house leaves off low walls ride on the upper part. Outer back walls are full height already.
-- The walls are ready for this: each room's walls are already merged apart from its furniture (`client/src/scene/house/builder.ts:24`), and a shared wall already belongs to the room it is the back wall of (`client/src/scene/house/plan.ts:540`). So a shared front wall leaves with the neighbour, and an outer front wall stays as the low stub it is.
+- The walls are ready for this: each room's walls are already merged apart from its furniture (`client/src/scene/house/builder.ts:24`), and a shared wall already belongs to the room it is the back wall of (`client/src/scene/house/plan.ts:542`). So a shared front wall leaves with the neighbour, and an outer front wall stays as the low stub it is.
 
 **§8.3 Only the opened room is drawn**
 
@@ -561,7 +570,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 1: plant actions as a context
 
-- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:50`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:492`). The prop-drilling check passes with no ignore.
+- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:50`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:540`). The prop-drilling check passes with no ignore.
 - The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:337`); the context's edit leaves it out, as the Simple view's did.
 - A dialog asks for the data that adds to its height before it opens (`CLAUDE.md`, "Dialogs").
 - The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:107`, `:127`).
@@ -571,7 +580,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 **As built (TICKET-151).**
 
 - **The address** is read and judged in `client/src/hooks/useHouseView.ts`, with its plain rules in `client/src/utils/house/view.ts`. The mark is `{ fromHouse: true }` on the history entry; the skip link's entry carries it too. The quick look keeps its set of entry keys.
-- **The three steps** are `client/src/hooks/useHouseSteps.ts`, for a plant and a room alike; **focus on the way out** is `client/src/hooks/useHouseFocus.ts`, and lights the room only when the keyboard was used; **Escape** is `client/src/hooks/useLevelEscape.ts`, for both levels.
+- **The three steps** are `client/src/hooks/useHouseSteps.ts`, for a plant and a room alike; **focus on the way out** is `client/src/hooks/useHouseFocus.ts`, and lights the room only when the keyboard was used; **Escape** is `client/src/hooks/useLevelKeys.ts`, for both levels.
 - **When a room is judged:** as soon as the rooms have loaded, since the scene needs it before its first frame. A plant still waits for that frame.
 - **A room asked for while the house is opening** after signing in waits until it has opened.
 - **Arriving:** the Simple view still arrives by Home's once-per-navigation set. The house adds each address it shows to that set, except one that asks for the list, so a Simple view standing in for a lost house neither scrolls nor takes focus.
@@ -598,15 +607,19 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 4: moving between rooms
 
-- **A short window:** the view sum keeps no strip clear at the bottom (`client/src/scene/view.ts:42`); check the room and the stepper under it. The prototype's stage never goes below 540px, which scrolls the page; here the rail shrinks instead, as the details do.
-- **Go to › Rooms** is not a page: its address is worked out from the first room, so it is not in the list the main menu shares (`client/src/utils/searchEntries.ts`).
-- **The rail's name** is 9px in the prototype; the app's smallest label is the 10px eyebrow. Use the eyebrow unless it cannot fit.
-- **The archive toast** takes its last sentence from a flag Home passes (`client/src/pages/Home.tsx:491`); the house now lists archived spaces too, in the rail.
-- **Events from a dialog** reach Home's React handlers though the dialog is drawn elsewhere, so decide by the page's elements, not React's tree (§8.5). A held arrow key repeats; step on the first press only.
-- **The stepper's words** are "Room 3 of 5"; the announcement of §6.12 adds the name, "Bedroom, room 3 of 5". One live line says it, not both.
-- **A hard flick on a trackpad** sends events for over a second. Try one in the test before building, and settle with Rob how fading is told (§6.6's entry above).
-- **Input during a move:** the break-apart takes about a second and a turning wheel steps again at 900ms. The latest address wins and the move retargets; no step is queued.
-- **Restoring the last archived space** removes the rail's Archived tile, which opened the dialog: focus goes to the rail's Add space.
-- **Searching for the room already open** must not add a second entry for it.
-- **Add a space's own "Add a plant" button,** from the rail: it opens Add a plant as Add a space closes, so the new room opens under a dialog. Focus stays in that dialog, as the house does for the plot; the back chip does not take it.
-- **Room pictures:** frame each kind the same way, empty of plants, in the house's sunny light, back walls at full height.
+**As built (TICKET-153).**
+
+- **Rooms in a line.** The opened room is the anchor and the camera goes along a line from it (`client/src/scene/house/line.ts`). Once the rooms are apart, the one arriving is given the next place, however far off it is in the house, so a step is always one place long. When the camera lands, the line is laid again round the new room, which nobody can see. A step asked for while the house comes apart uses the room's own place; one left part way lands first, then the house closes.
+- **Which way a room comes from** follows house order, as the rail does: from below going on, from above going back. The model cannot say: it builds the indoor rooms before the outdoor ones.
+- **The details change as the drawing sets off,** not as it lands. They wait only for the first room to stand alone (`client/src/hooks/useHouseSteps.ts`).
+- **The page** is `client/src/components/house/RoomLevel.tsx`: the back chip, rail and stepper stay while the details beside them change, so a pressed control keeps focus. `DetailsColumn` is the quick look's alone again, and both use `BackChip`.
+- **The rail** (`client/src/components/house/Rail.tsx`): tiles are 72px, with names in 11px normal case on one line; the prototype's 9px is under the app's smallest label, and the eyebrow's capitals cut "Greenhouse" short. The open room's frame slides between tiles in the camera's 500ms. The rail comes in from its own edge with the first room's details (Rob, 1 January 2027).
+- **The stepper** stands under the room, and in a short window on the bottom edge. The view keeps 40px clear above and below the room for it (`roomFrame`, `client/src/utils/house/layout.ts`). At an end it uses `ActionIcon`'s `isAtLimit`, as the turn buttons do.
+- **The wheel and the keys:** the rules are `client/src/utils/house/stepping.ts`, tested against Rob's recorded flicks; the listeners are `useLevelWheel.ts` and `useLevelKeys.ts` in `client/src/hooks/`. A latest address wins and the move retargets; no step is queued.
+- **Go to › Rooms** is not in the list the main menu shares (`client/src/utils/searchEntries.ts`): its address is worked out from the first room. Choosing the room already open adds no second entry.
+- **The archive toast** says "Restore it from Archived spaces." in the Simple view, "Open any room to restore it from Archived." on a house with rooms left, and nothing more with none left, where the button stands beside the shut house.
+- **Restoring the last archived space** takes the Archived tile away, so focus goes to Add space.
+- **A room added from the rail** opens once Add a space has closed (`client/src/hooks/useAddedRoom.ts`), under Add a plant if that was chosen; focus stays in that dialog. Limit: if the new list arrives only after the dialog has closed, the room is on the rail but is not opened.
+- **Room pictures** are 50 by 40 on the rail, rendered at four times that: each kind empty, in the house's sunny light, back walls at full height (`?view=rooms` on the picture page).
+- **Seen and accepted:** for the half second of a step, the rooms are cut in a straight line at the top and bottom of the drawing.
+- **Speed,** twelve rooms and 96 plants, eight steps, three runs: 120 frames a second, 95% of frames under 9.2ms, the slowest 16.1ms.

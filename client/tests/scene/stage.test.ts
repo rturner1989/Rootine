@@ -1,4 +1,5 @@
 import {
+  Box3,
   type Material,
   Mesh,
   type Object3D,
@@ -1177,11 +1178,18 @@ describe('createStage', () => {
       expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
 
       // Straight to another room, and back, with the pointer never moving.
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       for (const id of [KITCHEN, LAST]) {
         stage.focus(openRoom(id))
-        vi.runAllTimers()
-        pass(100)
+        pass(1000)
+      }
+      expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
+
+      // And by steps that snap.
+      stage.setReducedMotion(true)
+      vi.mocked(options.onPoint).mockClear()
+      for (const id of [KITCHEN, LAST]) {
+        stage.focus(openRoom(id))
+        flushFrames()
       }
       expect(options.onPoint).toHaveBeenLastCalledWith({ roomId: null, plantId: LAST * 10 })
       stage.destroy()
@@ -1343,26 +1351,169 @@ describe('createStage', () => {
       stage.destroy()
     })
 
-    it('gives way to another room, or to a plant, through a fade', () => {
+    it('gives way to a plant through a fade', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       const { canvas, renderer, stage, options } = standHouse()
       stage.focus(openRoom(LAST))
       pass(1500)
 
-      stage.focus(openRoom(KITCHEN))
+      stage.focus({ kind: 'plant', plantId: 10 })
       expect(canvas.style.opacity).toBe('0')
       vi.runAllTimers()
       flushFrames()
       expect(canvas.style.opacity).toBe('1')
-      expect(roomsDrawn(renderer)).toEqual([KITCHEN])
-      expect(vi.mocked(options.onRoomArrived).mock.calls).toEqual([[LAST], [KITCHEN]])
-
-      stage.focus({ kind: 'plant', plantId: 10 })
-      vi.runAllTimers()
-      flushFrames()
       expect(roomsDrawn(renderer)).toEqual([1, KITCHEN, 3, LAST])
       expect(options.onHouseWhole).not.toHaveBeenCalled()
       stage.destroy()
+    })
+
+    describe('and a step to another', () => {
+      const arrivals = (options: ReturnType<typeof standHouse>['options']) =>
+        vi.mocked(options.onRoomArrived).mock.calls.map(([roomId]) => roomId)
+
+      function standIn(roomId: number, rooms = FOUR) {
+        const made = standHouse(rooms)
+        made.stage.focus(openRoom(roomId))
+        pass(1500)
+        return made
+      }
+
+      // How far along the line a room stands from another: below 0, before it.
+      const offsetFrom = (renderer: ReturnType<typeof standInRenderer>, roomId: number, fromId: number) => {
+        const cornerOf = (id: number) => {
+          const room = roomGroup(renderer, id)
+          room.updateWorldMatrix(true, true)
+          return new Box3().setFromObject(room).min.x
+        }
+        return Math.sign(cornerOf(roomId) - cornerOf(fromId))
+      }
+
+      it('draws both on the way and one once there, without a fade, walls up throughout', () => {
+        const { canvas, renderer, stage, options } = standIn(KITCHEN)
+        const lamps = lampsInHouse(renderer)
+        stage.focus(openRoom(3))
+        pass(200)
+        expect(canvas.style.opacity).not.toBe('0')
+        expect(roomsDrawn(renderer)).toEqual([KITCHEN, 3])
+        expect([KITCHEN, 3].map((id) => wallsUp(renderer, id))).toEqual([1, 1])
+        expect(arrivals(options)).toEqual([KITCHEN])
+
+        pass(500)
+        expect(roomsDrawn(renderer)).toEqual([3])
+        expect(isDrawn(raisedOf(renderer, KITCHEN))).toBe(false)
+        expect(gapTo(renderer, 3)).toBe(0)
+        expect(arrivals(options)).toEqual([KITCHEN, 3])
+        expect(lampsInHouse(renderer)).toBe(lamps)
+        expect(pendingFrames.size).toBe(0)
+        stage.destroy()
+      })
+
+      it('goes straight to one far off, past none of those between', () => {
+        const { renderer, stage, options } = standIn(1)
+        stage.focus(openRoom(LAST))
+        pass(200)
+        expect(roomsDrawn(renderer)).toEqual([1, LAST])
+        expect(offsetFrom(renderer, LAST, 1)).toBe(1)
+
+        pass(500)
+        expect(roomsDrawn(renderer)).toEqual([LAST])
+        expect(arrivals(options)).toEqual([1, LAST])
+        stage.destroy()
+      })
+
+      it('turned to a third on the way, ends on that one and says so only of it', () => {
+        const { renderer, stage, options } = standIn(1)
+        stage.focus(openRoom(KITCHEN))
+        pass(200)
+        stage.focus(openRoom(3))
+        pass(1000)
+
+        expect(roomsDrawn(renderer)).toEqual([3])
+        expect(arrivals(options)).toEqual([1, 3])
+        stage.destroy()
+      })
+
+      it('turned back half way, ends on the one it left', () => {
+        const { renderer, stage, options } = standIn(1)
+        stage.focus(openRoom(KITCHEN))
+        pass(200)
+        stage.focus(openRoom(1))
+        pass(1000)
+
+        expect(roomsDrawn(renderer)).toEqual([1])
+        expect(arrivals(options).at(-1)).toBe(1)
+        stage.destroy()
+      })
+
+      it('left for the house on the way, closes up whole', () => {
+        const { renderer, stage, options } = standIn(1)
+        stage.focus(openRoom(KITCHEN))
+        pass(200)
+        stage.focus({ kind: 'house' })
+        pass(2500)
+
+        expect(options.onHouseWhole).toHaveBeenCalledOnce()
+        expect(roomsDrawn(renderer)).toEqual([1, KITCHEN, 3, LAST])
+        expect([1, KITCHEN, 3, LAST].map((id) => gapTo(renderer, id))).toEqual([0, 0, 0, 0])
+        expect([1, KITCHEN].some((id) => isDrawn(raisedOf(renderer, id)))).toBe(false)
+        expect(pendingFrames.size).toBe(0)
+        stage.destroy()
+      })
+
+      it('asked for while the house still comes apart, ends on the second room alone', () => {
+        const { renderer, stage, options } = standHouse()
+        stage.focus(openRoom(1))
+        pass(200)
+        stage.focus(openRoom(KITCHEN))
+        pass(2000)
+
+        expect(roomsDrawn(renderer)).toEqual([KITCHEN])
+        expect(wallsUp(renderer, KITCHEN)).toBe(1)
+        expect(arrivals(options)).toEqual([KITCHEN])
+        stage.destroy()
+      })
+
+      it('comes from below going on and from above going back, in the order of the rooms given', () => {
+        const garden = houseRoom({ id: 9, kind: 'garden', outdoor: true })
+        // The model builds the garden after the rooms indoors, wherever it is in the house.
+        const { renderer, stage } = standIn(1, [FOUR[0], garden, FOUR[1]])
+        for (const [from, to, side] of [
+          [1, 9, 1],
+          [9, KITCHEN, 1],
+          [KITCHEN, 9, -1],
+        ]) {
+          stage.focus(openRoom(to))
+          pass(200)
+          expect(offsetFrom(renderer, to, from), `${from} to ${to}`).toBe(side)
+          pass(800)
+        }
+        stage.destroy()
+      })
+
+      it('grows the new room its other plants only once it is there', () => {
+        const { renderer, stage } = standIn(3)
+        stage.focus(openRoom(LAST))
+        stage.show(withPlants([40, 41]))
+        pass(300)
+        expect(plantIn(renderer, 41)).toBeUndefined()
+
+        pass(1500)
+        expect(isDrawn(plantIn(renderer, 41) as Object3D)).toBe(true)
+        expect(roomsDrawn(renderer)).toEqual([LAST])
+        stage.destroy()
+      })
+
+      it('is there at once under reduced motion', () => {
+        const { renderer, stage, options } = standIn(1)
+        stage.setReducedMotion(true)
+        stage.focus(openRoom(KITCHEN))
+        flushFrames()
+        flushFrames()
+
+        expect(roomsDrawn(renderer)).toEqual([KITCHEN])
+        expect(arrivals(options)).toEqual([1, KITCHEN])
+        stage.destroy()
+      })
     })
 
     it('leaves the whole house when it goes from the plan', () => {

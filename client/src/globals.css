@@ -912,6 +912,45 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/* A room on the rail, Add space above them and Archived below. All one height,
+   which rail-frame, the open room's frame, counts on. The open room's focus ring
+   stands clear of that frame, and inside it, as the list would clip one outside. */
+@utility rail-tile {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 72px;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 2px;
+  padding-block: 6px;
+  border-width: 1.5px;
+  border-color: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color var(--transition-duration-quick) var(--ease-enter);
+
+  &:hover:not([aria-current="true"]) {
+    background-color: var(--color-mint);
+  }
+
+  &[aria-current="true"]:focus-visible {
+    box-shadow:
+      inset 0 0 0 2px var(--color-paper),
+      inset 0 0 0 4px var(--color-emerald);
+  }
+}
+
+@utility rail-frame {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+  border: 1.5px solid var(--color-emerald);
+  border-radius: 10px;
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-warm-sm);
+}
+
 /* A plant in Home's Next few days. */
 @utility plant-chip {
   display: inline-flex;

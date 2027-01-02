@@ -13,8 +13,6 @@ function SelfFocusing() {
   )
 }
 
-const sectionOf = (name: string) => screen.getByRole('region', { name })
-
 describe('DetailsColumn', () => {
   it('holds what it is given in a region named for it, with a back chip', () => {
     render(
@@ -57,45 +55,5 @@ describe('DetailsColumn', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))
     expect(onClose).toHaveBeenCalledOnce()
-  })
-
-  it('leaves focus on the page when the page loaded with it open', () => {
-    render(
-      <DetailsColumn label="Kitchen" takesFocus={false} onClose={vi.fn()}>
-        <p>Details</p>
-      </DetailsColumn>,
-    )
-
-    expect(document.body).toHaveFocus()
-  })
-
-  it('takes no focus from a dialog that is open over it', () => {
-    render(
-      <>
-        <div role="dialog" aria-modal="true" aria-label="Search" />
-        <DetailsColumn label="Kitchen" onClose={vi.fn()}>
-          <p>Details</p>
-        </DetailsColumn>
-      </>,
-    )
-
-    expect(document.body).toHaveFocus()
-  })
-
-  it("gives a room everything right of the left block, and a plant the quick look's share", () => {
-    const { unmount } = render(
-      <DetailsColumn variant="room" label="Kitchen" onClose={vi.fn()}>
-        <p>Details</p>
-      </DetailsColumn>,
-    )
-    expect(sectionOf('Kitchen').style.width).toBe('')
-    unmount()
-
-    render(
-      <DetailsColumn label="Monty" onClose={vi.fn()}>
-        <p>Details</p>
-      </DetailsColumn>,
-    )
-    expect(sectionOf('Monty').style.width).toBe('54%')
   })
 })

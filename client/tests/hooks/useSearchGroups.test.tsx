@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { type Location, MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
 import { AddPlantProvider } from '../../src/context/AddPlantContext'
@@ -28,11 +28,19 @@ function serve({ plants = async () => [plantRecord()], spaces = async () => [spa
   })
 }
 
-function renderGroups(initialQuery = '') {
+const seen = {} as { location: Location }
+
+function Around() {
+  seen.location = useLocation()
+  return null
+}
+
+function renderGroups(initialQuery = '', entry: string | { search: string; state: unknown } = '/journal') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[entry]}>
+        <Around />
         <AddPlantProvider>
           <AddSpaceProvider>{children}</AddSpaceProvider>
         </AddPlantProvider>
@@ -70,7 +78,7 @@ describe('useSearchGroups', () => {
 
     await waitFor(() => expect(titles('Plants')).toEqual(['Zed', 'Yan', 'Abby']))
     expect(result.current.map((group) => group.label)).toEqual(['Plants', 'Go to', 'Actions'])
-    expect(titles('Go to')).toEqual(['Home', 'Journal', 'Find a plant', 'Me'])
+    expect(titles('Go to')).toEqual(['Home', 'Rooms', 'Journal', 'Find a plant', 'Me'])
     expect(titles('Actions')).toEqual(['Add a plant', 'Add a space'])
   })
 
@@ -143,13 +151,50 @@ describe('useSearchGroups', () => {
     const { group, titles } = renderGroups()
 
     await waitFor(() => expect(titles('Plants')).toEqual(["Couldn't load plants"]))
-    expect(titles('Go to')).toHaveLength(4)
+    expect(titles('Go to')).toHaveLength(5)
 
     isDown = false
     act(() => {
       group('Plants')?.results[0].choose()
     })
     await waitFor(() => expect(titles('Plants')).toEqual(['Monty']))
+  })
+
+  describe('Rooms, under Go to', () => {
+    const kitchen = spaceRecord({ id: 7, name: 'Kitchen', created_at: '2026-03-01T00:00:00Z' })
+    const study = spaceRecord({ id: 9, name: 'Study', created_at: '2026-01-01T00:00:00Z' })
+    const rooms = (view: ReturnType<typeof renderGroups>) =>
+      view.group('Go to')?.results.find((result) => result.title === 'Rooms')
+
+    it('opens the first room in the house', async () => {
+      serve({ spaces: async () => [kitchen, study] })
+      const view = renderGroups()
+      await waitFor(() => expect(rooms(view)).toBeDefined())
+      act(() => rooms(view)?.choose())
+
+      expect(seen.location.pathname + seen.location.search).toBe('/?space_id=9')
+    })
+
+    it('is not there with no rooms, and is found by name', async () => {
+      const found = renderGroups('roo')
+      await waitFor(() => expect(found.titles('Go to')).toEqual(['Rooms']))
+      found.unmount()
+
+      serve({ spaces: async () => [] })
+      const empty = renderGroups()
+      await waitFor(() => expect(empty.titles('Actions')).toEqual(['Add a space']))
+      expect(empty.titles('Go to')).toEqual(['Home', 'Journal', 'Find a plant', 'Me'])
+    })
+
+    it('keeps the entry and its mark for the room that is open already', async () => {
+      serve({ spaces: async () => [kitchen, study] })
+      const view = renderGroups('', { search: '?space_id=9', state: { from: 'here' } })
+      await waitFor(() => expect(rooms(view)).toBeDefined())
+      act(() => rooms(view)?.choose())
+
+      expect(seen.location.search).toBe('?space_id=9')
+      expect(seen.location.state).toEqual({ from: 'here' })
+    })
   })
 
   it.each([

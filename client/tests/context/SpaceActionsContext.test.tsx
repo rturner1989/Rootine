@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
-import { SpaceActionsProvider } from '../../src/context/SpaceActionsContext'
+import { SpaceActionsProvider, type SpaceActionsProviderProps } from '../../src/context/SpaceActionsContext'
 import { ToastProvider } from '../../src/context/ToastContext'
 import { ValidationError } from '../../src/errors/ValidationError'
 import { useSpaceActions } from '../../src/hooks/useSpaceActions'
@@ -44,12 +44,12 @@ const ROOMS = (
   </>
 )
 
-function renderRooms({ listsArchived = true } = {}) {
+function renderRooms(view: SpaceActionsProviderProps['view'] = 'simple') {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <ToastProvider>
-          <SpaceActionsProvider listsArchived={listsArchived}>{ROOMS}</SpaceActionsProvider>
+          <SpaceActionsProvider view={view}>{ROOMS}</SpaceActionsProvider>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -101,19 +101,27 @@ describe('SpaceActionsProvider', () => {
     expect(mockedRequest).not.toHaveBeenCalledWith('/api/v1/spaces/2', expect.anything(), expect.anything())
   })
 
-  it('points at Archived spaces only on a screen that lists them', async () => {
-    const pointer = /Restore it from Archived spaces/
-    renderRooms()
+  it.each([
+    [
+      'in the Simple view, its list',
+      'simple',
+      [kitchen, study],
+      'Its history is kept. Restore it from Archived spaces.',
+    ],
+    [
+      'on the house, the rail of any open room',
+      'house',
+      [kitchen, study],
+      'Its history is kept. Open any room to restore it from Archived.',
+    ],
+    ['on a house with no rooms left, nowhere', 'house', [kitchen], 'Its history is kept.'],
+  ] as const)('says where an archived room is found: %s', async (_case, view, rooms, words) => {
+    mockedRequest.mockImplementation(async (path) => (String(path).endsWith('/archive') ? kitchen : [...rooms]))
+    renderRooms(view)
     await press('kitchen', 'Archive')
-    expect(await screen.findByText('Kitchen archived')).toBeInTheDocument()
-    expect(screen.getByText(pointer)).toBeInTheDocument()
-  })
 
-  it('leaves the pointer out where no archived spaces are listed', async () => {
-    renderRooms({ listsArchived: false })
-    await press('kitchen', 'Archive')
     expect(await screen.findByText('Kitchen archived')).toBeInTheDocument()
-    expect(screen.getByText('Its history is kept.')).toBeInTheDocument()
+    expect(screen.getByText(words)).toBeInTheDocument()
   })
 
   it('says what the server said about each of two rooms archived at once', async () => {

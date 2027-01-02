@@ -1,8 +1,12 @@
 import { NoToneMapping, OrthographicCamera, PCFShadowMap, Scene, Vector3, WebGLRenderer } from 'three'
 import { healthStateSchema } from '../types/plant'
 import { personalitySchema } from '../types/species'
+import { ROOM_PICTURE_PX, roomPictureName } from '../utils/house/roomPictures'
+import { ROOM_KINDS } from '../utils/house/rooms'
 import { SHUT_PICTURE_PX, SHUT_PICTURES } from '../utils/house/shutPictures'
 import { PLANT_LOOKS, type PlantLook, pictureName } from '../utils/plant/pictures'
+import { buildHouse } from './house/builder'
+import { CELL } from './house/plan'
 import { createShutHouse, SHUT_FRAME, SHUT_SHADOW_REACH } from './house/shut'
 import { aimSunAt, castShadows, createGround, createSunnyLight, VIEW_DIRECTION } from './light'
 import { createPlantMaterials } from './materials'
@@ -154,25 +158,74 @@ function drawShutHouse(): Picture[] {
   return drawn
 }
 
-// view "house": the shut house alone, large and at the size a page draws it.
-function showShutHouse(drawn: Picture[], sizes: number[]) {
+// One empty room of each kind as a house of its own, whose back walls already stand
+// full height. One frame, in metres, holds every kind, so they compare on the rail.
+const ROOM_HALF_HEIGHT = 3.3
+const ROOM_LOOK_AT = new Vector3(CELL / 2, 1, CELL / 2)
+const ROOM_SHADOW_REACH = 7
+// Saved at four times the size the rail draws it.
+const ROOM_SAVED_TIMES = 4
+
+function drawRooms(): Picture[] {
+  const light = createSunnyLight()
+  castShadows(light.sun)
+  light.sun.shadow.mapSize.set(2048, 2048)
+  aimSunAt(light.sun, ROOM_LOOK_AT, ROOM_SHADOW_REACH)
+  const roomScene = new Scene()
+  roomScene.add(light.sky, light.sun, light.sun.target)
+  const { width, height } = ROOM_PICTURE_PX
+  const halfWidth = ROOM_HALF_HEIGHT * (width / height)
+  const roomCamera = new OrthographicCamera(-halfWidth, halfWidth, ROOM_HALF_HEIGHT, -ROOM_HALF_HEIGHT, -50, 200)
+  roomCamera.position.copy(ROOM_LOOK_AT).add(VIEW_DIRECTION)
+  roomCamera.lookAt(ROOM_LOOK_AT)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = PCFShadowMap
+  const pixels = ROOM_SAVED_TIMES / PIXEL_RATIO
+  renderer.setSize(width * pixels, height * pixels)
+
+  return ROOM_KINDS.map((kind, id) => {
+    const house = buildHouse([{ id, kind, outdoor: kind === 'garden' || kind === 'balcony', plants: [] }])
+    house.plot.object.visible = false
+    roomScene.add(house.object)
+    renderer.render(roomScene, roomCamera)
+    const picture = renderer.domElement.toDataURL('image/webp', QUALITY)
+    const touches = touchesEdge()
+    roomScene.remove(house.object)
+    house.dispose()
+    return { name: roomPictureName(kind), picture, touches }
+  })
+}
+
+// view "house": the shut house alone, and view "rooms": the rail's pictures, each
+// large and at the size a page draws it.
+function showLarge(drawn: Picture[], sizes: { width: number; height: number }[]) {
   const table = document.createElement('table')
-  for (const size of sizes) {
+  for (const { width, height } of sizes) {
     const cells = drawn.map(({ name, picture, touches }) => {
       const cell = document.createElement('td')
-      const image = Object.assign(document.createElement('img'), { src: picture, width: size, height: size, alt: '' })
+      const image = Object.assign(document.createElement('img'), { src: picture, width, height, alt: '' })
       if (touches) image.className = 'touches'
       cell.append(image, name)
       return cell
     })
-    table.append(row(`${size}px`, cells))
+    table.append(row(`${width}px`, cells))
   }
   document.body.append(table)
 }
 
+function square(size: number) {
+  return { width: size, height: size }
+}
+
+const LARGE_ROOM = {
+  width: ROOM_PICTURE_PX.width * ROOM_SAVED_TIMES,
+  height: ROOM_PICTURE_PX.height * ROOM_SAVED_TIMES,
+}
+
 const pictures: Picture[] = []
 if (view === 'states') drawStates()
-else if (view === 'house') showShutHouse(drawShutHouse(), [SHUT_PICTURE_PX * 2, SHUT_PICTURE_PX])
+else if (view === 'house') showLarge(drawShutHouse(), [square(SHUT_PICTURE_PX * 2), square(SHUT_PICTURE_PX)])
+else if (view === 'rooms') showLarge(drawRooms(), [LARGE_ROOM, ROOM_PICTURE_PX])
 else {
   for (const shape of shapes) {
     const plant = createPlant(shape, materials, PLANT_SIZE)
@@ -204,7 +257,10 @@ else {
   // Last: it turns shadows on, which the plants' pictures are drawn without.
   const shutHouse = drawShutHouse()
   pictures.push(...shutHouse)
-  showShutHouse(shutHouse, [SHUT_PICTURE_PX / 2])
+  showLarge(shutHouse, [square(SHUT_PICTURE_PX / 2)])
+  const rooms = drawRooms()
+  pictures.push(...rooms)
+  showLarge(rooms, [LARGE_ROOM, ROOM_PICTURE_PX])
 }
 
 Object.assign(window, { plantPictures: pictures, plantPicturesDone: true })
