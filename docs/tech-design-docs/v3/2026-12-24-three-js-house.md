@@ -89,7 +89,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 - **Home** shows the house when the saved view is House and the browser can draw it (§6.1).
 - **Simple view:** a picture on every tile, the shut house on two states, a notice (§6.1, §6.12, §6.13).
 - **Menu:** gains "Try the house again" while a failure stands (§6.1).
-- **Address:** Home reads `view`, `plant_id` and `space_id` (§6.1, §6.9).
+- **Address:** Home reads `view` (§6.1), and the plant or room its path names (§6.9; room level doc §6.1).
 - **New code:** a `scene/` folder for 3D, a lint rule around it, `three` as a dependency (§9.1).
 - **New files:** 170 pictures in `client/public/` (§9.7); the room level adds eight.
 - **Client schemas** gain `shape`, `photo` and `plant_id`, each with its first reader.
@@ -206,7 +206,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
   - **It shows:** the back chip, top left; a state line; the nickname; "species · room · Dramatic by nature"; the plant's photo; the narrator's line; Water and Feed (§6.10); "Open Monty's page".
   - **The photo** is the plant's `photo`: the person's latest of it, else the species picture, captioned as which.
   - **The narrator's line** is one of 25 sentences, one per nature and state; a plant left to the rain has its own. They live in the client, in `personality/`, for the plant level to reuse.
-  - **It lives in the address** as `plant_id`, so Back closes it and a reload keeps it. The finer rules are in §11.
+  - **It lives in the address** as `/plants/7/summary`, so Back closes it and a reload keeps it. The plant's page is `/plants/7`, which care reminders link to. It was `/?plant_id=7` until TICKET-154. The finer rules are in §11.
   - **Focus** moves to the back chip on opening and returns to what opened it on closing, or to the plant's button if that has gone.
   - A plant that is not drawn (§6.4) still has a quick look: for the visit it is drawn in its room, in place of nothing, and comes forward like any other.
   - **"+n more"** shows its plants where they belong (Rob, 29 December 2026, after trying a card on the right and a list in the left card): a Next few days row opens in place (§7), and a room's "+n more" opens that room, as clicking the room does (room level doc §6.2).
@@ -279,7 +279,7 @@ Each is also a row in `carried-forward.md`, against the doc that picks it up.
 
 - **Simple view:** tiles are taller by their picture. Its edit-space and delete-space dialogs move up to Home (since TICKET-148, to `SpaceActionsProvider`) so both views open them. It gains the notice and the shut-house pictures.
 - **Next few days:** each row shows at most five plants, as many as a room on the house draws, so the card and the drawing count alike (Rob, 29 December 2026; it was six for today and four for the rest). Its "+n more" opens the row in place, on both views: the extra chips arrive one after another (45ms apart) and the card's height follows, and "Show fewer" folds them back the other way round, a little quicker. The link waits at the end of the row until the last chip has arrived or gone.
-- **Search everything:** choosing a room goes to `/?space_id=…`, which in the house view opens that room (room level doc §6.1). Until the room level it lit the room and focused its Add a plant.
+- **Search everything:** choosing a room goes to `/spaces/…`, which in the house view opens that room (room level doc §6.1). Until the room level it lit the room and focused its Add a plant.
 - **Photos:** adding or deleting a plant's photo now refreshes the plant lists, since the quick look draws `photo`. Today it refreshes photos and the journal (`client/src/hooks/usePhotos.ts:70`).
 
 **Other clients of the same data**
@@ -499,7 +499,7 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Unused-code check:** in this step the picture page is the only user of `scene/` outside tests, and the check's second pass looks only at what production reaches. Name the page as a production entry in `client/knip.json`. Say where the page lives, for example a second HTML file at the client's root.
 - **Materials and light:** the test builds its shared materials when the file is imported, and a second set per plant in the house; its greying values and glow targets are also made once per file. In the app they belong to a scene, so destroying it frees them. The plants' and pots' paper materials and the sunny light arrive in this step, or every picture is rendered again at step 2. Plants and pots carry no cut-edge lines in the test; those are on walls and furniture, and arrive with them. The sunny values are the ones in the test's weather file, which overrode those in its look file on every frame.
 - **Pictures (§9.7):** start from the test's `pictures-page.js`, added on 24 December 2026: it frames every plant the same, uses the house's sunny light and resets both greying values, at 240 by 280, doubled. The older `picture.js` zooms to fit each plant, which hides a droop, lights it differently from the house, and resets only one greying value. The folder shares its first word with the plant page's address, which is harmless: a picture's address ends in a file name. The shut house's two pictures sit beside the plants'. Decide the format and the size, and how a re-rendered picture gets past the browser's cache. Tuning a posture by eye renders its pictures again.
-- **Tiles (§6.13):** nickname truncation and the 176px column are unchanged. The tile, the dashed tile (`client/src/components/home/SimpleView.tsx:184`) and the skeleton (`client/src/components/home/HomeSkeleton.tsx:28`) move off 150px together.
+- **Tiles (§6.13):** nickname truncation and the 176px column are unchanged. The tile, the dashed tile (`client/src/components/home/SimpleView.tsx:185`) and the skeleton (`client/src/components/home/HomeSkeleton.tsx:28`) move off 150px together.
 - **Test fixtures:** `tests/helpers/records.ts` and, under `tests/fixtures/api/`, `plants-index.json`, `species-search.json`, `species-browse.json` and `species-grouped.json` have no `shape`. Eleven unit test files also build a species by hand.
 - **Colours (§9.8):** `client/src/globals.css` declares most colours twice already, in its theme block and in a mirror below it (five have no mirror). Scene-only colours are plain custom properties in one named block, so they make no Tailwind classes; one becomes a theme colour the day a page element needs it.
 - **Built, 26 December 2026:** the wall is `client/biome-plugins/scene-wall.grit`, proved on a plain, sub-path, type-only, side-effect and re-exported import, an inline `import()` type and a dynamic `import()` in quotes and backticks. Pictures are framed at 0.9m either side (the test's 0.74 cut off a drooping leafy and every fern) and drawn at 180 by 210, doubled. Tiles, the dashed tile and the skeleton are 248px: the prototype's 236 did not hold the picture, the three lines and the action row with the same padding top and bottom; the tile itself is a minimum, so enlarged text can grow it. The picture sits above the tile's link, beside the ⋮, so the link never runs under the menu button.
@@ -547,12 +547,12 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 - **Turn buttons:** in the second test their wrapper covered the back chip's corner. Buttons at a limit use `aria-disabled`.
 - **Hover pause (§6.5):** the prototype waits 80ms between rooms and 420ms on leaving. Timers, so plain numbers.
 - **Easing:** the scene needs to work out the tokens' easing curves for itself. The 3D test's feel is the reference: each move is tuned by eye with Rob once it runs on the tokens.
-- **Global keys:** the test took the arrow keys and the wheel for the whole window. The house heard neither until the room level, which hears both for Home's house region alone (room level doc §8.5). ⌘K (`client/src/layouts/AppLayout.tsx:172`) and focus on a change of page (`:214`) must keep working.
+- **Global keys:** the test took the arrow keys and the wheel for the whole window. The house heard neither until the room level, which hears both for Home's house region alone (room level doc §8.5). ⌘K (`client/src/layouts/AppLayout.tsx:173`) and focus on a change of page (`:214`) must keep working.
 
 ### Step 4: room actions and the gold dot
 
 - **Focus (§6.11):** after a room is archived or deleted, to the page's heading; after one is added, to that room. With no indoor room, the plot stands where the house would.
-- **Dialogs:** two contexts hold the dialogs' state (`SpaceActionsContext`, and since TICKET-150 `PlantActionsContext`). The Simple view moves focus after an archive, delete or restore (`client/src/components/home/SimpleView.tsx:83`) and after a move (`:107`), through maps of the rooms, headings and menu buttons it holds refs to (TICKET-147). The house opens only edit space and delete space; Add a plant and Add a space are already app-wide. Each view keeps its own rule for where focus lands. The Add a space dialog reports nothing back, so "focus to the new room" and "a first room was added" come from comparing the room list.
+- **Dialogs:** two contexts hold the dialogs' state (`SpaceActionsContext`, and since TICKET-150 `PlantActionsContext`). The Simple view moves focus after an archive, delete or restore (`client/src/components/home/SimpleView.tsx:84`) and after a move (`:107`), through maps of the rooms, headings and menu buttons it holds refs to (TICKET-147). The house opens only edit space and delete space; Add a plant and Add a space are already app-wide. Each view keeps its own rule for where focus lands. The Add a space dialog reports nothing back, so "focus to the new room" and "a first room was added" come from comparing the room list.
 - **Headline:** the house view already leaves its Add a space button out (`hasAddSpace`, TICKET-135); this step adds the plot that takes its place.
 - **Milestones card:** it shows twelve (`client/src/components/home/Milestones.tsx:15`) and keeps the chosen medal to itself; the choice moves up to Home, so the house can dot that medal's pot. A medal that is not about a plant, or whose plant is not drawn, dots nothing. Its note says "look for the gold dot on Monty's pot" only when that plant is drawn.
 - **One pull request for `plant_id` (§9.11):** server commit first. A client that expects the field fails against a server that does not send it, so the two ship together; a tab left open on the old client drops the field unread.
@@ -569,12 +569,12 @@ Finer points for whoever builds each slice, grouped by the steps of §9.11. Each
 
   | Case | What happens |
   |---|---|
-  | opening | adds a history entry, and drops `space_id` |
+  | opening | adds a history entry |
   | the back chip, Escape, a click on the greyed house | goes back, when the quick look was opened here; otherwise replaces the address |
-  | `plant_id` while the Simple view shows | ignored |
+  | `/plants/7/summary` while the Simple view shows | ignored: the list, from the top |
   | a chip pressed before the house is drawn | the quick look opens once it is |
 
-- **Judging the id:** once the plants have loaded and the house is drawn; one that is not the person's plant is dropped from the address. A `space_id` that names no room on the house is dropped once the rooms have loaded (room level doc §10).
+- **Judging the id:** once the plants have loaded and the house is drawn; one that is not the person's plant gives `/`. So does a room's address that names no room on the house, once the rooms have loaded (room level doc §10).
 - **Focus on closing:** to what opened it; if that has gone, to the plant's button; if the plant is not drawn, to the page's heading.
 - **Wording (§6.9):** the state line names each care by itself, "Struggling · water 2 days overdue · feed in 9 days", and, for a held one, what the app's care line already says ("skipping water · rain expected"); it is built from the `days_until_*` fields, as the app's care line is (`client/src/utils/care/status.ts:40`), and says "overdue" for a late feed where the prototype says "due today". The where line: "Swiss cheese plant · Living Room · Dramatic by nature"; with no species, the room alone. The photo's caption: "Your photo" or "Species photo". The rain line: "Out in the rain, which is doing your job for you today."
 - **Narrator's lines:** the line for a needy plant that is struggling says "a long two days"; the number is dropped ("It has been a long wait."). The longest reaction line is 62 characters against a limit of 255.
