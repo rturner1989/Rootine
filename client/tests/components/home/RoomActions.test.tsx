@@ -19,3 +19,14 @@ it('adds a plant to its room, and carries the room menu, both named for the room
   expect(openAddPlant).toHaveBeenCalledWith({ defaultSpaceId: 4 })
   expect(screen.getByRole('button', { name: 'Kitchen actions' })).toBeInTheDocument()
 })
+
+it('leaves Add a plant out where the room has it elsewhere, and keeps the menu', () => {
+  render(
+    <SpaceActionsContext.Provider value={spaceActionsStub()}>
+      <RoomActions space={spaceRecord({ id: 4, name: 'kitchen' })} hasAdd={false} />
+    </SpaceActionsContext.Provider>,
+  )
+
+  expect(screen.queryByRole('button', { name: 'Add a plant to Kitchen' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Kitchen actions' })).toBeInTheDocument()
+})

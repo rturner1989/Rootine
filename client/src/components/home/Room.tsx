@@ -1,11 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef } from 'react'
 import type { Plant } from '../../types/plant'
-import type { Space } from '../../types/space'
-import { capitalise } from '../../utils/capitalise'
 import { roomHeadingId } from '../../utils/home/headings'
 import type { HomeRoom } from '../../utils/home/rooms'
-import { roomFacts, waitingLine } from '../../utils/home/roomWords'
+import { emptyRoomLine, roomFacts, waitingLine } from '../../utils/home/roomWords'
 import { FADE } from '../../utils/motion'
 import { formatSpaceName } from '../../utils/spaceIcons'
 import EmptyState from '../ui/EmptyState'
@@ -13,11 +11,6 @@ import Heading from '../ui/Heading'
 import EmptyRoomArt from './EmptyRoomArt'
 import PlantTile from './PlantTile'
 import RoomActions from './RoomActions'
-
-function emptyRoomLine(space: Space): string {
-  const setting = space.category === 'outdoor' ? 'Open air' : `${capitalise(space.light_level)} light`
-  return `${setting} and room to spare. The first plant to move in gets the best spot.`
-}
 
 function roomSummary(waiting: Plant[]): { text: string; textClass: string } {
   if (waiting.length === 0) return { text: 'All quiet in here.', textClass: 'text-emerald' }

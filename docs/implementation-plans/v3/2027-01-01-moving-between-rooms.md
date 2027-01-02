@@ -219,6 +219,7 @@ Small changes of route. The first three came from Rob's check on 1 January 2027.
 - **After the last restore,** focus is passed on as the tile leaves, not a frame after the dialog closes.
 - **The open tile's focus ring** stands 2px inside its frame: the accessibility review found the two ran together.
 - **Search's box** is 73vh at most, not 70: Rooms is one more row, and the last action fell under the edge in a laptop's window.
+- **An empty room** shows the app's empty state in place of one line of text, and the button beside the name waits for the first plant (Rob, 2 January 2027). It belongs to TICKET-151's page, and is changed here because that layer is finished.
 
 ## Risks
 

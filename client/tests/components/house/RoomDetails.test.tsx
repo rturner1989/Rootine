@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,8 @@ import type { Space } from '../../../src/types/space'
 import { plantRecord, spaceRecord } from '../../helpers/records'
 import { spaceActionsStub } from '../../helpers/spaceActions'
 
-vi.mock('../../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: vi.fn() }) }))
+const { openAddPlant } = vi.hoisted(() => ({ openAddPlant: vi.fn() }))
+vi.mock('../../../src/hooks/useAddPlant', () => ({ useAddPlant: () => ({ open: openAddPlant }) }))
 vi.mock('../../../src/components/home/PlantTile', () => ({
   default: ({ plant, isLit, onLight }: PlantTileProps) => (
     <li data-lit={isLit} onPointerEnter={() => onLight?.(plant.id, true)}>
@@ -36,10 +37,17 @@ function renderRoom(plants: Plant[], waiting: Plant[] = [], space: Space = KITCH
       <SpaceActionsContext.Provider value={spaceActionsStub()}>{children}</SpaceActionsContext.Provider>
     </MemoryRouter>
   )
-  const details = (
-    <RoomDetails room={{ space, plants, waiting }} headingRef={createRef()} litPlantId={litPlantId} onLight={onLight} />
+  const headingRef = createRef<HTMLHeadingElement>()
+  const details = (shown: Plant[]) => (
+    <RoomDetails
+      room={{ space, plants: shown, waiting }}
+      headingRef={headingRef}
+      litPlantId={litPlantId}
+      onLight={onLight}
+    />
   )
-  return { ...render(details, { wrapper }), onLight }
+  const view = render(details(plants), { wrapper })
+  return { onLight, showPlants: (shown: Plant[]) => view.rerender(details(shown)) }
 }
 
 describe('RoomDetails', () => {
@@ -78,8 +86,39 @@ describe('RoomDetails', () => {
   it('says how to start an empty room, and nothing of its plants', () => {
     renderRoom([])
 
-    expect(screen.getByText('No plants in this room yet. Use Add a plant, top right.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'No plants in here yet' })).toBeInTheDocument()
+    expect(screen.getByText(/^Bright light and room to spare\./)).toBeInTheDocument()
     expect(screen.queryByText(/All quiet/)).toBeNull()
     expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('has one Add a plant, in the empty state until there is a plant and beside the name after', async () => {
+    const { showPlants } = renderRoom([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a plant to Kitchen' }))
+    expect(openAddPlant).toHaveBeenCalledWith({ defaultSpaceId: 4 })
+    expect(screen.getByRole('button', { name: 'Kitchen actions' })).toBeInTheDocument()
+
+    showPlants([MONTY])
+    await waitFor(() => expect(screen.queryByText('No plants in here yet')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Add a plant to Kitchen' })).toBeInTheDocument()
+  })
+
+  it("passes focus from the empty state's button to the room's name when the first plant takes it away", async () => {
+    const { showPlants } = renderRoom([])
+    screen.getByRole('button', { name: 'Add a plant to Kitchen' }).focus()
+
+    showPlants([MONTY])
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Kitchen' })).toHaveFocus())
+  })
+
+  it('leaves focus that is elsewhere alone when the first plant arrives', async () => {
+    const { showPlants } = renderRoom([])
+    const menu = screen.getByRole('button', { name: 'Kitchen actions' })
+    menu.focus()
+
+    showPlants([MONTY])
+    await waitFor(() => expect(screen.queryByText('No plants in here yet')).toBeNull())
+    expect(menu).toHaveFocus()
   })
 })

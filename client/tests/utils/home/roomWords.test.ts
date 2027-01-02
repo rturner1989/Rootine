@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roomFacts, waitingLine } from '../../../src/utils/home/roomWords'
+import { emptyRoomLine, roomFacts, waitingLine } from '../../../src/utils/home/roomWords'
 import { plantRecord, spaceRecord } from '../../helpers/records'
 
 describe('roomFacts', () => {
@@ -12,6 +12,15 @@ describe('roomFacts', () => {
 
   it('says only outdoors for an outdoor one', () => {
     expect(roomFacts(spaceRecord({ category: 'outdoor' }), 0)).toBe('0 plants · outdoors')
+  })
+})
+
+describe('emptyRoomLine', () => {
+  it('names the light of an indoor room, and the open air of an outdoor one', () => {
+    const roomToSpare = 'and room to spare. The first plant to move in gets the best spot.'
+
+    expect(emptyRoomLine(spaceRecord({ category: 'indoor', light_level: 'low' }))).toBe(`Low light ${roomToSpare}`)
+    expect(emptyRoomLine(spaceRecord({ category: 'outdoor', light_level: 'low' }))).toBe(`Open air ${roomToSpare}`)
   })
 })
 

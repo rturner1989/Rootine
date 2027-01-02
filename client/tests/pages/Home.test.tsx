@@ -1410,7 +1410,7 @@ describe('Home', () => {
         await waitFor(() => expect(focusOfStage()).toHaveBeenLastCalledWith({ kind: 'room', roomId: 1 }))
         expect(screen.queryByRole('region', { name: 'Kitchen' })).toBeNull()
         act(() => lastStageOptions().onRoomArrived(1))
-        expect(await openedRoom('Kitchen')).toHaveTextContent('No plants in this room yet')
+        expect(await openedRoom('Kitchen')).toHaveTextContent('No plants in here yet')
         expect(screen.getByRole('button', { name: 'Back to the house' })).toHaveFocus()
 
         fireEvent.click(screen.getByRole('button', { name: 'Back to the house' }))

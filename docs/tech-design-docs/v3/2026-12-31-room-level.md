@@ -26,7 +26,7 @@
 | ---- | ---- |
 | Scope source | Step 5 of the v3 build order, the `carried-forward.md` rows naming the room level, and Rob's decisions of 31 December 2026 and 1 January 2027 |
 | Designs | The private v3 prototype (link held locally): its room view, decision log and gap list. Its house and rooms are a flat stand-in for the 3D ones |
-| Visual decisions made here | In the prototype: tiles with the Simple view's menu and Water anyway; Archived opening the dialog; the stepper's limit; widths below 1512px; no summary in an empty room. In its decision log only: the archive toast's words and the rail's pictures |
+| Visual decisions made here | In the prototype: tiles with the Simple view's menu and Water anyway; Archived opening the dialog; the stepper's limit; widths below 1512px; an empty room's empty state, with no summary. In its decision log only: the archive toast's words and the rail's pictures |
 | 3D test | The second three.js trial in its paper look, outside the repository: "the test" below. Where this doc and the test differ on how the scene looks or moves, the test wins |
 | Earlier docs | [The 3D house](2026-12-24-three-js-house.md), [Shell and Simple view](2026-12-23-shell-and-simple-view.md), [Server foundations](2026-12-21-server-foundations.md) |
 
@@ -152,7 +152,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 - **What:** Built from the Simple view's room (`client/src/components/home/Room.tsx`): the same facts line, summary rule, Add a plant, ⋮ menu, tile and tile order. What differs:
   - **The name** is the large display heading.
   - **The summary** is 21px, as the prototype's lead lines are. For a room with nothing waiting it reads "All quiet in here. Everyone is looked after."; the Simple view's stops at the first sentence.
-  - **An empty room** has no summary, as in the Simple view, and says "No plants in this room yet. Use Add a plant, top right."
+  - **An empty room** has no summary, as in the Simple view, and shows the app's empty state in the middle of the column: a plant's picture, "No plants in here yet", the Simple view's line about the room, and a green Add a plant. The one beside the name is hidden until there is a plant.
 
 ### 6.8 Plants in the room
 
@@ -446,7 +446,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 **§6.7 The room's details**
 
 - The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:66`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
-- An empty room has no drawing in its details: the room itself stands beside them.
+- An empty room's picture is a plant, not the Simple view's drawing of a room: the room itself stands beside it. Once the first plant is added focus goes to the room's name, as the button that opened the dialog has gone.
 
 **§6.8 Plants in the room**
 

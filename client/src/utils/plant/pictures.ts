@@ -34,6 +34,10 @@ export function plantLook(plant: Plant): PlantLook {
   return { shape: plant.species.shape, healthState, personality: plant.species.personality }
 }
 
+export function lookUrl(look: PlantLook): string {
+  return `/plants/${pictureName(look)}.webp?v=${PICTURE_VERSION}`
+}
+
 export function pictureUrl(plant: Plant): string {
-  return `/plants/${pictureName(plantLook(plant))}.webp?v=${PICTURE_VERSION}`
+  return lookUrl(plantLook(plant))
 }

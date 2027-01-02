@@ -458,7 +458,7 @@ study = User.find_by!(email: '${email}').spaces.find_by!(name: 'Study')
     runRails(`User.find_by!(email: '${email}').spaces.create!(name: 'Hall', icon: 'hallway')`)
     await page.reload()
     const room = await openRoom(page, 'Hall')
-    await expect(room.getByText('No plants in this room yet. Use Add a plant, top right.')).toBeVisible()
+    await expect(room.getByText('No plants in here yet')).toBeVisible()
 
     const archive = async () => {
       await room.getByRole('button', { name: 'Hall actions' }).click()
