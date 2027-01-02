@@ -116,10 +116,13 @@ describe("The plant's address", () => {
     const { client, router } = renderPlant('/spaces/8/plants/3', (kept) =>
       kept.setQueryData(queryKeys.plants.detail(3), plantIn(2)),
     )
+    const moves = vi.fn()
+    router.subscribe(moves)
 
     await waitFor(() => expect(client.getQueryData(queryKeys.plants.detail(3))).toMatchObject({ space_id: 8 }))
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Kitchen' })).toHaveAttribute('href', '/spaces/8'))
     expect(router.state.location.pathname).toBe('/spaces/8/plants/3')
-    expect(screen.getByRole('link', { name: 'Kitchen' })).toHaveAttribute('href', '/spaces/8')
+    expect(moves).not.toHaveBeenCalled()
   })
 
   it('follows a plant that is in another room, in place, then or while its page is open', async () => {
