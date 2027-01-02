@@ -53,6 +53,9 @@ describe('movedAddress', () => {
     ['plant_id=7', '/plants/7/summary', ''],
     ['view=simple&space_id=3', '/spaces/3', 'view=simple'],
     ['space_id=3&plant_id=7', '/plants/7/summary', ''],
+    ['space_id=3&plant_id=fern', '/spaces/3', ''],
+    ['plant_id=..', '/', ''],
+    ['view=simple&space_id=', '/', 'view=simple'],
   ])('sends /?%s on, keeping the rest of the query', (query, pathname, search) => {
     expect(moved('/', query)).toEqual({ pathname, search })
   })
@@ -60,7 +63,6 @@ describe('movedAddress', () => {
   it.each([
     ['/', ''],
     ['/', 'view=simple'],
-    ['/', 'space_id='],
     ['/journal', 'plant_id=7'],
   ])('leaves %s?%s alone', (pathname, query) => {
     expect(moved(pathname, query)).toBeNull()

@@ -113,7 +113,7 @@ export default function Plant() {
   const navigate = useNavigate()
   const { id, spaceId } = useParams()
   const toast = useToast()
-  const { data: plant, isPending, error, refetch } = usePlant(id)
+  const { data: plant, isPending, error, fetchStatus, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -246,8 +246,10 @@ export default function Plant() {
     </Menu>
   )
 
-  // It moved since the address was made, or was just moved from here.
-  const isElsewhere = spaceId !== undefined && spaceId !== String(plant.space.id)
+  // It moved since the address was made, or was just moved from here. A copy kept
+  // from before the move names the old room, so this waits for the server's answer.
+  const isAnswerIn = fetchStatus === 'idle' && !error
+  const isElsewhere = isAnswerIn && spaceId !== undefined && spaceId !== String(plant.space.id)
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Home', to: '/' },

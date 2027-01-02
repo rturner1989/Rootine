@@ -85,7 +85,7 @@ species, on press).
 - **Why:**
   - Depth, not whether a link or Back was used, so browser Back from a plant still slides back (TICKET-103, Rob 17 Dec; commit 2e95756).
   - Settling it during render: the leaving page reads `custom` the moment its exit starts, so an effect would be one navigation late (`AppLayout.tsx:115`).
-  - Pages are keyed by `pagePath` (`client/src/utils/address.ts`), the one path that stands for every address a page answers, so neither a query change nor a room opened on Home remounts the page (`AppLayout.tsx:137`).
+  - Pages are keyed by `pagePath` (`client/src/utils/address.ts`), the one path that stands for every address a page answers, so neither a query change nor a room opened on Home remounts the page (`AppLayout.tsx:144`).
   - Every unlisted route counts as depth 1. Tabs are the norm and detail pages the exception, so only the few detail patterns are listed; a new page snaps by default rather than sliding the wrong way (confirmed 2026-12-17).
 
 ### 5.2 popLayout, a frozen outlet, and an inert leaving page

@@ -7,7 +7,7 @@ import { useUpdateProfile } from '../../hooks/useProfile'
 import { useSignOut } from '../../hooks/useSignOut'
 import { useVisit } from '../../hooks/useVisit'
 import type { HomeView } from '../../types/user'
-import { isHomePath, pagePath } from '../../utils/address'
+import { isHomePath, isWholeHome, pagePath } from '../../utils/address'
 import { withoutView } from '../../utils/home/view'
 import { canDrawHouse } from '../../utils/house/canDraw'
 import { PAGES } from '../../utils/searchEntries'
@@ -53,7 +53,7 @@ export default function MainMenu() {
     // unasked. The other way it goes once saved, or it would close on its way out.
     const startFresh = () => {
       const place = placeRef.current
-      const isFresh = place.pathname === PAGES.home.to && !place.searchParams.has('view')
+      const isFresh = isWholeHome(place.pathname) && !place.searchParams.has('view')
       if (!isHomePath(place.pathname) || isFresh) return
 
       navigate({ pathname: PAGES.home.to, search: withoutView(place.searchParams) }, { replace: true })

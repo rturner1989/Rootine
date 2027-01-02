@@ -14,9 +14,12 @@ export const PLANT_PAGE_PATHS = [PLANT_PATTERN, ROOM_PLANT_PATTERN]
 
 type Address = { pathname: string; search: string }
 
-function idIn(pattern: string, pathname: string): number | null {
-  const id = matchPath(pattern, pathname)?.params.id
+function readId(id: string | null | undefined): number | null {
   return id && /^\d+$/.test(id) ? Number(id) : null
+}
+
+function idIn(pattern: string, pathname: string): number | null {
+  return readId(matchPath(pattern, pathname)?.params.id)
 }
 
 export function roomAddress(roomId: number | string): string {
@@ -43,8 +46,13 @@ export function summaryPlantIdIn(pathname: string): number | null {
   return idIn(SUMMARY_PATTERN, pathname)
 }
 
+// Home with nothing opened on it.
+export function isWholeHome(pathname: string): boolean {
+  return pathname === HOME_PATH
+}
+
 export function isHomePath(pathname: string): boolean {
-  return pathname === HOME_PATH || HOME_CHILD_PATHS.some((pattern) => matchPath(pattern, pathname))
+  return isWholeHome(pathname) || HOME_CHILD_PATHS.some((pattern) => matchPath(pattern, pathname))
 }
 
 // The same for every address that one page answers, so a change of it is a change of page.
@@ -55,16 +63,22 @@ export function pagePath(pathname: string): string {
   return plantId ? plantAddress(plantId) : pathname
 }
 
+function movedPath(oldPlantId: string | null, oldRoomId: string | null): string {
+  const plantId = readId(oldPlantId)
+  if (plantId !== null) return summaryAddress(plantId)
+
+  const roomId = readId(oldRoomId)
+  return roomId === null ? HOME_PATH : roomAddress(roomId)
+}
+
 // Where an address from before rooms and summaries had paths (/?space_id=3,
-// /?plant_id=7) has gone, or null for one of today's. The plant wins, as it did.
+// /?plant_id=7) has gone, or null for one of today's. The plant wins, as it did, and an id that
+// is no number names nothing.
 export function movedAddress(pathname: string, search: URLSearchParams): Address | null {
-  const plantId = search.get('plant_id')
-  const roomId = search.get('space_id')
-  if (!isHomePath(pathname) || !(plantId || roomId)) return null
+  if (!isHomePath(pathname) || !(search.has('plant_id') || search.has('space_id'))) return null
 
   const rest = new URLSearchParams(search)
   rest.delete('plant_id')
   rest.delete('space_id')
-  const newPath = plantId ? summaryAddress(plantId) : roomAddress(roomId ?? '')
-  return { pathname: newPath, search: rest.toString() }
+  return { pathname: movedPath(search.get('plant_id'), search.get('space_id')), search: rest.toString() }
 }

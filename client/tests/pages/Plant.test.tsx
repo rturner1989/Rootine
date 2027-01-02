@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { request } from '../../src/api/client'
+import { queryKeys } from '../../src/api/queryKeys'
 import { ToastProvider } from '../../src/context/ToastContext'
 import { NotFoundError } from '../../src/errors/NotFoundError'
 import { ServerError } from '../../src/errors/ServerError'
@@ -13,8 +14,9 @@ import { plantRecord, spaceRecord } from '../helpers/records'
 vi.mock('../../src/api/client', () => ({ request: vi.fn() }))
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => ({ user: { timezone: 'UTC' } }) }))
 
-function renderPlant(path = '/plants/3') {
+function renderPlant(path = '/plants/3', prepare = (_client: QueryClient) => {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  prepare(client)
   const router = createMemoryRouter(
     [
       { path: '/plants/:id', element: <Plant /> },
@@ -92,6 +94,21 @@ describe("The plant's address", () => {
 
     expect(await screen.findByRole('link', { name: 'Kitchen' })).toHaveAttribute('href', '/spaces/8')
     expect(router.state.location.pathname).toBe(path)
+  })
+
+  it('does not go back to the old room on a copy from before the move, while the server answers or fails', async () => {
+    let fail = (_error: Error) => {}
+    vi.mocked(request).mockImplementation((path) =>
+      path === '/api/v1/plants/3' ? new Promise((_, reject) => (fail = reject)) : Promise.resolve([] as never),
+    )
+    const { router } = renderPlant('/spaces/8/plants/3', (client) =>
+      client.setQueryData(queryKeys.plants.detail(3), plantIn(2)),
+    )
+    expect(await screen.findByRole('link', { name: 'Kitchen' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/spaces/8/plants/3')
+
+    await act(async () => fail(new ServerError()))
+    expect(router.state.location.pathname).toBe('/spaces/8/plants/3')
   })
 
   it('follows a plant that is in another room, in place, then or while its page is open', async () => {

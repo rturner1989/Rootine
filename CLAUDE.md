@@ -378,7 +378,7 @@ holds after a reload and from a pasted link, where history has nothing to go bac
 - **One page may answer several addresses.** `/plants/7` and `/spaces/3/plants/7` are the same page, and so
   are all of Home's. `pagePath` says which, and the layout's slide, focus and scroll follow it.
 - **A path that has gone out of date corrects itself,** replacing the entry: a plant that moved room, an
-  old link (`/?space_id=3`), a room that isn't theirs.
+  old link (`/?space_id=3`), on the house a room or a plant that isn't theirs.
 - **Build and read them with `utils/address.ts`.** GritQL `place-address` fails on a room's or a plant's
   address written by hand.
 
@@ -391,14 +391,14 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:196`).
-2. **Add the route**, its path chosen by "Addresses", inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:101`). Auth
+   preloaded while the browser is idle (`AppLayout.tsx:205`).
+2. **Add the route**, its path chosen by "Addresses", inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:103`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
    `utils/routeDepth.ts:8`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:139`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:145`): one page
    breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
@@ -1110,7 +1110,7 @@ keeps coming back in review.
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, through `document.body` or `ownerDocument` too, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
-| A `pathname` is never compared with `'/'` outside `utils/address.ts`: Home has more addresses than that, so ask `isHomePath` | GritQL `home-path` |
+| A `pathname` is never compared with `'/'` outside `utils/address.ts`: Home has more addresses than that, so ask `isHomePath`, or `isWholeHome` for Home with nothing opened | GritQL `home-path` |
 | No room's or plant's address written as a template string outside `utils/address.ts`; the pictures under `/plants/` (`.webp`) pass. One joined with `+` is review-only | GritQL `place-address` |
 | three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
