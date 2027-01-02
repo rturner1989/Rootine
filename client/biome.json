@@ -28,6 +28,7 @@
     "./biome-plugins/scene-wall.grit",
     "./biome-plugins/no-primitive-overrides.grit",
     "./biome-plugins/home-path.grit",
+    "./biome-plugins/place-address.grit",
     "./biome-plugins/no-document-lookup.grit",
     "./biome-plugins/one-button-look.grit"
   ],
