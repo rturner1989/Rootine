@@ -1,0 +1,375 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TICKET-154: Rooms and plants have their own addresses</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #f5f5f0;
+  color: #1a1a1a;
+  padding: 40px;
+  line-height: 1.6;
+}
+.ticket {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.header {
+  background: #1a1a2e;
+  color: #fff;
+  padding: 32px 40px;
+}
+.header .id { font-size: 13px; opacity: 0.6; letter-spacing: 0.1em; text-transform: uppercase; }
+.header h1 { font-size: 28px; font-weight: 700; margin: 8px 0 16px; }
+.badges { display: flex; gap: 8px; }
+.badge {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.status { background: #2d6a4f; color: #fff; }
+.badge.priority-high { background: #e63946; color: #fff; }
+.badge.priority-medium { background: #f4a261; color: #1a1a1a; }
+.badge.priority-low { background: #a8dadc; color: #1a1a1a; }
+section { padding: 28px 40px; border-top: 1px solid #eee; }
+section h2 {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+  margin-bottom: 16px;
+}
+section > p { font-size: 15px; margin-bottom: 12px; }
+ol, ul { padding-left: 20px; }
+li { margin-bottom: 10px; font-size: 15px; }
+
+/* Progress strip — "Where this fits" */
+.plan-strip {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 20px;
+  flex-wrap: wrap;
+}
+.plan-step {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f0f0ea;
+  color: #888;
+  border: 1px solid transparent;
+}
+.plan-step.done { background: #d8ecdc; color: #2d6a4f; }
+.plan-step.current { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.plan-step .num { display: block; font-size: 10px; opacity: 0.6; margin-bottom: 2px; }
+
+/* Artifact cards — "What you're building" */
+.artifact-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.artifact {
+  padding: 14px 18px;
+  background: #f8faf8;
+  border-left: 3px solid #2d6a4f;
+  border-radius: 0 8px 8px 0;
+}
+.artifact .name {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.artifact .role {
+  font-size: 14px;
+  color: #444;
+  margin-top: 4px;
+}
+.artifact .kind {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #1a1a2e;
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.artifact .kind.page { background: #2d6a4f; }
+.artifact .kind.component { background: #1a1a2e; }
+.artifact .kind.rewrite { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.extend { background: #f4a261; color: #1a1a1a; }
+.artifact .kind.hook { background: #4a6fa5; }
+.artifact .kind.util { background: #6a4a8f; }
+
+/* Structure diagram */
+.shape {
+  background: #1a1a2e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Acceptance criteria */
+.criterion { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.criterion .box {
+  width: 18px; height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.criterion span { font-size: 15px; }
+
+/* Mockup previews */
+.mockup-preview {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mockup-preview iframe {
+  width: 100%;
+  height: 360px;
+  border: none;
+  background: #fff;
+}
+.mockup-preview .label {
+  padding: 10px 14px;
+  background: #f5f5f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mockup-preview .label a { color: #2d6a4f; text-decoration: none; font-weight: 700; }
+.mockup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+blockquote {
+  border-left: 3px solid #2d6a4f;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #f8faf8;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #444;
+}
+code {
+  background: #f0f0ea;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* React concept callouts */
+.learn {
+  background: #fff8e8;
+  border-left: 3px solid #f4a261;
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #4a3a1a;
+}
+.learn strong { color: #7a5a1a; }
+
+/* Rails ↔ React map */
+.rails-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rails-map th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.rails-map td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+.rails-map tr:last-child td { border-bottom: none; }
+.rails-map td:nth-child(3) { color: #666; font-size: 13px; }
+
+.plan-link {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #f0f0ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #444;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.plan-link:hover { background: #e6e6de; }
+
+.file-list { list-style: none; padding: 0; }
+.file-list li {
+  padding: 10px 14px;
+  background: #f8f8f5;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.file-list .action {
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+</style></head><body><div class="ticket">
+<div class="header"><div class="id">TICKET-154</div><h1>Rooms and plants have their own addresses</h1><div class="badges"><span class="badge status">Open</span><span class="badge priority-medium">Medium</span></div></div>
+
+<section><h2>Summary</h2>
+<p>An open room's address becomes <code>/spaces/3</code>, a plant's quick look on the house becomes <code>/plants/7/summary</code>, and a plant opened from a room becomes <code>/spaces/3/plants/7</code>. Today the first two are <code>/?space_id=3</code> and <code>/?plant_id=7</code>, which read like filters, not places. The house, its rooms and its plants stay one page, so moving between them looks and feels as it does now: no reload, no slide, no lost focus. Old links still arrive.</p>
+<p>In one sentence: <strong>the address bar names the room or the plant, and nothing else changes.</strong></p>
+</section>
+
+<section><h2>Where this fits</h2>
+<div class="plan-strip">
+<div class="plan-step done"><span class="num">150</span>Plant actions context</div>
+<div class="plan-step done"><span class="num">151</span>A room opened and left</div>
+<div class="plan-step done"><span class="num">152</span>The room's plants</div>
+<div class="plan-step done"><span class="num">153</span>Moving between rooms</div>
+<div class="plan-step current"><span class="num">154</span>Addresses</div>
+<div class="plan-step"><span class="num">later</span>Plant level</div>
+</div>
+<p><strong>What came before:</strong> TICKET-151 put the open room in the address as a query, and TICKET-153 made stepping replace it. Rob used it on 2 January 2027 and asked for <code>/spaces/:id</code>, then for the same for plants, then for a room's plant to sit under its room, as the basis for every page.</p>
+<p><strong>What this unlocks:</strong> the plant level can take over <code>/spaces/:id/plants/:id</code> and <code>/plants/:id</code>, today's plant page, the same way: paths of their own on the same mounted Home.</p>
+<p><strong>Mental model:</strong> two routes to one controller action. <code>/</code> and <code>/spaces/3</code> both render Home, which reads the id to decide what to show.</p>
+<p><strong>Stack:</strong> 5 of 5, on TICKET-153.</p>
+</section>
+
+<section><h2>What you're building</h2>
+<div class="artifact-list">
+<div class="artifact"><span class="kind util">util</span><span class="name">client/src/utils/address.ts</span>
+<div class="role">The one place that knows Home's addresses. It builds the address of a room and of a plant's summary, reads either out of a path, and says whether a path is Home's. Everything below asks it.</div></div>
+<div class="artifact"><span class="kind extend">routes</span><span class="name">client/src/App.tsx</span>
+<div class="role"><code>/</code>, <code>/spaces/:id</code> and <code>/plants/:id/summary</code> under one parent that draws Home, so React keeps the same Home through both. It also sends the old <code>/?space_id=3</code>, <code>/?plant_id=7</code> and <code>/house?space_id=3</code> on to the new addresses.</div></div>
+<div class="artifact"><span class="kind extend">layout</span><span class="name">client/src/layouts/AppLayout.tsx, client/src/utils/routeDepth.ts</span>
+<div class="role">The page slide, focus going to the page, the scroll to the top and closing dialogs all run when the path changes. They now run when the <em>page</em> changes, which house to room is not.</div></div>
+<div class="artifact"><span class="kind extend">hook</span><span class="name">client/src/hooks/useHouseView.ts, client/src/utils/house/view.ts</span>
+<div class="role">What the house shows is read from the path alone, and every open, step and way out writes a path.</div></div>
+<div class="artifact"><span class="kind extend">links</span><span class="name">SimpleView, MainMenu, CareView, Plant, House, useSearchGroups, useShowsWeather</span>
+<div class="role">Everything that links to a room, or asks "are we on Home?", goes through the util.</div></div>
+<div class="artifact"><span class="kind util">lint</span><span class="name">client/biome-plugins/home-path.grit</span>
+<div class="role">Fails on comparing a path with <code>'/'</code>, which is now wrong in a room. Without it the next such check breaks only inside a room, and quietly.</div></div>
+</div>
+</section>
+
+<section><h2>Requirements</h2>
+<p><strong>From the doc</strong> (<code>docs/tech-design-docs/v3/2026-12-31-room-level.md</code>, changed on this branch for Rob to review with this ticket):</p>
+<ul>
+<li><strong>§6.1:</strong> the address, its table of cases, and one page with three kinds of address. Its §10 entry holds the rest: a bad id, the skip link, old links.</li>
+<li><strong><code>CLAUDE.md</code>, "Addresses"</strong> (new): the rule for every page, and its table.</li>
+<li><strong>House doc §6.9</strong> and its step 5: the quick look's address.</li>
+<li><strong>§8.13, second row:</strong> the <code>CLAUDE.md</code> rule, reworded.</li>
+</ul>
+<p><strong>Only here:</strong></p>
+<ol>
+<li>Nothing a person sees on the page changes. Back, the back chip, Escape, the wheel and the arrow keys act as TICKET-153 left them.</li>
+<li>Home keeps its room while it slides out to another page, though the address is already the next page's.</li>
+<li>Every link the app makes uses the new address. Nothing in <code>client/src</code> writes <code>space_id</code> or <code>plant_id</code> into a page address; only the redirects read them.</li>
+<li>API addresses (<code>/api/v1/plants?space_id=3</code>) stay as they are.</li>
+</ol>
+</section>
+
+<section><h2>Acceptance criteria</h2>
+<div class="criterion"><div class="box"></div><span>Opening a room from the house shows <code>/spaces/3</code>; stepping changes only the number; leaving shows <code>/</code>. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Opening, stepping and leaving keep the same drawing on the page: its canvas is never replaced, and no page slide runs. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>After three steps, browser Back, the back chip and Escape each go to the whole house. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Focus lands where it did before: the back chip on opening, the room's name after a step from its tiles, what opened the room on leaving. It never goes to the page. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Reloading <code>/spaces/3</code> opens the room. A room that is archived, deleted, someone else's or not a number ends at <code>/</code> on the house. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span><code>/?space_id=3</code> and <code>/house?space_id=3</code> arrive at <code>/spaces/3</code>, and <code>/?plant_id=7</code> at <code>/plants/7/summary</code>, with no extra step for Back. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>On the Simple view <code>/spaces/3</code> scrolls to that room and focuses its name, once per navigation; going on to <code>/spaces/4</code> goes there too. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The skip link from an open room goes to <code>/spaces/3?view=simple</code>, and "Back to the house" returns to the room. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The main menu marks Home as the current page inside a room, and its switch of view goes to <code>/</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>The weather pill still hides in an indoor room and shows in an outdoor one. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>From a room to a plant's page, the room stays drawn while the page slides; Back slides back to it. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Search, the plant page's breadcrumb and "Edit in Kitchen" all go to <code>/spaces/3</code>. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant chosen on the house shows <code>/plants/7/summary</code> on the same drawing. Back, the chip and Escape close it, a reload keeps it, and a plant that isn't theirs ends at <code>/</code>. Its page is <code>/plants/7</code>. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A plant chosen in an open room, on its tile or in the drawing, opens its page at <code>/spaces/3/plants/7</code>; from anywhere else it is <code>/plants/7</code>. Moving it to another room corrects the address in place: no slide, no extra step for Back. <em>(UI)</em> <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>A house with a room that has no walls to raise logs no three.js error. <em>(test)</em></span></div>
+<div class="criterion"><div class="box"></div><span>Pre-commit gate passes.</span></div>
+</section>
+
+<section><h2>Design references</h2>
+<ul>
+<li>Room level doc: the sections above.</li>
+<li><strong>No visual decisions:</strong> the private prototype has no address of its own, and its decision about a room's address (Back, reload, links) still holds as written.</li>
+<li><strong>Not in this ticket:</strong> the plant's page itself, which the plant level replaces at the same addresses; keeping an address through signing in (unassigned, in <code>carried-forward.md</code>).</li>
+<li>Implementation plan: <a href="../../implementation-plans/v3/2027-01-02-room-addresses.md">2027-01-02-room-addresses.md</a>.</li>
+</ul>
+</section>
+
+<section><h2>React concepts worth looking up</h2>
+<div class="learn"><strong>What keeps a component mounted.</strong> React keeps a component, with its state and its canvas, while the same type stays at the same place in the tree with the same <code>key</code>. Change any of the three and it is thrown away and built again. Here the place is kept by one parent route, and the key by naming the page, not the path.</div>
+<div class="learn"><strong>A layout route with no path.</strong> A <code>&lt;Route&gt;</code> that has an element and children but no <code>path</code> draws that element for all of its children. Home is that element; its children only say which addresses count.</div>
+</section>
+
+<section><h2>Rails ↔ React mental map</h2>
+<table class="rails-map"><thead><tr><th>Rails</th><th>React equivalent in this ticket</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>root "home#show"</code> and <code>get "spaces/:id", to: "home#show"</code></td><td>Child routes under one parent in <code>App.tsx</code></td><td>One page answers them all</td></tr>
+<tr><td><code>space_path(space)</code></td><td><code>roomAddress(space.id)</code></td><td>Links never spell the path by hand</td></tr>
+<tr><td><code>redirect_to … </code> in the routes file</td><td><code>&lt;Navigate replace&gt;</code></td><td>The old address leaves no entry behind for Back</td></tr>
+</tbody></table>
+</section>
+
+<section><h2>Related files</h2>
+<ul class="file-list">
+<li>client/src/utils/address.ts and its test, client/biome-plugins/home-path.grit <span class="action">create</span></li>
+<li>client/src/App.tsx, layouts/AppLayout.tsx, utils/routeDepth.ts, utils/house/view.ts, utils/home/view.ts, hooks/useHouseView.ts <span class="action">extend</span></li>
+<li>client/src/components/home/SimpleView.tsx, topBar/MainMenu.tsx, plants/CareView.tsx, pages/Plant.tsx, hooks/useSearchGroups.ts, hooks/useShowsWeather.ts <span class="action">minor tidy</span></li>
+<li>The 14 test files that name <code>space_id</code> in an address <span class="action">extend</span></li>
+<li>CLAUDE.md ("v3 design", "Enforced by tooling"), README (GritQL plugin count) <span class="action">sync</span></li>
+<li>v3: the room level, house (§6.9, §11 step 5) and shell docs. v2: app shell and navigation, spaces and environment <span class="action">sync</span></li>
+</ul>
+<p>This is a shape hint, not a spec. If you find a cleaner split during implementation, follow your nose.</p>
+</section>
+
+<section><h2>Notes &amp; gotchas</h2>
+<ul>
+<li><strong>The quiet failure:</strong> if the page's key still changes, everything works but the house is rebuilt at each step: a flash, and a second's wait on a slow machine. Check that the canvas is the same element, not that a room appears.</li>
+<li><strong>The leaving page:</strong> <code>useHouseView.ts:57</code> holds the query while Home slides out. What the path names needs holding instead, or the room vanishes the moment a plant is pressed.</li>
+<li><strong>It reverses a decision of 31 December 2026</strong> (§8.13: "never a route"). The reason behind that rule, one mounted scene, still stands and is now what the rule says.</li>
+<li><strong>Found while building:</strong> TICKET-151's raised walls (<code>scene/house/builder.ts</code>) hand three.js an empty list for a room with none to raise, which logs an error. Fixed here, as that layer is finished.</li>
+<li>Gate tier: <strong>standard</strong>. Working: manual.</li>
+</ul>
+<p>When you're done: run the pre-commit gate: <code>./scripts/run_tests.sh</code> and <code>cd client &amp;&amp; npm run typecheck</code>, then <code>/comment-audit</code>, <code>/accessibility</code> and <code>/react-best-practices</code>, <code>/browser-check</code>, docs and enforcement in the same branch, and <code>./scripts/lint.sh</code> last. Commit on a branch off TICKET-153's, run <code>/code-review high</code>, then open a PR on that branch with <code>## Summary</code>, <code>## Screenshots</code> and <code>## Test plan</code>.</p>
+</section>
+</div></body></html>
