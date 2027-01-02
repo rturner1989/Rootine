@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { useCareLogs } from '../../hooks/usePlants'
 import type { CareLog, CareType } from '../../types/careLog'
 import type { Plant } from '../../types/plant'
+import { roomAddress } from '../../utils/address'
 import { capitalise } from '../../utils/capitalise'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
@@ -203,7 +204,7 @@ function EnvironmentFitPanel({ plant }: CareViewProps) {
             />
           )
         })}
-        <Action to={`/?space_id=${space.id}`} variant="quiet" size="sm" className="self-start max-w-full mt-3 -ml-3.5">
+        <Action to={roomAddress(space.id)} variant="quiet" size="sm" className="self-start max-w-full mt-3 -ml-3.5">
           <span className="truncate">Edit in {space.name}</span> →
         </Action>
       </div>

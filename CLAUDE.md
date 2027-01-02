@@ -42,7 +42,7 @@ Rules for new v3 screens, from the prototype's decision log:
 - **The house page never scrolls.** The mouse moves the 3D model. The wheel and the up and down arrows step from the house to its rooms and from room to room, one push a step (`utils/house/stepping.ts`); a list under the pointer scrolls first. ⌘-wheel, Ctrl-wheel and pinch are left alone.
 - **Views arrive in place; forms stay dialogs.** A new view takes the details column while the scene moves aside. No overlays, scrims or sheets for navigation.
 - **One back chip, top-left, at every level.**
-- **A level of Home (room, plant) is a state of its address, never a route: a page of its own would destroy the scene.** Going in adds a history entry; moving sideways replaces it; the back chip and Escape go up one level, and browser Back returns to where the person was. Held by the view rule's tests and a Back test in `house.spec.ts`; no lint can see it.
+- **A level of Home (room, plant) may have a path of its own, never a page of its own.** `/spaces/:id` and `/plants/:id/summary` (a plant's quick look) are drawn by the same mounted Home as `/`, since a second page would destroy the scene. Ask `utils/address.ts` whether a path is Home's and what it names; never compare `pathname` with `'/'`. Going in adds a history entry; moving sideways replaces it; the back chip and Escape go up one level, and browser Back returns to where the person was. Held by `AppLayout.test.tsx` (one page through all its addresses), the view rule's tests, a Back test in `house.spec.ts` and the GritQL rule `home-path`.
 - **Buttons are paper, flat at rest, and gain a shadow on hover; colour is the only thing that changes between them** ("Action buttons"). **Nothing moves on hover:** no lifts, no tilts. Cards and tiles keep a resting shadow and show hover as an emerald edge. The house's plant callouts keep their resting shadow too: they are labels standing over the drawing (house doc §9.12).
 - **Nothing appears or leaves without a transition.** Swaps in place fade; things added to or removed from a layout open and close.
 - **A care action's weight comes from being due**, not from its position in a row.
@@ -286,7 +286,7 @@ in the registry, never in the key.
 
 ### Cache lifetimes and clearing
 
-**Defaults** (`App.tsx:27`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
+**Defaults** (`App.tsx:28`): `staleTime` 2 minutes, `retry: shouldRetryQuery` (`api/queryRetry.ts`).
 Two minutes means a revisited page renders its cached data at once and refetches quietly, while
 cable updates and invalidation keep what matters fresh. Network failures and 5xx get one retry,
 which rides out a blip without holding up the error state. A 4xx (any error carrying a 400–499
@@ -358,6 +358,30 @@ Anything that loads its own data shows a skeleton in the shape of what's coming,
 - **Straight after signing in, the shut house stands in for the skeleton of the rooms** on Home's house view (`ShutHouse`), then opens. The cards still show as skeletons. Any other load shows the skeleton.
 - **Spinners** are for actions in progress (a submitting button), "loading more" at the foot of an infinite list, and the app's first boot before any layout exists (`App.tsx` `RouteFallback`). Not for a card or page's data on its way.
 
+### Addresses — the path says where you are
+
+Going in adds a piece to the path, and going up takes it off. The way up is the address's own, so it
+holds after a reload and from a pasted link, where history has nothing to go back to.
+
+| Where | Address |
+|---|---|
+| The house (or the Simple view) | `/` |
+| A room | `/spaces/3` |
+| A plant, opened from its room | `/spaces/3/plants/7` |
+| A plant's quick look on the house | `/plants/7/summary` |
+| A plant, from anywhere else: search, a reminder, the journal, the Simple view | `/plants/7` |
+| Journal, Find a plant, one species, Me | `/journal`, `/encyclopedia`, `/encyclopedia/species/12`, `/me` |
+
+- **Plural nouns and ids, as the API has them.** An inner level sits under the one it was opened from.
+- **The query is for how a page shows things,** never for which thing: filters, a period, `?view=simple`.
+  An id in the query is a level that should be in the path. Dialogs have no address.
+- **One page may answer several addresses.** `/plants/7` and `/spaces/3/plants/7` are the same page, and so
+  are all of Home's. `pagePath` says which, and the layout's slide, focus and scroll follow it.
+- **A path that has gone out of date corrects itself,** replacing the entry: a plant that moved room, an
+  old link (`/?space_id=3`), on the house a room or a plant that isn't theirs.
+- **Build and read them with `utils/address.ts`.** GritQL `place-address` fails on a room's or a plant's
+  address written by hand.
+
 ### Adding a page
 
 A signed-in page touches seven places. Miss one and it still works, just worse in a way that's
@@ -367,18 +391,18 @@ easy not to notice. Design: `docs/tech-design-docs/v2/2026-12-17-app-shell-and-n
    (`appPages.tsx:29`, `:37`). Plain `React.lazy` suspends on a page's first render even after
    its code was preloaded, which flashed the route fallback for a frame; `lazyPage` renders the
    loaded component directly once preload has run. Being in `appPages` is what gets it
-   preloaded while the browser is idle (`AppLayout.tsx:195`).
-2. **Add the route** inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:92`). Auth
+   preloaded while the browser is idle (`AppLayout.tsx:205`).
+2. **Add the route**, its path chosen by "Addresses", inside the `ProtectedAppLayout` group in `App.tsx` (`App.tsx:102`). Auth
    and onboarding pages stay plain `lazy()` under their own layouts.
 3. **Detail routes get a depth.** Add the pattern to `DETAIL_PATTERNS` in
-   `utils/routeDepth.ts:7`. Anything unlisted is depth 1, so it swaps instantly like a tab
+   `utils/routeDepth.ts:8`. Anything unlisted is depth 1, so it swaps instantly like a tab
    instead of sliding forward and back.
 4. **Suspense and the error boundary come free.** Each page renders inside its own
-   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:139`): one page
+   `Suspense` + `ErrorBoundary` in `RouteTransition` (`layouts/AppLayout.tsx:145`): one page
    breaking shows the 500 state with Try again and Back to Home, and leaves the top bar and the
    next page alone. Don't wrap the page in another.
 5. **Ship its skeleton.** The route fallback is a generic outline for code that hasn't arrived
-   (`AppLayout.tsx:31`); the page's own first load shows a `*Skeleton` in its loaded shape
+   (`AppLayout.tsx:34`); the page's own first load shows a `*Skeleton` in its loaded shape
    (see Loading states).
 6. **Add it to search.** Its name, address and glyph go in `PAGES`
    (`utils/searchEntries.ts`), which search everything lists under Go to; the main menu
@@ -569,7 +593,7 @@ Every transition takes its duration and easing from one vocabulary, defined twic
 - **Shadows that change on hover keep the same layers in the same order.** A browser can't animate an inset shadow into an outer one, or the reverse: the change jumps, whatever the `transition` says. Keep the inset edge first in both states and make it `transparent` where it shouldn't show (`action-paper`, `plant-tile`).
 - **Named one-offs:** `TRANSITION.pageEnter` / `pageExit` (`INSTANT_EXIT` is 0.01s because Motion treats 0 as unset), `INSTANT` (no animation at all, for a height in the first 300ms after its box mounts, as long as a dialog takes to open), `MORPH` / `MORPH_SETTLED` / `MORPH_HOLD` (onboarding), `CELEBRATE_SPRING` (achievement splash), `FADE` (a swap in place), `COLLAPSE` (a block opening into or closing out of the page).
 - **The one deliberate exception:** the page slide eases on Motion's `'easeOut'`, a third easing, not `enter`. It keeps the page-transition feel Rob settled in #134 / #140 (app-shell doc §5.3); don't move it onto `EASE.enter`.
-- **Instant on purpose:** switches between same-depth pages, query-string changes (Home's two views aside), the leaving page.
+- **Instant on purpose:** switches between same-depth pages, a change of address within one page (a filter, a room on Home; the layout stays still and Home moves itself), the leaving page.
 - **Home's two views change places in steps,** through the browser's view transition (`utils/viewTransition.ts`, the `::view-transition` block in `globals.css`): what only the old view has fades out, the cards travel, what only the new view has fades in, each `large`. What both views have stays in sight throughout. `:only-child` is the one pseudo-class a `::view-transition-*` selector takes: a rule with `:not(:only-child)` is dropped whole, without a word, so write the base rule and override it.
 - **The 3D scene:** every timed move in `scene/` (the light, the glow, a turn or tilt step, a posture change) is a tween in `scene/motion.ts`, which works the curve out from `EASE` and takes its duration from `DURATION`, so a move has an end and the stage stops drawing. Motion that follows the hand (a drag) has named rates in `HAND` there. `motion-tokens` checks `duration`/`ease` keys and classes in `scene/` like the rest; a tween's seconds (`tween.to(value, DURATION.large)`) are review-only, since the rule can't tell a token from a literal there.
 - **Outside the vocabulary:** ambient loops (skeleton shimmer, overdue pulse, progress sweep, toast stripes, spinners, the wheel's urgent pulse, the house's callout bob and care ring) keep their own timings and stop under reduced motion. Delays, staggers and timers stay plain numbers. `--toast-duration` and a toast's `duration` option are how long it stays up, not motion.
@@ -1086,6 +1110,8 @@ keeps coming back in review.
 | `.safeParse` only in `AchievementsListener` (a cable payload can't throw into a query) and schema tests | GritQL `safe-parse` |
 | Single-letter names (beyond `i/j/k`, `a/b`, `x/y`, `z`) | GritQL `single-letter-names`, error |
 | No page lookups in `src/`: `document.getElementById`, `querySelector(All)`, `getElementsBy…`, through `document.body` or `ownerDocument` too, and no `.closest(…)`, which a tool can't tell apart from a climb out of the component. `main.tsx`, `utils/focus.ts` and `scene/` are exempt; searching from an element you hold passes. A `parentElement` climb is review-only | GritQL `no-document-lookup` |
+| A `pathname` is never compared with `'/'` outside `utils/address.ts`: Home has more addresses than that, so ask `isHomePath`, or `isWholeHome` for Home with nothing opened | GritQL `home-path` |
+| No room's or plant's address written as a template string outside `utils/address.ts`; the pictures under `/plants/` (`.webp`) pass. One joined with `+` is review-only | GritQL `place-address` |
 | three.js and `scene/` are imported only from `src/scene/` and `tests/scene/`, and in `components/House.tsx` by dynamic `import()` or `import type` alone: anywhere else plain, sub-path, type-only, re-exported, inline `import()` types and dynamic `import()` all fail, and in `House.tsx` plain, side-effect and re-exported imports do | GritQL `scene-wall` |
 | The scene's colours equal their stylesheet tokens or `--scene-*` values, and every `--scene-*` is used | `tests/scene/colours.test.ts` |
 | A picture exists for every plant shape, state and nature, for the shut house's two and for every kind of room, none left over, and the fingerprint matches the files | `tests/utils/plant/pictures.test.ts` |

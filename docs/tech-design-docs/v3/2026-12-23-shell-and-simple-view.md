@@ -193,7 +193,7 @@ Each item a later doc must pick up is also a row in `carried-forward.md`.
 - **Room actions:** each room has Add a plant and a menu: Edit space, Archive space, Delete space. Add a space is a small button beside the headline and a dashed tile, the size of a plant tile, after the last room (TICKET-128). In the house view the headline leaves its button out (`hasAddSpace`); the house's empty plot takes that job (house doc §6.11). Archived spaces are a button under the rooms, "Archived spaces · 2", which opens a dialog with a Restore for each (since the house's step 6; it was a section that opened in place).
   - They open the space and plant dialogs the app already had. Since the house's room actions (house doc §6.11), the space dialogs and archiving are shared by both views, through a context Home provides (`SpaceActionsContext`, TICKET-148). The plant dialogs have one of their own (`PlantActionsContext`, TICKET-150), ready for the room level's tiles. The Simple view keeps its own rules for where focus lands. It reaches the headings and menu buttons through refs its rooms and tiles hand up, never by searching the page (TICKET-147).
   - The server refuses to archive a room that still has plants; its own message is shown (`api/config/locales/en.yml:87`).
-  - A link to one room is `/?space_id=…`. Home scrolls to that room and focuses its heading; an id it does not list is ignored.
+  - A link to one room is `/spaces/3` (TICKET-154). Home scrolls to that room and focuses its heading; an id it does not list is ignored.
 - **Why:** This view is all a person without 3D has, so managing rooms and plants cannot wait for the 3D room level. Six of fifteen rooms in development are empty.
 
 ### 6.10 Care from a tile

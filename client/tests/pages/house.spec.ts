@@ -190,7 +190,7 @@ test.describe('The house', () => {
     const firstRoom = page.getByRole('group', { name: /^Living Room, \d+ plants? needs? care$/ })
     await firstRoom.getByRole('button').first().focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/\?plant_id=\d+$/)
+    await expect(page).toHaveURL(/\/plants\/\d+\/summary$/)
 
     await page.goBack()
     await expect(page.getByRole('button', { name: 'Back to the house' })).toHaveCount(0)
@@ -260,7 +260,7 @@ test.describe('The house', () => {
     const quickLook = page.getByRole('region', { name: 'Plant 00' })
     await expect(quickLook.getByRole('heading', { name: 'Plant 00' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Back to the house' })).toBeFocused()
-    await expect(page).toHaveURL(/plant_id=\d+/)
+    await expect(page).toHaveURL(/\/plants\/\d+\/summary$/)
 
     await quickLook.getByRole('button', { name: /^Water Plant 00/ }).click()
     await expect(quickLook.getByRole('button', { name: 'Watered Plant 00' })).toHaveAttribute('aria-disabled', 'true')
@@ -301,7 +301,7 @@ test.describe('A room', () => {
   }) => {
     await standInHouse(page)
     await openRoom(page, 'Study')
-    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(page).toHaveURL(/\/spaces\/\d+$/)
     await expect(backChip(page)).toBeFocused()
     await expect(page.getByRole('img', { name: 'Study, 2 plants' })).toBeVisible()
 
@@ -363,6 +363,34 @@ test.describe('A room', () => {
     await page.goBack()
     await expect(page).toHaveURL('/')
     await expect(roomName(page, 'Living Room')).toBeFocused({ timeout: 15_000 })
+  })
+
+  // A second canvas would mean the scene was thrown away and built again.
+  test("keeps one drawing through every address of Home, and is under a plant's page when it was opened from it", async ({
+    page,
+  }) => {
+    await standInHouse(page)
+    await page.locator('canvas').evaluate((canvas) => {
+      canvas.dataset.first = 'true'
+    })
+    const firstDrawing = page.locator('canvas[data-first]')
+    const room = await openRoom(page, 'Living Room')
+    await expect(firstDrawing).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await expectRoom(page, 'Study')
+    await page.keyboard.press('Escape')
+    await expect(roomName(page, 'Study')).toBeFocused({ timeout: 15_000 })
+    await page.getByRole('button', { name: /^Plant 00,/ }).press('Enter')
+    await expect(page).toHaveURL(/\/plants\/\d+\/summary$/)
+    await page.goBack()
+    await expect(page).toHaveURL('/')
+    await expect(firstDrawing).toBeVisible()
+
+    await openRoom(page, 'Living Room')
+    await room.getByRole('link', { name: /^Plant 00,/ }).press('Enter')
+    await expect(page).toHaveURL(/\/spaces\/\d+\/plants\/\d+$/)
+    await page.getByRole('link', { name: 'Living Room', exact: true }).click()
+    await expectRoom(page, 'Living Room')
   })
 
   test('is left after a walk by Escape and by the back chip, ending on the name of the last room seen', async ({
@@ -481,12 +509,12 @@ study = User.find_by!(email: '${email}').spaces.find_by!(name: 'Study')
     await standInHouse(page)
     await openRoom(page, 'Study')
     await page.getByRole('link', { name: 'Skip the drawing: list rooms and plants' }).press('Enter')
-    await expect(page).toHaveURL(/\/\?view=simple&space_id=\d+$/)
+    await expect(page).toHaveURL(/\/spaces\/\d+\?view=simple$/)
     await expect(page.getByRole('heading', { level: 2, name: 'Study' })).toBeFocused()
 
     await standInNotice(page).getByRole('button', { name: 'Back to the house' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Study' })).toBeVisible({ timeout: 15_000 })
-    await expect(page).toHaveURL(/\/\?space_id=\d+$/)
+    await expect(page).toHaveURL(/\/spaces\/\d+$/)
   })
 })
 

@@ -7,54 +7,33 @@ import {
   judgeView,
   readView,
   viewKey,
-  viewSearch,
+  viewPath,
   viewsMatch,
 } from '../../../src/utils/house/view'
 import { plantRecord } from '../../helpers/records'
 
-function search(query: string) {
-  return new URLSearchParams(query)
-}
-
 describe('readView', () => {
   it.each([
-    ['', HOUSE_VIEW],
-    ['plant_id=3', { kind: 'plant', plantId: 3 }],
-    ['plant_id=abc', HOUSE_VIEW],
-    ['more=space-7', HOUSE_VIEW],
-    ['space_id=7', { kind: 'room', roomId: 7 }],
-    ['space_id=abc', HOUSE_VIEW],
-    ['space_id=', HOUSE_VIEW],
-    ['space_id=-7', HOUSE_VIEW],
-    ['plant_id=3&space_id=7', { kind: 'plant', plantId: 3 }],
-    ['plant_id=abc&space_id=7', { kind: 'room', roomId: 7 }],
-  ])('reads "%s"', (query, view) => {
-    expect(readView(search(query))).toEqual(view)
+    ['/', HOUSE_VIEW],
+    ['/plants/3/summary', { kind: 'plant', plantId: 3 }],
+    ['/plants/abc/summary', HOUSE_VIEW],
+    ['/spaces/7', { kind: 'room', roomId: 7 }],
+    ['/spaces/abc', HOUSE_VIEW],
+    ['/spaces/-7', HOUSE_VIEW],
+    ['/plants/3', HOUSE_VIEW],
+    ['/spaces/7/plants/3', HOUSE_VIEW],
+  ])('reads %s', (pathname, view) => {
+    expect(readView(pathname)).toEqual(view)
   })
 })
 
-describe('viewSearch', () => {
-  it('drops space_id and keeps the rest', () => {
-    const next = viewSearch(search('view=simple&space_id=4'), { kind: 'plant', plantId: 9 })
-
-    expect(next.toString()).toBe('view=simple&plant_id=9')
-  })
-
-  it('names one thing at most, so a room drops the plant', () => {
-    expect(viewSearch(search('plant_id=9&view=simple'), { kind: 'room', roomId: 4 }).toString()).toBe(
-      'view=simple&space_id=4',
-    )
-  })
-
-  it('writes the house as no view at all', () => {
-    expect(viewSearch(search('view=simple&plant_id=9'), HOUSE_VIEW).toString()).toBe('view=simple')
-  })
-
-  it('leaves the search it was given alone', () => {
-    const current = search('plant_id=9')
-    viewSearch(current, HOUSE_VIEW)
-
-    expect(current.toString()).toBe('plant_id=9')
+describe('viewPath', () => {
+  it.each([
+    HOUSE_VIEW,
+    { kind: 'plant', plantId: 9 },
+    { kind: 'room', roomId: 4 },
+  ] as const)('writes %o so that it reads the same', (view) => {
+    expect(readView(viewPath(view))).toEqual(view)
   })
 })
 

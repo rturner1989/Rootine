@@ -14,7 +14,7 @@
 
 **How we're doing it.**
 
-- A room is a state of Home's address, as the quick look is. Going in adds a history entry; stepping sideways replaces it.
+- A room has its own address, `/spaces/3`, drawn by the same Home as `/`. Going in adds a history entry; stepping sideways replaces it.
 - The scene follows the 3D test: rooms separate, back walls rise, the camera frames one room. The page follows the prototype.
 - The room's details are the Simple view's room: the same tile, facts line and actions. Plant edit and delete move into a context.
 - No server change.
@@ -68,7 +68,7 @@ Each is a row in `carried-forward.md`.
 
 **Other changes**
 
-- **Address:** on the house, `space_id` means a room is open (§6.1); a room, its label and "+n more" open it (§6.2).
+- **Address:** on the house, `/spaces/3` means a room is open (§6.1); a room, its label and "+n more" open it (§6.2).
 - **Scene:** a third thing to show, rooms that move, walls that rise, one room drawn (§6.4, §8.1 to §8.3).
 - **Page:** rail, stepper, the room's details, plant tags (§6.5 to §6.8); archived spaces open from the rail (§6.10).
 - **Plant actions** become a context round both of Home's views (§6.11, §8.6).
@@ -81,7 +81,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 6.1 A room lives in the address
 
-- **What:** `/?space_id=3`. On the house it means that room is open. On the Simple view, shown for any reason, it means arrive at that room, as today.
+- **What:** `/spaces/3`. On the house it means that room is open. On the Simple view, shown for any reason, it means arrive at that room, as today.
 
   | Case, on the house | What happens |
   |---|---|
@@ -90,9 +90,11 @@ Each section's edge cases and finer mechanics are in §10, under its number.
   | Back chip, Escape, wheel or arrow up on the first room | goes back, when the room was opened from the house; otherwise replaces the address with `/` |
   | Browser Back | returns to where the person was |
   | A room chosen in search, or reached by a link | a new entry. It counts as opened from the house only if the whole house was showing, with no room or quick look open |
-  | The main menu's switch of view, on Home | drops `space_id`, replacing the entry: the other view starts fresh |
+  | The main menu's switch of view, on Home | goes to `/`, replacing the entry: the other view starts fresh |
 
 - **Why the address:** Back is the natural way out of a view that arrives in place, and the same address works on the Simple view, which already shows every room.
+- **One page, three kinds of address:** the same mounted Home draws `/`, `/spaces/3` and a plant's quick look, `/plants/7/summary` (house doc §6.9), so nothing that treats a new path as a new page (the slide, focus, closing dialogs) acts between them.
+- **Why a path:** Rob's choice, 2 January 2027; both were queries until TICKET-154.
 - **Why stepping replaces:** the wheel can pass several rooms in a few seconds. Back, the back chip and Escape then all mean "up one level".
 - **Why the switch drops the room:** a room reached on the Simple view would otherwise open unasked on switching to the house.
 
@@ -166,7 +168,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 ### 6.9 Tiles
 
 - **Design:** the prototype's room tiles, changed here: they gain the Simple view's ⋮ and Water anyway.
-- **What:** The Simple view's tile, whole (`client/src/components/home/PlantTile.tsx`), in the Simple view's order. Care from it is the Simple view's (shell doc §6.10); the plant in the drawing eases to its new posture and loses its ring when the refreshed plant arrives. It opens the plant's page, leaving Home; browser Back returns to this room.
+- **What:** The Simple view's tile, whole (`client/src/components/home/PlantTile.tsx`), in the Simple view's order. Care from it is the Simple view's (shell doc §6.10); the plant in the drawing eases to its new posture and loses its ring when the refreshed plant arrives. It opens the plant's page (`/spaces/3/plants/7`), leaving Home; Back returns here.
 - **Why one tile:** two tiles for one plant would be two components to keep in step.
 - **Why the old page:** the plant level is the next step and replaces it; a quick look from a room would be built to be thrown away.
 
@@ -232,10 +234,10 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 **Other screens in this app**
 
 - **The house:** a click on a room, its label's name and "+n more" now open it, and the wheel and arrow keys act (§6.6).
-- **`space_id` on the house** used to light a room and focus its Add a plant; it now opens the room. That changes where four things land: search's room results, the redirect from `/house?space_id=…`, and the plant page's breadcrumb and room link.
+- **A room's address on the house** used to light a room and focus its Add a plant; it now opens the room. That changes where four things land: search's room results, the redirect from `/house?space_id=…`, and the plant page's breadcrumb and room link.
 - **The quick look:** its back chip becomes the one both levels use, and Escape works with focus anywhere (§6.12).
 - **The Simple view:** its plant dialogs move to the context; nothing a person sees changes. Reached by the skip link, its "Back to the house" returns to a room that was open.
-- **The main menu:** its switch of view drops a room from Home's address (§6.1).
+- **The main menu:** its switch of view drops a room or a plant from Home's address (§6.1).
 - **The top bar and the archive toast:** §6.14, §6.10.
 
 **Other work**
@@ -250,7 +252,7 @@ Each section's edge cases and finer mechanics are in §10, under its number.
 
 ### 8.1 A room is one more thing to show
 
-- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:6`) and the scene's (`client/src/scene/stage.ts:131`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
+- **What:** The two matching types that say what stands in front of the house gain a room: the address's (`client/src/utils/house/view.ts:7`) and the scene's (`client/src/scene/stage.ts:131`). React still owns it: Home reads the room from the address and tells the scene, which moves toward it.
   - **The scene gains three reports** (`client/src/scene/stage.ts:141`): a room was clicked; the opened room has arrived, which the details wait for; the house is whole again, which its own elements wait for.
   - **"Opened from the house"** (§6.1) is state on the history entry, put there by Home and passed on by every replace.
   - **Rules both sides need** are plain functions in `utils/house/`, with no 3D in them: house order, who is drawn, the left block's width.
@@ -337,7 +339,7 @@ Agreed by Rob on 31 December 2026. Each lands in `CLAUDE.md` with the step that 
 | Standard | Change | Step |
 |---|---|---|
 | Prop drilling | names the plant actions context beside the space one, with its render-count test | 1 |
-| v3 design, new rule | "A level of Home (room, plant) is a state of its address, never a route: a page of its own would destroy the scene. Going in adds a history entry; moving sideways replaces it; the back chip and Escape go up one level, and browser Back returns to where the person was." Held by the view rule's tests and a Back test in `house.spec.ts`; no lint can see it | 2 |
+| v3 design, new rule | "A level of Home (room, plant) may have a path of its own, never a page of its own", with the history rules of §6.1. What holds it is listed there. Until 2 January 2027 it said "never a route" | 2, TICKET-154 |
 | Plant pictures | the section and its test cover the room pictures | 4 |
 | v3 design, the wheel | "does nothing on the house until the room level is built" becomes: the wheel steps house to rooms and room to room; ⌘-wheel and pinch are left alone | 4 |
 
@@ -367,13 +369,13 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 | Case | What happens |
 |---|---|
-| The Simple view with `space_id` | scrolls to that room and focuses its heading, once per navigation, as today |
+| The Simple view at a room's address | scrolls to that room and focuses its heading, once per navigation, as today |
 | Reload | the room, arriving without the break-apart (§6.13) |
 | An id that is not a room of theirs, on the house (archived, deleted, someone else's, not a number) | dropped once the rooms have loaded; the house shows |
-| `plant_id` as well | the quick look shows and `space_id` is dropped, as today |
+| `/?space_id=3` or `/?plant_id=7`, an old link | goes on to `/spaces/3` or `/plants/7/summary`, replacing the entry and keeping the rest of the query; with both, the plant wins |
 | The open room is archived or deleted, here or in another tab | leaves as the back chip does; the canvas fades to the whole house and focus goes to the page's heading (§8.1) |
 | Between a quick look and a room, either way | no joined move: the canvas fades and the new view arrives as after a load |
-| The skip link, from an open room | the Simple view at that room: `view=simple` joins `space_id`, a new entry |
+| The skip link, from an open room | the Simple view at that room, `/spaces/3?view=simple`, a new entry |
 | That Simple view's "Back to the house" | goes back, when the skip link brought the person here; otherwise drops `view` alone. Today it goes to `/` |
 | A room's link opened while signed out | the whole house: signing in does not keep the address (§8.8) |
 
@@ -445,7 +447,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§6.7 The room's details**
 
-- The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:66`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
+- The Simple view's summary is 17px and is hidden for an empty room (`client/src/components/home/Room.tsx:67`). With plants waiting the room's summary is the Simple view's: "Monty and Fern are waiting on you."
 - An empty room's picture is a plant, not the Simple view's drawing of a room: the room itself stands beside it. Once the first plant is added focus goes to the room's name, as the button that opened the dialog has gone.
 
 **§6.8 Plants in the room**
@@ -512,7 +514,7 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 **§7 Impact**
 
-- The plant page's breadcrumb and room link are `client/src/pages/Plant.tsx:250` and `client/src/components/plants/CareView.tsx:206`; the main menu's switch is `client/src/components/topBar/MainMenu.tsx:42`.
+- The plant page's breadcrumb and room link are `client/src/pages/Plant.tsx:261` and `client/src/components/plants/CareView.tsx:207`; the main menu's switch is `client/src/components/topBar/MainMenu.tsx:50`.
 - On the house, the label's name and "+n more" add one stop a room, two where "+n more" shows.
 - Adding a room from the plot does not use the address, and stays on the house.
 - Back from the current plant page returns to the room it was opened from.
@@ -542,14 +544,14 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 **§8.5 Keys and wheel**
 
 - The wheel's listener can cancel what it ignores, so the rest of a gesture that stepped does not scroll the next room's tiles.
-- Keys cannot be heard on the region: a key starts at whatever has focus, and after a load or a click on the drawing that is the page itself: the body, or `<main>`, where the app puts focus after a change of page (`client/src/layouts/AppLayout.tsx:227`).
+- Keys cannot be heard on the region: a key starts at whatever has focus, and after a load or a click on the drawing that is the page itself: the body, or `<main>`, where the app puts focus after a change of page (`client/src/layouts/AppLayout.tsx:228`).
 - The function is given the level, where the event began, whether a list there can still scroll, and what the gesture has done so far.
 
 **§8.6 Plant actions are a context**
 
-- It reports the move its own edit dialog just saved, unless that dialog was dismissed (`client/src/context/PlantActionsContext.tsx:45`): a third steady function, `listenForMoves`, lets a view listen for it. The Simple view hears at the moment of the save, follows that plant and no other, and stops waiting at the person's next press, key or wheel, as before (`client/src/components/home/SimpleView.tsx:130`).
+- It reports the move its own edit dialog just saved, unless that dialog was dismissed (`client/src/context/PlantActionsContext.tsx:45`): a third steady function, `listenForMoves`, lets a view listen for it. The Simple view hears at the moment of the save, follows that plant and no other, and stops waiting at the person's next press, key or wheel, as before (`client/src/components/home/SimpleView.tsx:131`).
 - Plants are not compared between renders. That would also see a move made on the plant's page or another device, when the stale list refetches with focus on the page, and send focus to a tile nobody asked for.
-- A delete, and a plant leaving the open room, need no report: a tile that leaves holding focus sends it to its room's heading (`client/src/components/home/PlantTile.tsx:76`).
+- A delete, and a plant leaving the open room, need no report: a tile that leaves holding focus sends it to its room's heading (`client/src/components/home/PlantTile.tsx:78`).
 
 **§8.7 to §8.12**
 
@@ -570,10 +572,10 @@ Part of the design, and as settled as sections 6 and 8: kept here so those read 
 
 ### Step 1: plant actions as a context
 
-- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:50`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:540`). The prop-drilling check passes with no ignore.
-- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:337`); the context's edit leaves it out, as the Simple view's did.
+- **As built (TICKET-150):** the tile asks `usePlantActions()` (`client/src/components/home/PlantTile.tsx:52`) for `editPlant` and `deletePlant`; the provider is `client/src/context/PlantActionsContext.tsx`, mounted in Home (`client/src/pages/Home.tsx:540`). The prop-drilling check passes with no ignore.
+- The edit dialog offers Delete from inside itself on the plant page (`client/src/pages/Plant.tsx:349`); the context's edit leaves it out, as the Simple view's did.
 - A dialog asks for the data that adds to its height before it opens (`CLAUDE.md`, "Dialogs").
-- The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:107`, `:127`).
+- The dialog's "was it dismissed" answer is the provider's, with the dialogs; the wait for the moved tile, and what ends it, stay in the view (`client/src/components/home/SimpleView.tsx:108`, `:127`).
 
 ### Step 2: a room opened and left
 

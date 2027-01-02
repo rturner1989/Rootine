@@ -1,4 +1,5 @@
 import type { HomeView } from '../../types/user'
+import { roomAddress } from '../address'
 import type { HouseView } from '../house/view'
 
 // Why the house can't be shown:
@@ -26,21 +27,13 @@ export function homeShows({ saved, failure, search }: Facts): HomeShows {
 
 // The list for now, at the room that is open on the house, if one is.
 export function listForNow(view: HouseView): string {
-  const atRoom = view.kind === 'room' ? `&space_id=${view.roomId}` : ''
-  return `/?view=simple${atRoom}`
+  const place = view.kind === 'room' ? roomAddress(view.roomId) : '/'
+  return `${place}?view=simple`
 }
 
 // The same address without its ask for the list.
 export function withoutView(search: URLSearchParams): string {
   const next = new URLSearchParams(search)
   next.delete('view')
-  return next.toString()
-}
-
-// The same address without the room it names either, for a change of saved view:
-// the other view starts fresh (room level doc §6.1).
-export function withoutPlace(search: URLSearchParams): string {
-  const next = new URLSearchParams(withoutView(search))
-  next.delete('space_id')
   return next.toString()
 }

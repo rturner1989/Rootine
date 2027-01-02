@@ -236,7 +236,8 @@ export function buildHouse(rooms: RoomToBuild[]): HouseModel {
     group.add(...parts.pieces, ...walls.pieces, ...parts.lights)
     const shade = ownShade(parts.pieces, house.materials.lampShade)
     const raised = new Group()
-    raised.add(...merged(planned.raised).pieces)
+    const raisedPieces = merged(planned.raised).pieces
+    if (raisedPieces.length > 0) raised.add(...raisedPieces)
     raised.position.y = -RAISED_TRAVEL
     setDrawn(raised, false)
     builtRooms.set(planned.room.id, {

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import type { Space, SpaceCategory } from '../types/space'
 import type { Species } from '../types/species'
+import { plantAddress, roomAddress, roomIdIn } from '../utils/address'
 import { byCareNeeded } from '../utils/care/order'
 import { inHouseOrder } from '../utils/house/rooms'
 import { PAGES, SEARCH_ACTIONS, SEARCH_PAGES } from '../utils/searchEntries'
@@ -88,15 +89,14 @@ export function useSearchGroups(query: string): SearchGroup[] {
         title: plant.nickname,
         detail: plant.species?.common_name ?? formatSpaceName(plant.space.name),
         icon: faSeedling,
-        choose: () => navigate(`/plants/${plant.id}`),
+        choose: () => navigate(plantAddress(plant.id)),
       }))
   }
 
   // The room already open is the same entry again, with what it was marked with.
   function goToRoom({ id }: Space) {
-    const search = `?space_id=${id}`
-    const isHere = location.pathname === '/' && location.search === search
-    navigate(`/${search}`, isHere ? { replace: true, state: location.state } : undefined)
+    const isHere = roomIdIn(location.pathname) === id && location.search === ''
+    navigate(roomAddress(id), isHere ? { replace: true, state: location.state } : undefined)
   }
 
   function roomResults(spaces: Space[]): SearchResult[] {

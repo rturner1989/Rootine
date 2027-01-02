@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { plantQuery } from '../../hooks/usePlants'
 import { usePrefetchOnIntent } from '../../hooks/usePrefetchOnIntent'
+import { plantAddress } from '../../utils/address'
 import type { CareChip } from '../../utils/home/nextFewDays'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
@@ -61,7 +62,7 @@ export default function PlantChip({ chip, onOpen }: PlantChipProps) {
     )
 
   return (
-    <Link to={`/plants/${plant.id}`} aria-label={chipName(chip)} {...prefetchHandlers} className={className}>
+    <Link to={plantAddress(plant.id)} aria-label={chipName(chip)} {...prefetchHandlers} className={className}>
       {content}
     </Link>
   )

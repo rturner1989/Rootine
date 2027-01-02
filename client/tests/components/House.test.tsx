@@ -155,7 +155,6 @@ function renderHouse(
   const router = createMemoryRouter(
     [
       {
-        path: '/',
         element: (
           <AddSpaceProvider>
             <AddSpaceStandIn />
@@ -166,8 +165,9 @@ function renderHouse(
             </AddPlantProvider>
           </AddSpaceProvider>
         ),
+        children: ['/', '/spaces/:id'].map((homePath) => ({ path: homePath, element: null })),
       },
-      { path: '/plants/:id', element: <p>Plant page</p> },
+      { path: '/spaces/:spaceId/plants/:id', element: <p>Plant page</p> },
     ],
     { initialEntries: [path] },
   )
@@ -350,12 +350,12 @@ describe('House', () => {
 
     expect(stage.focus).toHaveBeenLastCalledWith({ kind: 'room', roomId: 2 })
     expect(screen.getByRole('img', { name: 'Kitchen, 1 plant' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Skip the drawing/ })).toHaveAttribute('href', '/?view=simple&space_id=2')
+    expect(screen.getByRole('link', { name: /^Skip the drawing/ })).toHaveAttribute('href', '/spaces/2?view=simple')
     expect(screen.getByRole('button', { name: /^Open Kitchen/ }).closest('[inert]')).not.toBeNull()
 
     act(() => stageOptions().onChoosePlant(21))
     expect(onOpenView).not.toHaveBeenCalled()
-    expect(router.state.location.pathname).toBe('/plants/21')
+    expect(router.state.location.pathname).toBe('/spaces/2/plants/21')
   })
 
   // A room opened as Home opens one: the house's own labels are away by then.
@@ -457,8 +457,8 @@ describe('House', () => {
   })
 
   it.each([
-    ['its own address, so a list standing in later does not go there', '/?space_id=2', 1],
-    ['but not one that asks for the list, which is the list’s to arrive at', '/?view=simple&space_id=2', 0],
+    ['its own address, so a list standing in later does not go there', '/spaces/2', 1],
+    ['but not one that asks for the list, which is the list’s to arrive at', '/spaces/2?view=simple', 0],
   ])('marks as gone to %s', async (_which, path, marked) => {
     giveWebGL2(true)
     renderHouse(vi.fn(), PLANTED, { path })

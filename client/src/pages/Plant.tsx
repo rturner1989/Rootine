@@ -8,8 +8,8 @@ import {
   faTrashCan,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useState, useTransition } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState, useTransition } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import SegmentedControl from '../components/form/SegmentedControl'
 import Journal from '../components/Journal'
 import PlantAvatar from '../components/plants/Avatar'
@@ -39,6 +39,7 @@ import type { CareType } from '../types/careLog'
 // live in separate namespaces (type vs. value) but Biome's noRedeclare
 // still flags the shadow.
 import type { Plant as PlantRecord } from '../types/plant'
+import { roomAddress, roomPlantAddress } from '../utils/address'
 import { plantAgeLabel } from '../utils/plant/age'
 
 type PlantDialog = 'edit' | 'log' | 'delete'
@@ -110,9 +111,9 @@ function renderLoading() {
 
 export default function Plant() {
   const navigate = useNavigate()
-  const { id } = useParams()
+  const { id, spaceId } = useParams()
   const toast = useToast()
-  const { data: plant, isPending, error, refetch } = usePlant(id)
+  const { data: plant, isPending, error, fetchStatus, isFetchedAfterMount, refetch } = usePlant(id)
   const [view, setView] = useState('care')
   const [, startViewTransition] = useTransition()
   const [activeDialog, setActiveDialog] = useState<PlantDialog | null>(null)
@@ -122,6 +123,16 @@ export default function Plant() {
   })
   const species = liveSpecies ?? plant?.species
   const { openPicker } = usePhotoPicker(plant?.id)
+
+  // The plant moved since the address was made, or was just moved from here. Or the
+  // copy kept is from before the move, and it is the copy that is wrong: so the
+  // server is asked, and only its answer changes the address.
+  const isElsewhere = plant !== undefined && spaceId !== undefined && spaceId !== String(plant.space.id)
+  const isAnswerIn = isFetchedAfterMount && fetchStatus === 'idle' && !error
+  useEffect(() => {
+    if (isElsewhere && !isFetchedAfterMount) refetch({ cancelRefetch: false })
+  }, [isElsewhere, isFetchedAfterMount, refetch])
+
   function handleViewChange(next: string): void {
     startViewTransition(() => setView(next))
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -247,12 +258,13 @@ export default function Plant() {
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Home', to: '/' },
-    { label: plant.space.name, to: `/?space_id=${plant.space.id}` },
+    { label: plant.space.name, to: roomAddress(plant.space.id) },
     { label: plant.nickname },
   ]
 
   return (
     <div className="flex flex-col gap-8 px-6 py-6 overflow-x-hidden">
+      {isElsewhere && isAnswerIn && <Navigate to={roomPlantAddress(plant.space.id, plant.id)} replace />}
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb items={breadcrumbItems} />
         {overflowMenu}

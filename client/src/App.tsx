@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { shouldRetryQuery } from './api/queryRetry'
 import MinWidthNotice from './components/MinWidthNotice'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -17,6 +17,7 @@ import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import OnboardingLayout from './layouts/OnboardingLayout'
 import { Encyclopedia, Home, Journal, Me, Plant, SpeciesDetail } from './pages/appPages'
+import { HOME_CHILD_PATHS, movedAddress, PLANT_PAGE_PATHS } from './utils/address'
 
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Login = lazy(() => import('./pages/auth/Login'))
@@ -50,8 +51,15 @@ function ProtectedAppLayout() {
 // Bookmarks of the old house page still find the room they named.
 function HouseRedirect() {
   const [searchParams] = useSearchParams()
-  const spaceId = searchParams.get('space_id')
-  return <Navigate to={spaceId ? `/?space_id=${encodeURIComponent(spaceId)}` : '/'} replace />
+  return <Navigate to={movedAddress('/', searchParams)?.pathname ?? '/'} replace />
+}
+
+// Home, at every address it answers.
+function HomeRoute() {
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  const moved = movedAddress(pathname, searchParams)
+  return moved ? <Navigate to={moved} replace /> : <Home />
 }
 
 // Reduced motion is applied once here: under the OS setting Motion snaps
@@ -92,8 +100,15 @@ export default function App() {
                             </Route>
 
                             <Route element={<ProtectedAppLayout />}>
-                              <Route index element={<Home />} />
-                              <Route path="plants/:id" element={<Plant />} />
+                              <Route element={<HomeRoute />}>
+                                <Route index element={null} />
+                                {HOME_CHILD_PATHS.map((path) => (
+                                  <Route key={path} path={path} element={null} />
+                                ))}
+                              </Route>
+                              {PLANT_PAGE_PATHS.map((path) => (
+                                <Route key={path} path={path} element={<Plant />} />
+                              ))}
                               <Route path="journal" element={<Journal />} />
                               <Route path="encyclopedia" element={<Encyclopedia />} />
                               <Route path="encyclopedia/species/:id" element={<SpeciesDetail />} />

@@ -5,6 +5,7 @@ import { useAddPlant } from '../../hooks/useAddPlant'
 import { useWizardSteps } from '../../hooks/useWizardSteps'
 import type { Plant } from '../../types/plant'
 import type { SpeciesIndexResult } from '../../types/species'
+import { plantAddress } from '../../utils/address'
 import Card from '../ui/Card'
 import Dialog from '../ui/Dialog'
 import WizardTransition from '../wizard/WizardTransition'
@@ -45,7 +46,7 @@ export default function AddPlantDialog() {
     // Opened from a room, which will list the new plant: stay on the page.
     // Opened from anywhere else: go to the plant.
     if (defaultSpaceId == null) {
-      navigate(`/plants/${plant.id}`)
+      navigate(plantAddress(plant.id))
     }
   }
 

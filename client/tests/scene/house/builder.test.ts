@@ -63,6 +63,16 @@ describe('buildHouse', () => {
     model.dispose()
   })
 
+  it('says nothing in the console about a house with no walls to raise', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const model = buildHouse([houseRoom({ id: 1, kind: 'balcony', outdoor: true })])
+
+    expect(model.rooms.get(1)?.raised.children).toHaveLength(0)
+    expect(error).not.toHaveBeenCalled()
+    model.dispose()
+    error.mockRestore()
+  })
+
   it('draws an empty room with its furniture and no plants', () => {
     const empty = buildHouse([houseRoom({ id: 1, kind: 'living' })])
     const withPlant = buildHouse([houseRoom({ id: 1, kind: 'living', plants: [housePlant(9)] })])

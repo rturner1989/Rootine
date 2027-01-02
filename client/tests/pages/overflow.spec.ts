@@ -178,19 +178,19 @@ puts "rooms=#{full.id},#{empty.id},#{four.id}"
   test.skip(!(await hasWebGL2(page)), "This browser gives no WebGL2, so the house can't be drawn here")
 
   for (const [where, roomId] of Object.entries({ 'a full room': roomIds[1], 'an empty room': roomIds[2] })) {
-    await openPage(page, `/?space_id=${roomId}`)
+    await openPage(page, `/spaces/${roomId}`)
     await expect(page.getByRole('button', { name: 'Back to the house' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/^Room \d+ of 12$/)).toBeVisible()
     await expectSoundLayoutAt(page, WIDTHS, where)
   }
 
-  await openPage(page, `/?space_id=${roomIds[3]}`)
+  await openPage(page, `/spaces/${roomIds[3]}`)
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
     await expectTagsBesideTiles(page)
   }
 
-  await openPage(page, `/?space_id=${roomIds[1]}`)
+  await openPage(page, `/spaces/${roomIds[1]}`)
   await page.setViewportSize(SHORT_WINDOW)
   await expectReachable(page.getByRole('main').getByRole('listitem').last().getByRole('button').last())
   await expectReachable(

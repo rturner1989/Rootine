@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { JournalCalendarSummary } from '../../types/journal'
+import { plantAddress } from '../../utils/address'
 import { pluralize } from '../../utils/pluralize'
 import Action from '../ui/Action'
 import Heading from '../ui/Heading'
@@ -96,7 +97,7 @@ function SummaryBlocks({ summary }: { summary: JournalCalendarSummary }) {
             {topPlants.map((plant) => (
               <li key={plant.id}>
                 <Action
-                  to={`/plants/${plant.id}`}
+                  to={plantAddress(plant.id)}
                   size="sm"
                   aria-label={`${plant.nickname}, ${pluralize(plant.count, 'entry', 'entries')}`}
                   className="w-full"

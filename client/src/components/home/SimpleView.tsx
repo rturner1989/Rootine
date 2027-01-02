@@ -8,6 +8,7 @@ import { useAddSpace } from '../../hooks/useAddSpace'
 import { usePlantActions } from '../../hooks/usePlantActions'
 import { useRoomChanges } from '../../hooks/useRoomChanges'
 import type { Plant } from '../../types/plant'
+import { roomIdIn } from '../../utils/address'
 import { isFocusLostOrIn, isFocusWaitingIn } from '../../utils/focus'
 import type { HomeRoom } from '../../utils/home/rooms'
 import { keepElement } from '../../utils/keepElement'
@@ -68,8 +69,8 @@ export default function SimpleView({ notice, arrivals, rooms, headingRef, focusH
     arrivals.current.add(location.key)
     if (wasGoneTo) return
 
-    const wanted = Number(new URLSearchParams(location.search).get('space_id'))
-    if (rooms.some((room) => room.space.id === wanted)) goTo(roomHeadings.current.get(wanted))
+    const wanted = roomIdIn(location.pathname)
+    if (wanted !== null) goTo(roomHeadings.current.get(wanted))
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the navigation isn't read, its change is the trigger

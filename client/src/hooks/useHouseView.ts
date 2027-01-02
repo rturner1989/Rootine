@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import type { Plant } from '../types/plant'
 import { isFocusWaitingIn } from '../utils/focus'
 import {
@@ -10,7 +10,7 @@ import {
   isFromHouse,
   judgeView,
   readView,
-  viewSearch,
+  viewPath,
   viewsMatch,
 } from '../utils/house/view'
 import { plantQuery } from './usePlants'
@@ -48,14 +48,14 @@ export type HouseViewControl = {
 // an entry this visit pushed; for a room it is a mark kept with the entry, which
 // outlasts a trip to a plant's page. An address naming nothing real is replaced.
 export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: Options): HouseViewControl {
-  const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   const queryClient = useQueryClient()
-  const [heldSearch, setHeldSearch] = useState(searchParams.toString())
-  if (isPresent && heldSearch !== searchParams.toString()) setHeldSearch(searchParams.toString())
-  const asked = readView(new URLSearchParams(heldSearch))
+  const current = readView(location.pathname)
+  const [held, setHeld] = useState(current)
+  if (isPresent && !viewsMatch(held, current)) setHeld(current)
+  const asked = isPresent ? current : held
   const isReady = isHouse && roomIds !== null && (asked.kind !== 'plant' || hasDrawn)
   const view = isReady ? judgeView(asked, plants, roomIds) : HOUSE_VIEW
   const pushedKeysRef = useRef(new Set<string>())
@@ -67,7 +67,7 @@ export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: 
 
   function goTo(next: HouseView, replace: boolean) {
     const state = next.kind === 'room' && !replace ? FROM_HOUSE : null
-    navigate({ search: viewSearch(searchParams, next).toString() }, { replace, state })
+    navigate(viewPath(next), { replace, state })
   }
 
   function openView(next: HouseView) {
@@ -98,7 +98,7 @@ export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: 
     if (viewsMatch(asked, next)) return
 
     openerRef.current = null
-    navigate({ search: viewSearch(searchParams, next).toString() }, { replace: true, state: location.state })
+    navigate(viewPath(next), { replace: true, state: location.state })
   }
 
   function closeView() {
@@ -122,10 +122,13 @@ export function useHouseView({ isHouse, hasDrawn, isPresent, plants, roomIds }: 
     const before = settledRef.current
     if (viewsMatch(asked, view)) {
       settledRef.current = view
+      const path = viewPath(view)
       // From search, which navigates with no mark.
       const isJustAdded = navigationType === 'PUSH' && view.kind === 'room' && !isFromHouse(location.state)
-      if (isJustAdded && before?.kind === 'house')
-        navigate({ search: location.search }, { replace: true, state: FROM_HOUSE })
+      // /spaces/kitchen, which names nothing, or /spaces/3/.
+      const isUntidy = path !== location.pathname
+      if (isJustAdded && before?.kind === 'house') navigate(path, { replace: true, state: FROM_HOUSE })
+      else if (isUntidy) navigate(path, { replace: true, state: location.state })
       return
     }
 

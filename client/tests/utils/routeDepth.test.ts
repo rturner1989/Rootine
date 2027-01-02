@@ -10,7 +10,13 @@ describe('routeDepth', () => {
 
   it('puts the detail pages at depth 2, whatever the id', () => {
     expect(routeDepth('/plants/42')).toBe(2)
+    expect(routeDepth('/spaces/3/plants/42')).toBe(2)
     expect(routeDepth('/encyclopedia/species/7')).toBe(2)
+  })
+
+  it("puts a room and a plant's summary at Home's depth", () => {
+    expect(routeDepth('/spaces/3')).toBe(1)
+    expect(routeDepth('/plants/42/summary')).toBe(1)
   })
 
   it('ignores the query string and hash', () => {
@@ -39,6 +45,17 @@ describe('routeDirection', () => {
     expect(routeDirection('/', '/journal')).toBe('same')
     expect(routeDirection('/plants/1', '/plants/2')).toBe('same')
     expect(routeDirection('/plants/1', '/encyclopedia/species/3')).toBe('same')
+  })
+
+  it("is none between Home's addresses, and between the two of a plant's page", () => {
+    expect(routeDirection('/', '/spaces/3')).toBe('none')
+    expect(routeDirection('/spaces/3', '/plants/42/summary')).toBe('none')
+    expect(routeDirection('/spaces/3/plants/42', '/plants/42')).toBe('none')
+  })
+
+  it('goes forward from a room to its plant, and back', () => {
+    expect(routeDirection('/spaces/3', '/spaces/3/plants/42')).toBe('forward')
+    expect(routeDirection('/spaces/3/plants/42', '/spaces/3')).toBe('back')
   })
 
   it('is none when only the query string or hash changes', () => {

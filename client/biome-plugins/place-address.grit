@@ -1,0 +1,11 @@
+language js
+
+// A room's or a plant's address is built in one file, so a change to its shape
+// reaches every link (CLAUDE.md "Addresses"). Pictures live under /plants/ too.
+JsTemplateExpression() as $address where {
+  $filename <: r".*/src/.*",
+  $filename <: not r".*/src/utils/address\.ts",
+  $address <: r"(?s)`/(?:spaces|plants)/.*",
+  $address <: not r"(?s).*\.webp.*",
+  register_diagnostic(span=$address, message="Build the address with utils/address.ts: roomAddress, plantAddress, roomPlantAddress or summaryAddress (CLAUDE.md Addresses)", severity="error")
+}

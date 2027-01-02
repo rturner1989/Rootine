@@ -5,6 +5,7 @@ import { useCare } from '../../hooks/useCare'
 import { narratorLine, reactionLine } from '../../personality/narrator'
 import type { CareType } from '../../types/careLog'
 import type { Plant } from '../../types/plant'
+import { plantAddress } from '../../utils/address'
 import { stateLine, whereLine } from '../../utils/care/status'
 import { HEALTH_LOOK } from '../../utils/plant/health'
 import Action from '../ui/Action'
@@ -130,7 +131,7 @@ export default function QuickLook({ plant }: QuickLookProps) {
       </div>
       <Action
         variant="link"
-        to={`/plants/${plant.id}`}
+        to={plantAddress(plant.id)}
         className="self-start text-[13px] font-extrabold [overflow-wrap:anywhere]"
       >
         Open {plant.nickname}'s page →

@@ -73,8 +73,8 @@ export default function Home() {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  // The navigations whose room (space_id) has been gone to. Here, above both
-  // views, so neither changing view nor Back from a quick look goes there again.
+  // The navigations whose room has been gone to. Here, above both views, so
+  // neither changing view nor Back from a quick look goes there again.
   const arrivals = useRef(new Set<string>())
   // The medal picked on the Milestones card, and how many times one was
   // chosen: the house dots that medal's pot, and pulses the dot on a choice.
